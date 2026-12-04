@@ -1,7 +1,10 @@
 import { lightWorkspaceStyle } from './light-workspace-style.js';
+import { productThemeStyle, productRailStyle } from './product-ui-style.js';
 
 export const workboardStyle = String.raw`
   ${lightWorkspaceStyle}
+  ${productThemeStyle}
+  ${productRailStyle}
   .board-window { --board-inset: 28px; --board-detail-width: 320px; }
   .light-workspace .board-window .workspace-sidebar { background: var(--sidebar, var(--surface, Canvas)); backdrop-filter: blur(18px) saturate(1.3); }
   .board-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--surface, Canvas); color: var(--ink, CanvasText); font-size: 14px; }
@@ -181,6 +184,10 @@ export const workboardStyle = String.raw`
     #item-detail { width: min(460px, calc(100vw - 24px)); max-height: calc(100dvh - 28px); }
     #editor :is(input,textarea,select), .board-search input { font-size: 16px; }
     #item-detail .actions button, .sharing-tools button { min-height: 44px; }
+  }
+  @media (min-width: 681px) {
+    .light-workspace .board-window, .light-workspace .board-window.sidebar-closed { grid-template-columns: 58px minmax(0, 1fr); }
+    .light-workspace .board-window #sidebar, .light-workspace .board-window #toggle { display: none; }
   }
   @media (max-width: 680px) {
     .board-window { --board-inset: 16px; }

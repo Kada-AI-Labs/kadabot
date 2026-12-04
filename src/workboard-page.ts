@@ -2,6 +2,7 @@ import { kadaWebTheme } from './web-theme.js';
 import { workboardStyle } from './workboard-style.js';
 import { workspaceFeedbackStyle, workspaceFeedbackScript } from './workspace-feedback.js';
 import { kadaBrandMark } from './kada-brand.js';
+import { workboardProductRailMarkup } from './workbench-product-shell.js';
 import { workspaceIcon, workspaceIcons, workspaceShellStyle, workspaceSidebar, workspaceMobileNavigation, workspacePopoverScript } from './workspace-shell.js';
 
 export const workboardPage = String.raw`<!doctype html>
@@ -17,7 +18,7 @@ export const workboardPage = String.raw`<!doctype html>
     ${workspaceFeedbackStyle}
   </style>
 </head>
-<body class="kada-desktop kada-controls light-workspace">
+<body class="kada-desktop kada-controls light-workspace product-ui">
   ${workspaceIcons}
   <svg hidden aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <symbol id="i-checklist" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m6 8 1 1 2-2m-3 6 1 1 2-2m-3 6 1 1 2-2M12 8h5m-5 5h5m-5 5h5"/></symbol>
@@ -34,6 +35,7 @@ export const workboardPage = String.raw`<!doctype html>
   <template id="calendar-icon">${workspaceIcon('calendar')}</template>
   <template id="board-shield-icon">${workspaceIcon('board-shield')}</template>
   <div class="kada-window workspace-frame board-window" id="app">
+    ${workboardProductRailMarkup}
     ${workspaceSidebar(true)}
     <main class="board-main">
       <header class="workspace-toolbar board-toolbar">
@@ -182,7 +184,9 @@ export const workboardPage = String.raw`<!doctype html>
     }
     render();
     renderDetail();
-    get('count').textContent = directory.inbox.filter(event => !event.readAt).length || '';
+    const unread = directory.inbox.filter(event => !event.readAt).length;
+    get('count').textContent = unread || '';
+    get('rail-inbox').dataset.unread = String(unread);
     const threads = get('threads');
     threads.replaceChildren();
     for (const thread of directory.threads) {
@@ -766,6 +770,10 @@ export const workboardPage = String.raw`<!doctype html>
   get('items-view').addEventListener('click', () => setView(false));
   get('deadlines').addEventListener('click', () => setView(true));
   get('workboard').addEventListener('click', () => { setView(false); if (narrow.matches) setSidebar(false); });
+  get('rail-tasks').addEventListener('click', () => setView(false));
+  for (const control of document.querySelectorAll('[data-rail-link]')) control.addEventListener('click', () => {
+    if (!busy && !launching) location.assign(control.dataset.railLink);
+  });
   for (const control of get('mobile-navigation').querySelectorAll('[data-mobile-view]')) control.addEventListener('click', () => {
     const destination = control.dataset.mobileView;
     if (destination === 'tasks') { setView(false); if (narrow.matches) setSidebar(false); }

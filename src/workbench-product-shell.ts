@@ -5,15 +5,37 @@ import { workspaceIcon } from './workspace-shell.js';
 const navigation = (id: string, name: string, icon: string, extra = '') =>
   `<button type="button" class="product-nav-button" id="${id}" aria-label="${name}" title="${name}" ${extra}>${workspaceIcon(icon)}<span class="product-nav-label">${name}</span></button>`;
 
-export const productShellMarkup = String.raw`
-${kadaBrandSymbol}
+const productRailSymbols = String.raw`
 <svg hidden aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
   <symbol id="i-product-feed" viewBox="0 0 24 24"><rect x="5" y="3" width="15" height="17" rx="2"/><path d="M5 7H3v12a2 2 0 0 0 2 2h12M9 7h7M9 11h7M9 15h4"/></symbol>
   <symbol id="i-product-idea" viewBox="0 0 24 24"><path d="M9 18h6m-5 3h4M8 14a6 6 0 1 1 8 0c-1 1-1 2-1 2H9s0-1-1-2Z"/></symbol>
   <symbol id="i-product-tasks" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="m8 12 3 3 5-6"/></symbol>
   <symbol id="i-product-library" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/><path d="m17.5 3 4 7h-8ZM6.5 14 10 17.5 6.5 21 3 17.5Z"/></symbol>
   <symbol id="i-product-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
-</svg>
+</svg>`;
+
+export const workboardProductRailMarkup = String.raw`
+${productRailSymbols}
+<nav class="product-rail" aria-label="Kada 导航">
+  <button type="button" class="product-profile" id="rail-assistants" data-rail-link="/workbench?view=settings&amp;panel=assistants" aria-label="我的助手" title="我的助手">${kadaBrandMark}</button>
+  <div class="product-rail-main">
+    ${navigation('rail-chat', '聊天', 'chat', 'data-rail-link="/workbench"')}
+    ${navigation('rail-search', '搜索', 'search', 'data-rail-link="/workbench?view=search"')}
+    ${navigation('rail-inbox', '动态', 'product-feed', 'data-rail-link="/workbench?view=inbox"')}
+    ${navigation('rail-ideas', '点子', 'product-idea', 'data-rail-link="/workbench?view=ideas"')}
+    ${navigation('rail-tasks', '任务', 'product-tasks', 'aria-current="page"')}
+    ${navigation('rail-library', '资源库', 'product-library', 'data-rail-link="/workbench?view=library"')}
+    <span class="product-rail-separator" aria-hidden="true"></span>
+    ${navigation('rail-dashboard', '工作面板', 'pane', 'data-rail-link="/workbench?view=dashboard"')}
+    ${navigation('rail-followups', '跟进', 'calendar', 'data-rail-link="/workbench?view=followups"')}
+    ${navigation('rail-new', '新对话', 'new', 'data-rail-link="/workbench?view=new"')}
+  </div>
+  <div class="product-rail-bottom">${navigation('rail-settings', '设置', 'settings', 'data-rail-link="/workbench?view=settings"')}</div>
+</nav>`;
+
+export const productShellMarkup = String.raw`
+${kadaBrandSymbol}
+${productRailSymbols}
 <nav class="product-rail" aria-label="Kada 导航">
   <button type="button" class="product-profile" id="assistant-settings" aria-label="我的助手" title="我的助手">${kadaBrandMark}</button>
   <div class="product-rail-main">
