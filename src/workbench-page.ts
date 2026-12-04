@@ -441,6 +441,69 @@ export const workbenchPage = String.raw`<!doctype html>
     ${productPagesStyle}
     ${kadaCompanionStyle}
     ${feedViewStyle}
+    #app .brief { min-width: 0; width: min(calc(100% - var(--avatar-size) - var(--message-gap)), 620px); box-shadow: none; }
+    #app .brief .state-card-head { flex-wrap: wrap; align-items: flex-start; gap: 7px 12px; padding: 0; border: 0; }
+    #app .brief .state-card-head h2 { min-width: 0; margin: 0; padding: 0; border: 0; overflow-wrap: anywhere; font-size: 15px; line-height: 1.5; font-weight: 600; }
+    #app .brief-status { flex: none; padding: 2px 8px; border-radius: 999px; background: var(--panel); }
+    #app .brief-summary { margin-top: 8px; color: var(--muted); font-size: 13px; line-height: 1.65; }
+    #app .brief .brief-questions { margin: 9px 0 0; padding-inline-start: 18px; font-size: 13px; line-height: 1.7; }
+    #app .brief-workspace { margin-top: 10px; }
+    #app .brief-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    #app .brief-chip { min-width: 0; max-width: 100%; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--muted); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+    #app .brief-choices { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; margin-top: 16px; }
+    #app .brief-choice { display: flex; align-items: center; gap: 11px; width: 100%; min-width: 0; min-height: 58px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--control-radius); background: var(--surface); color: var(--ink); text-align: start; }
+    #app .brief-choice-copy { display: grid; gap: 3px; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    #app .brief-choice-copy strong { font-size: 13px; line-height: 1.5; font-weight: 600; }
+    #app .brief-choice-copy > span { color: var(--muted); font-size: 12px; line-height: 1.6; }
+    #app .brief-choice > svg { color: var(--muted); }
+    #app .brief-choice.is-primary { border-color: var(--primary); background: var(--primary); color: var(--primary-fg); }
+    #app .brief-choice.is-primary :is(svg, .brief-choice-copy > span) { color: inherit; }
+    #app .brief-choice.is-primary .brief-choice-copy > span { opacity: .85; }
+    #app .brief-details { min-width: 0; margin-top: 12px; border-top: 1px solid var(--line); }
+    #app .brief-details summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding-block: 9px; list-style: none; color: var(--muted); font-size: 12px; line-height: 1.6; cursor: pointer; overflow-wrap: anywhere; }
+    #app .brief-details summary::-webkit-details-marker { display: none; }
+    #app .brief-details summary > svg { width: 14px; height: 14px; }
+    #app .brief-details[open] > summary > svg { transform: rotate(90deg); }
+    #app .brief-section { grid-template-columns: minmax(0, 86px) minmax(0, 1fr); gap: 12px; padding-block: 8px; border: 0; font-size: 12px; }
+    #app .brief-section > * { min-width: 0; overflow-wrap: anywhere; }
+    #app .brief-details li { white-space: pre-wrap; }
+    #app .brief-verification { margin-top: 10px; }
+    #app .brief-verification h3 { margin: 0; color: var(--muted); font-size: 12px; font-weight: 500; }
+    #app .brief-details pre { max-width: 100%; max-height: 260px; margin: 8px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--control-radius); background: var(--panel); color: var(--ink); font: 12px/1.65 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; overflow: auto; }
+    #app .brief-audit[open] > summary > svg { transform: rotate(90deg); }
+    #app .question-choices { display: grid; grid-template-columns: minmax(0, 1fr); width: min(100%, 520px); gap: 7px; margin-top: 12px; }
+    #app .question-choice { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; min-height: 44px; padding: 10px 12px; border: 1px solid var(--control-line); border-radius: var(--control-radius); background: var(--surface); color: var(--ink); font-size: 13px; line-height: 1.5; text-align: start; overflow-wrap: anywhere; }
+    #app .question-choice-label { flex: 1; min-width: 0; }
+    #app .question-choice-number { display: grid; place-items: center; flex: none; min-width: 22px; height: 22px; padding-inline: 4px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); color: var(--muted); font-size: 11px; }
+    #app .question-choice-arrow { flex: none; color: var(--muted); }
+    #app .question-choice[data-selected] { border-color: var(--focus); background: var(--brand-soft); color: var(--brand-ink); }
+    #app .question-choice.is-custom { width: fit-content; max-width: 100%; border-color: transparent; background: transparent; color: var(--muted); }
+    #app .question-help { margin-top: 8px; }
+    #app .approval-card { margin-inline: 0; margin-inline-start: calc(var(--avatar-size) + var(--message-gap)); }
+    #app .approval-tool { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; margin-block: 12px 8px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); font: 500 12px/1.6 ui-monospace, monospace; }
+    #app .approval-tool > svg { width: 16px; height: 16px; padding: 0; background: none; color: var(--muted); }
+    #app .approval-tool > span { min-width: 0; overflow-wrap: anywhere; }
+    #app .approval-arguments { margin-block: 10px; padding: 4px 12px; border: 1px solid var(--line); background: var(--panel); }
+    #app .approval-arguments > div { display: grid; grid-template-columns: minmax(0, 30%) minmax(0, 1fr); gap: 12px; padding-block: 8px; }
+    #app .approval-arguments > div + div { border-top: 1px solid var(--line); }
+    #app .approval-arguments dt { color: var(--muted); }
+    #app .approval-arguments dt::after { content: none; }
+    #app .approval-arguments dd { min-width: 0; margin: 0; color: var(--ink); white-space: pre-wrap; }
+    #app .approval-card .actions { gap: 8px; margin-top: 14px; }
+    #app .approval-card .actions button { min-height: 44px; border-color: transparent; }
+    #app .approval-card .actions .subtle { color: var(--muted); }
+    #app :is(.brief-choice, .question-choice):disabled { opacity: .6; cursor: default; }
+    #app :is(.brief-choice, .question-choice, .brief-details summary, .approval-card .actions button):focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+    @media (hover: hover) {
+      #app :is(.brief-choice, .question-choice):hover:not(:disabled) { background: var(--hover); }
+      #app .brief-choice.is-primary:hover:not(:disabled) { background: var(--primary); filter: brightness(.94); }
+    }
+    @media (max-width: 680px) {
+      #app .brief { width: 100%; margin-inline-start: 0; }
+      #app .brief > .assistant-mark, #app .kada-companion-header { display: none; }
+      #app .brief-section, #app .approval-arguments > div { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+      #app .brief-choice { padding: 11px 12px; }
+    }
     #app .toolbar-end { min-width: 0; }
     #app .composer { grid-template-columns: 36px minmax(0, 1fr) 36px 36px; }
     #app .composer #voice-input { grid-column: 3; grid-row: 1; display: grid; place-items: center; width: 36px; height: 36px; padding: 8px; border-radius: var(--control-radius); color: var(--muted); background: color-mix(in srgb, var(--panel) 68%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
@@ -1305,10 +1368,12 @@ export const workbenchPage = String.raw`<!doctype html>
       return card;
     }
     function syncQuestionChoices() {
-      for (const choice of byId('column').querySelectorAll('[data-question-option]')) {
-        const chosen = choice.dataset.questionOption === field.value;
-        choice.setAttribute('aria-pressed', String(chosen));
-        choice.toggleAttribute('data-selected', chosen);
+      for (const choice of byId('column').querySelectorAll('.question-choices button, .brief-choice')) {
+        if (choice.dataset.questionOption !== undefined) {
+          const chosen = choice.dataset.questionOption === field.value;
+          choice.setAttribute('aria-pressed', String(chosen));
+          choice.toggleAttribute('data-selected', chosen);
+        }
         choice.disabled = sending || field.disabled || field.readOnly;
       }
     }
@@ -1316,22 +1381,74 @@ export const workbenchPage = String.raw`<!doctype html>
       const brief = task.brief;
       const card = element('section', '', 'inline-state brief');
       const heading = element('div', '', 'state-card-head');
-      heading.append(element('h2', '执行方案'), element('span', task.status === 'awaiting_confirmation' ? '等待确认' : statuses[task.status], 'status-text'));
+      heading.append(element('h2', brief.outcome), element('span', task.status === 'awaiting_confirmation' ? '待你选择' : statuses[task.status], 'status-text brief-status'));
       card.append(assistantMark('assistant-mark'), heading);
-      if (task.thread?.sourceWorkspace) {
-        card.append(element('p', '执行目录 · ' + task.workspace + '\n来源项目 · ' + task.thread.sourceWorkspace, 'status-text'));
-        const report = task.thread.reportBack ? '核验结果回传原聊天。' : '自动回传已关闭。';
-        card.append(element('p', report + '方案与应用动作在执行项目确认。', 'status-text'));
-      }
       const budget = brief.budget;
-      const cost = ['US$' + budget.maxEstimatedCostUsd + ' 上限'];
-      if (task.budget.priceKnown === false) cost.push('当前模型价格未知');
-      else cost.push('已用 US$' + task.budget.estimatedCostUsd.toFixed(4));
+      const deliverablePreview = brief.deliverables.slice(0, 2).map(name => '「' + name + '」').join('、') +
+        (brief.deliverables.length > 2 ? '等 ' + brief.deliverables.length + ' 项交付物' : '');
+      const inputPreview = brief.inputs.length ? '「' + brief.inputs[0] + '」' + (brief.inputs.length > 1 ? '等 ' + brief.inputs.length + ' 份资料' : '') : '';
+      const lead = brief.inputs.length ? '准备参考' + inputPreview + '，完成后输出' + deliverablePreview + '。' : '准备直接执行并输出' + deliverablePreview + '。';
+      card.append(element('p', lead, 'brief-summary'));
+      if (brief.questions.length) {
+        const questions = element('ul', '', 'brief-questions');
+        questions.append(...brief.questions.map(question => element('li', question)));
+        card.append(questions);
+      }
+      if (task.thread?.sourceWorkspace) card.append(element('p', '跨项目执行 · ' + task.workspace, 'status-text brief-workspace'));
       const duration = budget.maxDurationMs % 60000 === 0 ? budget.maxDurationMs / 60000 + ' 分钟' : budget.maxDurationMs / 1000 + ' 秒';
+      const limits = ['上限 US$' + budget.maxEstimatedCostUsd, duration];
+      if (budget.maxTotalTokens !== undefined) limits.push(budget.maxTotalTokens + ' token');
+      if (task.budget.priceKnown === false) limits.push('价格未知');
+      const chips = element('div', '', 'brief-chips');
+      chips.append(element('span', '交付：' + brief.deliverables.slice(0, 2).join('、') + (brief.deliverables.length > 2 ? ' 等 ' + brief.deliverables.length + ' 项' : ''), 'brief-chip'));
+      if (brief.inputs.length) chips.append(element('span', '资料：' + brief.inputs.length + ' 份', 'brief-chip'));
+      chips.append(element('span', limits.join(' · '), 'brief-chip'));
+      card.append(chips);
+      if (task.status === 'awaiting_confirmation') {
+        const choices = element('div', '', 'brief-choices');
+        const confirming = actingTask === task.id + ':/confirm';
+        card.setAttribute('aria-busy', String(confirming));
+        const adjust = message => {
+          if (sending || confirming || field.disabled || field.readOnly) return;
+          field.value = message;
+          syncQuestionChoices();
+          field.focus();
+          field.setSelectionRange(message.length, message.length);
+        };
+        for (const [title, subtitle, action, primary] of [
+          [confirming ? '正在开始执行…' : '按此方案直接开始', '输出 ' + deliverablePreview + '，完成后自动核验交付',
+            () => taskAction(task.id, '/confirm', { revision: brief.revision, digest: task.briefDigest }), true],
+          [brief.inputs.length ? '调整分析范围或输出格式' : '只做要点梳理，调整输出形式', '先告诉我你想侧重的内容、格式或要增减的文件',
+            () => adjust('请调整方案：'), false],
+          ['调整预算、时限或补充要求', '修改费用/时间上限，或补充其他约束条件',
+            () => adjust('请调整预算或补充要求：'), false],
+        ]) {
+          const choice = button('', action, 'brief-choice' + (primary ? ' is-primary' : ''));
+          const copy = element('span', '', 'brief-choice-copy');
+          copy.append(element('strong', title), element('span', subtitle));
+          if (primary) choice.append(icon('forward'), copy);
+          else choice.append(copy, icon('forward'));
+          choice.disabled = sending || confirming;
+          choices.append(choice);
+        }
+        card.append(choices);
+      }
+      const details = element('details', '', 'brief-details');
+      const summary = element('summary');
+      summary.append(element('span', '查看完整范围、验收标准与预算明细'), icon('forward'));
+      details.append(summary);
+      if (task.thread?.sourceWorkspace) {
+        details.append(element('p', '执行目录 · ' + task.workspace + '\n来源项目 · ' + task.thread.sourceWorkspace, 'status-text'));
+        const report = task.thread.reportBack ? '核验结果回传原聊天。' : '自动回传已关闭。';
+        details.append(element('p', report + '方案与应用动作在执行项目确认。', 'status-text'));
+      }
+      const cost = ['已用 US$' + task.budget.estimatedCostUsd + ' / 上限 US$' + budget.maxEstimatedCostUsd];
+      if (task.budget.priceKnown === false) cost.push('当前模型价格未知');
       const facts = [
         ['预期成果', [brief.outcome]], ['交付物', brief.deliverables], ['输入资料', brief.inputs],
         ['验收标准', brief.criteria.map(item => item.text)], ['执行范围', brief.scope], ['假设', brief.assumptions],
         ['待补充', brief.questions], ['任务预算', [cost.join(' · ')]], ['执行时限', [duration]],
+        ['方案版本', [String(brief.revision)]], ['方案摘要', [task.briefDigest]],
       ];
       if (budget.maxTotalTokens !== undefined) facts.push(['Token 上限', [String(budget.maxTotalTokens)]]);
       for (const [label, values] of facts) {
@@ -1340,25 +1457,21 @@ export const workbenchPage = String.raw`<!doctype html>
         list.replaceChildren(...values.map(value => element('li', value)));
         const section = element('div', '', 'brief-section');
         section.append(element('strong', label), list);
-        card.append(section);
+        details.append(section);
       }
       const commands = brief.criteria.flatMap(item => item.verification ? [item.verification.command] : []);
       if (commands.length) {
-        const verification = element('details', '', 'status-text');
-        verification.append(element('summary', '核验命令'), ...commands.map(command => element('p', command)));
-        card.append(verification);
+        const verification = element('div', '', 'brief-verification');
+        verification.append(element('h3', '核验命令'), ...commands.map(command => element('pre', command)));
+        details.append(verification);
       }
-      if (task.status === 'awaiting_confirmation') {
-        const actions = element('div', '', 'actions');
-        const confirming = actingTask === task.id + ':/confirm';
-        card.setAttribute('aria-busy', String(confirming));
-        const confirm = button(confirming ? '正在提交…' : '确认并开始', () => taskAction(task.id, '/confirm', { revision: brief.revision, digest: task.briefDigest }), 'primary');
-        const adjust = button('调整方案', () => field.focus());
-        confirm.disabled = sending;
-        adjust.disabled = sending;
-        actions.append(confirm, adjust);
-        card.append(actions);
-      }
+      const audit = element('details', '', 'brief-audit');
+      const auditSummary = element('summary');
+      auditSummary.append(element('span', '方案与用量原始记录'), icon('forward'));
+      audit.append(auditSummary, element('pre', JSON.stringify({ brief, budget: task.budget, workspace: task.workspace,
+        sourceWorkspace: task.thread?.sourceWorkspace, reportBack: task.thread?.reportBack, briefDigest: task.briefDigest }, null, 2)));
+      details.append(audit);
+      card.append(details);
       return card;
     }
     function renderApprovals(task) {
@@ -1370,16 +1483,17 @@ export const workbenchPage = String.raw`<!doctype html>
         card.setAttribute('aria-busy', String(deciding));
         card.toggleAttribute('data-pending', approval.status === 'pending' && !approval.decision);
         const head = element('div', '', 'state-card-head');
-        head.append(element('h2', '应用动作审批'), element('span', deciding ? '正在提交决定…' : approval.status === 'pending' ? '等待批准' : labels[approval.status] || approval.status, 'status-text'));
+        head.append(element('h2', '应用动作审批'), element('span', deciding ? '正在提交决定…' : approval.status === 'pending' ? '等待批准' : labels[approval.status] || approval.status, 'status-text brief-status'));
         const identity = element('p', '', 'approval-tool');
-        identity.append(icon('file'), approval.connection + ' · ' + approval.tool);
+        identity.append(icon('file'), element('span', approval.connection + ' · ' + approval.tool));
         const argumentsList = element('dl', '', 'approval-arguments');
         for (const [name, value] of Object.entries(approval.arguments)) {
           const row = element('div');
           row.append(element('dt', name), element('dd', typeof value === 'string' ? value : JSON.stringify(value, null, 2)));
           argumentsList.append(row);
         }
-        card.append(head, identity, element('p', '工作区 · ' + task.workspace, 'status-text approval-workspace'), argumentsList);
+        card.append(head, element('p', '助手请求执行一次外部操作', 'brief-summary'), identity,
+          element('p', '工作区 · ' + task.workspace, 'status-text approval-workspace'), argumentsList);
         const source = approval.source ? '来自 ' + approval.source.name : '来自当前对话';
         card.append(element('p', source, 'status-text approval-source'));
         if (approval.status === 'pending') {
@@ -1389,7 +1503,7 @@ export const workbenchPage = String.raw`<!doctype html>
         if (approval.result) card.append(element('p', approval.result, 'status-text'));
         if (approval.status === 'pending' && !approval.decision && task.control === 'active' && !task.archived) {
           const actions = element('div', '', 'actions');
-          for (const [decision, label] of [['allow', '允许一次'], ['deny', '拒绝']]) {
+          for (const [decision, label] of [['allow', '允许这一次'], ['deny', '拒绝']]) {
             const control = button(label, () => decideAction(task.id, approval, decision), decision === 'allow' ? 'primary' : 'subtle');
             control.disabled = deciding;
             actions.append(control);
@@ -1659,18 +1773,31 @@ export const workbenchPage = String.raw`<!doctype html>
             const options = element('div', '', 'question-choices');
             options.setAttribute('role', 'group');
             options.setAttribute('aria-label', '选择答复');
-            for (const option of question.options) {
+            for (const [index, option] of question.options.entries()) {
               const choice = button('', () => {
                 if (sending || field.disabled || field.readOnly) return;
                 field.value = option;
                 syncQuestionChoices();
                 field.focus();
+                byId('compose').requestSubmit();
               }, 'question-choice');
               choice.dataset.questionOption = option;
-              choice.append(element('span', option));
+              const number = element('span', String(index + 1), 'question-choice-number');
+              number.setAttribute('aria-hidden', 'true');
+              const arrow = element('span', '→', 'question-choice-arrow');
+              arrow.setAttribute('aria-hidden', 'true');
+              choice.append(number, element('span', option, 'question-choice-label'), arrow);
               options.append(choice);
             }
-            state.append(options, element('p', '选择后发送，也可以直接输入其他答复。', 'status-text question-help'));
+            const custom = button('', () => {
+              if (sending || field.disabled || field.readOnly) return;
+              field.value = '';
+              syncQuestionChoices();
+              field.focus();
+            }, 'question-choice is-custom');
+            custom.append(icon('queue-edit'), element('span', '输入其他想法…', 'question-choice-label'));
+            options.append(custom);
+            state.append(options, element('p', '点选即可回复，或直接在下方输入补充。', 'status-text question-help'));
           }
         }
       } else if (task.status === 'interrupted') {
