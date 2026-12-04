@@ -1769,6 +1769,13 @@ export const workbenchPage = String.raw`<!doctype html>
     byId('new').addEventListener('click', () => select(null));
     byId('product-new').addEventListener('click', () => select(null));
     byId('product-chat').addEventListener('click',returnToProductChat);
+    const isApplePlatform = /Mac|iPhone|iPad|iPod/i.test(navigator.userAgentData?.platform || navigator.platform || navigator.userAgent);
+    const searchShortcutText = isApplePlatform ? '⌘K' : 'Ctrl K';
+    const searchShortcutEl = byId('search-shortcut');
+    if (searchShortcutEl) searchShortcutEl.textContent = searchShortcutText;
+    const searchShortcutLabel = isApplePlatform ? '⌘K' : 'Ctrl+K';
+    byId('product-search')?.setAttribute('title', '搜索 (' + searchShortcutLabel + ')');
+    byId('search')?.setAttribute('title', '搜索会话 (' + searchShortcutLabel + ')');
     byId('product-search').addEventListener('click',()=>byId('search').click());
     byId('context-search').addEventListener('input',renderSidebar);
     byId('product-ideas').addEventListener('click',()=>openProductPage('ideas'));

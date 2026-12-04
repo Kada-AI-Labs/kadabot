@@ -79,7 +79,7 @@ ${productRailSymbols}
   <div class="product-rail-bottom">${navigation('product-settings', '设置', 'settings')}</div>
 </nav>
 <aside class="workspace-sidebar product-context" id="sidebar" aria-label="会话列表">
-  <div class="product-context-head"><label class="product-context-search">${workspaceIcon('search')}<input id="context-search" type="search" aria-label="搜索会话列表" placeholder="搜索"><kbd aria-hidden="true">⌘K</kbd></label><button type="button" id="sidebar-close" class="workspace-icon-button" aria-label="关闭侧栏">${workspaceIcon('close')}</button></div>
+  <div class="product-context-head"><label class="product-context-search">${workspaceIcon('search')}<input id="context-search" type="search" aria-label="搜索会话列表" placeholder="搜索"><kbd id="search-shortcut" aria-hidden="true">⌘K</kbd></label><button type="button" id="sidebar-close" class="workspace-icon-button" aria-label="关闭侧栏">${workspaceIcon('close')}</button></div>
   <div class="product-context-caption"><span>会话</span><button type="button" id="new" class="workspace-icon-button" aria-label="新对话" title="新对话">${workspaceIcon('add')}</button></div>
   <section class="workspace-project" id="workspace-project" aria-label="当前项目会话"><nav class="workspace-threads" id="threads" aria-label="最近会话"></nav><p id="context-empty" class="status-text" hidden></p></section>
   <div class="product-context-footer">${workspaceIcon('folder')}<span id="sidebar-project">本机项目</span><button type="button" id="sidebar-settings" class="workspace-icon-button" aria-label="项目设置" title="项目设置" popovertarget="settings-popover">${workspaceIcon('more')}</button></div>
