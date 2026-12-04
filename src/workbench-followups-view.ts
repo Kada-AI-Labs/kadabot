@@ -1,6 +1,6 @@
 export const followupsViewStyle = String.raw`
-  #followups-view { min-height: 0; overflow: auto; padding: 24px; color: var(--ink, CanvasText); }
-  #followups-view .followups-layout { display: grid; grid-template-columns: minmax(0,1fr) minmax(280px,340px); align-items: start; min-height: 100%; gap: 20px; }
+  #followups-view { min-height: 0; overflow: auto; padding: 28px 30px 40px; color: var(--ink, CanvasText); }
+  #followups-view .followups-layout { width: min(100%, 1040px); margin-inline: auto; display: grid; grid-template-columns: minmax(0,1fr) minmax(280px,340px); align-items: start; min-height: 100%; gap: 20px; }
   #followups-view .followups-main, #followups-inspector { min-width: 0; border: 1px solid var(--line, GrayText); border-radius: var(--panel-radius, 12px); padding: 20px; background: var(--surface, Canvas); }
   #followups-view .followups-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
   #followups-view .followups-heading h2 { margin: 0; font-size: 22px; font-weight: 650; line-height: 1.3; letter-spacing: -.02em; }

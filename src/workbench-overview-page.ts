@@ -1,5 +1,6 @@
 export const overviewStyle = String.raw`
-  .overview-view { min-width: 0; min-height: 0; overflow: auto; padding: 28px 30px 35px; background: var(--surface); font-size: 14px; font-variant-numeric: tabular-nums; scrollbar-gutter: stable; }
+  .overview-view { min-width: 0; min-height: 0; overflow: auto; padding: 28px 30px 40px; background: var(--surface); font-size: 14px; font-variant-numeric: tabular-nums; scrollbar-gutter: stable; }
+  .overview-shell { width: min(100%, 1040px); margin-inline: auto; }
   .overview-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 28px; }
   .overview-heading h2 { font-size: 22px; font-weight: 650; letter-spacing: -.025em; }
   .overview-heading p { margin-top: 7px; color: var(--muted); font-size: 12px; }
@@ -21,8 +22,8 @@ export const overviewStyle = String.raw`
   .overview-row small { display: block; font-size: 12px; color: var(--muted); margin-top: 6px; }
   .overview-row button { flex: none; border: 1px solid var(--line); border-radius: var(--control-radius); padding: 6px 11px; background: var(--surface); }
   .overview-empty { font-size: 12px; color: var(--muted); padding: 18px 0 12px; }
-  .overview-file-list { margin-left: 45px; }
-  .overview-file-list button { display: flex; align-items: center; width: 100%; padding: 11px 0; gap: 9px; text-align: start; color: var(--ink); }
+  .overview-file-list { margin-left: 36px; padding-top: 4px; }
+  .overview-file-list button { display: flex; align-items: center; width: 100%; padding: 9px 10px; gap: 9px; border-radius: 8px; text-align: start; color: var(--ink); }
   .overview-file-list button span { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
   .overview-file-list .workspace-icon { width: 16px; height: 16px; flex: none; color: var(--muted); }
   .overview-file-list .workspace-icon:first-child { color: var(--brand-ink, var(--muted)); }
@@ -56,8 +57,8 @@ export const overviewStyle = String.raw`
     .overview-row p { font-size: 12px; -webkit-line-clamp: 2; line-height: 1.75; }
     .overview-row > button { min-height: 44px; margin: 0; font-size: 12px; padding-inline: 9px; }
     .overview-empty { padding: 10px 0 14px; line-height: 1.8; }
-    .overview-file-list { margin-left: 40px; }
-    .overview-file-list button { min-height: 48px; font-size: 13px; padding-block: 10px; }
+    .overview-file-list { margin-left: 32px; }
+    .overview-file-list button { min-height: 48px; font-size: 13px; padding: 10px 8px; }
     .overview-layout { gap: 22px; }
     .overview-aside { padding: 18px; }
     .overview-upcoming { min-height: 58px; }
@@ -70,9 +71,11 @@ export const overviewStyle = String.raw`
 
 export const overviewMarkup = String.raw`
   <section id="overview-view" class="overview-view" aria-label="工作面板" hidden>
-    <div class="overview-heading"><div><h2>工作面板</h2><p id="overview-summary">正在读取任务进展…</p></div><button type="button" class="primary" id="overview-new">交代一件事</button></div>
-    <p class="overview-error" id="overview-error" role="alert" hidden></p><button type="button" id="overview-retry" class="subtle" hidden>重新读取工作面板</button>
-    <div class="overview-layout"><div class="overview-main" id="overview-main"></div><aside class="overview-aside" id="overview-aside" aria-label="近期任务安排"></aside></div>
+    <div class="overview-shell">
+      <div class="overview-heading"><div><h2>工作面板</h2><p id="overview-summary">正在读取任务进展…</p></div><button type="button" class="primary" id="overview-new">交代一件事</button></div>
+      <p class="overview-error" id="overview-error" role="alert" hidden></p><button type="button" id="overview-retry" class="subtle" hidden>重新读取工作面板</button>
+      <div class="overview-layout"><div class="overview-main" id="overview-main"></div><aside class="overview-aside" id="overview-aside" aria-label="近期任务安排"></aside></div>
+    </div>
   </section>
 `;
 
