@@ -105,10 +105,10 @@ export const kadaCompanionStyle = String.raw`
 
   .kada-avatar-ring {
     position: relative;
-    width: 44px;
-    height: 44px;
+    width: 48px;
+    height: 48px;
     border-radius: 50%;
-    padding: 2px;
+    padding: 2.5px;
     background: var(--line);
     box-shadow: 0 3px 12px color-mix(in srgb, #000000 12%, transparent);
     transition: transform .2s cubic-bezier(.22,1,.36,1), background .28s ease, box-shadow .28s ease;
@@ -135,6 +135,9 @@ export const kadaCompanionStyle = String.raw`
     background: var(--error);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--error) 20%, transparent);
   }
+  .kada-companion-host[data-companion-state="sleep"] .kada-avatar-ring {
+    background: color-mix(in srgb, var(--brand) 36%, var(--line));
+  }
 
   .kada-avatar-disc {
     position: relative;
@@ -147,7 +150,24 @@ export const kadaCompanionStyle = String.raw`
     padding: 3px;
     background: radial-gradient(circle at 35% 24%, color-mix(in srgb, var(--brand) 16%, var(--panel)), var(--surface));
   }
-  .kada-avatar-disc.has-custom-photo { padding: 0; }
+  .kada-avatar-disc.has-custom-photo,
+  .kada-avatar-disc.has-companion-video { padding: 0; }
+  .kada-avatar-disc.has-companion-video,
+  .kada-hero-pod.has-companion-video { background: #ffffff; }
+  .kada-companion-video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .22s ease;
+  }
+  .kada-companion-video.is-ready { opacity: 1; }
+  .kada-avatar-disc .kada-companion-video { border-radius: 50%; transform: scale(1.14); }
+  .kada-hero-pod .kada-companion-video { border-radius: inherit; transform: scale(1.06); }
   .kada-avatar-photo {
     width: 100%;
     height: 100%;
@@ -196,6 +216,7 @@ export const kadaCompanionStyle = String.raw`
   .kada-companion-host[data-companion-state="waiting"] .kada-companion-dot { background: var(--amber-ink); animation: kada-dot-blink 1.4s ease-in-out infinite; }
   .kada-companion-host[data-companion-state="happy"] .kada-companion-dot { background: var(--mint-ink); }
   .kada-companion-host[data-companion-state="error"] .kada-companion-dot { background: var(--error); }
+  .kada-companion-host[data-companion-state="sleep"] .kada-companion-dot { background: var(--muted); }
 
   /* Empty-state welcome hero companion pod */
   .kada-hero-stage {
@@ -206,19 +227,21 @@ export const kadaCompanionStyle = String.raw`
   }
   .kada-hero-pod {
     position: relative;
-    width: 88px;
-    height: 88px;
+    width: 108px;
+    height: 108px;
     padding: 10px;
-    border-radius: 26px;
+    border-radius: 28px;
     border: 1px solid var(--line);
     background: radial-gradient(circle at 35% 22%, color-mix(in srgb, var(--brand) 16%, var(--panel)), var(--surface));
     box-shadow: var(--card-shadow);
     display: grid;
     place-items: center;
+    overflow: hidden;
     cursor: pointer;
     user-select: none;
     transition: transform .2s cubic-bezier(.22,1,.36,1), border-color .22s ease, box-shadow .22s ease;
   }
+  .kada-hero-pod.has-companion-video { padding: 0; }
   .kada-hero-stage .kada-companion-pill {
     margin-top: -9px;
     font-size: 11.5px;
@@ -271,12 +294,14 @@ export const kadaCompanionStyle = String.raw`
 
   .kada-companion-host .eye-set { display: none; }
   .kada-companion-host[data-companion-state="idle"] .eye-idle,
+  .kada-companion-host[data-companion-state="sleep"] .eye-idle,
   .kada-companion-host[data-companion-state="working"] .eye-work,
   .kada-companion-host[data-companion-state="waiting"] .eye-idle,
   .kada-companion-host[data-companion-state="happy"] .eye-happy,
   .kada-companion-host[data-companion-state="error"] .eye-error { display: inline; }
   .kada-companion-host.is-poked .eye-set { display: none !important; }
   .kada-companion-host.is-poked .eye-happy { display: inline !important; }
+  .kada-companion-host.is-poked .kada-companion-video { animation: kada-poke-squish .58s cubic-bezier(.22,1.4,.36,1) !important; }
 
   @keyframes kada-ring-spin { to { --kada-spin: 360deg; } }
   @keyframes kada-ring-pulse-amber {
@@ -365,9 +390,9 @@ export const kadaCompanionStyle = String.raw`
   @media (max-width: 680px) {
     .toolbar.has-companion .assistant-select select { max-width: 96px; font-size: 12px; padding-inline: 6px 18px; }
     .kada-header-companion { top: max(4px, env(safe-area-inset-top)); }
-    .kada-avatar-ring { width: 38px; height: 38px; }
+    .kada-avatar-ring { width: 40px; height: 40px; }
     .kada-companion-pill { max-width: 124px; font-size: 10.5px; padding: 1px 7px; }
-    .kada-hero-pod { width: 76px; height: 76px; }
+    .kada-hero-pod { width: 92px; height: 92px; border-radius: 24px; }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -388,7 +413,14 @@ export const kadaCompanionHeaderMarkup = `<button type="button" id="header-compa
 
 export const kadaCompanionScript = String.raw`
     const companionReducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-    let companionPokeTimer, companionHappyTimer, companionLastCompletedId = '', companionVisualKey = '';
+    const companionMissingClips = new Set();
+    let companionPokeTimer, companionPokeMoodTimer, companionHappyTimer, companionLastCompletedId = '', companionPokeHappy = false;
+    function companionClipUrl(state) {
+      if (companionReducedMotion.matches) return '';
+      const mood = ['idle', 'working', 'waiting', 'happy', 'error', 'sleep'].includes(state) ? state : 'idle';
+      const url = route + '/companion/' + mood + '.mp4';
+      return companionMissingClips.has(url) ? '' : url;
+    }
     function companionCustomAvatarUrl(role) {
       const avatar = role?.appearance?.avatar;
       if (!avatar || !['image/png', 'image/jpeg', 'image/webp'].includes(avatar.mime)) return '';
@@ -410,12 +442,14 @@ export const kadaCompanionScript = String.raw`
       }
       return null;
     }
-    function renderCompanionVisual(container, role) {
+    function renderCompanionVisual(container, role, state) {
       const photo = companionCustomAvatarUrl(role);
-      const nextKey = photo ? 'photo:' + photo.slice(0, 64) + ':' + photo.length : 'kada';
+      const clip = photo ? '' : companionClipUrl(state);
+      const nextKey = photo ? 'photo:' + photo.slice(0, 64) + ':' + photo.length : clip ? 'clip:' + clip : 'kada';
       if (container.dataset.visualKey === nextKey) return;
       container.dataset.visualKey = nextKey;
       container.classList.toggle('has-custom-photo', Boolean(photo));
+      container.classList.toggle('has-companion-video', Boolean(clip));
       if (photo) {
         const img = document.createElement('img');
         img.className = 'kada-avatar-photo';
@@ -423,15 +457,52 @@ export const kadaCompanionScript = String.raw`
         img.alt = '';
         img.draggable = false;
         container.replaceChildren(img);
-      } else {
-        container.replaceChildren(byId('kada-companion-template').content.cloneNode(true));
+        return;
+      }
+      const existingSvg = container.querySelector('svg.kada-companion-svg');
+      if (!existingSvg) container.replaceChildren(byId('kada-companion-template').content.cloneNode(true));
+      const existingVideo = container.querySelector('video.kada-companion-video');
+      if (!clip) {
+        existingVideo?.remove();
+        return;
+      }
+      const video = existingVideo || document.createElement('video');
+      if (!existingVideo) {
+        video.className = 'kada-companion-video';
+        video.autoplay = true;
+        video.loop = true;
+        video.muted = true;
+        video.playsInline = true;
+        video.setAttribute('muted', '');
+        video.setAttribute('playsinline', '');
+        video.setAttribute('disablepictureinpicture', '');
+        video.addEventListener('loadeddata', () => video.classList.add('is-ready'));
+        video.addEventListener('playing', () => video.classList.add('is-ready'));
+        video.addEventListener('error', () => {
+          const failed = video.dataset.clipSrc;
+          if (failed) companionMissingClips.add(failed);
+          video.remove();
+          container.classList.remove('has-companion-video');
+          container.dataset.visualKey = 'kada';
+        });
+        container.append(video);
+      }
+      if (video.dataset.clipSrc !== clip) {
+        video.classList.remove('is-ready');
+        video.dataset.clipSrc = clip;
+        video.src = clip;
+        const playPromise = video.play?.();
+        if (playPromise && typeof playPromise.catch === 'function') playPromise.catch(() => {});
       }
     }
     function computeCompanionSnapshot() {
       const role = resolveCompanionRole();
       const name = role?.name || 'Kada';
       if (!token) {
-        return { state: connectionError ? 'error' : 'waiting', label: connectionError ? '连接已失效' : '未连接', role: null, name: 'Kada' };
+        return { state: connectionError ? 'error' : 'sleep', label: connectionError ? '连接已失效' : '未连接', role: null, name: 'Kada' };
+      }
+      if (companionPokeHappy) {
+        return { state: 'happy', label: name, role, name };
       }
       if (sending || uploading || (current && live.has(current.status))) {
         const busyText = uploading ? '上传中…' : current?.progress?.tools?.length ? '执行中…' : '思考中…';
@@ -442,6 +513,9 @@ export const kadaCompanionScript = String.raw`
       if (pendingApproval || waitingUser) {
         const waitText = pendingApproval ? '待审批' : '等你确认';
         return { state: 'waiting', label: name === 'Kada' ? waitText : name + ' · ' + waitText, role, name };
+      }
+      if (current && current.status === 'paused') {
+        return { state: 'sleep', label: name === 'Kada' ? '已暂停' : name + ' · 已暂停', role, name };
       }
       if (current && ['failed', 'blocked', 'interrupted', 'needs_attention', 'budget_limited'].includes(current.status)) {
         const errText = current.status === 'budget_limited' ? '已达额度' : '需要处理';
@@ -455,7 +529,7 @@ export const kadaCompanionScript = String.raw`
           companionHappyTimer = setTimeout(() => {
             companionHappyTimer = undefined;
             syncCompanion();
-          }, 4200);
+          }, 6000);
         }
         if (companionHappyTimer) return { state: 'happy', label: name === 'Kada' ? '已交付' : name + ' · 已交付', role, name };
       }
@@ -463,6 +537,9 @@ export const kadaCompanionScript = String.raw`
     }
     function pokeCompanion() {
       clearTimeout(companionPokeTimer);
+      clearTimeout(companionPokeMoodTimer);
+      companionPokeHappy = true;
+      syncCompanion();
       for (const host of document.querySelectorAll('.kada-companion-host')) {
         host.classList.remove('is-poked');
         void host.offsetWidth;
@@ -471,6 +548,10 @@ export const kadaCompanionScript = String.raw`
       companionPokeTimer = setTimeout(() => {
         for (const host of document.querySelectorAll('.kada-companion-host')) host.classList.remove('is-poked');
       }, 620);
+      companionPokeMoodTimer = setTimeout(() => {
+        companionPokeHappy = false;
+        syncCompanion();
+      }, 3600);
     }
     function syncCompanion() {
       const header = byId('header-companion');
@@ -484,11 +565,11 @@ export const kadaCompanionScript = String.raw`
       header.dataset.companionState = snapshot.state;
       header.setAttribute('aria-label', snapshot.name + ' · ' + snapshot.label + '（点击互动）');
       byId('header-companion-label').textContent = snapshot.label;
-      renderCompanionVisual(byId('header-companion-visual'), snapshot.role);
+      renderCompanionVisual(byId('header-companion-visual'), snapshot.role, snapshot.state);
       const hero = byId('hero-companion');
       if (hero) {
         hero.dataset.companionState = snapshot.state;
-        renderCompanionVisual(byId('hero-companion-visual') || hero, snapshot.role);
+        renderCompanionVisual(byId('hero-companion-visual') || hero, snapshot.role, snapshot.state);
         const heroLabel = byId('hero-companion-label');
         if (heroLabel) heroLabel.textContent = snapshot.label;
       }
@@ -513,7 +594,7 @@ export const kadaCompanionScript = String.raw`
       const snapshot = computeCompanionSnapshot();
       wrap.dataset.companionState = snapshot.state;
       label.textContent = snapshot.label;
-      renderCompanionVisual(pod, snapshot.role);
+      renderCompanionVisual(pod, snapshot.role, snapshot.state);
       return wrap;
     }
     byId('header-companion')?.addEventListener('click', pokeCompanion);

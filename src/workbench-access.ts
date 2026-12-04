@@ -73,7 +73,7 @@ export function createWorkbenchAccess(runtime: LocalRuntime, origin: string,
     if (path === prefix && req.method === 'GET') {
       const nonce = randomBytes(18).toString('base64url');
       res.writeHead(200, { ...viewHeaders, 'Content-Type': 'text/html; charset=utf-8',
-        'Content-Security-Policy': `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self'; frame-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'` });
+        'Content-Security-Policy': `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; img-src 'self' data:; media-src 'self'; connect-src 'self'; frame-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'` });
       res.end(workbenchPage.replace('__WORKBENCH_NONCE__', nonce));
       return true;
     }
@@ -81,6 +81,41 @@ export function createWorkbenchAccess(runtime: LocalRuntime, origin: string,
       const asset = await readFile(new URL('../docs/brand/kada-icon.svg', import.meta.url));
       res.writeHead(200, { ...viewHeaders, 'Content-Type': 'image/svg+xml', 'Content-Security-Policy': "default-src 'none'" });
       res.end(asset);
+      return true;
+    }
+    const companionClip = /^\/workbench\/companion\/(idle|working|waiting|happy|error|sleep)\.mp4$/.exec(path);
+    if (companionClip && req.method === 'GET') {
+      let bytes: Buffer;
+      try {
+        bytes = await readFile(new URL(`../docs/brand/companion/${companionClip[1]}.mp4`, import.meta.url));
+      } catch {
+        return send(404, { error: 'Companion clip not found.' });
+      }
+      const total = bytes.length;
+      const baseHeaders = {
+        ...viewHeaders,
+        'Content-Type': 'video/mp4',
+        'Accept-Ranges': 'bytes',
+        'Cache-Control': 'public, max-age=86400',
+        'Content-Security-Policy': "default-src 'none'",
+      };
+      const range = req.headers.range;
+      const match = typeof range === 'string' ? /^bytes=(\d*)-(\d*)$/.exec(range.trim()) : null;
+      if (match) {
+        const start = match[1] ? Number(match[1]) : Math.max(0, total - Number(match[2] || 0));
+        const end = match[2] ? Math.min(total - 1, Number(match[2])) : total - 1;
+        if (!Number.isFinite(start) || !Number.isFinite(end) || start > end || start >= total) {
+          res.writeHead(416, { ...baseHeaders, 'Content-Range': `bytes */${total}` });
+          res.end();
+          return true;
+        }
+        const chunk = bytes.subarray(start, end + 1);
+        res.writeHead(206, { ...baseHeaders, 'Content-Range': `bytes ${start}-${end}/${total}`, 'Content-Length': String(chunk.length) });
+        res.end(chunk);
+        return true;
+      }
+      res.writeHead(200, { ...baseHeaders, 'Content-Length': String(total) });
+      res.end(bytes);
       return true;
     }
     if (path === prefix + '/session' && req.method === 'POST') {
