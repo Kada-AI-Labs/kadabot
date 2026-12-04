@@ -24,12 +24,12 @@ export const productPagesMarkup = String.raw`
 
 export const productPagesStyle = String.raw`
   .product-page, .product-settings-view { min-width:0; min-height:0; overflow:auto; padding:28px 30px 40px; scrollbar-gutter:stable; background:var(--surface); font-size:14px; font-variant-numeric:tabular-nums; }
-  .product-page-heading { display:flex; align-items:start; gap:20px; justify-content:space-between; width:min(100%,900px); margin:0 auto 26px; }
+  .product-page-heading { display:flex; align-items:start; gap:20px; justify-content:space-between; width:min(100%,920px); margin:0 auto 26px; }
   .product-page-heading > div { min-width:0; }
   .product-page-heading h2 { font-size:22px; line-height:1.35; font-weight:650; letter-spacing:-.02em; }
   .product-page-heading p { font-size:13px; line-height:1.65; margin-top:8px; color:var(--muted); }
   .product-page-heading > button { flex:none; min-height:34px; border:1px solid var(--line); border-radius:8px; background:var(--surface); font-size:13px; }
-  .product-pages-content, .product-page-error { width:min(100%,900px); margin:auto; }
+  .product-pages-content, .product-page-error { width:min(100%,920px); margin:auto; }
   .product-page-error { margin-bottom:20px; color:var(--error); }
   .product-library-tools { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-bottom:22px; }
   .product-library-search { display:flex; align-items:center; gap:8px; min-width:200px; flex:1; max-width:300px; min-height:34px; border:1px solid var(--control-line); border-radius:8px; padding:7px 10px; background:var(--panel); color:var(--muted); }
@@ -45,6 +45,7 @@ export const productPagesStyle = String.raw`
   .product-file-cover iframe { position:absolute;inset:0;border:0;width:300%;height:300%;transform:scale(.333334);transform-origin:top left;pointer-events:none;background:var(--surface); }
   .product-ui .product-file-cover > svg { width:40px; height:40px; padding:9px; border-radius:10px; background:var(--brand-soft, var(--panel)); color:var(--brand-ink, var(--muted)); }
   .product-file-cover span { font-size:12px; letter-spacing:.04em; text-transform:uppercase; }
+  .product-file-cover .product-report-badge { padding:3px 8px; border-radius:5px; background:var(--brand-soft, var(--panel)); color:var(--brand-ink, var(--muted)); letter-spacing:0; text-transform:none; }
   .product-file-copy { padding:16px; display:grid; gap:6px; min-width:0; width:100%; }
   .product-file-copy strong { font-size:14px; line-height:1.5; font-weight:550; overflow-wrap:anywhere; }
   .product-file-copy small { font-size:12px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -62,7 +63,7 @@ export const productPagesStyle = String.raw`
   .product-idea strong { display:block; font-size:14px; line-height:1.6; font-weight:550; }
   .product-idea small { display:block; margin-top:3px; font-size:12px; line-height:1.7; color:var(--muted); }
   .product-ui .product-idea > svg:last-child { width:16px; height:16px; margin-top:7px; padding:0; border-radius:0; background:transparent; color:var(--muted); }
-  .product-setting-groups { width:min(100%,900px); margin:auto; }
+  .product-setting-groups, .product-settings-view .product-page-heading, #product-view[data-page="ideas"] :is(.product-page-heading, .product-pages-content, .product-page-error) { width:min(100%,720px); margin-inline:auto; }
   .product-setting-groups section + section { margin-top:26px; }
   .product-setting-groups h3 { font-size:12px; color:var(--muted); font-weight:550; margin:0 10px 9px; }
   .product-setting-card { border:1px solid var(--line); border-radius:12px; overflow:hidden; background:var(--surface); box-shadow:var(--card-shadow); }
@@ -101,6 +102,7 @@ export const productPagesScript = String.raw`
     if (followupDialog.open) followupDialog.close();
     if (remember) rememberView(name, null);
     changeView(name); updateAddress({ view:name }); productPageError();
+    byId('product-view').setAttribute('data-page', name);
     byId('product-title').textContent = name === 'library' ? '资源库' : '点子';
     byId('product-description').textContent = name === 'library' ? 'Kada 为你完成的页面、文档和文件。' : '从一件具体的事开始。选择后补充要求，再由你发送。';
     byId('product-refresh').hidden = name !== 'library';
@@ -144,7 +146,8 @@ export const productPagesScript = String.raw`
           } catch (failure) { error(failure.message); }
         },'product-file-card');
         control.disabled = file.state !== 'verified'; control.title = file.name + ' · ' + file.taskTitle;
-        const cover = element('div','','product-file-cover'); cover.append(icon(file.kind === 'pages' ? 'globe' : file.kind === 'images' ? 'eye' : 'file'),element('span',file.kind === 'pages' ? '页面' : file.kind === 'images' ? '图片' : file.name.split('.').pop()));
+        const isReport = file.name.toLowerCase().endsWith('.report.json');
+        const cover = element('div','','product-file-cover'); cover.append(icon(file.kind === 'pages' ? 'globe' : file.kind === 'images' ? 'eye' : 'file'),element('span',isReport ? '交互报告' : file.kind === 'pages' ? '页面' : file.kind === 'images' ? '图片' : file.name.split('.').pop(),isReport ? 'product-report-badge' : ''));
         if (file.kind === 'pages' && file.state === 'verified' && index < 6) {
           // Reuse the verified sandbox snapshot; never load an arbitrary workspace path into a card.
           void api(taskPath(file.taskId) + '/files/' + file.index + '/preview',{sha256:file.sha256}).then(result=>{
@@ -153,7 +156,8 @@ export const productPagesScript = String.raw`
           }).catch(()=>{ if(view==='library'&&render===productLibraryRender&&cover.isConnected)cover.lastElementChild.textContent='点击查看原交付'; });
         }
         const copy = element('div','','product-file-copy');
-        copy.append(element('strong',file.name),element('small',file.taskTitle));
+        const title = element('strong',isReport ? file.name.slice(0,-'.report.json'.length) : file.name); title.title = file.name;
+        copy.append(title,element('small',file.taskTitle));
         const time = element('time',deliveryDate.format(new Date(file.completedAt))); time.dateTime = new Date(file.completedAt).toISOString(); copy.append(time);
         if (file.state !== 'verified') copy.append(element('small','验收后已变化，请回原会话核对'));
         control.append(cover,copy); return control;
@@ -177,8 +181,8 @@ export const productPagesScript = String.raw`
         ['globe','把结果做成一个可打开的页面','将需要反复查看的信息整理成页面，完成后留在资源库。','请帮我做一个方便反复查看的页面。先问清用途、资料和页面内容，再给执行方案。']
       ]},
       {title:'持续跟进',items:[
-        ['calendar','每周回来核对一次进展','先确认跟进内容、时间、时区和每次预算，再安排执行。','我想安排每周项目回顾。请先和我确认要跟进什么、星期几、时间、时区和每次预算，再创建跟进。'],
-        ['product-tasks','把一个目标拆成能推进的工作','明确完成标准和先后顺序，确认后再开始。','请帮我把一个目标拆成具体工作。我会告诉你目标，请先确认完成标准、资料、时限与预算。']
+        ['calendar','每周回来核对一次进展','设好周期与关注重点，到点自动把结果整理推送到动态。','请帮我安排每周项目回顾。我会补充周期、时间、时区与关注重点，设好后到点自动核对进展，把结果整理推送到动态。'],
+        ['product-tasks','把一个目标拆成能推进的工作','把目标拆成清晰步骤，边推进边同步关键进展与交付。','请帮我把目标拆成清晰步骤，按完成标准和先后顺序推进，并同步关键进展与交付。我会补充目标、资料和时限。']
       ]}
     ];
     byId('product-content').replaceChildren(...groups.map(group=>{

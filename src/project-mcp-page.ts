@@ -21,7 +21,8 @@ export const projectMcpPage = String.raw`<!doctype html>
     .settings-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
     .workspace-toolbar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 0 23px; }
     .workspace-toolbar .settings-back { justify-self: start; }
-    .workspace-toolbar h1 { grid-column: 2; text-align: center; margin: 0; }
+    .workspace-settings .workspace-toolbar h1 { grid-column: 2; min-width: 0; text-align: start; margin: 0; color: var(--muted); font-size: 13px; font-weight: 450; }
+    .workspace-toolbar h1::before { content: '/'; margin-right: 8px; }
     .settings-main .kada-content { flex: 1; display: flex; flex-direction: column; min-height: 0; overflow: auto;
       padding: clamp(18px, 2.55vw, 39px); padding-block: clamp(18px, 1.65vw, 25px) clamp(18px, 1.45vw, 22px);
       font-size: 14px; }
@@ -31,10 +32,10 @@ export const projectMcpPage = String.raw`<!doctype html>
     @media (hover: hover) { .scope-nav a:hover { background: var(--hover); } }
     .scope-nav a[aria-current] { background: var(--brand-soft); color: var(--brand-ink); }
     label { display:flex; align-items:center; gap:8px; overflow-wrap:anywhere; }
-    .project-heading { gap: clamp(12px, 1.65vw, 25px); margin-bottom: clamp(14px, 1.7vw, 26px); }
-    .project-heading .kada-brand-mark { width: clamp(32px, 3.5vw, 54px); height: clamp(32px, 3.5vw, 54px); }
-    #project { margin: 0; font-size: 22px; line-height: 1.4; overflow-wrap: anywhere; }
-    #scope { margin: 3px 0 0; color: var(--muted); font-size: .88em; }
+    .project-heading { margin-bottom: 24px; }
+    .project-heading h1 { margin: 0; font-size: 22px; line-height: 1.3; font-weight: 650; letter-spacing: -.02em; }
+    .project-heading p { margin: 6px 0 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+    .mcp-window .workspace-project:not(:has(#settings-threads:not([hidden]) > *)) .workspace-project-caption { display: none; }
     #tool-scope-title { margin-top: clamp(15px, 1.8vw, 27px); }
     .inherit-row { gap: 12px; min-height: 64px;
       padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--panel-radius); background: var(--surface); }
@@ -57,7 +58,7 @@ export const projectMcpPage = String.raw`<!doctype html>
     #status.error, .binding-status.error { color:var(--error); }
     h2 { margin: 0 0 8px; font-size: 16px; font-weight: 600; }
     .section-hint { margin: 0 0 12px; font-size: .88em; color: var(--muted); }
-    #app-bindings { margin-block: clamp(17px, 2vw, 31px) clamp(16px, 2.3vw, 35px); }
+    #app-bindings { margin-block: clamp(17px, 2vw, 31px) 0; }
     #app-bindings summary { display: flex; align-items: center; gap: .9em; min-height: clamp(44px, 3.4vw, 52px); padding: .55em .35em;
       list-style: none; overflow-wrap: anywhere; }
     #app-bindings summary::-webkit-details-marker { display: none; }
@@ -76,7 +77,7 @@ export const projectMcpPage = String.raw`<!doctype html>
     .binding-guide p { margin-block: 8px; }
     #app-bindings .binding-guide summary { font-size: 13px; min-height: 40px; }
     .kada-action-row, .binding-action { margin-top:12px; }
-    .scope-actions { margin-top: auto; padding-top: 18px; border-top: 1px solid var(--line); }
+    .scope-actions { margin-top: 20px; padding-top: 0; }
     .scope-actions button { min-height: 36px; min-width: min(100%, 160px); padding-inline: 1.2em; }
     @media (min-width: 681px) {
       .settings-shell .mcp-window { min-height: 0; height: 100%; overflow: hidden; }
@@ -122,7 +123,7 @@ ${settingsProductRailMarkup({ includeBaseIcons: false, includeBrandSymbol: false
   </header>
   <div class="kada-content">
   <section id="settings" aria-label="项目工具范围" hidden>
-    <div class="kada-title-identity project-heading">${kadaBrandMark}<div><h2 id="project"></h2><p id="scope"></p></div></div>
+    <header class="project-heading"><h1>项目 MCP 工具</h1><p><span id="project"></span> · <span id="scope"></span></p></header>
     <label class="inherit-row"><input type="checkbox" id="inherit"><span><strong>继承已启用工具</strong><small>使用工作区中已启用的工具作为本项目的工具范围，保存工具范围后生效。</small></span></label>
     <h2 id="tool-scope-title">来源与权限</h2>
     <p class="section-hint">选择本项目可使用的 MCP 工具。</p>

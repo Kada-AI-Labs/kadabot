@@ -14,6 +14,11 @@ const productRailSymbols = String.raw`
   <symbol id="i-product-idea" viewBox="0 0 24 24"><path d="M9 18h6m-5 3h4M8 14a6 6 0 1 1 8 0c-1 1-1 2-1 2H9s0-1-1-2Z"/></symbol>
   <symbol id="i-product-tasks" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="m8 12 3 3 5-6"/></symbol>
   <symbol id="i-product-library" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/><path d="m17.5 3 4 7h-8ZM6.5 14 10 17.5 6.5 21 3 17.5Z"/></symbol>
+  <symbol id="i-product-team" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 21v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m2 4a5 5 0 0 1 3 4v2"/></symbol>
+  <symbol id="i-product-pages" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></symbol>
+  <symbol id="i-product-shield" viewBox="0 0 24 24"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6Z"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="i-product-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="5"/><path d="m12 11 8-8m-3 3 3 3m-6 0 3 3"/></symbol>
+  <symbol id="i-product-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
   <symbol id="i-product-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
 </svg>`;
 
@@ -102,20 +107,23 @@ export const productSettingsMarkup = String.raw`
   <div class="product-setting-groups">
     <section><h3>助手与工作</h3><div class="product-setting-card">
       <button type="button" data-link="assistants">${workspaceIcon('chat')}我的助手${workspaceIcon('forward')}</button>
-      <button type="button" data-link="teams">${workspaceIcon('folder')}团队${workspaceIcon('forward')}</button>
+      <button type="button" data-link="teams">${workspaceIcon('product-team')}团队${workspaceIcon('forward')}</button>
       <button type="button" data-link="model">${workspaceIcon('sliders')}模型${workspaceIcon('forward')}</button>
+      <button type="button" data-link="modelLogin">${workspaceIcon('product-key')}模型账号登录${workspaceIcon('forward')}</button>
       <button type="button" data-link="dailyBudget">${workspaceIcon('clock')}每日预算${workspaceIcon('forward')}</button>
     </div></section>
     <section><h3>应用与资料</h3><div class="product-setting-card">
       <button type="button" data-link="mcp">${workspaceIcon('globe')}应用与工具${workspaceIcon('forward')}</button>
       <button type="button" data-link="logins">${workspaceIcon('verified')}网页登录资料${workspaceIcon('forward')}</button>
       <button type="button" data-link="templates">${workspaceIcon('file')}模板与方法${workspaceIcon('forward')}</button>
-      <button type="button" data-link="pages">${workspaceIcon('folder')}保存的页面${workspaceIcon('forward')}</button>
+      <button type="button" data-link="pages">${workspaceIcon('product-pages')}保存的页面${workspaceIcon('forward')}</button>
     </div></section>
     <section><h3>设备与连接</h3><div class="product-setting-card">
       <button type="button" data-link="computers">${workspaceIcon('pane')}电脑与云电脑${workspaceIcon('forward')}</button>
-      <button type="button" data-link="organizations">${workspaceIcon('folder')}组织与权限${workspaceIcon('forward')}</button>
+      <button type="button" data-link="organizations">${workspaceIcon('product-shield')}组织与权限${workspaceIcon('forward')}</button>
       <button type="button" data-link="subscriptions">${workspaceIcon('bell')}应用事件${workspaceIcon('forward')}</button>
+      <button type="button" data-link="gmailWatches">${workspaceIcon('product-mail')}Gmail 邮箱事件${workspaceIcon('forward')}</button>
+      <button type="button" data-link="calendarWatches">${workspaceIcon('calendar')}日历推送${workspaceIcon('forward')}</button>
       <button type="button" data-link="teaching">${workspaceIcon('eye')}示范教助手${workspaceIcon('forward')}</button>
     </div></section>
   </div>

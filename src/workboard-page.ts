@@ -16,6 +16,8 @@ export const workboardPage = String.raw`<!doctype html>
     ${workspaceShellStyle}
     ${workboardStyle}
     ${workspaceFeedbackStyle}
+    .board-main .card[data-priority=urgent] .card-priority { background: var(--error-bg); color: var(--error); }
+    @media (min-width: 681px) { .board-identity h1 { display: none; } }
   </style>
 </head>
 <body class="kada-desktop kada-controls light-workspace product-ui">

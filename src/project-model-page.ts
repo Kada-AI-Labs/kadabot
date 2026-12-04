@@ -1,5 +1,5 @@
 import { kadaWebTheme } from './web-theme.js';
-import { kadaBrandMark, kadaBrandSymbol } from './kada-brand.js';
+import { kadaBrandSymbol } from './kada-brand.js';
 import { workspaceConversationScript, workspaceIcons, workspaceShellStyle, workspaceToolbarActions } from './workspace-shell.js';
 import { workspaceSettingsScript, workspaceSettingsStyle } from './workspace-settings.js';
 import { workspaceFeedbackScript } from './workspace-feedback.js';
@@ -17,15 +17,16 @@ export const projectModelPage = String.raw`<!doctype html>
     ${workspaceSettingsStyle}
     main { display: flex; flex-direction: column; }
     .settings-shell .settings-window { min-width: 0; background: var(--inspector-bg); }
-    .kada-titlebar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
-    .kada-titlebar h1 { grid-column: 2; }
+    .kada-titlebar { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 12px; }
+    .workspace-settings .kada-titlebar h1 { grid-column: 2; min-width: 0; color: var(--muted); font-size: 13px; font-weight: 450; text-align: start; }
+    .kada-titlebar h1::before { content: '/'; margin-right: 8px; }
     .kada-titlebar .workspace-toolbar-actions { grid-column: 3; justify-self: end; }
     .model-back { display: inline-flex; align-items: center; justify-self: start; font-size: 13px; color: var(--muted); text-decoration: none; }
     @media (hover: hover) { .model-back:hover { color: var(--ink); } }
     .kada-content { flex: 1; display: flex; flex-direction: column; width: min(100%,860px); margin-inline: auto; padding: 28px 32px; }
-    .kada-title-identity { margin-bottom: 24px; gap: 12px; }
-    .kada-brand-mark { width: 38px; height: 38px; }
-    #project { margin: 0; font-size: 20px; font-weight: 650; overflow-wrap: anywhere; }
+    .model-heading { margin-bottom: 24px; }
+    .model-heading h1 { margin: 0; font-size: 22px; line-height: 1.3; font-weight: 650; letter-spacing: -.02em; }
+    #project { margin: 6px 0 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
     .kada-preference { grid-template-columns: 130px minmax(0,1fr); align-items: start; padding: 20px; }
     .kada-preference > label { padding-top: 9px; font-weight: 500; }
     .model-choice { display: flex; align-items: start; gap: 12px; }
@@ -37,11 +38,12 @@ export const projectModelPage = String.raw`<!doctype html>
     #selected, #status { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
     #selected { margin: 13px 0 0; }
     #status { min-height: 21px; margin: 16px 0 0; }
+    #status:empty { display: none; }
     #status.error { color: var(--error); }
     #model-hint { margin-top: 9px; color: var(--muted); font-size: 12px; }
     #save { min-width: 135px; }
-    .model-rule { border-top: 1px solid var(--line); margin-top: 32px; }
-    .kada-action-row { margin-top: auto; padding-top: 28px; }
+    .model-rule { display: none; }
+    .kada-action-row { margin-top: 20px; padding-top: 0; }
     @media(min-width:681px) {
       .settings-shell .settings-window { min-height: 0; height: 100%; overflow: hidden; }
       .kada-content { min-height: 0; overflow: auto; }
@@ -64,7 +66,7 @@ ${settingsProductRailMarkup({ includeBaseIcons: false, includeBrandSymbol: false
 <main class="kada-window settings-window">
   <header class="kada-titlebar"><a id="model-back" href="/workbench?view=settings" class="model-back">← 返回设置</a><h1>项目模型</h1>${workspaceToolbarActions()}</header>
   <div class="kada-content">
-    <div class="kada-title-identity">${kadaBrandMark}<p id="project"></p></div>
+    <header class="model-heading"><h1>项目模型</h1><p id="project"></p></header>
     <section id="settings" aria-label="模型设置" hidden>
       <div class="kada-preference">
         <label for="model">默认模型</label>

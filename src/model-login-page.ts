@@ -12,6 +12,14 @@ export function modelLoginPage(nonce: string) {
     <style>
       ${kadaWebTheme}
       ${workspaceSettingsStyle}
+      .settings-management .settings-content > .model-login-ready { width: min(100%, 680px); margin: 24px auto; padding: 48px 24px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+      .model-login-ready { display: grid; justify-items: center; gap: 16px; text-align: center; }
+      .model-login-ready .settings-empty-icon { margin: 0; }
+      .model-login-ready h3 { margin: 0; font-size: 20px; line-height: 1.4; }
+      .model-login-ready .settings-help { max-width: 48ch; margin: 0; }
+      .model-login-ready .actions { justify-content: center; margin: 4px 0 0; }
+      .model-login-ready a { display: inline-flex; align-items: center; min-height: 36px; padding: 7px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font-size: 13px; font-weight: 500; text-decoration: none; }
+      .settings-content:has(#panel:not([hidden])) > .model-login-ready { display: none; }
       #panel { margin-top: 20px; }
       label { display: grid; gap: 6px; margin: 14px 0; }
       input:not([type=checkbox]), select { width: 100%; box-sizing: border-box; }
@@ -21,6 +29,10 @@ export function modelLoginPage(nonce: string) {
       .actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0; }
       a { overflow-wrap: anywhere; }
       .error { color: var(--error); }
+      @media (max-width: 680px) {
+        .settings-management .settings-content > .model-login-ready { margin: 16px auto; padding: 36px 20px; }
+        .model-login-ready :is(button,a) { min-height: 44px; }
+      }
     </style>
   </head>
   <body class="kada-desktop kada-controls light-workspace workspace-settings settings-management product-ui settings-shell">
@@ -28,16 +40,21 @@ export function modelLoginPage(nonce: string) {
     <main class="settings-window">
       <header class="kada-titlebar"><a class="settings-back" href="/workbench?view=settings">← 返回设置</a><h1>模型账号登录</h1></header>
       <div class="settings-content">
-      <header class="settings-page-head"><div><h2>模型账号登录</h2><p class="settings-subtitle">通过这台电脑的 Pi 连接模型账号。</p></div><div class="actions"><button id="begin" class="primary" type="button">接回原登录链接</button></div></header>
-      <p class="settings-help">登录由原电脑的 Pi 完成，影响这台电脑上使用此 provider 的助手。密钥与验证码不进入聊天。</p>
+      <header class="settings-page-head"><div><h2>模型账号登录</h2><p class="settings-subtitle">通过这台电脑的 Pi 连接模型账号。</p></div></header>
+      <section class="settings-card model-login-ready">
+        <span class="settings-empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="5"/><path d="m11.5 11.5 9-9m-3 3 3 3m-6 0 3 3"/></svg></span>
+        <h3>连接此电脑的模型账号</h3>
+        <p class="settings-help">通过本机 Pi 完成模型供应商授权后，此电脑上的助手即可直接调用对应模型；密钥与验证码不会进入对话记录。</p>
+        <div class="actions"><button id="begin" class="primary" type="button">接回原登录链接</button><a class="secondary" href="/workbench?view=settings">返回设置</a></div>
+      </section>
       <section id="panel" class="settings-card" hidden>
         <label>Provider<select id="provider"></select></label>
         <label>登录方式<select id="way"></select></label>
         <label><input id="replace" type="checkbox"> 允许替换这台电脑的原 Pi 模型凭据</label>
         <div class="actions">
           <button id="start" class="primary" type="button">开始本次登录</button>
-          <button id="cancel" type="button">取消当前登录</button>
-          <button id="done" type="button">结束此链接</button>
+          <button id="cancel" class="secondary" type="button">取消当前登录</button>
+          <button id="done" class="secondary" type="button">结束此链接</button>
         </div>
         <div id="events"></div>
         <form id="question" hidden>

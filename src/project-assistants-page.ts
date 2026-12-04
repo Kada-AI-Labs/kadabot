@@ -23,9 +23,9 @@ function assistantsPage(shared: boolean) {
     ${workspaceSettingsStyle}
     .settings-shell .settings-window { min-width: 0; background: var(--inspector-bg); }
     .assistant-window { grid-template-rows: auto minmax(0, 1fr) auto; }
-    .assistant-window .kada-titlebar { display: grid; grid-column: 2; grid-row: 1; grid-template-columns: 1fr auto 1fr;
-      align-items: center; border-radius: 0; }
-    .assistant-window .kada-titlebar h1 { grid-column: 2; }
+    .assistant-window .kada-titlebar { display: grid; grid-column: 2; grid-row: 1; grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center; gap: 12px; border-radius: 0; }
+    .assistant-window .kada-titlebar h1 { grid-column: 2; min-width: 0; justify-self: start; text-align: start; }
     .assistant-toolbar-leading, .assistant-toolbar-trailing { display: flex; align-items: center; gap: 4px; min-width: 0; }
     .assistant-toolbar-leading { grid-column: 1; }
     .assistant-toolbar-trailing { grid-column: 3; justify-self: end; }
@@ -61,6 +61,9 @@ function assistantsPage(shared: boolean) {
     .assistant-window #save { min-height: 36px; }
     .assistant-window .workspace-model-options { max-width: 560px; }
     .assistant-window #save { min-width: 96px; }
+    #chat-with-assistant { display: inline-flex; align-items: center; justify-content: center; min-height: 36px;
+      border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink);
+      text-decoration: none; padding: 7px 14px; font-size: 13px; font-weight: 500; }
     .assistant-window #description { min-height: 40px; }
     .assistant-window #instructions { min-height: 120px; }
     .assistant-window .advanced { margin: 16px 0 0; background: var(--inspector-bg); }
@@ -105,7 +108,7 @@ function assistantsPage(shared: boolean) {
       #settings .kada-source-list { display: none; }
       .assistant-toolbar-leading #toggle-assistant-list, .assistant-toolbar-trailing #advanced-settings { display: none; }
       #role-picker { display: block; }
-      .assistant-window :is(input:not([type=checkbox]),select,textarea,#save) { min-height: 44px; }
+      .assistant-window :is(input:not([type=checkbox]),select,textarea,#save,#chat-with-assistant) { min-height: 44px; }
       #role-picker select { display: block; width: 100%; margin: 5px 0 10px; }
       :is(#portal, #refresh, #save, #role-picker select, #assistant-details select:not([multiple]), #assistant-details input:not([type=checkbox])) { min-height: 44px; }
       .advanced > summary { min-height: 44px; padding-block: 11px; }
@@ -121,7 +124,7 @@ ${shared ? '' : settingsProductRailMarkup({ includeBaseIcons: false, includeBran
   <header class="kada-titlebar kada-titlebar-actions${shared ? '' : ' workspace-toolbar'}">
     ${shared ? '<div class="kada-title-identity">' + kadaBrandMark + '<div><h1>项目助手</h1><p id="project"></p></div></div>' :
       '<div class="assistant-toolbar-leading"><a id="back" class="workspace-icon-button settings-back" href="/workbench?view=settings">← 返回设置</a>' +
-        '<button id="forward" class="workspace-icon-button" type="button" aria-label="前进">' + workspaceIcon('forward') + '</button>' +
+        '<button id="forward" class="workspace-icon-button" type="button" aria-label="前进" hidden>' + workspaceIcon('forward') + '</button>' +
         '<button id="toggle-assistant-list" class="workspace-icon-button" type="button" aria-label="切换助手列表" aria-expanded="true">' + workspaceIcon('pane') + '</button></div><h1>项目助手</h1>'}
     ${shared ? '<div class="kada-action-row"><a id="portal" href="/remote/">返回手机入口</a><button id="refresh" type="button" hidden>重新读取</button></div>' :
       '<div class="assistant-toolbar-trailing">' + workspaceToolbarActions() +

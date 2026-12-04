@@ -2,7 +2,7 @@ import { workflowEditorMarkup,workflowEditorScript,workflowEditorStyle } from '.
 import { teamRoutinesMarkup,teamRoutinesScript } from './team-routines-page.js';
 import { teamQuestionScript } from './team-question-page.js';
 import { kadaWebTheme } from './web-theme.js';
-import { kadaBrandMark, kadaBrandSymbol } from './kada-brand.js';
+import { kadaBrandSymbol } from './kada-brand.js';
 import { workspaceConversationScript, workspaceIcon, workspaceIcons, workspaceNavigation, workspaceShellStyle, workspaceToolbarActions, workspacePopoverScript } from './workspace-shell.js';
 import { workspaceSettingsStyle } from './workspace-settings.js';
 import { settingsProductRailMarkup } from './workbench-product-shell.js';
@@ -15,11 +15,8 @@ ${workspaceShellStyle}
 ${workspaceSettingsStyle}
 .team-shell { --window-width: 1460px; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
 .settings-shell .team-shell { min-width: 0; background: var(--inspector-bg); }
-.team-toolbar { display: grid; grid-template-columns: var(--workspace-sidebar-width) minmax(0, 1fr); align-items: stretch; gap: 0; padding: 0; }
-.team-brand { gap: 12px; padding: 0 28px; border-right: 1px solid var(--line); background: var(--sidebar); }
-.team-brand .kada-brand-mark { width: 31px; height: 31px; }
-.team-brand strong { font-size: 16px; font-weight: 650; }
-.team-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; min-width: 0; gap: 12px; padding: 0 22px 0 28px; }
+.team-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.team-title { flex: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; min-width: 0; gap: 12px; padding: 0; }
 .team-title h1 { min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .team-title p { margin: 0 0 0 9px; }
 .team-title-copy { display: flex; align-items: center; min-width: 0; }
@@ -204,13 +201,9 @@ summary, .badge { color: var(--link); }
   #detail[data-dispatch] .team-inspector { grid-row: 1; }
 }
 @media (max-width: 680px) {
-  .team-toolbar { grid-template-columns: auto minmax(0, 1fr); }
-  .team-brand { padding-inline: 10px; }
-  .team-brand strong, .team-title-copy p { display: none; }
-  .workspace-settings .team-toolbar .team-brand .settings-back { display: none; }
-  .team-brand .kada-brand-mark { width: 33px; height: 33px; }
-  .team-title { padding-inline: 10px; }
-  .team-title .toolbar { flex-wrap: nowrap; }
+  .team-title-copy p { display: none; }
+  .team-title { display: contents; }
+  .team-title .toolbar { flex: 1 1 100%; justify-content: flex-end; flex-wrap: wrap; }
   .team-title button { min-height: 44px; }
 .team-title .toolbar button { font-size: 13px; white-space: nowrap; }
   #team-toolbar button:not(.workspace-icon-button), .team-heading button { min-height: 44px; font-size: 13px; }
@@ -235,21 +228,20 @@ summary, .badge { color: var(--link); }
   :is(.team-overview, .team-inspector, #editor, #routine-panel, #workflow-editor) button:not(.routine-switch) { min-height: 44px; }
 }
 ${workflowEditorStyle}
-.workspace-settings .team-toolbar { padding: 0; }
 .workspace-settings .team-shell { grid-template-columns: minmax(0,1fr); }
-.team-setup { padding: 28px 30px; max-width: 650px; }
-.team-setup h2 { font-size: 20px; }
-.team-setup p { color: var(--muted); line-height: 1.8; }
-.team-setup .actions { margin-top: 16px; }
+.team-setup { width: calc(100% - 60px); max-width: 650px; margin: 28px auto; padding: 48px 24px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); text-align: center; }
+.team-setup > .workspace-icon { display: block; width: 40px; height: 40px; margin: 0 auto 18px; color: var(--muted); }
+.team-setup h2 { margin: 0 0 8px; font-size: 20px; }
+.team-setup p { max-width: 42ch; margin: 0 auto; color: var(--muted); line-height: 1.8; }
+.team-setup .actions { justify-content: center; margin: 20px 0 0; }
 .team-setup button { min-height: 40px; }
 .team-shell .primary.accent { background: var(--primary); border-color: var(--primary); }
 @media (hover: hover) { .team-shell .primary.accent:hover:not(:disabled) { background: var(--primary-hover); } }
 @media (min-width:681px) { .settings-shell .team-shell { min-height: 0; height: 100%; overflow: hidden; } }
 @media (max-width:680px) {
-  .workspace-settings .team-brand .kada-brand-mark { width: 31px; height: 31px; }
   .team-title .workspace-toolbar-actions [data-workspace-view=search], .team-title .workspace-toolbar-actions [data-workspace-view=inbox] { display: none; }
   .team-title-copy { flex: 1; }
-  .team-setup { padding: 20px; }
+  .team-setup { width: calc(100% - 32px); margin: 20px auto; }
   .team-setup button { min-height: 44px; }
 }
 </style></head><body class="kada-desktop kada-controls light-workspace workspace-settings product-ui settings-shell">
@@ -265,7 +257,7 @@ ${settingsProductRailMarkup({ includeBaseIcons: false, includeBrandSymbol: false
 </svg>
 <main class="kada-window workspace-frame settings-window team-shell">
 <header class="kada-titlebar workspace-toolbar team-toolbar">
-  <div class="kada-title-identity team-brand">${kadaBrandMark}<a class="settings-back" href="/workbench?view=settings">← 返回设置</a></div>
+  <a class="settings-back" href="/workbench?view=settings">← 返回设置</a>
   <div class="team-title" id="team-toolbar">
     <div class="team-title-copy"><h1>项目团队</h1><p id="workspace"></p></div>
     <div class="toolbar"><button id="create" type="button" disabled>${workspaceIcon('add')}新建团队</button>${workspaceToolbarActions()}<span class="toolbar-divider" aria-hidden="true"></span><button id="team-more" type="button" class="workspace-icon-button" aria-label="更多团队操作" title="更多团队操作" popovertarget="team-menu">${workspaceIcon('more')}</button></div>
@@ -350,7 +342,7 @@ ${workflowEditorMarkup}
 </aside>
 </section>
 ${teamRoutinesMarkup}
-<section id="intro" class="team-setup" hidden><h2 id="intro-title">还没有团队</h2><p id="intro-note">创建一个团队，让助手协作完成工作。</p><div class="actions"><button id="setup-assistants" type="button" hidden>管理项目助手</button><button id="intro-create" class="primary" type="button">新建团队</button></div></section>
+<section id="intro" class="team-setup" hidden>${workspaceIcon('team-members')}<h2 id="intro-title">还没有团队</h2><p id="intro-note">创建一个团队，让助手协作完成工作。</p><div class="actions"><button id="setup-assistants" type="button" hidden>管理项目助手</button><button id="intro-create" class="primary" type="button">新建团队</button></div></section>
 <p id="status" role="status" aria-live="polite"></p>
 </div></div>
 </main><script nonce="__TEAMS_NONCE__">

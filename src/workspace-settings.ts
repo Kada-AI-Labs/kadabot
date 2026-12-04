@@ -39,7 +39,9 @@ export const workspaceSettingsStyle = String.raw`
   .workspace-settings .error { color: var(--error); }
   .workspace-settings .available { color: var(--mint-ink); }
   .settings-management .settings-window { max-width: none; padding: 0; }
-  .settings-management .kada-titlebar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .settings-management .kada-titlebar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .settings-management .kada-titlebar h1 { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; font-weight: 500; letter-spacing: 0; }
+  .settings-management .kada-titlebar h1::before { content: '/'; color: color-mix(in srgb, var(--muted) 55%, transparent); font-weight: 400; }
   .settings-management .kada-titlebar p { margin: 0 0 0 auto; min-width: 0; }
   .settings-management .kada-titlebar p:not(:empty) { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--muted); font-size: 12px; }
   .settings-management .settings-content { width: 100%; min-width: 0; margin-inline: auto; padding: 24px 28px 28px; }

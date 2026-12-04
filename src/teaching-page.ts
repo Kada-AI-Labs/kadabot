@@ -23,6 +23,7 @@ export function teachingPage(nonce: string) {
       article { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 16px; margin: 12px 0; }
       #recording { margin-top: 20px; }
       #status { white-space: pre-wrap; }
+      #drafts > .settings-empty { min-height: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 56px 24px; }
     </style>
   </head>
   <body class="kada-desktop kada-controls light-workspace workspace-settings settings-management product-ui settings-shell">
@@ -131,9 +132,10 @@ export function teachingPage(nonce: string) {
         if (!state.profiles.length || !state.items.length) {
           const empty = node("div");
           empty.className = "settings-empty";
-          const icon = node("span", "⌘");
+          const icon = node("span");
           icon.className = "settings-empty-icon";
           icon.setAttribute("aria-hidden", "true");
+          icon.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>';
           empty.append(icon,
             node("strong", state.profiles.length ? "尚无示范记录" : "暂无可用桌面"),
             node("p", state.profiles.length ? "填写示范目标，接管已有桌面后开始演示。" : "当前没有可用的已授权人类输入桌面。请在原电脑选择现成驱动；此入口不会安装或启用驱动。"),

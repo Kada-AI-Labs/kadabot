@@ -22,9 +22,11 @@ export const overviewStyle = String.raw`
   .overview-row button { flex: none; border: 1px solid var(--line); border-radius: var(--control-radius); padding: 6px 11px; background: var(--surface); }
   .overview-empty { font-size: 12px; color: var(--muted); padding: 18px 0 12px; }
   .overview-file-list { margin-left: 45px; }
-  .overview-file-list button { display: flex; align-items: center; width: 100%; padding: 11px 0; gap: 9px; text-align: start; color: var(--link); }
-  .overview-file-list button span { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .overview-file-list .workspace-icon { width: 16px; height: 16px; flex: none; }
+  .overview-file-list button { display: flex; align-items: center; width: 100%; padding: 11px 0; gap: 9px; text-align: start; color: var(--ink); }
+  .overview-file-list button span { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+  .overview-file-list .workspace-icon { width: 16px; height: 16px; flex: none; color: var(--muted); }
+  .overview-file-list .workspace-icon:first-child { color: var(--brand-ink, var(--muted)); }
+  @media (hover: hover) { .overview-file-list button:hover:not(:disabled) { background: var(--hover); } }
   .overview-aside { background: var(--inspector-bg, var(--panel)); border: 1px solid var(--line); border-radius: 12px; padding: 20px; align-self: start; -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: 0 1px 3px color-mix(in srgb,var(--ink) 4%,transparent); }
   .overview-aside h3 { font-size: 15px; margin: 0 0 18px; }
   .overview-upcoming { display: flex; width: 100%; align-items: start; gap: 9px; text-align: start; padding: 10px 0; }
@@ -158,7 +160,8 @@ export const overviewScript = String.raw`
           });
           action.dataset.overviewKey = task.id + ':' + file.index;
           action.disabled = file.state !== 'verified';
-          action.append(icon('file'), element('span', file.name + (file.state === 'verified' ? '' : ' · 已变化')), icon('forward'));
+          action.title = file.name;
+          action.append(icon('file'), element('span', file.name.replace(/\.report\.json$/i, '') + (file.state === 'verified' ? '' : ' · 已变化')), icon('forward'));
           files.append(action);
         }
         delivered.append(files);
@@ -182,7 +185,13 @@ export const overviewScript = String.raw`
             url.searchParams.set('item', task.id); location.assign(url.href);
           } catch (failure) { byId('overview-error').textContent = failure.message; byId('overview-error').hidden = false; }
         }, 'overview-upcoming');
-        const date = task.dueAt ? new Intl.DateTimeFormat('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: task.timeZone, hourCycle: 'h23' }).format(new Date(task.dueAt)) : task.dueDate;
+        const due = new Date(task.dueAt || task.dueDate + 'T00:00:00Z'), timeZone = task.dueAt ? task.timeZone : 'UTC';
+        const year = new Intl.DateTimeFormat('zh-CN', { year: 'numeric', timeZone });
+        const date = new Intl.DateTimeFormat('zh-CN', {
+          year: year.format(due) === year.format(new Date()) ? undefined : 'numeric', month: 'numeric', day: 'numeric', timeZone,
+        }).format(due) + (task.dueAt ? ' ' + new Intl.DateTimeFormat('zh-CN', {
+          hour: '2-digit', minute: '2-digit', timeZone, hourCycle: 'h23',
+        }).format(due) : '');
         const copy = element('span'); copy.append(element('b', date), element('small', task.title + (task.dueAt ? ' · ' + task.timeZone : '')));
         action.append(icon('calendar'), copy); aside.append(action);
       }
