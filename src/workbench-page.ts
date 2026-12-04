@@ -628,6 +628,8 @@ export const workbenchPage = String.raw`<!doctype html>
       if (response.status === 401) {
         sessionStorage.removeItem(key);
         token = null;
+        connectionError = data.error || '工作台连接已失效，请从 Kada 重新打开。';
+        app.dataset.disconnected = 'true';
         byId('compose').hidden = true;
       }
       if (!response.ok) throw Object.assign(new Error(data.error || '请求失败'), { status: response.status, current: data.current });
@@ -641,6 +643,7 @@ export const workbenchPage = String.raw`<!doctype html>
     ${productPagesScript}
     ${kadaCompanionScript}
     const connectionHint = '工作台尚未连接。请使用 Kada 提供的本机登录链接打开。';
+    let connectionError = '';
     const chatDrafts = new Map();
 
     const sidebar = workspaceSidebarControl(() => narrow.matches);
@@ -799,9 +802,11 @@ export const workbenchPage = String.raw`<!doctype html>
       control.value = value;
       control.disabled = Boolean(selected) || sending || uploading;
       control.title = selected ? '当前会话保留原助手；新对话可重新选择。' : '选择本次新对话的助手';
-      byId('assistant-select-label').hidden = view !== 'chat';
+      byId('assistant-select-label').hidden = !token || view !== 'chat';
       const model = current?.model || directory?.model;
-      byId('composer-model').textContent = model ? model.provider + ' · ' + model.modelId : '尚未连接模型';
+      const modelNote = byId('composer-model');
+      modelNote.hidden = !token;
+      modelNote.textContent = token ? (model ? model.provider + ' · ' + model.modelId : '尚未连接模型') : '';
     }
     function updateAddress(parameters) {
       const query = new URLSearchParams(parameters);
@@ -873,9 +878,17 @@ export const workbenchPage = String.raw`<!doctype html>
       if (!matches.length) results.append(element('p', query ? '没有匹配的会话' : '暂无会话', 'status-text'));
     }
     function empty() {
+      if (!token) {
+        const card = element('div', '', 'empty connect-gate');
+        card.append(createHeroCompanion(), element('h2', connectionError ? '工作台连接已失效' : '打开本机工作台'));
+        card.append(element('p', connectionError ? '当前登录链接已过期或会话已重置，需要重新授权进入。' : connectionHint, 'connect-lead'));
+        if (connectionError) card.append(element('p', connectionError, 'connect-status'));
+        card.append(element('p', '从 Kada 客户端或最新本机登录链接打开，即可恢复当前项目与全部会话。', 'connect-tip'));
+        return card;
+      }
       const node = element('div', '', 'empty');
-      node.append(createHeroCompanion(), element('h2', token ? '今天，想做成什么？' : '打开本机工作台'));
-      node.append(element('p', token ? '直接提问，或添加文件，让我帮你处理一件事。' : connectionHint));
+      node.append(createHeroCompanion(), element('h2', '今天，想做成什么？'));
+      node.append(element('p', '直接提问，或添加文件，让我帮你处理一件事。'));
       return node;
     }
     function messageRow(message) {
@@ -1396,6 +1409,7 @@ export const workbenchPage = String.raw`<!doctype html>
       return rows;
     }
     function renderChat(scrollToEnd = false) {
+      app.dataset.disconnected = String(!token);
       if (view !== 'chat') return;
       const scroll = byId('scroll');
       const pinned = scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 76;
@@ -1841,6 +1855,8 @@ export const workbenchPage = String.raw`<!doctype html>
         sessionStorage.setItem(key, token);
       }
       if (!token) { selected = null; changeView('chat'); renderChat(); return; }
+      connectionError = '';
+      app.dataset.disconnected = 'false';
       await refreshDirectory();
       layoutPreview();
       if (initial.get('view') === 'inbox') openInbox();
@@ -1861,8 +1877,15 @@ export const workbenchPage = String.raw`<!doctype html>
     }
     start().catch(failure => {
       selected = null;
-      renderChat();
-      error(failure.message);
+      if (!token) {
+        connectionError = failure.message;
+        changeView('chat');
+        renderChat();
+        error();
+      } else {
+        renderChat();
+        error(failure.message);
+      }
     });
   </script>
 </body>

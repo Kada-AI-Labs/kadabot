@@ -42,9 +42,20 @@ export const workbenchBrandStyle = String.raw`
   .workbench-desktop .toolbar-start, .workbench-desktop .toolbar-end { gap: 4px; }
   .workbench-desktop #back:disabled, .workbench-desktop #forward:disabled, .workbench-desktop #notifications { display: none; }
   .workbench-desktop .toolbar .workspace-icon-button { width: 33px; height: 36px; }
-  .workbench-desktop .assistant-select select { max-width: 180px; border: 1px solid transparent; background: var(--surface); padding: 6px 23px 6px 9px; border-radius: var(--control-radius); font-size: 12px; color: var(--muted); }
-  @media (hover: hover) { .workbench-desktop .assistant-select select:not(:disabled):hover { border-color: var(--line); background: var(--panel); } }
-  .workbench-desktop .assistant-select select:disabled { opacity: 1; }
+  .workbench-desktop .assistant-select { position: relative; display: inline-flex; align-items: center; }
+  .workbench-desktop .assistant-select::after { content: ''; position: absolute; right: 11px; top: 50%; width: 5px; height: 5px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: translateY(-65%) rotate(45deg); pointer-events: none; }
+  .workbench-desktop .assistant-select select { appearance: none; -webkit-appearance: none; max-width: 172px; height: 32px; border: 1px solid var(--line); background: var(--panel); padding: 0 26px 0 11px; border-radius: 999px; font-size: 12.5px; font-weight: 500; color: var(--ink); cursor: pointer; transition: background .15s ease, border-color .15s ease; }
+  @media (hover: hover) { .workbench-desktop .assistant-select select:not(:disabled):hover { border-color: var(--control-line); background: var(--hover); } }
+  .workbench-desktop .assistant-select select:disabled { opacity: .82; cursor: default; }
+  .workbench-desktop #app[data-disconnected="true"] { grid-template-columns: minmax(0,1fr); background: var(--inspector-bg); }
+  .workbench-desktop #app[data-disconnected="true"] :is(.product-rail,#sidebar,.toolbar,#mobile-navigation,.composer-area) { display: none; }
+  .workbench-desktop #app[data-disconnected="true"] .main { grid-template-rows: minmax(0,1fr); background: var(--inspector-bg); }
+  .workbench-desktop #app[data-disconnected="true"] .stage { background: var(--inspector-bg); }
+  .workbench-desktop .connect-gate { width: min(100%, 420px); margin-inline: auto; padding: 36px 32px 30px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: var(--card-shadow); text-align: center; }
+  .workbench-desktop .connect-gate h2 { font-size: 21px; font-weight: 650; letter-spacing: -.02em; color: var(--ink); }
+  .workbench-desktop .connect-gate .connect-lead { margin-top: 10px; font-size: 13.5px; line-height: 1.65; color: var(--muted); }
+  .workbench-desktop .connect-gate .connect-status { margin-top: 16px; padding: 9px 12px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--error) 22%, var(--line)); background: var(--error-bg); color: var(--error); font-size: 12.5px; line-height: 1.5; }
+  .workbench-desktop .connect-gate .connect-tip { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 12px; line-height: 1.6; color: var(--muted); }
   .workbench-desktop .stage { --chat-top: 34px; --chat-gutter: 32px; --avatar-size: 29px; --message-gap: 13px; --message-font: 14.5px; --reading-width: 820px; --preview-width: 420px; --preview-inset: 18px; }
   .workbench-desktop .column { gap: 25px; }
   .workbench-desktop .scroll { padding-top: var(--chat-top); }
@@ -199,7 +210,8 @@ export const workbenchBrandStyle = String.raw`
     .workbench-desktop .toolbar h1 { font-size: 15px; font-weight: 600; }
     .workbench-desktop .toolbar-mark, .workbench-desktop #search { display: none; }
     .workbench-desktop .toolbar .workspace-icon-button { width: 44px; height: 44px; }
-    .workbench-desktop .assistant-select select { max-width: 112px; font-size: 16px; padding-inline: 5px; min-height: 44px; }
+    .workbench-desktop .assistant-select select { max-width: 112px; font-size: 13px; padding: 0 24px 0 10px; min-height: 36px; height: 36px; }
+    .workbench-desktop .connect-gate { padding: 28px 20px 24px; border-radius: 16px; }
     .workbench-desktop .stage { --chat-gutter:16px;--chat-top:22px;--avatar-size:25px;--message-gap:9px;--message-font:16px; }
     .workbench-desktop .column { gap: 22px; }
     .workbench-desktop .composer textarea { min-height:44px;font-size:16px; }

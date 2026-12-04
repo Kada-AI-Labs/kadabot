@@ -430,6 +430,9 @@ export const kadaCompanionScript = String.raw`
     function computeCompanionSnapshot() {
       const role = resolveCompanionRole();
       const name = role?.name || 'Kada';
+      if (!token) {
+        return { state: connectionError ? 'error' : 'waiting', label: connectionError ? '连接已失效' : '未连接', role: null, name: 'Kada' };
+      }
       if (sending || uploading || (current && live.has(current.status))) {
         const busyText = uploading ? '上传中…' : current?.progress?.tools?.length ? '执行中…' : '思考中…';
         return { state: 'working', label: name === 'Kada' ? busyText : name + ' · ' + busyText, role, name };
