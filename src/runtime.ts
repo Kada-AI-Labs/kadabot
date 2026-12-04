@@ -1,5 +1,5 @@
 import { access, mkdir, readdir, stat } from "node:fs/promises";
-import { join, resolve, isAbsolute } from "node:path";
+import { basename, join, resolve, isAbsolute } from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { BACKGROUND_CONTEXT as ctx } from "@earendil-works/chord/context";
@@ -20,6 +20,8 @@ import { taskUsage } from "./budget.js";
 import { documentInputExtension } from "./document-input.js";
 import { DailyBudget, DailyBudgetError, dailyBudgetModels, usageDay, DailyUsageDoc } from "./daily-budget.js";
 import { DailyBrief, type BriefRow } from "./daily-brief.js";
+import { WorkbenchFeedStore, sanitizeFeedSummary, sanitizeFeedTitle } from './workbench-feed-store.js';
+import { workbenchOverview } from './workbench-overview.js';
 import { Teaching } from "./teaching.js";
 import { ToolResults,toolResultsExtension,toolResultReader } from './tool-results.js';
 import { needsWeb, WebUse, webExtension } from "./web.js";
@@ -147,6 +149,7 @@ export interface TaskMeta {
   preparation?: boolean;
   /** Absent on historical/explicit tasks. A chat creates GoalDoc only on task_prepare. */
   entrypoint?: "chat";
+  directExecution?: true;
   chatReminders?: true | 'managed';
   chatRoutines?: true|'workflows';
   chatRoutineEvents?:true;
@@ -370,6 +373,7 @@ const browserSignInDeclined = 'The user declined the requested browser step. Con
 export class LocalRuntime {
   readonly dailyBudget: DailyBudget;
   readonly dailyBrief: DailyBrief;
+  readonly feed: WorkbenchFeedStore;
   readonly teaching: Teaching;
   readonly providers: ProviderSettings;
   readonly mcp: McpTools;
@@ -394,6 +398,7 @@ export class LocalRuntime {
   private pendingThreadReports = new Map<string, ThreadReport>();
   private toolResults=new ToolResults();
   private changes = new SerialQueue();
+  private feedGenerations = new SerialQueue();
   private computerCommands = new SerialQueue();
   private browserHolds = new Map<string | undefined, BrowserHold>();
   private readonly loginFills=new Set<Promise<Awaited<ReturnType<BrowserLogins['fill']>>>>();
@@ -409,6 +414,7 @@ export class LocalRuntime {
   private skillStore?: Promise<SkillStore>;
   private discovery: LocalDiscovery;
   constructor(readonly config: Config, private options: RuntimeOptions) {
+    this.feed = new WorkbenchFeedStore(config.dataDir);
     this.dailyBudget = new DailyBudget(
       config.dataDir,
       (day, zone) => this.dailyUsage(day, zone),
@@ -573,7 +579,12 @@ export class LocalRuntime {
       if (this.appEventMaintenanceReady && !this.briefRun && Date.now() >= this.briefNextAt) {
         this.briefNextAt = Date.now() + 60_000;
         this.briefRun = Promise.all([this.dailyBrief.tick(), this.teaching.tick()])
-          .then(() => {})
+          .then(async () => {
+            for (const workspace of await this.feed.dueWorkspaces()) {
+              try { await this.generateWorkbenchFeed(workspace, { trigger: 'schedule' }); }
+              catch (error) { console.warn(`Workbench feed generation skipped: ${errorText(error)}`); }
+            }
+          })
           .catch(error => console.error(errorText(error)))
           .finally(() => { this.briefRun = undefined; });
       }
@@ -1107,8 +1118,87 @@ export class LocalRuntime {
     return { ...pin, browser: { ...(pin.browserProfile ? { profile: pin.browserProfile } : {}), session, driver } };
   }
 
+  async generateWorkbenchFeed(workspace: string, options?: { trigger?: 'manual' | 'schedule' }) {
+    // Overview/history acquire changes themselves; never run generation inside that queue.
+    return this.feedGenerations.run(async () => {
+      if (options?.trigger === 'schedule' && !(await this.feed.dueWorkspaces()).includes(workspace)) {
+        return { ...await this.feed.list(workspace), generatedCount: 0 };
+      }
+      let generatedCount = 0;
+      const routines = (await this.routines.list()).filter(rule => rule.workspace === workspace);
+      const assistantNames = new Map((await this.assistants.list(workspace)).map(role => [role.id, role.name]));
+      const routineTaskIds = new Set<string>();
+      for (const rule of routines) {
+        const completed = (await this.routines.history(rule.id, true))
+          .filter(row => [row.status, row.taskStatus].includes('completed') && (row.taskSummary || row.taskId))
+          .sort((a, b) => Date.parse(b.scheduledAt) - Date.parse(a.scheduledAt)).slice(0, 10);
+        for (const row of completed) {
+          if (row.taskId) routineTaskIds.add(row.taskId);
+          const result = await this.feed.publish(workspace, {
+            kind: 'routine', emoji: '⏰', dedupeKey: 'routine:' + row.id, routineId: rule.id, taskId: row.taskId,
+            title: rule.objective, summary: row.taskSummary || '定时任务已完成并更新结果。',
+            sourceLabel: rule.assistant ? assistantNames.get(rule.assistant.id) ?? '定时任务' : '定时任务',
+            createdAt: Date.parse(row.scheduledAt), actionLabel: '讨论',
+            prompt: `请解读「${sanitizeFeedTitle(rule.objective)}」最近完成的结果。`,
+          });
+          if (result.created) generatedCount++;
+        }
+      }
+      const overview = await workbenchOverview(this, workspace);
+      for (const item of overview.delivered.slice(0, 10)) {
+        if (routineTaskIds.has(item.id)) continue;
+        const status = await this.status(item.id);
+        if (status.routineOccurrenceId) continue;
+        const file = item.files.find(file => file.state === 'verified');
+        const result = await this.feed.publish(workspace, {
+          kind: 'delivery', emoji: file ? '📄' : '✨', dedupeKey: 'delivery:' + item.id,
+          taskId: item.id, title: item.title,
+          summary: status.goal?.candidate?.summary || '已完成交付，点击可预览成果文件。',
+          ...(file ? { artifact: { taskId: item.id, index: file.index, name: file.name, sha256: file.sha256 } } : {}),
+          sourceLabel: item.assistant ?? '已完成交付', createdAt: item.completedAt,
+          actionLabel: '讨论', prompt: `请解读「${sanitizeFeedTitle(item.title)}」的交付结果。`,
+        });
+        if (result.created) generatedCount++;
+      }
+      const settings = await this.feed.getSettings(workspace);
+      const shouldGenerate = options?.trigger !== 'schedule' || (await this.feed.dueWorkspaces()).includes(workspace);
+      if (shouldGenerate && (generatedCount === 0 || settings.instructions.trim())) {
+        const activeRoutines = routines.filter(rule => rule.status === 'scheduled').sort((a, b) => a.id.localeCompare(b.id));
+        const openItems = (await this.workItems.list(workspace)).filter(item => !item.archived && item.status === 'open')
+          .sort((a, b) => a.id.localeCompare(b.id));
+        const snapshot = {
+          instructions: settings.instructions,
+          routines: activeRoutines.map(({ id, objective, schedule, nextTiming, nextRunAt }) => ({ id, objective, schedule, nextTiming, nextRunAt })),
+          deliveries: overview.delivered.slice(0, 10).map(({ id, title, summary, completedAt }) => ({ id, title, summary, completedAt })),
+          workItems: openItems.map(({ id, title, revision, priority, dueAt, dueDate }) => ({ id, title, revision, priority, dueAt, dueDate })),
+        };
+        const sections: string[] = [];
+        if (settings.instructions.trim()) sections.push('今日关注：' + sanitizeFeedSummary(settings.instructions));
+        if (activeRoutines.length) sections.push('定时安排：' + activeRoutines.slice(0, 3).map(rule => {
+          const timing = rule.nextTiming ? `（${rule.nextTiming.localDate} ${rule.nextTiming.localTime}，${rule.nextTiming.timeZone}）`
+            : rule.schedule.kind === 'event' ? '（按事件触发）' : '';
+          return sanitizeFeedTitle(rule.objective) + timing;
+        }).join('；') + '。');
+        if (overview.delivered.length) sections.push('最近完成：' + overview.delivered.slice(0, 3).map(item => sanitizeFeedTitle(item.title)).join('、') + '。');
+        if (openItems.length) sections.push('待办重点：' + openItems.slice(0, 3).map(item => sanitizeFeedTitle(item.title)).join('、') + '。');
+        if (!sections.length) sections.push('今天还没有新的定时产出或交付。可以告诉我想关注的主题，或安排一个定时任务。');
+        const now = Date.now(), day = usageDay(new Date(now), settings.timeZone);
+        // A deterministic snapshot is the synthesis boundary; no model call or sidebar thread is needed.
+        const hash = createHash('sha256').update(JSON.stringify(snapshot)).digest('hex').slice(0, 24);
+        const result = await this.feed.publish(workspace, {
+          kind: 'brief', emoji: '📰', title: '今日动态速览', summary: sections.join('\n\n'),
+          sourceLabel: '每日速览', actionLabel: '立即开始', prompt: '请根据今日动态，帮我整理接下来最值得关注的事项。',
+          createdAt: now, dedupeKey: 'digest:' + day + ':' + hash,
+        });
+        if (result.created) generatedCount++;
+      }
+      await this.feed.markGenerated(workspace);
+      return { ...await this.feed.list(workspace), generatedCount };
+    });
+  }
+
   async create(objective: string, workspace?: string, acceptance: unknown = [], options: {
-    prepare?: boolean; chat?: boolean; id?: string; budget?: TaskBudget; skills?: SkillSelection[]; thinkingLevel?: ModelThinkingLevel;consultation?:true;consultationApplications?:true;
+    prepare?: boolean; chat?: boolean; directExecution?: boolean; id?: string; budget?: TaskBudget; skills?: SkillSelection[]; thinkingLevel?: ModelThinkingLevel;consultation?:true;consultationApplications?:true;
     assistant?: AssistantRef; collaborators?: AssistantCollaboratorRef[]; assistantDirectory?:AssistantDirectoryScope; room?: AssistantCollaboratorRef[];
     routineOccurrenceId?: string; routineIssue?: GithubIssue; routinePullRequest?: GithubPullRequest; routineGmail?: RoutineGmailMatch;routineCalendar?:RoutineCalendarMatch;routineFiles?:RoutineFilesChange;routineToolWatch?:McpWatchChange;routineWebhook?:EventIdentity['webhook'];routinePreviousRun?:RoutinePreviousRun;
     notifyOnChange?: boolean; remote?: boolean; signal?: AbortSignal; requireRoutineAdmission?: () => Promise<void>; requireAdmission?:()=>Promise<void>;
@@ -1169,7 +1259,7 @@ export class LocalRuntime {
       const id = options.id ?? randomUUID();
       if (!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(id)) throw new Error("Provide a valid task UUID.");
       const requestedWorkspace = resolve(workspace ?? join(this.directory(id), "workspace"));
-      const creationHash = createHash("sha256").update(JSON.stringify({ objective, workspace: requestedWorkspace, acceptance: checks, prepare: Boolean(options.prepare), chat: Boolean(options.chat), budget: budget ?? null, skills:options.skills ?? null, routineOccurrenceId:options.routineOccurrenceId ?? null,notifyOnChange:options.notifyOnChange === true,remote:options.remote===true,
+      const creationHash = createHash("sha256").update(JSON.stringify({ objective, workspace: requestedWorkspace, acceptance: checks, prepare: Boolean(options.prepare), chat: Boolean(options.chat), directExecution: Boolean(options.directExecution), budget: budget ?? null, skills:options.skills ?? null, routineOccurrenceId:options.routineOccurrenceId ?? null,notifyOnChange:options.notifyOnChange === true,remote:options.remote===true,
         ...(options.consultation?{consultation:true}:{}),
         ...(options.consultationApplications?{consultationApplications:true}:{}),
         ...(requestedBrowserProfile ? { browserProfile: requestedBrowserProfile } : {}),
@@ -1281,6 +1371,7 @@ export class LocalRuntime {
           if(names.length){consultationApps=readonlyPin;consultationTools.push(...names);}
         }}
       }
+      const directExecution = options.chat && options.directExecution && !options.remote && !room && !options.consultation;
       const meta: TaskMeta = { id, objective, workspace: files.root, model, creationHash,
         ...(thread ? { thread: { ...thread, revision: 1 } } : {}),
         ...(collaborators ? { collaborators } : {}),
@@ -1327,8 +1418,9 @@ export class LocalRuntime {
         maxSubagents: this.config.maxSubagents, control: "active", schemaVersion: 3, planPolicy: "advisory", acceptance: checks,
         ...(!this.options.legacyResources ? { resourcePolicy: "pi-skills" as const,skillPolicy:'catalogue' as const } : {}),
         ...(this.config.discovery === true && !this.options.legacyResources && localChat ? { discovery: true, userMemory: true as const, memoryTracking: true as const } : {}),
-        ...(!room && !options.consultation&&(options.prepare || options.chat) ? { preparation: true } : {}),
+        ...(!room && !options.consultation && !directExecution && (options.prepare || options.chat) ? { preparation: true } : {}),
         ...(options.chat ? { entrypoint: "chat" as const } : {}),
+        ...(directExecution ? { directExecution: true as const } : {}),
         ...(options.chat && localChat ? { chatReminders: 'managed' as const, chatRoutines: 'workflows' as const,chatRoutineEvents:true as const,chatRoutineContinuity:true as const,chatRoutineWatch:'mcp' as const, chatTeams: 'projects' as const,chatTeamEdits:true as const,chatTeamQuestions:true as const,chatTeamStops:true as const,chatTeamApprovals:true as const,chatTeamWorkflows:'context' as const,chatWorkflowPatterns:true as const,chatWorkflowNodes:true as const,chatWorkflowNodeConfig:true as const,chatWorkflowTriggers:true as const,...(this.config.workflowImages||this.config.workflowFal?.imageModel?{chatWorkflowImages:true as const}:{}),...(this.config.workflowFal?.videoModel?{chatWorkflowVideo:true as const}:{}),chatComputers:true as const } : {}),
         ...(workItemProject ? { chatWorkItems: { project: workItemProject } } : {}),
         ...(options.chat && gmail ? { chatGmail:gmail.fingerprint } : {}),
@@ -2983,14 +3075,14 @@ export class LocalRuntime {
         ...(imagePolicy ? [imagePolicy] : []),
         ...(rolePolicy ? [rolePolicy] : []),
       ];
-      const conversation = preparationExtension(workspace, this.defaultBudget(meta), { remote,assistantDirectory, startGoal: async () => {
+      const conversation = meta.directExecution && !remote ? undefined : preparationExtension(workspace, this.defaultBudget(meta), { remote,assistantDirectory, startGoal: async () => {
         const messages = await statements();
         return { objective: messages.at(-1) ?? meta.objective, userMessages: messages.slice(0, -1),
           tokenLimit: meta.chatBudget?.tokenLimit ?? meta.maxTotalTokens ?? null,
           costLimit: meta.chatBudget?.costLimit ?? meta.maxEstimatedCostUsd ?? 1 };
       } });
-      const chatExtensions = [
-        conversation,
+      const chatExtensions: Extension[] = [
+        ...(conversation ? [conversation] : []),
         documents,
         ...posts,
         ...(!remote && meta.chatReminders
@@ -3163,15 +3255,19 @@ export class LocalRuntime {
         extra.push(gmailWrites,projectGmailExtension(this.gmail,meta.workspace,meta.gmailWrite.fingerprint));
       }
       if (!remote && meta.gmailFiles) extra.push(projectGmailFiles(this.gmail,meta.workspace,meta.gmailFiles,meta.routineGmail?.messageIds));
-      if (meta.mcpPins?.length) extra.push(defineExtension({name:'local_mcp',tools:await this.mcp.tools(meta.mcpPins, !remote && meta.schemaVersion === 3 ? requestApproval : undefined, meta.mcpDiscovery === 'deferred')}));
+      const localMcpExtension = meta.mcpPins?.length ? defineExtension({name:'local_mcp',tools:await this.mcp.tools(meta.mcpPins, !remote && meta.schemaVersion === 3 ? requestApproval : undefined, meta.mcpDiscovery === 'deferred')}) : undefined;
+      if (localMcpExtension) extra.push(localMcpExtension);
       if (!remote && meta.routineGmail) extra.push(projectGmailExtension(this.gmail, meta.workspace, meta.routineGmail.fingerprint, meta.routineGmail.messageIds));
       if (!remote && (meta.mcpDiscovery === 'deferred' || meta.optionalToolDiscovery)) extra.push(createToolSearchExtension());
-      if (!remote && meta.schemaVersion === 3 && taskComputer && this.browserConnectionMatches(meta)) {
-        extra.push(taskComputer.forTask(meta.id, meta.structuredQuestions === true, meta.browserDriver));
-      }
+      const taskComputerExtension = !remote && meta.schemaVersion === 3 && taskComputer && this.browserConnectionMatches(meta)
+        ? taskComputer.forTask(meta.id, meta.structuredQuestions === true, meta.browserDriver) : undefined;
+      if (taskComputerExtension) extra.push(taskComputerExtension);
       const coordinatorOnly = [goal, verification, ...posts, ...(snapshots ? [snapshots] : []), ...(questions ? [questions] : []), ...(credentialManagement ? [credentialManagement] : []), ...(credentialRequests ? [credentialRequests] : []), ...(history ? [history] : []),...(recalled?[recalled]:[]), ...(projectTasks ? [projectTasks] : []), ...(approvals ? [approvals] : []), ...(calendarWrites ? [calendarWrites] : []), ...(gmailWrites ? [gmailWrites] : []), ...(memory ? [memory] : []), ...(memoryUse ? [memoryUse] : []),...(learning ? [learning] : []), ...extra.filter(e => e.name === "local_computer")];
       const childAdmission = new SerialQueue();
-      const extensions = [documents,remote ? remoteFileTools(workspace) : meta.schemaVersion === 3 ? localExecution() : workspaceExtension(workspace), delegationExtension(meta.workspace, meta.maxSubagents, meta.subagentModel, coordinatorOnly,
+      const taskExecution = remote ? remoteFileTools(workspace) : meta.schemaVersion === 3 ? localExecution() : workspaceExtension(workspace);
+      const chartDelivery = meta.chartDelivery ? chartArtifactExtension(workspace) : undefined;
+      const pageDelivery = meta.pageDelivery ? pageArtifactExtension(meta.jsxPageDelivery === true) : undefined;
+      const extensions = [documents, taskExecution, delegationExtension(meta.workspace, meta.maxSubagents, meta.subagentModel, coordinatorOnly,
         meta.schemaVersion === 3 && meta.maxSubagents > 0 ? async tx => {
           const state = await tx.doc(GoalDoc);
           if (state.phase === "working" && (!meta.preparation || state.confirmation)) return { revision: state.revision, epoch: state.epoch };
@@ -3190,13 +3286,19 @@ export class LocalRuntime {
         ...(snapshots ? [snapshots] : []),
         ...(memory ? [memory] : []),
         ...(meta.schemaVersion !== undefined ? [goal] : []),
-        ...(meta.chartDelivery ? [chartArtifactExtension(workspace)] : []),
-        ...(meta.pageDelivery?[pageArtifactExtension(meta.jsxPageDelivery===true)]:[]),
+        ...(chartDelivery ? [chartDelivery] : []),
+        ...(pageDelivery ? [pageDelivery] : []),
         ...(questions ? [questions] : []),
         ...(credentialManagement ? [credentialManagement] : []), ...(credentialRequests ? [credentialRequests] : []),
         ...(meta.preparation && !remote ? [verification] : []),
         ...(learning ? [learning] : []),
         ...(!remote && meta.schemaVersion === 3 && this.config.web !== false ? [webExtension(workspace)] : []), ...extra];
+      if (meta.directExecution && !remote) {
+        for (const extension of [taskExecution, ...(chartDelivery ? [chartDelivery] : []), ...(pageDelivery ? [pageDelivery] : []),
+          ...(approvals ? [approvals] : []), ...(credentialRequests ? [credentialRequests] : []), ...extra]) {
+          if (!chatExtensions.some(current => current.name === extension.name)) chatExtensions.push(extension);
+        }
+      }
       const participantApps = new Map<string, Extension>();
       const participantMemories=new Map<string,Extension>();
       const installMemberMemories=async(members:readonly AssistantCollaboratorPin[])=>{
@@ -3289,7 +3391,10 @@ export class LocalRuntime {
         consultationApplications=pages?defineExtension({...applications,tools:[...(applications.tools??[]),...pages.tools!],hooks:pages.hooks}):applications;
       }
       const consultation=meta.consultation?consultationExtension(workspace,meta.assistant!.tools.includes('read'),meta.skillPins,()=>this.active.get(meta.id)!.harness,()=>this.consultationActive(meta.id),consultationApplications,meta.thread?.reportQuestions?questions:undefined):undefined;
-      for (const extension of consultation?[consultation]:roomBrowsers ? [roomBrowsers.extension,...(approvals?[approvals]:[])] : [...extensions, ...(meta.preparation ? preparationExtensions : []), ...(meta.entrypoint === "chat" ? chatExtensions : []), ...(meta.schemaVersion !== undefined ? [readonly, review] : [])]) {
+      const registeredExtensions = new Map((consultation ? [consultation] : roomBrowsers ? [roomBrowsers.extension, ...(approvals ? [approvals] : [])]
+        : [...extensions, ...(meta.preparation ? preparationExtensions : []), ...(meta.entrypoint === "chat" ? chatExtensions : []), ...(meta.schemaVersion !== undefined ? [readonly, review] : [])])
+        .map(extension => [extension.name, extension]));
+      for (const extension of registeredExtensions.values()) {
         if (meta.optionalToolDiscovery && extension.tools?.some(tool => optionalHostTool(tool.name))) {
           registry.install({ ...extension, tools:extension.tools.map(tool =>
             optionalHostTool(tool.name) ? { ...tool,deferred:true as const } : tool) });
@@ -3319,7 +3424,7 @@ export class LocalRuntime {
         const initialExtensions = consultation?[consultation]:meta.room ? [] : meta.entrypoint === 'chat' ? chatExtensions : meta.preparation ? preparationExtensions : extensions;
         const root = await harness.root(ctx, { agent: { model: meta.model, ...(meta.thinkingLevel ? { thinkingLevel: meta.thinkingLevel } : {}), cwd: meta.workspace, extensions: initialExtensions,
           ...(consultation?{tools:consultation.tools??[]}:meta.room ? { tools: [] } : meta.assistant ? { tools: assistantTools(initialExtensions.flatMap(extension => extension.tools ?? []), meta.assistant) } : {}),
-          instructions: consultation?consultationInstructions(meta.assistant!.instructions,meta.assistant!.tools.includes('read')?meta.skillPins:undefined,meta.consultationContext?.applications===true,meta.thread?.reportQuestions===true):(meta.entrypoint === "chat" ? conversationInstructions(meta.workspace, !remote ? meta.chatReminders ?? false : false, !remote && meta.historyRecall === true, !remote && !!meta.chatWorkItems, !remote && !!meta.chatTeams, !remote && !!meta.chatConsultations) : this.instructions(meta, !!meta.preparation)) + (meta.assistant?.tools.includes('read') && (meta.entrypoint === 'chat' || meta.preparation) ? skillInstructions(meta.skillPins, false, false) : '') } });
+          instructions: consultation?consultationInstructions(meta.assistant!.instructions,meta.assistant!.tools.includes('read')?meta.skillPins:undefined,meta.consultationContext?.applications===true,meta.thread?.reportQuestions===true):(meta.entrypoint === "chat" ? conversationInstructions(meta.workspace, !remote ? meta.chatReminders ?? false : false, !remote && meta.historyRecall === true, !remote && !!meta.chatWorkItems, !remote && !!meta.chatTeams, !remote && !!meta.chatConsultations, meta.directExecution === true) : this.instructions(meta, !!meta.preparation)) + (meta.assistant?.tools.includes('read') && (meta.entrypoint === 'chat' || meta.preparation) ? skillInstructions(meta.skillPins, false, false) : '') } });
         active = { harness, storage, root, meta, workspace, enabled: false, reviewExtensions: [readonly, review],
           executionExtensions: extensions, childAdmission, preparationExtensions, chatExtensions,...(consultation?{consultation}:{}), compactionCounts: new Map(), methods, skills, localContext, roomBrowsers, installMemberApps, memberApprovals };
         this.active.set(meta.id, active);
@@ -3492,7 +3597,7 @@ export class LocalRuntime {
       await active.root.configure({ extensions: active.chatExtensions,
         ...(active.meta.assistant ? { tools: assistantTools(active.chatExtensions.flatMap(extension => extension.tools ?? []), active.meta.assistant) } : {}),
         ...(active.meta.optionalToolDiscovery ? {modelTools:{add:stagedOptionalTools(active.chatExtensions)}} : {}),
-        instructions: conversationInstructions(active.meta.workspace, !active.meta.remotePolicy ? active.meta.chatReminders ?? false : false, !active.meta.remotePolicy && active.meta.historyRecall === true, !active.meta.remotePolicy && !!active.meta.chatWorkItems, !active.meta.remotePolicy && !!active.meta.chatTeams, !active.meta.remotePolicy && !!active.meta.chatConsultations) + (active.meta.assistant?.tools.includes('read') ? skillInstructions(active.meta.skillPins, false, false) : '') + (active.localContext ? localContextInstructions(active.localContext,{skills:active.meta.skillPolicy!=='catalogue'}) : "") }, ctx);
+        instructions: conversationInstructions(active.meta.workspace, !active.meta.remotePolicy ? active.meta.chatReminders ?? false : false, !active.meta.remotePolicy && active.meta.historyRecall === true, !active.meta.remotePolicy && !!active.meta.chatWorkItems, !active.meta.remotePolicy && !!active.meta.chatTeams, !active.meta.remotePolicy && !!active.meta.chatConsultations, active.meta.directExecution === true) + (active.meta.assistant?.tools.includes('read') ? skillInstructions(active.meta.skillPins, false, false) : '') + (active.localContext ? localContextInstructions(active.localContext,{skills:active.meta.skillPolicy!=='catalogue'}) : "") }, ctx);
       return;
     }
     const preparing = !!active.meta.preparation && !state?.confirmation;
@@ -4144,7 +4249,7 @@ export class LocalRuntime {
     await this.completeGoal(active, { completedAt: Date.now(), reviewer: review.conversationId, result: verdict, method: 'model' }, String(latest?.id), verdict.reason);
   }
   private async completeGoal(active: Active, verification: NonNullable<GoalState['verification']>, lastEvaluated: string, detail: string) {
-    await this.updateGoal(active, async (state, record, tx) => {
+    const state = await this.updateGoal(active, async (state, record, tx) => {
       state.phase = 'completed'; state.reason = null; state.question = null; state.lastEvaluated = lastEvaluated;
       state.verification = verification;
       record('completed', detail, active.meta.workspace);
@@ -4160,9 +4265,27 @@ export class LocalRuntime {
         else reports.outgoing??=report;
       }
     });
+    try { await this.publishCompletedTaskToFeed(active, state, detail); }
+    catch (error) { console.warn(`Could not publish completed task ${active.meta.id} to the workbench feed: ${errorText(error)}`); }
     await this.queueThreadReport(active);
     await this.finishLearning(active);
     this.computerFor(active.meta.browserProfile)?.release(active.meta.id); active.enabled = await this.advanceQueuedThreadWork(active);
+  }
+  private async publishCompletedTaskToFeed(active: Active, state: GoalState, detail: string): Promise<void> {
+    if (active.meta.remotePolicy) return;
+    const file = state.mechanical?.files[0];
+    const artifact = file ? { taskId: active.meta.id, index: 0, name: basename(file.path), sha256: file.sha256 } : undefined;
+    const occurrence = active.meta.routineOccurrenceId;
+    const title = active.meta.thread?.title ?? active.meta.objective;
+    // Completion already holds changes; use its committed state and only the feed's own queue.
+    await this.feed.publish(active.meta.workspace, {
+      kind: occurrence ? 'routine' : 'delivery', emoji: artifact ? occurrence ? '📊' : '📄' : occurrence ? '⏰' : '✨',
+      title, summary: state.candidate?.summary || detail,
+      sourceLabel: active.meta.assistant?.name ?? (occurrence ? '定时产出' : '已完成交付'),
+      taskId: active.meta.id, ...(occurrence ? { routineId: occurrence.split('/')[0] } : {}), artifact,
+      actionLabel: '讨论', prompt: `请解读「${sanitizeFeedTitle(title)}」的结果，说明值得关注的内容和下一步。`,
+      createdAt: state.verification!.completedAt, dedupeKey: occurrence ? 'routine:' + occurrence : 'delivery:' + active.meta.id,
+    });
   }
   private async reject(active: Active, goal: GoalState, reason: string, evaluated: string, guidance?: string): Promise<void> {
     const fingerprint = createHash("sha256").update(JSON.stringify({

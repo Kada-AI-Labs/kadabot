@@ -441,6 +441,22 @@ export const workbenchPage = String.raw`<!doctype html>
     ${productPagesStyle}
     ${kadaCompanionStyle}
     ${feedViewStyle}
+    #app .toolbar-end { min-width: 0; }
+    #app[data-view=inbox] #title { visibility: hidden; }
+    #execution-mode-toggle { display: inline-flex; align-items: center; justify-content: center; flex: none; gap: 5px; min-height: 32px; padding: 6px 11px; border: 1px solid var(--line); border-radius: 999px; background: color-mix(in srgb, var(--panel) 82%, transparent); color: var(--muted); font-size: 12px; font-weight: 500; line-height: 1.4; white-space: nowrap; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+    #execution-mode-toggle svg { width: 14px; height: 14px; }
+    #execution-mode-toggle[data-mode=direct] svg { color: var(--brand-ink); }
+    #execution-mode-toggle[hidden], #app[data-disconnected=true] #execution-mode-toggle { display: none; }
+    #execution-mode-toggle:disabled { cursor: default; opacity: .82; }
+    #execution-mode-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+    @media (hover: hover) { #execution-mode-toggle:hover:not(:disabled) { background: var(--hover); border-color: var(--control-line); color: var(--ink); } }
+    @media (max-width: 680px) {
+      #app:is([data-view=new], [data-view=thread]) .toolbar { grid-template-columns: auto minmax(0, 1fr); }
+      #app:is([data-view=new], [data-view=thread]) #title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      #app:is([data-view=new], [data-view=thread]) .toolbar-end { grid-column: 2; }
+      #app #execution-mode-toggle { min-height: 44px; padding-inline: 8px; }
+      #app #assistant-select-label select { max-width: 96px; height: 44px; min-height: 44px; }
+    }
   </style>
 </head>
 <body class="kada-desktop workbench-desktop light-workspace product-ui">
@@ -450,9 +466,11 @@ export const workbenchPage = String.raw`<!doctype html>
     <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></symbol>
   </svg>
   <template id="file-icon"><svg aria-hidden="true"><use href="#i-file"/></svg></template>
+  <template id="execution-direct-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13 2-9 12h7l-1 8 10-12h-7l1-8Z"/></svg></template>
+  <template id="execution-confirm-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="m7 9 1 1 2-2m3 1h4m-10 6 1 1 2-2m3 1h4"/></svg></template>
   <template id="verified-icon">${workspaceIcon('verified')}</template>
   <template id="chat-icon">${workspaceIcon('chat')}</template>
-  <template id="feed-attention-icon"><svg class="workspace-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4h.01"/></svg></template>
+  <template id="feed-sliders-icon">${workspaceIcon('sliders')}</template>
   <template id="quicklook-icon">${workspaceIcon('eye')}</template>
   <template id="calendar-icon">${workspaceIcon('calendar')}</template>
   <template id="forward-icon">${workspaceIcon('forward')}</template>
@@ -483,6 +501,7 @@ export const workbenchPage = String.raw`<!doctype html>
         ${kadaCompanionHeaderMarkup}
         <div class="toolbar-end">
           <label class="assistant-select" id="assistant-select-label"><span class="sr-only">本次会话助手</span><select id="chat-assistant" aria-label="本次会话助手"><option value="">通用助手</option></select></label>
+          <button type="button" id="execution-mode-toggle" aria-label="切换执行模式" hidden></button>
           <button type="button" class="workspace-icon-button" id="refresh" aria-label="刷新">${workspaceIcon('refresh')}</button>
           <button type="button" class="subtle" id="report-export" popovertarget="report-export-menu" hidden>${workspaceIcon('external')}导出</button>
           <button type="button" class="workspace-icon-button" id="search" aria-label="搜索会话" aria-haspopup="dialog">${workspaceIcon('search')}</button>
@@ -567,6 +586,30 @@ export const workbenchPage = String.raw`<!doctype html>
       <span id="search-count"></span>
     </div>
   </dialog>
+  <dialog class="modal feed-settings-modal" id="feed-settings-dialog" aria-labelledby="feed-settings-title">
+    <div class="dialog-bar">
+      <h2 id="feed-settings-title">动态偏好</h2>
+      <button type="button" class="feed-settings-close" id="feed-settings-close" aria-label="关闭动态设置">×</button>
+    </div>
+    <form id="feed-settings-form">
+      <fieldset id="feed-settings-fields">
+        <label class="feed-settings-switch" for="feed-settings-enabled">
+          <span>每日自动生成动态</span><input type="checkbox" role="switch" id="feed-settings-enabled">
+        </label>
+        <label for="feed-settings-time">每日推送时间</label>
+        <input type="time" id="feed-settings-time" required aria-describedby="feed-settings-zone">
+        <p class="feed-settings-zone" id="feed-settings-zone"></p>
+        <label for="feed-settings-instructions">关注偏好</label>
+        <textarea id="feed-settings-instructions" rows="4" maxlength="1000" placeholder="用一句话告诉 Kada 你想在动态里看到什么，例如：多关注 AI 行业动态、项目进展汇总和定时巡检结果…"></textarea>
+        <div class="feed-settings-actions">
+          <button type="submit" class="feed-button feed-button-primary" id="feed-settings-save">保存偏好</button>
+          <button type="button" class="feed-button" id="feed-settings-generate">立即生成今日动态</button>
+        </div>
+      </fieldset>
+      <p class="feed-settings-status" id="feed-settings-status" role="status" aria-live="polite" hidden></p>
+    </form>
+    <button type="button" class="feed-settings-link" id="feed-settings-routines">管理定时任务</button>
+  </dialog>
   <dialog class="modal kada-controls" id="reference-dialog" aria-labelledby="reference-title">
     <form method="dialog" id="reference-form">
       <div class="dialog-bar"><h2 id="reference-title">引用工作区文件</h2></div>
@@ -640,6 +683,9 @@ export const workbenchPage = String.raw`<!doctype html>
     let docked = initial.get('preview') === 'docked';
     let selected = initial.get('task');
     let selectedAssistant = initial.get('assistant') || '';
+    let executionMode = 'direct';
+    let executionModeSaving = false;
+    let feedDiscussionBusy = false;
     let current;
     let older = [];
     let before = null;
@@ -781,7 +827,7 @@ export const workbenchPage = String.raw`<!doctype html>
       byId('context-empty').hidden = visible.length > 0;
       byId('context-empty').textContent = query ? '没有匹配的会话' : '点击 + 开始新对话';
       if (focusedThread) threads.querySelector('[data-thread-id="' + CSS.escape(focusedThread) + '"]')?.focus({ preventScroll: true });
-      byId('count').textContent = directory.inbox.filter(event => !event.readAt).length || '';
+      byId('count').textContent = directory.feedUnread || '';
       byId('mobile-navigation').hidden = !token;
       for (const control of byId('mobile-navigation').querySelectorAll('[data-mobile-view]')) {
         const active = control.dataset.mobileView === (view === 'chat' || view === 'report' ? 'new' : view);
@@ -796,17 +842,20 @@ export const workbenchPage = String.raw`<!doctype html>
         byId(id).toggleAttribute('aria-current',active);
         if (active) byId(id).setAttribute('aria-current','page');
       }
-      byId('inbox').setAttribute('data-unread',String(directory.inbox.filter(event=>!event.readAt).length));
+      byId('inbox').setAttribute('data-unread', String(directory.feedUnread ?? 0));
     }
     ${feedViewScript}
     async function refreshDirectory() {
       directory = await api('/threads');
+      if (!executionModeSaving) executionMode = directory.preferences?.executionMode || 'direct';
       renderSidebar();
       renderAssistantChoice();
       if (view === 'inbox') renderInbox();
       if (searchDialog.open) renderSearch();
     }
     function changeView(name) {
+      closeFeedMenu();
+      if (name !== 'inbox' && feedSettingsDialog.open) feedSettingsDialog.close();
       view = name;
       app.dataset.view = ['dashboard','inbox','followups','report','library','ideas','settings'].includes(name) ? name : selected ? 'thread' : 'new';
       byId('stage').hidden = name !== 'chat';
@@ -844,6 +893,20 @@ export const workbenchPage = String.raw`<!doctype html>
       control.disabled = Boolean(selected) || sending || uploading;
       control.title = selected ? '当前会话保留原助手；新对话可重新选择。' : '选择本次新对话的助手';
       byId('assistant-select-label').hidden = !token || view !== 'chat';
+      const modeControl = byId('execution-mode-toggle');
+      const mode = selected ? current?.executionMode || executionMode : executionMode;
+      const direct = mode === 'direct';
+      const label = direct ? '直接执行' : '先确认方案';
+      modeControl.hidden = !token || view !== 'chat';
+      modeControl.disabled = Boolean(selected) || sending || uploading || executionModeSaving || feedDiscussionBusy;
+      modeControl.dataset.mode = mode;
+      modeControl.setAttribute('aria-pressed', String(direct));
+      modeControl.setAttribute('aria-busy', String(executionModeSaving));
+      modeControl.setAttribute('aria-label', label + (selected ? '，当前会话模式' : '，点击切换执行模式'));
+      modeControl.replaceChildren(icon(direct ? 'execution-direct' : 'execution-confirm'), element('span', label));
+      modeControl.title = (direct ? '直接执行：助手直接完成文件、查询与任务，仅高风险外发操作才询问你。'
+        : '先确认方案：执行实质任务前先展示范围与预算方案由你确认。')
+        + (selected ? '当前会话保留原模式；新对话可切换。' : direct ? '点击切换为先确认方案' : '点击切换为直接执行');
       const model = current?.model || directory?.model;
       const modelNote = byId('composer-model');
       modelNote.hidden = !token;
@@ -887,7 +950,7 @@ export const workbenchPage = String.raw`<!doctype html>
       changeView('inbox');
       updateAddress({ view: 'inbox' });
       renderInbox();
-      void refreshFeed(true);
+      void refreshFeed();
     }
     function openProductSettings(remember = true) {
       closePreview(); closeReport();
@@ -907,6 +970,28 @@ export const workbenchPage = String.raw`<!doctype html>
       await select(null);
       field.value = field.value.trim() ? field.value + '\n\n' + prompt : prompt;
       field.focus();
+    }
+    async function discussFeedPost(post) {
+      if (feedDiscussionBusy || sending || uploading) return;
+      const prompt = post.prompt || '关于动态「' + post.title + '」：\n' + post.summary;
+      feedDiscussionBusy = true; renderInbox();
+      try {
+        if (!token) { await composeProductPrompt(prompt); return; }
+        let receipt;
+        try { receipt = await api('/threads', { id: crypto.randomUUID(), message: prompt, executionMode: 'direct' }); }
+        catch (failure) {
+          await composeProductPrompt(prompt);
+          error('暂未开始讨论，内容已放入输入框。' + failure.message);
+          return;
+        }
+        await select(receipt.id);
+        try { await refreshDirectory(); }
+        catch (failure) { error(failure.message); }
+      } finally {
+        feedDiscussionBusy = false;
+        if (view === 'chat') renderChat();
+        else if (view === 'inbox') renderInbox();
+      }
     }
     let searchActiveIndex = 0;
     function setSearchActive(index) {
@@ -1504,7 +1589,7 @@ export const workbenchPage = String.raw`<!doctype html>
       byId('compose').hidden = !token || Boolean(selected && !current);
       field.disabled = blocked;
       byId('attach').disabled = blocked;
-      byId('send').disabled = blocked || sending || uploading;
+      byId('send').disabled = blocked || sending || uploading || feedDiscussionBusy || executionModeSaving;
       byId('attach').disabled = blocked || sending || uploading;
       byId('reference-existing').disabled = blocked || sending || uploading;
       byId('reference-remove').disabled = sending || uploading;
@@ -1618,20 +1703,22 @@ export const workbenchPage = String.raw`<!doctype html>
     }
     async function send(event) {
       event.preventDefault();
-      if (sending || uploading || !field.value.trim()) return;
+      if (sending || uploading || feedDiscussionBusy || executionModeSaving || !field.value.trim()) return;
       const message = field.value.trim();
       const id = selected;
       const version = selectionVersion;
-      const fingerprint = JSON.stringify([id, message, reference, id ? '' : selectedAssistant]);
+      const fingerprint = JSON.stringify([id, message, reference, id ? '' : selectedAssistant, id ? '' : executionMode]);
       if (draft?.fingerprint !== fingerprint) {
         const questionId = current?.userQuestion?.id;
         const assistant = !id && selectedAssistant ? { id: selectedAssistant.split('@')[0], revision: Number(selectedAssistant.split('@')[1]) } : undefined;
         draft = { fingerprint, requestId: crypto.randomUUID(),
-          payload: { message, ...(reference ? { reference } : {}), ...(questionId ? { questionId } : {}), ...(assistant ? { assistant } : {}) } };
+          payload: { message, ...(reference ? { reference } : {}), ...(questionId ? { questionId } : {}),
+            ...(assistant ? { assistant } : {}), ...(!id ? { executionMode } : {}) } };
       }
       const { requestId, payload } = draft;
       sending = true;
       syncCompanion();
+      renderAssistantChoice();
       byId('send').disabled = true;
       field.readOnly = true;
       byId('attach').disabled = true;
@@ -1718,7 +1805,7 @@ export const workbenchPage = String.raw`<!doctype html>
       if (!token || loading || sending) return;
       loading = true;
       try {
-        if (view === 'inbox') { await refreshFeed(true); return; }
+        if (view === 'inbox') { await refreshFeed(); return; }
         await refreshDirectory();
         if (view === 'inbox') await refreshFeed();
         if (view === 'dashboard') await refreshOverview();
@@ -1810,6 +1897,17 @@ export const workbenchPage = String.raw`<!doctype html>
       updateAddress({ view: 'new' });
       if (directory) renderSidebar();
       syncCompanion();
+    });
+    byId('execution-mode-toggle').addEventListener('click', async () => {
+      if (!token || view !== 'chat' || selected || sending || uploading || executionModeSaving || feedDiscussionBusy) return;
+      const next = executionMode === 'direct' ? 'confirm' : 'direct';
+      executionModeSaving = true; error(); renderChat();
+      try {
+        const preferences = await api('/preferences', { executionMode: next });
+        executionMode = preferences.executionMode;
+        directory.preferences = preferences;
+      } catch (failure) { error(failure.message); }
+      finally { executionModeSaving = false; renderChat(); }
     });
     byId('open-workboard').addEventListener('click',()=>openLink('workboard'));
     workspacePopover(byId('settings-popover'));

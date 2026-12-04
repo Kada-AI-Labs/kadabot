@@ -19,6 +19,7 @@ import { assistantRef } from './assistants.js';
 import { importWorkbenchFile, workbenchFileMaxBytes, WorkbenchFileError } from './workbench-files.js';
 import { workbenchMarkdown } from './workbench-markdown.js';
 import { workbenchOverview } from './workbench-overview.js';
+import { WorkbenchFeedError } from './workbench-feed-store.js';
 
 const prefix = '/workbench';
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
@@ -174,6 +175,25 @@ export function createWorkbenchAccess(runtime: LocalRuntime, origin: string,
       return send(200, await runtime.dailyBrief.dismiss(project, input.key));
     }
 
+    try {
+      if (path === prefix + '/preferences' && req.method === 'GET') return send(200, await runtime.feed.getPreferences(project));
+      if (path === prefix + '/preferences' && req.method === 'POST') return send(200, await runtime.feed.updatePreferences(project, await readBody(req)));
+      if (path === prefix + '/feed' && req.method === 'GET') {
+        return send(200, await runtime.feed.list(project, { markSeen: url.searchParams.get('seen') === '1' }));
+      }
+      if (path === prefix + '/feed/settings' && req.method === 'POST') return send(200, await runtime.feed.updateSettings(project, await readBody(req)));
+      if (path === prefix + '/feed/generate' && req.method === 'POST') return send(200, await runtime.generateWorkbenchFeed(project, { trigger: 'manual' }));
+      const feedPost = /^\/workbench\/feed\/posts\/(\d{4}-\d{2}-\d{2})\/(\d{1,3})\/(like|dismiss)$/.exec(path);
+      if (feedPost && req.method === 'POST') {
+        const [, day, index, action] = feedPost;
+        return action === 'like' ? send(200, { post: await runtime.feed.toggleLike(project, day!, Number(index)) })
+          : send(200, await runtime.feed.dismiss(project, day!, Number(index)));
+      }
+    } catch (error) {
+      if (error instanceof WorkbenchFeedError) return send(error.status, { error: error.message });
+      throw error;
+    }
+
     if (path === prefix + '/overview' && req.method === 'GET') return send(200, await workbenchOverview(runtime, project));
     const prepareItem = /^\/workbench\/work-items\/([a-f0-9-]{36})\/prepare$/.exec(path)?.[1];
     if (prepareItem && req.method === 'POST') {
@@ -193,6 +213,8 @@ export function createWorkbenchAccess(runtime: LocalRuntime, origin: string,
         workspace: project,
         project: await memoryProject(project),
         threads,
+        preferences: await runtime.feed.getPreferences(project),
+        feedUnread: await runtime.feed.unreadCount(project),
         inbox: await runtime.notifications(project),
         brief: await runtime.dailyBrief.refresh(project),
         model: await runtime.providers.selected(runtime.config.model, project) ?? null,
@@ -203,10 +225,15 @@ export function createWorkbenchAccess(runtime: LocalRuntime, origin: string,
     if (path === prefix + '/threads' && req.method === 'POST') {
       const input = await readBody(req);
       if (typeof input.id !== 'string' || !uuid.test(input.id)) return send(400, { error: '缺少新会话 ID。' });
+      if (input.executionMode !== undefined && input.executionMode !== 'direct' && input.executionMode !== 'confirm') {
+        return send(400, { error: '请选择有效的执行模式。' });
+      }
       const existing = await findTask(input.id);
       if (existing && !readable(existing, project)) return send(404, { error: '在当前工作区找不到此会话。' });
       const assistant = input.assistant === undefined ? undefined : assistantRef(input.assistant);
-      const task = await runtime.create(await taskMessage(input, project), project, [], { id: input.id, prepare: true, chat: true, ...(assistant ? { assistant } : {}) });
+      const task = input.executionMode === 'direct'
+        ? await runtime.create(await taskMessage(input, project), project, [], { id: input.id, prepare: false, chat: true, directExecution: true, ...(assistant ? { assistant } : {}) })
+        : await runtime.create(await taskMessage(input, project), project, [], { id: input.id, prepare: true, chat: true, ...(assistant ? { assistant } : {}) });
       return send(201, { id: task.id });
     }
     const destination = /^\/workbench\/links\/([A-Za-z]+)$/.exec(path)?.[1];
@@ -259,6 +286,7 @@ export function createWorkbenchAccess(runtime: LocalRuntime, origin: string,
         return { index: fileIndex, name, state, ...history, ...(state === 'verified' ? { sha256: file.sha256 } : {}) };
       });
       return send(200, { id: status.id, title: workbenchTitle(status), status: status.status,workspace:status.workspace,thread:status.thread,
+        executionMode: meta.directExecution ? 'direct' : 'confirm',
         model: status.model,
         ...(status.assistant ? { assistant: { id: status.assistant.id, revision: status.assistant.revision, name: status.assistant.name } } : {}),
         needsResume: Boolean(status.goal?.confirmation && (Date.now() >= status.deadlineAt ||
