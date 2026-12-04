@@ -191,10 +191,7 @@ export const workbenchPage = String.raw`<!doctype html>
       font: 13px/1.65 "IBM Plex Mono", "Cascadia Mono", monospace; }
     .preview-content p { padding: 16px; color: var(--muted); }
     .modal { padding: clamp(18px, 2.1vw, 32px); }
-    .modal::backdrop { background: transparent; }
-    body:has(.modal:modal) .workspace-frame::after {
-      content: ""; inset-block-start: 0; border-radius: inherit; background: var(--window-veil);
-    }
+    .modal::backdrop { background: var(--window-veil); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); }
     #reference-dialog { width: min(500px, calc(100vw - 36px)); }
     .modal .dialog-bar { min-height: 0; }
     .modal .dialog-bar h2 { font-size: 18px; }
@@ -205,9 +202,81 @@ export const workbenchPage = String.raw`<!doctype html>
     #reference-dialog :is(input, button) { min-height: clamp(38px, 3vw, 46px); }
     #reference-dialog .actions button { padding-inline: 20px; font-weight: 550; }
     #reference-dialog .dialog-bar { margin-bottom: 20px; }
-    #search-dialog input { margin-top: 8px; }
-    #search-results { display: grid; gap: 4px; max-height: 38dvh; overflow: auto; margin-top: 10px; padding: 2px; }
-    #search-results button { justify-content: flex-start; text-align: start; overflow-wrap: anywhere; }
+    #search-dialog {
+      inset: clamp(64px, 14dvh, 136px) 0 auto;
+      margin: 0 auto;
+      width: min(560px, calc(100vw - 28px));
+      max-height: min(540px, calc(100dvh - 110px));
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--surface);
+      box-shadow: 0 24px 64px color-mix(in srgb, #0f172a 22%, transparent), 0 0 0 1px color-mix(in srgb, var(--ink) 4%, transparent);
+      overflow: hidden;
+    }
+    #search-dialog[open] { display: flex; flex-direction: column; animation: spotlight-in .16s cubic-bezier(.22,1,.36,1) both; }
+    @keyframes spotlight-in { from { opacity: 0; transform: translateY(-8px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .spotlight-head {
+      display: flex; align-items: center; gap: 10px;
+      min-height: 54px; padding: 0 14px 0 16px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface);
+    }
+    .spotlight-head > svg { width: 18px; height: 18px; color: var(--muted); flex: none; }
+    #search-dialog #thread-search {
+      flex: 1; min-width: 0; min-height: 40px; margin: 0; padding: 6px 0;
+      border: 0; border-radius: 0; background: transparent; box-shadow: none;
+      color: var(--ink); font-size: 15px; line-height: 1.4;
+    }
+    #search-dialog #thread-search:focus, #search-dialog #thread-search:focus-visible { outline: none; box-shadow: none; }
+    #search-dialog #thread-search::placeholder { color: var(--muted); }
+    #search-dialog #close-search {
+      flex: none; min-width: auto; width: auto; height: 26px; min-height: 26px;
+      padding: 0 8px; border: 1px solid var(--line); border-radius: 6px;
+      background: var(--panel); color: var(--muted);
+      font: 500 11px/1 var(--ui-font); letter-spacing: .02em;
+    }
+    @media (hover: hover) { #search-dialog #close-search:hover { background: var(--hover); color: var(--ink); } }
+    .spotlight-section {
+      padding: 10px 16px 4px;
+      color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .04em;
+    }
+    #search-results {
+      flex: 1; min-height: 0;
+      display: grid; align-content: start; gap: 2px;
+      max-height: min(360px, 46dvh); overflow-y: auto;
+      margin: 0; padding: 6px 8px 10px;
+    }
+    #search-results .search-item {
+      display: flex; align-items: center; gap: 10px;
+      width: 100%; min-height: 40px; padding: 8px 10px;
+      border: 1px solid transparent; border-radius: 10px;
+      background: transparent; color: var(--ink);
+      font-size: 13.5px; font-weight: 500; text-align: start;
+      transition: background .12s ease, color .12s ease;
+    }
+    #search-results .search-item > svg { width: 15px; height: 15px; color: var(--muted); flex: none; }
+    #search-results .search-item-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #search-results .search-item-meta { display: inline-flex; align-items: center; gap: 6px; flex: none; color: var(--muted); font-size: 11.5px; font-weight: 450; }
+    #search-results .search-item[data-active="true"],
+    #search-results .search-item:focus-visible { background: var(--brand-soft); color: var(--brand-ink); outline: none; }
+    #search-results .search-item[data-active="true"] > svg { color: var(--brand-ink); }
+    @media (hover: hover) {
+      #search-results .search-item:hover:not([data-active="true"]) { background: var(--hover); color: var(--ink); }
+    }
+    #search-results .search-empty { padding: 28px 12px; text-align: center; color: var(--muted); font-size: 13px; }
+    .spotlight-foot {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      min-height: 36px; padding: 6px 16px;
+      border-top: 1px solid var(--line);
+      background: var(--panel); color: var(--muted); font-size: 11.5px;
+    }
+    .spotlight-keys { display: inline-flex; align-items: center; gap: 10px; }
+    .spotlight-keys kbd {
+      display: inline-block; padding: 1px 5px; margin-right: 4px;
+      border: 1px solid var(--line); border-radius: 4px;
+      background: var(--surface); color: var(--ink); font: 500 10.5px/1.35 var(--ui-font);
+    }
     .queue-editor fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
     .queue-editor textarea { display: block; width: 100%; min-height: 92px; resize: vertical; }
     .queue-budget-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 10px; }
@@ -482,11 +551,18 @@ export const workbenchPage = String.raw`<!doctype html>
     <button type="button" id="refresh-chat">${workspaceIcon('refresh')}刷新会话</button>
   </div>
   <dialog class="modal kada-controls" id="search-dialog" aria-labelledby="search-title">
-    <div class="dialog-bar"><h2 id="search-title">搜索会话</h2>
-      <button type="button" class="workspace-icon-button" id="close-search" aria-label="关闭搜索">${workspaceIcon('close')}</button>
+    <h2 id="search-title" class="sr-only">搜索会话</h2>
+    <div class="spotlight-head">
+      ${workspaceIcon('search')}
+      <input type="search" id="thread-search" aria-label="会话名称" placeholder="搜索当前项目的会话…" autofocus>
+      <button type="button" id="close-search" aria-label="关闭搜索">Esc</button>
     </div>
-    <input type="search" id="thread-search" aria-label="会话名称" placeholder="搜索当前项目的会话" autofocus>
-    <div id="search-results" aria-live="polite"></div>
+    <p class="spotlight-section" id="search-section">最近会话</p>
+    <div id="search-results" role="listbox" aria-live="polite"></div>
+    <div class="spotlight-foot">
+      <span class="spotlight-keys"><span><kbd>↑</kbd><kbd>↓</kbd>选择</span><span><kbd>↵</kbd>打开</span></span>
+      <span id="search-count"></span>
+    </div>
   </dialog>
   <dialog class="modal kada-controls" id="reference-dialog" aria-labelledby="reference-title">
     <form method="dialog" id="reference-form">
@@ -867,15 +943,41 @@ export const workbenchPage = String.raw`<!doctype html>
       field.value = field.value.trim() ? field.value + '\n\n' + prompt : prompt;
       field.focus();
     }
+    let searchActiveIndex = 0;
+    function setSearchActive(index) {
+      const items = [...byId('search-results').querySelectorAll('.search-item')];
+      if (!items.length) { searchActiveIndex = 0; return; }
+      searchActiveIndex = ((index % items.length) + items.length) % items.length;
+      items.forEach((item, i) => {
+        item.dataset.active = String(i === searchActiveIndex);
+        item.setAttribute('aria-selected', String(i === searchActiveIndex));
+      });
+      items[searchActiveIndex]?.scrollIntoView({ block: 'nearest' });
+    }
     function renderSearch() {
       const query = searchField.value.trim().toLocaleLowerCase();
       const matches = directory.threads.filter(thread => thread.title.toLocaleLowerCase().includes(query));
       const results = byId('search-results');
-      results.replaceChildren(...matches.map(thread => button(thread.title, () => {
-        searchDialog.close();
-        void select(thread.id);
-      })));
-      if (!matches.length) results.append(element('p', query ? '没有匹配的会话' : '暂无会话', 'status-text'));
+      searchActiveIndex = 0;
+      const section = byId('search-section');
+      if (section) section.textContent = query ? '匹配会话' : '最近会话';
+      const count = byId('search-count');
+      if (count) count.textContent = matches.length ? '共 ' + matches.length + ' 个会话' : '无匹配结果';
+      results.replaceChildren(...matches.map((thread, idx) => {
+        const row = button('', () => {
+          searchDialog.close();
+          void select(thread.id);
+        }, 'search-item');
+        row.setAttribute('role', 'option');
+        row.dataset.active = String(idx === 0);
+        row.setAttribute('aria-selected', String(idx === 0));
+        row.addEventListener('pointerenter', () => setSearchActive(idx));
+        const meta = element('span', '', 'search-item-meta');
+        meta.append(sidebarStatusDot(thread.status), element('span', statuses[thread.status] || ''));
+        row.append(icon('chat'), element('span', thread.title, 'search-item-title'), meta);
+        return row;
+      }));
+      if (!matches.length) results.append(element('p', query ? '没有匹配的会话' : '暂无会话', 'search-empty'));
     }
     function empty() {
       if (!token) {
@@ -1703,6 +1805,15 @@ export const workbenchPage = String.raw`<!doctype html>
       searchField.focus();
     });
     searchField.addEventListener('input', renderSearch);
+    searchField.addEventListener('keydown', event => {
+      if (event.key === 'ArrowDown') { event.preventDefault(); setSearchActive(searchActiveIndex + 1); }
+      else if (event.key === 'ArrowUp') { event.preventDefault(); setSearchActive(searchActiveIndex - 1); }
+      else if (event.key === 'Enter') {
+        const target = byId('search-results').querySelector('.search-item[data-active="true"]');
+        if (target) { event.preventDefault(); target.click(); }
+      }
+    });
+    searchDialog.addEventListener('click', event => { if (event.target === searchDialog) searchDialog.close(); });
     byId('close-search').addEventListener('click', () => searchDialog.close());
     byId('refresh').addEventListener('click', refresh);
     byId('refresh-chat').addEventListener('click', () => {
