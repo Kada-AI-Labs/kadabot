@@ -45,7 +45,7 @@ export const workbenchBrandStyle = String.raw`
   .workbench-desktop .assistant-select select { max-width: 180px; border: 1px solid transparent; background: var(--surface); padding: 6px 23px 6px 9px; border-radius: var(--control-radius); font-size: 12px; color: var(--muted); }
   @media (hover: hover) { .workbench-desktop .assistant-select select:not(:disabled):hover { border-color: var(--line); background: var(--panel); } }
   .workbench-desktop .assistant-select select:disabled { opacity: 1; }
-  .workbench-desktop .stage { --chat-top: 28px; --chat-gutter: 32px; --avatar-size: 29px; --message-gap: 13px; --message-font: 14.5px; --reading-width: 820px; --preview-width: 420px; --preview-inset: 18px; }
+  .workbench-desktop .stage { --chat-top: 34px; --chat-gutter: 32px; --avatar-size: 29px; --message-gap: 13px; --message-font: 14.5px; --reading-width: 820px; --preview-width: 420px; --preview-inset: 18px; }
   .workbench-desktop .column { gap: 25px; }
   .workbench-desktop .scroll { padding-top: var(--chat-top); }
   .workbench-desktop .message p { max-width: min(90%, 740px); font-size: var(--message-font); line-height: 1.62; padding: 10px 14px; }

@@ -9,6 +9,7 @@ import { workspaceFeedbackStyle, workspaceFeedbackScript } from './workspace-fee
 import { workbenchPreviewScript } from './workbench-preview.js';
 import { productShellMarkup, productMobileMarkup, productSettingsMarkup } from './workbench-product-shell.js';
 import { productPagesMarkup, productPagesStyle, productPagesScript } from './workbench-product-pages.js';
+import { kadaCompanionHeaderMarkup, kadaCompanionScript, kadaCompanionStyle, kadaCompanionSvg } from './kada-companion.js';
 
 export const workbenchPage = String.raw`<!doctype html>
 <html lang="zh-CN">
@@ -368,6 +369,7 @@ export const workbenchPage = String.raw`<!doctype html>
     ${overviewStyle}
     ${workspaceFeedbackStyle}
     ${productPagesStyle}
+    ${kadaCompanionStyle}
   </style>
 </head>
 <body class="kada-desktop workbench-desktop light-workspace product-ui">
@@ -393,6 +395,7 @@ export const workbenchPage = String.raw`<!doctype html>
   <template id="queue-edit-icon">${workspaceIcon('new')}</template>
   <template id="queue-retry-icon">${workspaceIcon('refresh')}</template>
   <template id="queue-stop-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg></template>
+  <template id="kada-companion-template">${kadaCompanionSvg}</template>
   <div class="workspace-frame kada-window" id="app">
     ${productShellMarkup}
     <main class="main">
@@ -405,6 +408,7 @@ export const workbenchPage = String.raw`<!doctype html>
           <button type="button" class="workspace-icon-button" id="toggle" aria-label="切换侧栏" aria-controls="sidebar" aria-expanded="true">${workspaceIcon('pane')}</button>
         </div>
         <h1 id="title">Kada 工作台</h1>
+        ${kadaCompanionHeaderMarkup}
         <div class="toolbar-end">
           <label class="assistant-select" id="assistant-select-label"><span class="sr-only">本次会话助手</span><select id="chat-assistant" aria-label="本次会话助手"><option value="">通用助手</option></select></label>
           <button type="button" class="workspace-icon-button" id="refresh" aria-label="刷新">${workspaceIcon('refresh')}</button>
@@ -635,6 +639,7 @@ export const workbenchPage = String.raw`<!doctype html>
     ${reportViewScript}
     ${overviewScript}
     ${productPagesScript}
+    ${kadaCompanionScript}
     const connectionHint = '工作台尚未连接。请使用 Kada 提供的本机登录链接打开。';
     const chatDrafts = new Map();
 
@@ -780,6 +785,7 @@ export const workbenchPage = String.raw`<!doctype html>
       heading.textContent = title;
       byId('title').textContent = heading.hidden ? title : byId('sidebar-project').textContent;
       renderAssistantChoice();
+      syncCompanion();
     }
     function renderAssistantChoice() {
       const control = byId('chat-assistant');
@@ -868,7 +874,7 @@ export const workbenchPage = String.raw`<!doctype html>
     }
     function empty() {
       const node = element('div', '', 'empty');
-      node.append(assistantMark(), element('h2', token ? '今天，想做成什么？' : '打开本机工作台'));
+      node.append(createHeroCompanion(), element('h2', token ? '今天，想做成什么？' : '打开本机工作台'));
       node.append(element('p', token ? '直接提问，或添加文件，让我帮你处理一件事。' : connectionHint));
       return node;
     }
@@ -1544,6 +1550,7 @@ export const workbenchPage = String.raw`<!doctype html>
       }
       const { requestId, payload } = draft;
       sending = true;
+      syncCompanion();
       byId('send').disabled = true;
       field.readOnly = true;
       byId('attach').disabled = true;
@@ -1703,6 +1710,7 @@ export const workbenchPage = String.raw`<!doctype html>
       selectedAssistant = event.target.value;
       updateAddress({ view: 'new' });
       if (directory) renderSidebar();
+      syncCompanion();
     });
     byId('open-workboard').addEventListener('click',()=>openLink('workboard'));
     workspacePopover(byId('settings-popover'));
