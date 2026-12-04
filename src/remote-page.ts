@@ -1,4 +1,6 @@
 import { kadaWebTheme } from './web-theme.js';
+import { kadaBrandMark, kadaBrandSymbol } from './kada-brand.js';
+import { workspaceIcon, workspaceIcons } from './workspace-shell.js';
 
 export const remotePage = String.raw`<!doctype html>
 <html lang="en">
@@ -9,34 +11,104 @@ export const remotePage = String.raw`<!doctype html>
   <link rel="manifest" href="/remote/manifest.webmanifest">
   <style>
     ${kadaWebTheme}
-    main { --window-width: 46rem; min-height: calc(100dvh - 2 * var(--window-gutter)); }
+    main.kada-window {
+      --window-width: 34rem;
+      --phone-gutter: clamp(13px, 3.5vw, 18px);
+      --reply-indent: clamp(39px, 10.55vw, 54px);
+      --composer-bottom: calc(clamp(18px, 5.65vw, 29px) + env(safe-area-inset-bottom));
+      --phone-glass: linear-gradient(130deg, #fcfdffef, #f4f8feec);
+      --phone-shadow: 0 5px 17px #45698b16, inset 0 1px #fff;
+      min-height: calc(100dvh - 2 * var(--window-gutter)); display: flex; flex-direction: column;
+      background: linear-gradient(155deg, #eaf4ff 0%, #f0f6fd 60%, #dfedfc 100%);
+      font-size: 15px;
+    }
+    main > .kada-content, #assistant { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+    main > .kada-content { padding: 0 var(--phone-gutter) var(--phone-gutter); }
+    main:has(#assistant[data-view=chat]:not([hidden])) > .kada-content { padding-bottom: var(--composer-bottom); }
     button { min-height: 44px; padding: .55rem .85rem; }
     button:disabled { cursor: wait; }
-    header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .kada-titlebar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 6px;
+      min-height: 60px; padding: 4px var(--phone-gutter);
+      background: linear-gradient(115deg, #eaf3fe, #f1f7fe); border-bottom-color: transparent; }
+    main:has(#assistant[data-view=chat]:not([hidden])) .kada-titlebar { min-height: clamp(60px, 13.3vw, 68px); }
+    .kada-titlebar h1 { font-size: clamp(20px, 4.4vw, 23px); }
+    .kada-title-identity { gap: 7px; }
+    .kada-title-identity > .kada-brand-mark { width: 38px; height: 38px; }
+    .workspace-icon { display: block; width: 21px; height: 21px; flex: none; fill: none; stroke: currentColor;
+      stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
     h2 { margin: 0 0 .55rem; font-size: 1.1rem; }
     h3 { margin: 0 0 .3rem; font-size: 1rem; }
     p { margin: 0; }
     section, article { margin-bottom: .75rem; }
-    .panel { border: 1px solid var(--line); padding: 1rem; background: var(--surface); border-radius: var(--panel-radius); }
+    .panel { border: 1px solid #fff; padding: 1rem; background: var(--phone-glass); border-radius: var(--panel-radius);
+      box-shadow: var(--phone-shadow); }
     .controls { display: flex; align-items: end; gap: .5rem; margin-bottom: .75rem; }
     .child-actions { flex-wrap: wrap; }
+    .chat-controls { align-items: center; gap: 4px; padding: 2px 6px; margin: 10px 0 14px;
+      border: 1px solid #fff; border-radius: var(--panel-radius); background: var(--phone-glass); box-shadow: var(--phone-shadow); }
+    .chat-controls button { display: inline-flex; align-items: center; justify-content: center; min-width: 44px;
+      border-color: transparent; padding: 0 8px; background: transparent; color: var(--muted); }
+    .chat-controls button:hover:not(:disabled) { color: var(--ink); }
+    .conversation-arrows { display: flex; }
+    .chat-controls .conversation-arrows button { padding: 0; }
     #conversation-field { flex: 1; min-width: 0; }
+    #conversation { margin: 0; border: 0; background: transparent; padding-block: 0; text-align: center;
+      color: var(--ink); font-weight: 550; text-overflow: ellipsis; }
+    #new span { display: none; }
+    #task-notifications { align-self: flex-end; margin-bottom: 10px; }
     label { display: block; font-size: .92rem; font-weight: 650; }
     select, input:not([type=file], [type=checkbox], [type=radio]), textarea { display: block; margin-top: .3rem; width: 100%; min-height: 44px; padding: .66rem .75rem; }
     #status, #connection, #voice-status { color: var(--muted); font-size: .9rem; }
-    #status { min-height: 1.4rem; margin: .25rem 0 .5rem; overflow-wrap: anywhere; }
-    #connection { text-align: right; overflow-wrap: anywhere; }
-    #pair { max-width: 31rem; margin: 4vh auto 0; }
-    #pair button { margin-top: .7rem; }
-    #signout { padding-inline: .7rem; }
+    #status { margin: .25rem 0 .65rem; overflow-wrap: anywhere; }
+    #status:empty { display: none; }
+    #connection { min-width: 0; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    main:has(#assistant:is([data-view=chat], [data-view=threads])) #connection { display: none; }
+    .phone-toolbar { margin-inline-start: auto; display: flex; align-items: center; gap: 1px; }
+    .phone-toolbar button { display: grid; place-items: center; min-width: 44px; padding: 0;
+      color: var(--ink); border-color: transparent; background: transparent; }
+    #shared-navigation[data-back] .shared-navigation-open, #shared-navigation:not([data-back]) .shared-navigation-back { display: none; }
+    main:has(#assistant:not([data-view=chat])) .phone-chat-action,
+    main:has(#assistant[data-view=chat]) #signout { display: none; }
+    #signout { flex: none; padding-inline: .5rem; border-color: transparent; background: transparent; }
+    main:has(#pair:not([hidden])) {
+      background: radial-gradient(ellipse at 50% 42%, #fcfdff 32%, #eef5fd 72%, #dcecfb 100%);
+    }
+    main:has(#pair:not([hidden])) .kada-titlebar { min-height: 64px; border-bottom-color: var(--line); background: #f7faffc9; }
+    #pair { width: min(100%, 452px); margin: clamp(25px, 7.5vh, 59px) auto 24px; }
+    #pair > .kada-brand-mark { width: clamp(70px, 16vw, 88px); height: clamp(70px, 16vw, 88px); margin: 0 auto 12px;
+      filter: drop-shadow(0 4px 15px #9d83dd82); }
+    #pair h2 { margin-bottom: clamp(23px, 6.8vw, 35px); text-align: center;
+      font-size: clamp(29px, 7.4vw, 38px); line-height: 1.2; letter-spacing: -.025em; }
+    #pair form { padding: clamp(16px, 4.5vw, 24px); background: var(--phone-glass); }
+    #pair label { font-size: clamp(17px, 4.4vw, 22px); }
+    .pair-field { position: relative; margin-top: 14px; }
+    .pair-field > .workspace-icon { position: absolute; inset: 50% auto auto 17px; transform: translateY(-50%);
+      color: var(--muted); pointer-events: none; }
+    #token { min-height: 55px; padding-inline-start: 62px; background: var(--panel); font-size: 16px; }
+    #pair button { display: flex; align-items: center; justify-content: center; gap: 10px;
+      width: 100%; min-height: clamp(48px, 12vw, 60px); margin-top: 27px; border-radius: var(--panel-radius);
+      font-size: clamp(18px, 4.5vw, 22px); }
+    .pair-hint { display: flex; align-items: center; justify-content: center; gap: 9px;
+      text-align: center; margin-top: 29px; color: var(--muted); font-size: clamp(13px, 3.2vw, 16px); }
+    .pair-hint .workspace-icon { width: 16px; height: 16px; }
     #computers summary { cursor: pointer; overflow-wrap: anywhere; }
     #computer-links { display: flex; flex-wrap: wrap; gap: .5rem 1rem; list-style: none; padding: 0; margin: .5rem 0 0; }
     #computer-links a { display: inline-flex; align-items: center; min-height: 44px; overflow-wrap: anywhere; }
-    #messages { display: grid; gap: .6rem; }
-    .message { margin: 0; padding: .75rem 1rem; border-radius: 12px; overflow-wrap: anywhere; white-space: pre-wrap; line-height: 1.5; }
-    .message-user { background: var(--tint); margin-left: min(8vw, 3rem); }
-    .message-assistant { background: #fff; box-shadow: inset 0 0 0 1px var(--line); margin-right: min(8vw, 3rem); }
-    .speaker { color: var(--muted); font-size: .78rem; font-weight: 700; }
+    #messages { display: grid; gap: 17px; margin: 7px 0 18px; }
+    #messages:empty { display: none; }
+    .message { position: relative; width: fit-content; max-width: 86%; margin: 0;
+      padding: clamp(9px, 2.4vw, 12px) clamp(13px, 3.6vw, 18px); border-radius: 20px;
+      overflow-wrap: anywhere; white-space: pre-wrap; font-size: clamp(15px, 3.95vw, 20px); line-height: 1.4; }
+    .message-user { justify-self: end; background: linear-gradient(145deg, var(--tint), var(--selected)); border-end-end-radius: 10px; }
+    .message-assistant { max-width: min(384px, calc(100% - var(--reply-indent))); background: var(--phone-glass); border: 1px solid #fff;
+      border-end-start-radius: 10px; box-shadow: var(--phone-shadow); margin-inline-start: var(--reply-indent); }
+    .speaker { color: var(--muted); font-size: .78rem; font-weight: 600; }
+    #messages .speaker { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    #messages .message-assistant .speaker { overflow: visible; clip-path: none; font-size: 0; }
+    #messages .message-assistant .speaker, .delivery-avatar {
+      position: absolute; inset-block-start: 5px; inset-inline-start: calc(3px - var(--reply-indent));
+    }
+    :is(.speaker, .delivery-avatar) .kada-brand-mark { width: clamp(30px, 7.45vw, 38px); height: auto; aspect-ratio: 1; }
     .reply-audio { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .45rem; }
     .reply-audio audio { width: min(100%, 21rem); }
     .reply-audio span:empty { display: none; }
@@ -45,143 +117,402 @@ export const remotePage = String.raw`<!doctype html>
     .attachment-actions { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .35rem; }
     .attachment-preview img { display: block; max-width: 100%; max-height: 60vh; margin-top: .4rem; }
     .attachment-preview pre { max-height: 40vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
-    .task { background: var(--panel); overflow-wrap: anywhere; }
+    .task { overflow-wrap: anywhere; }
+    #task[data-status=answered]:has(h2:only-child) { display: none; }
     .task p + p, .task button, .task h3 { margin-top: .55rem; }
     .task ol, .task ul { margin: .3rem 0 0; padding-left: 1.4rem; }
     .task li { margin-top: .3rem; }
     .task li button { text-align: left; max-width: 100%; overflow-wrap: anywhere; }
+    .task .delivery-files { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+    .delivery-files li { display: flex; align-items: center; gap: 8px; padding: 3px 7px 3px 11px;
+      border-top: 1px solid var(--line); }
+    .delivery-files button { flex: 1; min-width: 0; margin: 0; border-color: transparent; background: transparent; }
+    .delivery-verified { padding: 2px 7px; border-radius: 999px; color: #245e51; background: #e2f3ec; white-space: nowrap; }
+    #task[data-status=completed]:has(.delivery-files) {
+      margin-inline-start: var(--reply-indent); padding: 0; border: 0; background: transparent; box-shadow: none;
+    }
+    #task[data-status=completed] .delivery-summary {
+      position: relative; width: fit-content; max-width: min(100%, 384px); margin: 0 0 clamp(12px, 4.25vw, 22px);
+      padding: clamp(11px, 2.55vw, 13px) clamp(13px, 3.65vw, 19px); border: 1px solid #fff; border-radius: 20px 20px 20px 10px;
+      background: var(--phone-glass); box-shadow: var(--phone-shadow); font-size: clamp(15px, 3.95vw, 20px); line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+    #task:not([data-status=completed]:has(.delivery-files)) .delivery-avatar { display: none; }
+    #task[data-status=completed] .delivery-files li {
+      margin: 0; border: 1px solid #fff; border-radius: var(--control-radius);
+      background: var(--phone-glass); box-shadow: var(--phone-shadow);
+    }
+    #task[data-status=completed] .delivery-check { color: #2c7363; }
+    .delivery-evidence { margin-top: 7px; padding-inline: 7px; color: var(--muted); font-size: .88em; }
+    #task[data-status=completed]:has(.delivery-files) + #child-questions[hidden] + #task-history:not([open]) {
+      align-self: start; margin-inline-start: var(--reply-indent); padding: 0 7px; border: 0; background: transparent;
+      box-shadow: none; color: var(--muted); font-size: .88em;
+    }
+    #task-history:not([open]) > summary { align-content: center; min-height: 44px; }
     #child-questions form + form { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
     #child-questions label { margin-top: .55rem; }
-    #pending-tasks, #work-item-list { display: grid; gap: .4rem; list-style: none; margin: 0; padding: 0; }
-    #pending-tasks button, #work-item-list button { width: 100%; text-align: left; overflow-wrap: anywhere; }
-    #work-item-list button[aria-expanded=true] { border-color: var(--focus); background: var(--selected); }
-    #work-item-detail { margin-top: .8rem; overflow-wrap: anywhere; }
+    .shared-work { display: grid; gap: 7px; margin: 0 0 13px; }
+    #assistant[data-view=chat] .shared-work:not(:has(> :is(#action-approvals, #pending-work):not([hidden]))) { display: none; }
+    #assistant[data-view=chat] .shared-work > details:not(:is(#action-approvals, #pending-work)),
+    #assistant:is([data-view=shared], [data-view=rooms]) .chat-controls,
+    #assistant[data-view=threads] .shared-work > details:not(#shared-threads),
+    #assistant[data-view=rooms] .shared-work > :is(details:not(#shared-rooms), #shared-thread-detail),
+    #assistant:not([data-view=chat]) :is(#messages, #task, #child-questions, #task-history, #uncertain, #composer) { display: none; }
+    .shared-work > details { min-width: 0; margin: 0; padding-inline: 9px; border: 1px solid #fff;
+      border-radius: var(--panel-radius); background: var(--phone-glass); box-shadow: var(--phone-shadow); }
+    .shared-work > details > summary { display: flex; align-items: center; gap: 10px; padding: 8px 7px;
+      min-height: 48px; list-style: none; }
+    .shared-work > details > summary::-webkit-details-marker { display: none; }
+    .shared-work > details > summary::after { content: ""; width: 7px; height: 7px; margin-inline: 3px 4px;
+      border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); }
+    .shared-work > details[open] > summary::after { transform: rotate(225deg); }
+    .shared-work > details > summary h2 { margin: 0; flex: 1; min-width: 0; font-size: clamp(15px, 3.7vw, 19px); line-height: 1.25; }
+    .shared-work > details > summary .workspace-icon { color: var(--link); }
+    #assistant[data-view=chat] #pending-summary .workspace-icon { width: 34px; height: 34px; padding: 6px;
+      border-radius: 9px; background: var(--tint); }
+    .section-count { display: inline-block; min-width: 24px; padding: 1px 6px; border-radius: 999px;
+      color: var(--link); background: var(--tint); text-align: center; font-size: 12px; font-variant-numeric: tabular-nums; }
+    .section-count:empty { display: none; }
+    .shared-work > details[open] { padding-bottom: 9px; }
+    #pending-tasks, #work-item-list, #shared-thread-list { display: grid; gap: 0; list-style: none; margin: 0; padding: 0; }
+    :is(#pending-tasks, #work-item-list, #shared-thread-list) li { min-width: 0; }
+    :is(#pending-tasks, #work-item-list, #shared-thread-list) li + li { border-top: 1px solid var(--line); }
+    :is(#pending-tasks, #work-item-list, #shared-thread-list) button { width: 100%; min-height: 44px;
+      border-color: transparent; background: transparent; text-align: left; overflow-wrap: anywhere; }
+    :is(#pending-tasks, #work-item-list, #shared-thread-list) button:hover:not(:disabled) { background: var(--hover); }
+    :is(#work-item-list, #shared-thread-list) button[aria-expanded=true] { border-color: #91b0dc; background: var(--tint); font-weight: 650; }
+    #work-item-list li > p { padding-inline: 12px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+    #work-item-list li > p:last-child { padding-bottom: 5px; }
+    #shared-thread-list button { display: flex; align-items: center; gap: 9px; }
+    #shared-thread-list button > span + span { min-width: 0; }
+    #shared-thread-list strong { display: block; font-weight: 620; }
+    #shared-thread-list small { display: block; color: var(--muted); font-size: 12px; font-weight: 500; }
+    #shared-thread-list .thread-answered small { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+    #shared-thread-list [data-waiting=true] small { width: fit-content; margin-top: 3px; padding: 1px 7px;
+      border-radius: 999px; background: var(--selected); color: var(--link); }
+    #shared-thread-list button::after { content: ""; width: 7px; height: 7px; margin-left: auto; flex: none;
+      border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); }
+    .shared-work-heading { display: none; margin: 4px 4px 0; font-size: clamp(23px, 5.4vw, 28px); letter-spacing: -.025em; }
+    #assistant[data-view=rooms] .shared-work-heading { display: block; }
+    .paired-device { display: none; align-items: center; gap: 12px; min-height: 62px; padding: 11px 8px;
+      border-bottom: 1px solid var(--line); }
+    .paired-device > .workspace-icon, .room-identity > .workspace-icon, .approval-identity > .workspace-icon {
+      width: 44px; height: 44px; padding: 10px; border-radius: var(--control-radius);
+      color: var(--link); background: var(--tint);
+    }
+    .paired-device strong { display: block; overflow-wrap: anywhere; }
+    .paired-device-copy { flex: 1; min-width: 0; }
+    .paired-device-copy small { display: block; color: var(--muted); }
+    .paired-device .paired-status { color: #245e51; background: #e2f3ec; border-radius: 999px; padding: 2px 9px; font-size: 12px; }
+    #refresh-conversations { display: grid; place-items: center; flex: none; width: 44px; padding: 0;
+      border-color: transparent; background: transparent; color: var(--muted); }
+    #assistant[data-view=shared] .shared-work { gap: 0; align-content: start; flex: 1; margin-top: 14px; padding: 10px 12px; border: 1px solid #fff;
+      border-radius: var(--panel-radius); background: var(--phone-glass); box-shadow: var(--phone-shadow); }
+    #assistant[data-view=shared] .shared-work > details { padding-inline: 0;
+      border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; }
+    #assistant[data-view=shared] .paired-device { display: flex; }
+    #assistant[data-view=threads] .chat-controls {
+      box-shadow: none; background: transparent; border-color: transparent; padding: 0; gap: 12px; margin-block: 0 14px;
+    }
+    #assistant[data-view=threads] .conversation-arrows { display: none; }
+    #assistant[data-view=threads] #conversation { border: 1px solid var(--control-line); background: var(--phone-glass); text-align: start; }
+    #assistant[data-view=threads] #new { gap: 6px; color: var(--accent-action); background: var(--surface); border-color: #91b0dc; }
+    #assistant[data-view=threads] #new span { display: inline; white-space: nowrap; }
+    #shared-assistant-project-list { list-style: none; margin: 0; padding: 0; }
+    #shared-assistant-project-list li + li { border-top: 1px solid var(--line); }
+    #shared-assistant-project-list a { display: flex; align-items: center; min-height: 44px; padding: 7px 10px; overflow-wrap: anywhere; }
+    #shared-assistant-project-list a:hover { background: var(--hover); border-radius: var(--control-radius); }
+    .shared-detail { margin-top: .6rem; padding: .85rem; background: var(--phone-glass);
+      border: 1px solid #fff; border-radius: var(--panel-radius); box-shadow: var(--phone-shadow); overflow-wrap: anywhere; }
+    .shared-detail h3 { font-size: clamp(17px, 4vw, 20px); line-height: 1.35; }
+    .shared-detail h4 { margin: 13px 0 6px; }
+    .shared-detail .controls { flex-wrap: wrap; }
+    #work-item-detail, #shared-room-detail { background: linear-gradient(150deg, #edf6ff, #e7f1fbb3); box-shadow: none; border-color: var(--line); }
     #work-item-detail li + li { margin-top: .45rem; }
-    #work-item-detail p { white-space: pre-wrap; }
-    #shared-thread-detail p { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .shared-detail p { white-space: pre-wrap; }
+    .shared-queue { margin-block: .75rem; border-top: 1px solid var(--line); padding-top: .75rem; }
+    .shared-queue :is(h4, h5) { margin: 0; }
+    .shared-queue h5 { font-size: .95rem; }
+    .shared-queue-row { margin: 0; padding: .7rem 0; }
+    .shared-queue-row + .shared-queue-row { border-top: 1px solid var(--line); }
+    .shared-queue-row header { min-height: 0; justify-content: space-between; align-items: start; }
+    .shared-queue-row h5 { min-width: 0; overflow-wrap: anywhere; }
+    .shared-queue-meta { color: var(--muted); font-size: .88rem; }
+    .shared-queue summary { min-height: 44px; padding-block: .65rem; color: var(--link); }
+    .shared-queue .controls { margin: .4rem 0 0; }
+    .shared-queue .controls:empty { display: none; }
+    .shared-queue button, .queue-editor button { max-width: 100%; overflow-wrap: anywhere; }
+    .shared-queue [role=alert], #shared-queue-error { color: var(--error); overflow-wrap: anywhere; }
+    .queue-editor { width: min(31rem, calc(100% - 28px)); max-height: calc(100dvh - 28px); padding: clamp(14px, 4vw, 22px); }
+    .queue-editor fieldset { display: grid; gap: .7rem; margin: 0; padding: 0; border: 0; min-width: 0; }
+    .queue-editor p { margin-top: .65rem; }
+    .queue-editor .kada-action-row { margin-top: .8rem; }
+    .shared-thread-heading { border-bottom: 1px solid var(--line); padding-bottom: 10px; margin-bottom: 12px; }
+    .shared-thread-heading h3 { margin: 0; }
+    .thread-state { width: fit-content; margin-top: 5px; padding: 1px 8px; border-radius: 999px;
+      color: var(--link); background: var(--tint); font-size: 12px; }
+    .shared-thread-messages { display: grid; gap: 13px; }
+    .thread-message { display: grid; justify-items: start; gap: 3px; }
+    .thread-message:has(.message-user) { justify-items: end; }
+    .thread-message .message { max-width: 87%; font-size: clamp(14px, 3.2vw, 16px); padding: 8px 12px; border-radius: 13px; }
+    .thread-message .message-assistant { margin: 0; background: var(--panel); border: 0; box-shadow: none; }
+    .thread-message small { padding-inline: 4px; color: var(--muted); font-size: 12px; }
+    #assistant[data-view=threads] .shared-work { flex: 1; grid-template-rows: auto minmax(min-content, 1fr); }
+    #shared-thread-detail { margin-top: 0; }
+    #assistant:not([data-view=threads]) #shared-thread-detail, #shared-threads:not([open]) + #shared-thread-detail { display: none; }
+    #shared-thread-detail > .controls:last-child:empty { display: none; }
+    .thread-answer { margin-block: 11px 0; }
+    .thread-answer > p { font-weight: 550; }
+    .thread-answer > .controls { flex-wrap: wrap; margin: 6px 0 8px; }
+    .thread-reply { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: end; gap: 3px;
+      padding: 2px 4px 2px 9px; border: 1px solid var(--control-line); border-radius: var(--control-radius);
+      background: var(--surface); }
+    .thread-reply:focus-within { outline: 2px solid var(--focus); outline-offset: -1px; }
+    .thread-reply textarea { min-height: 44px; max-height: 25dvh; margin: 0; padding: 10px 3px;
+      border: 0; outline: 0; background: transparent; font-size: 16px; resize: none; }
+    @supports (field-sizing: content) { .thread-reply textarea { field-sizing: content; } }
+    .thread-reply button { display: grid; place-items: center; width: 44px; padding: 5px;
+      border-color: transparent; background-clip: content-box; font-size: 0; }
+    .thread-reply .workspace-icon { width: 18px; height: 18px; }
+    .room-selection { display: none; align-items: center; grid-template-columns: auto auto minmax(0, 1fr); gap: 10px;
+      margin: 8px 0 14px; padding: 0 12px; border: 1px solid var(--line);
+      border-radius: var(--control-radius); background: var(--phone-glass); }
+    #assistant[data-view=rooms] .room-selection { display: grid; }
+    .room-selection label { font-weight: 500; color: var(--muted); }
+    #shared-room { margin: 0; border: 0; border-inline-start: 1px solid var(--line); border-radius: 0; background: transparent; }
+    .room-identity { display: flex; align-items: center; gap: 10px; margin: -.85rem -.85rem 5px; padding: 11px .85rem;
+      border-radius: var(--panel-radius) var(--panel-radius) 0 0; background: var(--tint); }
+    .room-identity h3 { margin: 0; }
+    .room-identity p { color: var(--muted); font-size: 13px; }
+    #shared-room-messages { list-style: none; margin: 0; padding: 0; }
+    #shared-room-messages li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 1px 10px; padding: .7rem 0; }
+    #shared-room-messages li > :not(.room-speaker) { min-width: 0; grid-column: 2; }
+    #shared-room-messages li strong { font-size: 15px; }
+    .room-speaker { grid-row: 1 / span 2; align-self: start; display: grid; place-items: center;
+      width: 28px; height: 28px; border-radius: 8px; background: var(--panel); color: var(--link); }
+    .room-speaker .workspace-icon { width: 16px; height: 16px; }
+    #room-history-actions { flex-wrap: wrap; justify-content: center; margin: 8px 0 0; }
+    #room-history-actions:not(:has(> button:not([hidden]))) { display: none; }
+    #room-history-actions:has(> button:not([hidden])) { border-top: 1px solid var(--line); }
+    #room-history-actions button { border-color: transparent; background: transparent; color: var(--link); }
+    #shared-room-messages li + li { border-top: 1px solid var(--line); }
+    #shared-room-composer { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px;
+      position: sticky; bottom: 0; margin-block: auto 0; padding: 11px 3px max(9px, env(safe-area-inset-bottom));
+      border-top: 1px solid var(--line); background: #edf5fe; }
+    #assistant:not([data-view=rooms]) #shared-room-composer { display: none; }
+    #shared-room-composer :is(select, textarea) { margin: 0; }
+    #shared-room-prompt, #shared-room-feedback { grid-column: 1 / -1; }
+    #shared-room-prompt { min-height: 44px; max-height: 26dvh; resize: none; }
+    @supports (field-sizing: content) { #shared-room-prompt { field-sizing: content; } }
+    #shared-room-send { grid-column: 3; grid-row: 1; }
+    #shared-room-status:empty, #shared-room-feedback:empty { display: none; }
     #approval-list { display: grid; gap: .8rem; list-style: none; margin: 0; padding: 0; overflow-wrap: anywhere; }
-    #approval-list li + li { border-top: 1px solid var(--line); padding-top: .8rem; }
-    #approval-list pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 16rem; overflow: auto; }
-    #approval-list .controls { flex-wrap: wrap; margin: .55rem 0 0; }
+    #approval-list li { padding: clamp(11px, 3vw, 16px); border: 1px solid var(--line);
+      border-radius: var(--panel-radius); background: linear-gradient(145deg, var(--surface), var(--tint)); }
+    .approval-identity { display: flex; align-items: center; gap: 11px; margin-bottom: 10px;
+      padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+    .approval-identity > div { min-width: 0; }
+    .approval-identity h3 { margin: 0; font-size: clamp(17px, 4.2vw, 21px); }
+    #approval-list p { color: var(--muted); font-size: .9rem; }
+    #approval-list pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 16rem; overflow: auto;
+      margin: 0 0 12px; padding: 0 11px 10px; border-radius: 0 0 var(--control-radius) var(--control-radius);
+      background: var(--tint); color: var(--ink); font-size: 13px; }
+    #approval-list .approval-parameters { margin-top: 10px; padding: 7px 11px 4px; background: var(--tint);
+      border-radius: var(--control-radius) var(--control-radius) 0 0; color: var(--ink); font-weight: 650; }
+    #approval-list .controls { align-items: stretch; flex-wrap: wrap; margin: .55rem 0 0; }
+    #approval-list .controls button { flex: 1 1 7rem; }
     .receipt { margin-top: .5rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem; }
     .receipt .pending-message { flex-basis: 100%; overflow-wrap: anywhere; white-space: pre-wrap; }
-    #composer { margin-bottom: 1.5rem; }
+    #composer { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: end; gap: 0 7px;
+      position: sticky; bottom: var(--composer-bottom); z-index: 1; margin: auto 0 0;
+      padding: clamp(8px, 2.35vw, 12px) clamp(10px, 2.65vw, 14px); border-radius: 19px; background: var(--surface);
+      box-shadow: 0 7px 18px #45698b22, inset 0 1px #fff; }
+    #conversation-search-dialog { width: min(28rem, calc(100vw - 32px)); padding: 16px; }
+    #conversation-search-dialog .actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    #conversation-search-dialog h2 { margin: 0; }
+    #conversation-search-results { display: grid; gap: 5px; max-height: 46dvh; margin-top: 9px; overflow: auto; }
+    #conversation-search-results button { text-align: start; overflow-wrap: anywhere; }
+    #prompt { margin: 0; min-height: 44px; max-height: 28dvh; border: 0; background: transparent; padding: 10px 2px 10px 6px;
+      font-size: 16px; resize: none; }
+    #prompt::placeholder { color: var(--muted); }
+    @supports (field-sizing: content) { #prompt { field-sizing: content; } }
+    #send { width: 44px; height: 44px; flex: none; border-radius: 50%; padding: 0; font-size: 20px; }
     textarea { min-height: 6rem; line-height: 1.4; resize: vertical; }
-    .queue-editor { width: min(32rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); overflow: auto; }
-    .queue-editor label, .queue-editor .controls { margin-top: .75rem; }
-    .compose-actions { display: flex; align-items: center; gap: .5rem; margin-top: .7rem; flex-wrap: wrap; }
+    .compose-actions { grid-column: 1 / -1; display: flex; align-items: center; gap: .35rem; flex-wrap: wrap; }
+    .compose-actions:has(#file-names[data-selected=true], button:not([hidden])) { margin-top: 7px; }
+    #voice-status { grid-column: 1 / -1; }
     #voice-status:not(:empty) { margin-top: .5rem; }
-    #file-label { display: flex; align-items: center; min-height: 44px; border: 1px solid var(--line); border-radius: var(--control-radius); padding: .7rem .8rem; cursor: pointer; }
-    .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    #file-label { position: relative; display: grid; place-items: center; min-height: 44px; color: var(--link);
+      border-radius: var(--control-radius); cursor: pointer; }
+    #file-label:hover { background: var(--hover); }
+    #file-label::after { content: ""; position: absolute; inset: 10px -3px 10px auto; border-right: 1px solid var(--line); }
+    .visually-hidden, #file-names:not([data-selected=true]) { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     #file-label:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
-    #file-names { flex: 1; min-width: 5rem; color: var(--muted); font-size: .87rem; overflow-wrap: anywhere; }
+    #file-names { color: var(--muted); font-size: .87rem; overflow-wrap: anywhere; }
+    @media (max-width: 680px) {
+      body.kada-desktop { padding: 0; }
+      main.kada-window { width: 100%; min-height: 100dvh; }
+    }
     @media (max-width: 420px) {
       .panel { padding: .8rem; }
+      .chat-controls { gap: 0; padding-inline: 1px; }
+      #composer { padding: 5px 7px; }
+      #shared-room-composer { gap: 6px; }
+      #shared-room-send { padding-inline: 8px; white-space: nowrap; }
     }
   </style>
   <script src="/remote/app.js" defer></script>
 </head>
 <body class="kada-desktop kada-controls">
+  ${kadaBrandSymbol}
+  ${workspaceIcons}
+  <svg hidden aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-phone-clip" viewBox="0 0 24 24"><path d="m8 13 7-7a3 3 0 0 1 4 4l-9 9a5 5 0 0 1-7-7l9-9m4 6-8 8a1.5 1.5 0 0 1-2-2l8-8"/></symbol>
+    <symbol id="i-phone-connect" viewBox="0 0 24 24"><path d="M2 12h9m-4-4 4 4-4 4m7-12a12 12 0 0 1 0 16m4-18a15 15 0 0 1 0 20"/></symbol>
+    <symbol id="i-phone-key" viewBox="0 0 24 24"><path d="M15 3a6 6 0 0 0-5.8 7.5L3 17v4h4v-3h3v-3l2-2A6 6 0 1 0 15 3Z"/><circle cx="16" cy="8" r="1.5"/></symbol>
+    <symbol id="i-phone-shield" viewBox="0 0 24 24"><path d="M12 2 21 6v5a10 10 0 0 1-9 10 10 10 0 0 1-9-10V6Z"/></symbol>
+    <symbol id="i-phone-room" viewBox="0 0 24 24"><circle cx="10" cy="7" r="3.5"/><path d="M3 20v-2a7 5 0 0 1 14 0v2Zm14-16a3.5 3.5 0 0 1 0 7m2 3a5 4 0 0 1 3 4v2"/></symbol>
+    <symbol id="i-phone-device" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18h2"/></symbol>
+    <symbol id="i-phone-layers" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8Zm10 9-10 5-10-5m20 4-10 5-10-5"/></symbol>
+    <symbol id="i-phone-send" viewBox="0 0 24 24"><path d="m3 4 18 8-18 8 4-8zm4 8h14"/></symbol>
+  </svg>
   <main class="kada-window">
-    <header class="kada-titlebar"><h1>Kada</h1><p id="connection" hidden></p><button type="button" id="signout" hidden>Sign out</button></header>
+    <header class="kada-titlebar">
+      <div class="kada-title-identity">${kadaBrandMark}<h1>Kada</h1></div>
+      <div class="phone-toolbar" id="phone-toolbar" hidden>
+        <button type="button" class="phone-chat-action" id="search-conversations" aria-label="Search conversations" title="Search conversations" aria-haspopup="dialog">${workspaceIcon('search')}</button>
+        <button type="button" class="phone-chat-action" id="open-pending-work" aria-label="Pending work and approvals" title="Pending work and approvals">${workspaceIcon('bell')}</button>
+        <button type="button" id="shared-navigation" aria-label="Shared work" title="Shared work" aria-controls="shared-work">
+          <span class="shared-navigation-open">${workspaceIcon('sliders')}</span>
+          <span class="shared-navigation-back">${workspaceIcon('back')}</span>
+        </button>
+      </div>
+      <p id="connection" hidden></p><button type="button" id="signout" hidden>Sign out</button>
+    </header>
     <div class="kada-content">
     <p id="status" role="status" aria-live="polite"></p>
-    <section class="panel" id="pair" hidden>
+    <section id="pair" hidden>
+      ${kadaBrandMark}
       <h2>Pair this device</h2>
-      <form id="pair-form">
+      <form id="pair-form" class="panel">
         <label for="token">Device pairing token</label>
-        <input id="token" type="password" required autocomplete="off" spellcheck="false" autocapitalize="off">
-        <button class="primary">Connect</button>
+        <div class="pair-field">${workspaceIcon('phone-key')}<input id="token" type="password" required autocomplete="off" spellcheck="false" autocapitalize="off" aria-describedby="pair-hint"></div>
+        <button class="primary">${workspaceIcon('phone-connect')}Connect</button>
       </form>
+      <p class="pair-hint" id="pair-hint">${workspaceIcon('phone-shield')}<span>Use the pairing token from your host computer.</span></p>
     </section>
-    <div id="assistant" hidden>
+    <div id="assistant" data-view="chat" hidden>
       <details class="panel" id="computers" hidden>
         <summary id="current-computer"></summary>
         <ul id="computer-links"></ul>
       </details>
-      <div class="controls">
-        <label id="conversation-field" for="conversation">Conversation<select id="conversation"></select></label>
-        <button type="button" id="refresh-conversations" aria-label="Refresh conversations">Refresh</button>
-        <button type="button" id="new">New chat</button>
-        <a href="/remote/pages">共享页面与小应用</a>
-        <a href="/remote/templates">模板与安装请求</a>
-        <a href="/remote/organizations">组织、部门与权限</a>
+      <h2 class="shared-work-heading">Shared work</h2>
+      <div class="controls chat-controls">
+        <div class="conversation-arrows" role="group" aria-label="Conversations">
+          <button type="button" id="conversation-previous" aria-label="Previous conversation" disabled>${workspaceIcon('back')}</button>
+          <button type="button" id="conversation-next" aria-label="Next conversation" disabled>${workspaceIcon('forward')}</button>
+        </div>
+        <div id="conversation-field"><label class="visually-hidden" for="conversation">Conversation</label><select id="conversation"></select></div>
+        <button type="button" id="new" aria-label="New chat" title="New chat">${workspaceIcon('new')}<span>New chat</span></button>
+      </div>
+      <div class="room-selection">
+        ${workspaceIcon('phone-room')}<label for="shared-room">Room</label><select id="shared-room"></select>
       </div>
       <button type="button" id="task-notifications" hidden>Enable task notifications</button>
-      <section id="pending-work" class="panel" hidden aria-labelledby="pending-heading">
-        <h2 id="pending-heading">Pending work</h2>
-        <ul id="pending-tasks"></ul>
-      </section>
-      <section id="action-approvals" class="panel" hidden aria-labelledby="approval-heading">
-        <h2 id="approval-heading">Action approvals</h2>
+      <div class="shared-work" id="shared-work">
+      <div class="paired-device">
+        ${workspaceIcon('phone-device')}<div class="paired-device-copy"><strong id="paired-device-name"></strong><small>Paired for shared work</small></div>
+        <span class="paired-status">Paired</span>
+        <button type="button" id="refresh-conversations" aria-label="Refresh shared work" title="Refresh shared work">${workspaceIcon('refresh')}</button>
+      </div>
+      <details id="action-approvals" class="kada-disclosure" open hidden>
+        <summary id="approvals-summary">${workspaceIcon('phone-shield')}<h2>Action approvals</h2><span class="section-count" id="approval-count"></span></summary>
         <ul id="approval-list"></ul>
-      </section>
-      <section id="shared-work-items" class="panel" hidden aria-labelledby="work-items-heading">
-        <h2 id="work-items-heading">Shared work items</h2>
+      </details>
+      <details id="pending-work" class="kada-disclosure" open hidden>
+        <summary id="pending-summary">${workspaceIcon('file')}<h2>Pending work</h2><span class="section-count" id="pending-count"></span></summary>
+        <ul id="pending-tasks"></ul>
+      </details>
+      <details id="shared-work-items" class="kada-disclosure" hidden>
+        <summary>${workspaceIcon('phone-layers')}<h2>Shared work items</h2><span class="section-count" id="work-item-count"></span></summary>
         <ul id="work-item-list"></ul>
-        <div id="work-item-detail" hidden></div>
-      </section>
-      <section id="shared-threads" class="panel task" hidden aria-labelledby="shared-threads-heading">
-        <h2 id="shared-threads-heading">Shared threads</h2>
+        <div class="shared-detail" id="work-item-detail" hidden></div>
+      </details>
+      <details id="shared-threads" class="kada-disclosure" hidden>
+        <summary id="shared-threads-summary">${workspaceIcon('chat')}<h2>Shared threads</h2><span class="section-count" id="shared-thread-count"></span></summary>
         <ul id="shared-thread-list"></ul>
-        <div id="shared-thread-detail" hidden></div>
-      </section>
-      <section id="shared-assistant-projects" class="panel" hidden aria-labelledby="shared-assistants-heading">
-        <h2 id="shared-assistants-heading">助手配置</h2>
-        <ul id="shared-assistant-project-list"></ul>
-      </section>
-      <section id="shared-rooms" class="panel task" hidden aria-labelledby="shared-rooms-heading">
-        <h2 id="shared-rooms-heading">Shared rooms</h2>
-        <label for="shared-room">Room</label>
-        <select id="shared-room"></select>
-        <div id="shared-room-detail" hidden>
+      </details>
+      <div class="shared-detail" id="shared-thread-detail" hidden></div>
+      <details id="shared-rooms" class="kada-disclosure" hidden>
+        <summary id="shared-rooms-summary">${workspaceIcon('phone-room')}<h2>Shared rooms</h2><span class="section-count" id="shared-room-count"></span></summary>
+        <div class="shared-detail" id="shared-room-detail" hidden>
+          <div class="room-identity" id="room-identity" hidden>
+            ${workspaceIcon('phone-layers')}<div><h3 id="room-name"></h3><p id="room-members"></p></div>
+          </div>
           <p id="shared-room-status" role="status"></p>
           <ol id="shared-room-messages" aria-label="Room messages"></ol>
-          <button type="button" id="shared-room-older" hidden>Older room messages</button>
-          <button type="button" id="shared-room-latest" hidden>Latest room messages</button>
-          <form id="shared-room-composer" hidden>
-            <label for="shared-room-member">Send to</label>
-            <select id="shared-room-member"></select>
-            <label for="shared-room-prompt">Room message</label>
-            <textarea id="shared-room-prompt" maxlength="8000" rows="2" required></textarea>
-            <button type="submit" id="shared-room-send">Send to room</button>
-            <p id="shared-room-feedback" role="status"></p>
-          </form>
+          <div class="controls" id="room-history-actions">
+            <button type="button" id="shared-room-older" hidden>Older room messages</button>
+            <button type="button" id="shared-room-latest" hidden>Latest room messages</button>
+          </div>
         </div>
-      </section>
+      </details>
+      <details id="shared-assistant-projects" class="kada-disclosure" hidden>
+        <summary><h2>Assistant settings</h2></summary>
+        <ul id="shared-assistant-project-list"></ul>
+      </details>
+      </div>
+      <form id="shared-room-composer" hidden>
+        <label for="shared-room-member">Send to</label>
+        <select id="shared-room-member"></select>
+        <label class="visually-hidden" for="shared-room-prompt">Room message</label>
+        <textarea id="shared-room-prompt" maxlength="8000" rows="1" placeholder="Message this room…" required></textarea>
+        <button class="primary accent" type="submit" id="shared-room-send">Send to room</button>
+        <p id="shared-room-feedback" role="status"></p>
+      </form>
+      <section id="messages" role="log" aria-label="Conversation messages"></section>
       <section id="task" class="panel task" hidden aria-label="Task progress"></section>
       <section id="child-questions" class="panel task" hidden aria-label="Child task questions"></section>
       <details id="task-history" class="panel task" hidden>
         <summary>Task history</summary>
         <ol id="task-events"></ol>
       </details>
-      <section id="messages" role="log" aria-label="Conversation messages"></section>
       <section id="uncertain" class="panel receipt" hidden aria-label="Message receipt"></section>
       <form id="composer" class="panel">
-        <label for="prompt">Message</label>
-        <textarea id="prompt" placeholder="What would you like Kada to do?" maxlength="12000"></textarea>
+        <label id="file-label" for="files" title="Attach files"><span class="visually-hidden">Attach files</span>${workspaceIcon('phone-clip')}<input class="visually-hidden" id="files" type="file" multiple aria-describedby="file-names"></label>
+        <label class="visually-hidden" for="prompt">Message</label>
+        <textarea id="prompt" rows="1" placeholder="Message Kada…" maxlength="12000"></textarea>
+        <button class="primary" id="send" type="submit" aria-label="Send"><span aria-hidden="true">↑</span></button>
         <div class="compose-actions">
-          <label id="file-label" for="files">Attach files<input class="visually-hidden" id="files" type="file" multiple aria-describedby="file-names"></label>
           <span id="file-names">Up to 4 files, 5 MB each</span>
           <button type="button" id="record-voice" aria-describedby="voice-status" hidden>Record voice</button>
           <button type="button" id="cancel-voice" hidden>Cancel recording</button>
-          <button class="primary" id="send">Send</button>
         </div>
         <p id="voice-status" role="status"></p>
       </form>
     </div>
     </div>
   </main>
-  <dialog id="shared-queue-editor" class="panel queue-editor" aria-labelledby="shared-queue-title">
+  <dialog id="conversation-search-dialog" aria-labelledby="conversation-search-title">
+    <div class="actions"><h2 id="conversation-search-title">Search conversations</h2><button type="button" id="close-conversation-search" aria-label="Close search">${workspaceIcon('close')}</button></div>
+    <input type="search" id="conversation-search-input" aria-label="Conversation title" autofocus>
+    <div id="conversation-search-results" aria-live="polite"></div>
+  </dialog>
+  <dialog id="shared-queue-editor" class="queue-editor" aria-labelledby="shared-queue-title">
     <form id="shared-queue-form">
       <h2 id="shared-queue-title">Edit queued work</h2>
-      <label>Full requirements<textarea id="shared-queue-message" required maxlength="32000"></textarea></label>
-      <label>Estimated cost ceiling (US$)<input id="shared-queue-cost" type="number" min="0" step="any" required></label>
-      <label>Time limit (seconds)<input id="shared-queue-duration" type="number" min="0.001" step="0.001" required></label>
-      <label>Token limit (empty for no limit)<input id="shared-queue-tokens" type="number" min="1" step="1"></label>
-      <p>The original assistant and project stay selected. Execution needs a new brief confirmation.</p>
+      <fieldset id="shared-queue-fields">
+        <label>Full requirements<textarea id="shared-queue-message" required maxlength="32000"></textarea></label>
+        <label>Cost ceiling (US$)<input id="shared-queue-cost" type="number" min="0" step="any" required></label>
+        <label>Time limit (seconds)<input id="shared-queue-duration" type="number" min="0.001" step="0.001" required></label>
+        <label>Token limit (optional)<input id="shared-queue-tokens" type="number" min="1" step="1"></label>
+      </fieldset>
       <p id="shared-queue-error" role="alert" hidden></p>
-      <div class="controls child-actions"><button id="shared-queue-save" class="primary">Save queued work</button><button id="shared-queue-cancel" type="button">Cancel changes</button></div>
+      <div class="kada-action-row">
+        <button type="button" id="shared-queue-cancel">Cancel changes</button>
+        <button type="submit" id="shared-queue-save" class="primary">Save queued work</button>
+      </div>
     </form>
   </dialog>
 </body>
@@ -193,10 +524,15 @@ export const remoteScript = String.raw`
 const field = (id) => document.getElementById(id);
 const pair = field("pair");
 const assistant = field("assistant");
+const sharedNavigation = field("shared-navigation");
 const signout = field("signout");
 const notifications = field("task-notifications");
 const status = field("status");
 const conversations = field("conversation");
+const previousConversation = field("conversation-previous");
+const nextConversation = field("conversation-next");
+const conversationSearch = field("conversation-search-dialog");
+const conversationSearchInput = field("conversation-search-input");
 const pendingWork = field("pending-work");
 const pendingTasks = field("pending-tasks");
 const approvalsPanel = field("action-approvals");
@@ -207,8 +543,8 @@ const workItemDetail = field("work-item-detail");
 const sharedThreads = field("shared-threads");
 const sharedThreadList = field("shared-thread-list");
 const sharedThreadDetail = field("shared-thread-detail");
-const assistantProjectsPanel=field('shared-assistant-projects'),assistantProjectList=field('shared-assistant-project-list');
-let assistantProjectListVersion=0;
+const assistantProjects = field("shared-assistant-projects");
+const assistantProjectList = field("shared-assistant-project-list");
 const roomPanel = field("shared-rooms");
 const roomPicker = field("shared-room");
 const roomDetail = field("shared-room-detail");
@@ -259,6 +595,8 @@ const workItemAnswerForms = new Map();
 const workItemControlRequests = new Set();
 const workItemEditForms = new Map();
 let sharedThreadListVersion = 0;
+let assistantProjectListVersion = 0;
+let assistantProjectSnapshot = "";
 let sharedThreadVersion = 0;
 let sharedThreadListSnapshot = "";
 let sharedThreadSnapshot = "";
@@ -266,8 +604,13 @@ let selectedSharedThread = "";
 let sharedThreadBefore = null;
 let sharedThreadAnswer;
 const sharedThreadActions = new Map();
-let sharedThreadQueueOffset=0,sharedQueueError='',sharedQueueEdit;
-const sharedQueueRequests=new Map(),sharedQueueBusy=new Set();
+let sharedQueueOffset = 0;
+let sharedQueueError = "";
+let sharedQueueEdit;
+const sharedQueueRequests = new Map();
+const sharedQueueBusy = new Set();
+const sharedQueueEditor = field("shared-queue-editor");
+const sharedQueueForm = field("shared-queue-form");
 let selectedRoom = "";
 let roomBefore = null;
 let roomListVersion = 0;
@@ -391,6 +734,16 @@ function element(tag, text, container) {
   return node;
 }
 
+function messageSpeaker(tag, fromUser, container) {
+  const speaker = element(tag, fromUser ? "You" : "Kada", container);
+  speaker.className = "speaker";
+  if (!fromUser) speaker.innerHTML = ${JSON.stringify(kadaBrandMark)} + "Kada";
+}
+
+function sectionCount(id, count) {
+  field(id).textContent = count ? String(count) : "";
+}
+
 function action(text, container, run) {
   const button = element("button", text, container);
   button.type = "button";
@@ -403,7 +756,46 @@ function action(text, container, run) {
   return button;
 }
 
+function showRemoteView(view) {
+  const previous = assistant.dataset.view;
+  assistant.dataset.view = view;
+  const destination = view === "chat" ? "Shared work" : view === "shared" ? "Back to conversation" : "Back to shared work";
+  if (view === "chat") delete sharedNavigation.dataset.back;
+  else sharedNavigation.dataset.back = "";
+  sharedNavigation.setAttribute("aria-label", destination);
+  sharedNavigation.title = destination;
+  if (view === "chat" || view === "shared" && previous === "chat") {
+    pendingWork.open = approvalsPanel.open = view === "chat";
+  }
+  sharedThreads.open = view === "threads";
+  roomPanel.open = view === "rooms";
+}
+
 function conversationPath(id = conversationId) { return "/conversations/" + encodeURIComponent(id); }
+
+function conversationPosition() {
+  return Array.from(conversations.children).findIndex(option => option.value === conversationId);
+}
+
+function updateConversationNavigation() {
+  const position = conversationPosition();
+  previousConversation.disabled = position <= 0;
+  nextConversation.disabled = position < 0 || position + 1 >= conversations.children.length;
+}
+
+function renderConversationSearch() {
+  const results = field("conversation-search-results");
+  const query = conversationSearchInput.value.trim().toLocaleLowerCase();
+  results.replaceChildren();
+  for (const option of conversations.children) {
+    if (!option.textContent.toLocaleLowerCase().includes(query)) continue;
+    action(option.textContent, results, () => {
+      conversationSearch.close();
+      choose(option.value);
+    });
+  }
+  if (!results.children.length) element("p", "No matching conversations.", results);
+}
 
 function addLocalConversation(id, record) {
   const title = record?.state === "draft" ? "Unsent conversation" : record ? "Pending conversation" : "New conversation";
@@ -426,6 +818,7 @@ function choose(id) {
     addLocalConversation(conversationId, composerRecords().get(conversationId));
     conversations.value = conversationId;
   }
+  updateConversationNavigation();
   resetConversationView();
   restoreComposer();
   refresh().catch(report);
@@ -452,23 +845,25 @@ function resetConversationView() {
 
 async function refreshList() {
   const version = ++listVersion;
-  const [rows] = await Promise.all([get("/conversations"), refreshApprovals(), refreshWorkItems(), refreshSharedThreads(), refreshSharedRooms(),refreshAssistantProjects()]);
+  const [rows] = await Promise.all([get("/conversations"), refreshApprovals(), refreshWorkItems(), refreshSharedThreads(), refreshSharedRooms(), refreshAssistantProjects()]);
   if (version !== listVersion || !identity) return;
   conversations.replaceChildren();
   pendingTasks.replaceChildren();
   for (const row of rows) {
     const state = row.task && taskStatusLabel(row.task.status);
     const reason = row.task?.question ?? row.task?.reason;
-    const option = element("option", [state, row.title, reason].filter(Boolean).join(" · "), conversations);
+    const option = element("option", [row.title, state, reason].filter(Boolean).join(" · "), conversations);
     option.value = row.conversationId;
     if (row.task?.group === "pending") {
       const item = element("li", "", pendingTasks);
       action([row.title, state].filter(Boolean).join(" · "), item, () => {
+        showRemoteView("chat");
         if (conversationId !== row.conversationId) choose(row.conversationId);
       });
     }
   }
   pendingWork.hidden = !pendingTasks.children.length;
+  sectionCount("pending-count", pendingTasks.children.length);
   for (const [id, record] of composerRecords()) {
     if (rows.some((row) => row.conversationId === id)) continue;
     addLocalConversation(id, record);
@@ -478,7 +873,8 @@ async function refreshList() {
   const linked = link && (!link[2] || link[2] === identity.pairingId) && rows.find(row => row.conversationId === link[1]);
   if (hash.startsWith("#conversation=")) {
     history.replaceState(history.state, "", location.pathname + location.search);
-    if (!linked) status.textContent = "This conversation is unavailable on this device.";
+    if (linked) showRemoteView("chat");
+    else status.textContent = "This conversation is unavailable on this device.";
   }
   const selected = linked?.conversationId || conversationId || rows[0]?.conversationId;
   if (!selected) return choose("");
@@ -488,6 +884,8 @@ async function refreshList() {
     addLocalConversation(selected);
     conversations.value = selected;
   }
+  updateConversationNavigation();
+  if (conversationSearch.open) renderConversationSearch();
 }
 
 function clearApprovals() {
@@ -525,7 +923,9 @@ function sharedThreadPath(id) { return "/shared-threads/" + encodeURIComponent(i
 
 function selectSharedThread(id) {
   selectedSharedThread = id;
-  sharedThreadQueueOffset=0;sharedQueueError='';
+  sharedQueueOffset = 0;
+  sharedQueueError = "";
+  if (sharedQueueEditor.open) sharedQueueEditor.close();
   sharedThreadBefore = null;
   sharedThreadAnswer = undefined;
   sharedThreadSnapshot = "";
@@ -538,23 +938,15 @@ function selectSharedThread(id) {
   }
 }
 
-function clearAssistantProjects(){assistantProjectListVersion++;assistantProjectList.replaceChildren();assistantProjectsPanel.hidden=true;}
-async function refreshAssistantProjects(){
-  const device=identity;if(!device?.assistantSettings)return;
-  const version=++assistantProjectListVersion,rows=await get('/assistant-projects');
-  if(device!==identity||version!==assistantProjectListVersion)return;
-  assistantProjectList.replaceChildren();
-  for(const row of rows){const item=element('li','',assistantProjectList),link=element('a',row.project,item);link.href='/remote/assistant-settings?project='+encodeURIComponent(row.id);}
-  assistantProjectsPanel.hidden=!rows.length;
-}
 function clearSharedThreads() {
   sharedThreadListVersion++;
   sharedThreadListSnapshot = "";
   sharedThreadActions.clear();
-  sharedQueueRequests.clear();sharedQueueBusy.clear();
+  sharedQueueRequests.clear();
   sharedThreadList.replaceChildren();
   sharedThreads.hidden = true;
   selectSharedThread("");
+  if (assistant.dataset.view === "threads") showRemoteView("shared");
 }
 
 async function openSharedThread(id, device) {
@@ -591,16 +983,50 @@ async function refreshSharedThreads() {
     for (const row of rows) {
       const item = element("li", "", sharedThreadList);
       const label = row.archived ? "Archived" : taskStatusLabel(row.status);
-      const button = action(row.title + " · " + label, item, () => {
+      const button = action("", item, () => {
         if (item.parentNode === sharedThreadList) return openSharedThread(selectedSharedThread === row.id ? "" : row.id, device);
       });
+      element("span", "", button).innerHTML = ${JSON.stringify(workspaceIcon('file'))};
+      const description = element("span", "", button);
+      element("strong", row.title, description);
+      const waiting = !row.archived && row.status === "waiting_user";
+      button.dataset.waiting = String(waiting);
+      if (!row.archived && row.status === "answered") button.classList.add("thread-answered");
+      element("small", waiting ? "Needs your answer" : label, description);
       button.value = row.id;
       button.setAttribute("aria-controls", "shared-thread-detail");
       button.setAttribute("aria-expanded", String(row.id === id));
     }
   }
   sharedThreads.hidden = !rows.length;
+  sectionCount("shared-thread-count", rows.length);
+  if (!rows.length && assistant.dataset.view === "threads") showRemoteView("shared");
   if (id) await refreshSharedThread(device);
+}
+
+function clearAssistantProjects() {
+  assistantProjectListVersion++;
+  assistantProjectSnapshot = "";
+  assistantProjects.hidden = true;
+  assistantProjectList.replaceChildren();
+}
+
+async function refreshAssistantProjects() {
+  const device = identity;
+  if (!device?.assistantSettings) return;
+  const version = ++assistantProjectListVersion;
+  const projects = await get("/assistant-projects");
+  if (device !== identity || version !== assistantProjectListVersion) return;
+  const snapshot = JSON.stringify(projects);
+  if (snapshot === assistantProjectSnapshot) return;
+  assistantProjectSnapshot = snapshot;
+  assistantProjectList.replaceChildren();
+  for (const project of projects) {
+    const item = element("li", "", assistantProjectList);
+    const link = element("a", project.project, item);
+    link.href = "/remote/assistant-settings?project=" + encodeURIComponent(project.id);
+  }
+  assistantProjects.hidden = !projects.length;
 }
 
 function roomSelectionKey(device) { return "kada:shared-room:" + device.pairingId; }
@@ -635,6 +1061,7 @@ function selectRoom(id) {
   roomMessages.replaceChildren();
   roomMember.replaceChildren();
   roomDetail.hidden = !id;
+  field("room-identity").hidden = true;
   roomComposer.hidden = roomOlder.hidden = roomLatest.hidden = true;
   roomStatus.textContent = id ? "Loading room…" : "";
   roomPrompt.value = id ? restoreRoomDraft(identity, id).text || "" : "";
@@ -648,6 +1075,7 @@ function clearSharedRooms() {
   roomPicker.replaceChildren();
   roomDrafts.clear();
   selectRoom("");
+  if (assistant.dataset.view === "rooms") showRemoteView("shared");
 }
 
 async function refreshSharedRooms() {
@@ -673,6 +1101,8 @@ async function refreshSharedRooms() {
     roomPicker.value = id;
   }
   roomPanel.hidden = !rows.length;
+  sectionCount("shared-room-count", rows.length);
+  if (!rows.length && assistant.dataset.view === "rooms") showRemoteView("shared");
   if (id !== selectedRoom) selectRoom(id);
   if (id) await refreshSharedRoom();
 }
@@ -694,14 +1124,20 @@ async function refreshSharedRoom() {
   }
   if (!current()) return;
   roomView = view;
+  field("room-name").textContent = view.title;
+  field("room-members").textContent = view.members.length + (view.members.length === 1 ? " member" : " members");
+  field("room-identity").hidden = false;
   const messageSnapshot = JSON.stringify(view.messages);
   if (messageSnapshot !== roomMessageSnapshot) {
     roomMessageSnapshot = messageSnapshot;
     roomMessages.replaceChildren();
     for (const message of view.messages) {
       const item = element("li", "", roomMessages);
-      const label = message.role === "user" ? "User to " + message.name :
+      const label = message.role === "user" ? "You" :
         message.role === "handoff" ? message.name + " handed off to " + message.toName : message.name;
+      const icon = element("span", "", item);
+      icon.className = "room-speaker";
+      icon.innerHTML = ${JSON.stringify(workspaceIcon('phone-room'))};
       element("strong", label, item);
       if (message.text) element("p", message.text, item);
       for (const attachment of message.attachments ?? []) {
@@ -789,11 +1225,14 @@ roomComposer.addEventListener("submit", async event => {
 async function refreshSharedThread(device) {
   const id = selectedSharedThread;
   const before = sharedThreadBefore;
-  const queueOffset=sharedThreadQueueOffset;
+  const offset = sharedQueueOffset;
   const version = ++sharedThreadVersion;
-  const current = () => device === identity && id === selectedSharedThread && version === sharedThreadVersion&&queueOffset===sharedThreadQueueOffset;
+  const selected = () => device === identity && id === selectedSharedThread && before === sharedThreadBefore && offset === sharedQueueOffset;
+  const current = () => selected() && version === sharedThreadVersion;
+  const query = new URLSearchParams();
+  if (before) query.set("before", before);
+  if (offset) query.set("queueOffset", offset);
   let view;
-  const query=new URLSearchParams();if(before)query.set('before',before);if(queueOffset)query.set('queueOffset',queueOffset);
   try { view = await get(sharedThreadPath(id) + (query.size ? "?" + query : "")); }
   catch (error) {
     if (!current()) return;
@@ -806,19 +1245,27 @@ async function refreshSharedThread(device) {
     throw error;
   }
   if (!current()) return;
-  const snapshot = JSON.stringify([before,queueOffset,view]);
+  const snapshot = JSON.stringify([before, offset, view, sharedQueueError]);
   if (snapshot === sharedThreadSnapshot) return;
   sharedThreadSnapshot = snapshot;
   sharedThreadDetail.replaceChildren();
-  const title = element("h3", view.title, sharedThreadDetail);
-  const shown = () => device === identity && id === selectedSharedThread && before === sharedThreadBefore && queueOffset===sharedThreadQueueOffset&&title.parentNode === sharedThreadDetail;
+  const heading = element("header", "", sharedThreadDetail);
+  heading.className = "shared-thread-heading";
+  element("h3", view.title, heading);
+  if (view.status === "waiting_user") {
+    element("p", view.canReply ? "Awaiting your reply" : "Waiting for an answer", heading).className = "thread-state";
+  }
+  const shown = () => selected() && heading.parentNode === sharedThreadDetail;
   presentSharedThreadControls(view, device, id, shown);
-  presentSharedThreadQueue(view.workQueue,device,id,shown);
+  if (view.workQueue) presentSharedQueue(view.workQueue, device, id, shown);
   if (view.summary) element("p", view.summary, sharedThreadDetail);
   for (const artifact of view.artifacts) {
     const item = element("div", "", sharedThreadDetail);
-    if(artifact.unavailable){element('p',artifact.name+' · Original verified file unavailable',item);continue;}
-    action((artifact.deliveryId?'Earlier: ':'')+artifact.name, item, () => {
+    if (artifact.unavailable) {
+      element("p", artifact.name + " · Original verified file unavailable", item);
+      continue;
+    }
+    action((artifact.deliveryId ? "Earlier: " : "") + artifact.name, item, () => {
       if (shown()) return download(artifact, item);
     });
   }
@@ -832,8 +1279,28 @@ async function refreshSharedThread(device) {
       element("p", note.message, row);
     }
   }
+  if (view.messages.length) {
+    element("h4", "Messages", sharedThreadDetail).className = "visually-hidden";
+    const messages = element("div", "", sharedThreadDetail);
+    messages.className = "shared-thread-messages";
+    for (const message of view.messages) {
+      const mine = message.role === "user";
+      const entry = element("div", "", messages);
+      entry.className = "thread-message";
+      const row = element("div", "", entry);
+      row.className = "message " + (mine ? "message-user" : "message-assistant");
+      element("p", message.text, row);
+      const caption = element("small", mine ? "User" : "Kada", entry);
+      if (message.timestamp) {
+        const sentAt = new Date(message.timestamp);
+        const time = element("time", " · " + sentAt.toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}), caption);
+        time.dateTime = sentAt.toISOString();
+      }
+    }
+  }
   if (view.question) {
     const panel = element("div", "", sharedThreadDetail);
+    panel.className = "thread-answer";
     element("p", view.question.text, panel);
     if (view.canReply) {
       const key = id + ":" + view.question.id;
@@ -841,9 +1308,14 @@ async function refreshSharedThread(device) {
       const draft = sharedThreadAnswer;
       const choices = element("div", "", panel);
       choices.className = "controls";
-      const label = element("label", "Your answer", panel);
+      const reply = element("div", "", panel);
+      reply.className = "thread-reply";
+      const label = element("label", "", reply);
+      element("span", "Your answer", label).className = "visually-hidden";
       const input = element("textarea", "", label);
       input.value = draft.text;
+      input.rows = 1;
+      input.placeholder = "Reply to this thread…";
       input.maxLength = 32000;
       input.addEventListener("input", () => { draft.text = input.value; });
       for (const option of view.question.options) action(option, choices, () => {
@@ -851,7 +1323,7 @@ async function refreshSharedThread(device) {
         draft.text = option;
         input.focus();
       });
-      const submit = action("Send answer", panel, async () => {
+      const submit = action("Send answer", reply, async () => {
         if (!shown() || draft.busy || !input.value.trim()) return;
         const answer = input.value.trim();
         if (draft.pending?.answer !== answer) draft.pending = { questionId: view.question.id, requestId: crypto.randomUUID(), answer };
@@ -872,14 +1344,12 @@ async function refreshSharedThread(device) {
           draft.button.disabled = false;
         }
       });
+      submit.classList.add("primary", "accent");
+      element("span", "", submit).innerHTML = ${JSON.stringify(workspaceIcon('phone-send'))};
       draft.button = submit;
       submit.disabled = draft.busy;
     } else sharedThreadAnswer = undefined;
   } else sharedThreadAnswer = undefined;
-  if (view.messages.length) {
-    element("h4", "Messages", sharedThreadDetail);
-    for (const message of view.messages) element("p", (message.role === "user" ? "You" : "Kada") + "\n" + message.text, sharedThreadDetail);
-  }
   const page = element("div", "", sharedThreadDetail);
   page.className = "controls";
   const showPage = async cursor => {
@@ -899,7 +1369,7 @@ function presentSharedThreadControls(view, device, id, shown) {
   const brief = view.brief;
   if (!brief && !view.controls?.length) return;
   if (brief) {
-    element("h4", "Task brief · Revision " + brief.revision, sharedThreadDetail);
+    element("h4", "Task brief", sharedThreadDetail);
     element("p", brief.outcome, sharedThreadDetail);
     for (const [label, values] of [["Deliverables", brief.deliverables], ["Inputs", brief.inputs], ["Scope", brief.scope], ["Assumptions", brief.assumptions], ["Additional checks", brief.checks]]) {
       if (!values?.length) continue;
@@ -952,38 +1422,189 @@ function presentSharedThreadControls(view, device, id, shown) {
   for (const control of view.controls ?? []) addAction(labels[control], "/control", { action: control, version: view.controlVersion });
 }
 
-function presentSharedThreadQueue(queue,device,id,shown){
-  if(!queue)return;const panel=element('section','',sharedThreadDetail);panel.setAttribute('aria-label','Work queue');element('h4','Work queue · '+queue.total,panel);element('p','Each assignment needs its own brief confirmation. Stopping keeps later work; existing effects are not rolled back.',panel);
-  const controls=parent=>{const row=element('div','',parent);row.className='controls child-actions';return row;};
-  const add=(label,parent,work,decision)=>{const row=controls(parent),button=action(label,row,()=>decideSharedQueue(device,id,work,decision,queue.orderVersion,shown,row));button.disabled=sharedQueueBusy.has(device.pairingId+':'+id+':'+work.id);};
-  if(queue.current?.canStop)add('Stop current work',panel,queue.current,'stop');
-  if(!queue.items.length)element('p',queue.total?'No queued work on this page.':'No pending work.',panel);
-  for(const work of queue.items){const item=element('article','',panel);element('h4',work.message.slice(0,120),item);element('p',({queued:'Waiting for earlier work',blocked:'Preparation blocked',started:'Current assignment'})[work.status]||work.status,item);element('p','Requested budget · $'+work.budget.maxEstimatedCostUsd+' · '+work.budget.maxDurationMs/1000+' seconds'+(work.budget.maxTotalTokens===undefined?'':' · '+work.budget.maxTotalTokens+' tokens'),item);const full=element('details','',item);element('summary','Full requirements',full);element('p',work.message,full);if(work.error)element('p',work.error,item);if(work.messageRedacted)element('p','Protected values are hidden. Edit these requirements on the host.',item);
-    const row=controls(item);if(work.canEdit){const edit=action('Edit queued work',row,()=>{if(shown())openSharedQueueEditor(device,id,work);});edit.disabled=sharedQueueBusy.has(device.pairingId+':'+id+':'+work.id);}
-    for(const [decision,label,allowed] of [['up','Move up',work.canMoveUp],['down','Move down',work.canMoveDown],['cancel','Cancel queued work',work.canCancel],['retry','Retry preparation',work.canRetry]])if(allowed){const button=action(label,row,()=>decideSharedQueue(device,id,work,decision,queue.orderVersion,shown,row));button.disabled=sharedQueueBusy.has(device.pairingId+':'+id+':'+work.id);}
+function presentSharedQueue(queue, device, id, shown) {
+  const panel = element("section", "", sharedThreadDetail);
+  panel.className = "shared-queue";
+  panel.setAttribute("aria-label", "Work queue");
+  element("h4", "Work queue · " + queue.total, panel);
+  const errorNote = element("p", sharedQueueError, panel);
+  errorNote.setAttribute("role", "alert");
+  errorNote.hidden = !sharedQueueError;
+
+  const selected = () => device === identity && id === selectedSharedThread;
+  const workActions = (work, parent) => {
+    const row = element("div", "", parent);
+    row.className = "controls child-actions";
+    const workPath = sharedThreadPath(id) + "/queue/" + encodeURIComponent(work.id) + "/";
+    const key = device.pairingId + ":" + workPath;
+    const add = (label, run) => {
+      const button = action(label, row, () => {
+        if (shown() && !sharedQueueBusy.has(key)) return run();
+      });
+      button.disabled = sharedQueueBusy.has(key);
+    };
+    const decide = (label, decision, order = {}) => add(label, async () => {
+      const intent = JSON.stringify([key, decision, work.stateVersion, order]);
+      const requestId = sharedQueueRequests.get(intent) ?? crypto.randomUUID();
+      sharedQueueRequests.set(intent, requestId);
+      sharedQueueBusy.add(key);
+      sharedQueueError = "";
+      errorNote.hidden = true;
+      for (const button of row.children) button.disabled = true;
+      let saved = false;
+      try {
+        await post(workPath + decision, { requestId, stateVersion: work.stateVersion, ...order });
+        saved = true;
+        sharedQueueRequests.delete(intent);
+      } catch (error) {
+        if (error instanceof RequestError && error.status < 500) sharedQueueRequests.delete(intent);
+        if (selected()) sharedQueueError = error instanceof RequestError ? error.message : "Connection lost. Try the same action again to check the original request.";
+      } finally {
+        sharedQueueBusy.delete(key);
+        for (const button of row.children) button.disabled = false;
+      }
+      if (!selected()) return;
+      sharedThreadSnapshot = "";
+      try {
+        await refreshSharedThread(device);
+      } catch (error) {
+        if (!selected()) return;
+        sharedQueueError ||= saved ? "Decision saved. Refresh failed." : "Could not refresh the work queue.";
+        errorNote.textContent = sharedQueueError;
+        errorNote.hidden = false;
+      }
+    });
+    return { add, decide };
+  };
+
+  if (queue.current?.canStop) {
+    const current = element("article", "", panel);
+    current.className = "shared-queue-row";
+    element("h5", "Current work", current);
+    element("p", queue.current.message, current);
+    element("p", "Stopping keeps queued work and effects already produced.", current).className = "shared-queue-meta";
+    workActions(queue.current, current).decide("Stop current work", "stop");
   }
-  if(sharedQueueError){const failure=element('p',sharedQueueError,panel);failure.setAttribute('role','alert');}
-  const pages=controls(panel);for(const [label,offset] of [['Previous queue page',queue.previousOffset],['Next queue page',queue.nextOffset]])if(offset!==null)action(label,pages,async()=>{if(!shown())return;const previous=sharedThreadQueueOffset;sharedThreadQueueOffset=offset;try{await refreshSharedThread(device);}catch(error){if(device===identity&&id===selectedSharedThread&&sharedThreadQueueOffset===offset)sharedThreadQueueOffset=previous;throw error;}});
+  if (!queue.items.length) element("p", queue.total ? "No queued work on this page." : "No pending work.", panel);
+
+  for (const work of queue.items) {
+    const item = element("article", "", panel);
+    item.className = "shared-queue-row";
+    const heading = element("header", "", item);
+    const title = work.message.trim().split(/\r?\n/, 1)[0].slice(0, 100);
+    element("h5", title + (title.length < work.message.trim().length ? "…" : ""), heading);
+    const state = { queued: "Waiting", blocked: "Blocked", started: "In progress" }[work.status];
+    element("span", state, heading).className = "shared-queue-meta";
+    const budget = work.budget;
+    const limits = ["$" + budget.maxEstimatedCostUsd, budget.maxDurationMs / 1000 + " sec"];
+    if (budget.maxTotalTokens !== undefined) limits.push(budget.maxTotalTokens + " tokens");
+    element("p", "Requested budget · " + limits.join(" · "), item).className = "shared-queue-meta";
+    const full = element("details", "", item);
+    element("summary", "Full requirements", full);
+    element("p", work.message, full);
+    if (work.error) element("p", work.error, item);
+    if (work.messageRedacted) element("p", "Edit requirements with protected values on the host.", item).className = "shared-queue-meta";
+
+    const { add, decide } = workActions(work, item);
+    if (work.canEdit) add("Edit queued work", () => openSharedQueueEditor(device, id, work));
+    if (work.canMoveUp) decide("Move up", "up", { orderVersion: queue.orderVersion });
+    if (work.canMoveDown) decide("Move down", "down", { orderVersion: queue.orderVersion });
+    if (work.canRetry) decide("Retry preparation", "retry");
+    if (work.canCancel) decide("Cancel queued work", "cancel");
+  }
+
+  const pages = element("div", "", panel);
+  pages.className = "controls child-actions";
+  for (const [label, offset] of [["Previous queue page", queue.previousOffset], ["Next queue page", queue.nextOffset]]) {
+    if (offset === null) continue;
+    action(label, pages, async () => {
+      if (!shown()) return;
+      const previous = sharedQueueOffset;
+      sharedQueueOffset = offset;
+      try { await refreshSharedThread(device); }
+      catch (error) {
+        if (selected() && sharedQueueOffset === offset) sharedQueueOffset = previous;
+        throw error;
+      }
+    });
+  }
 }
-async function decideSharedQueue(device,id,work,decision,orderVersion,shown,controls){
-  const key=device.pairingId+':'+id+':'+work.id;if(!shown()||sharedQueueBusy.has(key))return;const move=decision==='up'||decision==='down',intent=key+':'+work.stateVersion+':'+decision+':'+(move?orderVersion:'');if(!sharedQueueRequests.has(intent))sharedQueueRequests.set(intent,crypto.randomUUID());sharedQueueBusy.add(key);sharedQueueError='';for(const button of controls.querySelectorAll('button'))button.disabled=true;let accepted=false;
-  try{await post(sharedThreadPath(id)+'/queue/'+work.id+'/'+decision,{requestId:sharedQueueRequests.get(intent),stateVersion:work.stateVersion,...(move?{orderVersion}:{})});accepted=true;sharedQueueRequests.delete(intent);}
-  catch(error){if(device===identity&&id===selectedSharedThread){sharedQueueError=error.message;report(error);}}
-  finally{sharedQueueBusy.delete(key);for(const button of controls.querySelectorAll('button'))button.disabled=false;if(device===identity&&id===selectedSharedThread){sharedThreadSnapshot='';try{await refreshSharedThread(device);}catch(error){sharedQueueError=(accepted?'Decision saved; refresh failed: ':'')+error.message;report(error);}}}
+
+function openSharedQueueEditor(device, id, work) {
+  sharedQueueEdit = { device, id, work, saving: false, saved: false };
+  field("shared-queue-message").value = work.message;
+  field("shared-queue-cost").value = work.budget.maxEstimatedCostUsd;
+  field("shared-queue-duration").value = work.budget.maxDurationMs / 1000;
+  field("shared-queue-tokens").value = work.budget.maxTotalTokens ?? "";
+  field("shared-queue-error").hidden = true;
+  field("shared-queue-fields").disabled = false;
+  field("shared-queue-save").disabled = false;
+  field("shared-queue-cancel").disabled = false;
+  field("shared-queue-save").textContent = "Save queued work";
+  field("shared-queue-cancel").textContent = "Cancel changes";
+  sharedQueueForm.removeAttribute("aria-busy");
+  sharedQueueEditor.showModal();
 }
-function openSharedQueueEditor(device,id,work){
-  const record={device,id,work,saving:false,saved:false};sharedQueueEdit=record;field('shared-queue-message').value=work.message;field('shared-queue-cost').value=work.budget.maxEstimatedCostUsd;field('shared-queue-duration').value=work.budget.maxDurationMs/1000;field('shared-queue-tokens').value=work.budget.maxTotalTokens??'';field('shared-queue-error').hidden=true;for(const input of field('shared-queue-form').querySelectorAll('input,textarea,button'))input.disabled=false;field('shared-queue-save').textContent='Save queued work';field('shared-queue-cancel').textContent='Cancel changes';field('shared-queue-editor').showModal();
-}
-field('shared-queue-form').addEventListener('submit',async event=>{
-  event.preventDefault();const record=sharedQueueEdit;if(!record||record.saving)return;const failure=field('shared-queue-error');failure.hidden=true;if(record.device!==identity||record.id!==selectedSharedThread){failure.textContent='Device or thread selection changed. Reopen the original item.';failure.hidden=false;return;}
-  const budget={maxEstimatedCostUsd:Number(field('shared-queue-cost').value),maxDurationMs:Math.round(Number(field('shared-queue-duration').value)*1000),...(field('shared-queue-tokens').value===''?{}:{maxTotalTokens:Number(field('shared-queue-tokens').value)})},payload={stateVersion:record.work.stateVersion,message:field('shared-queue-message').value,budget};if(!payload.message.trim()||!Number.isFinite(budget.maxEstimatedCostUsd)||budget.maxEstimatedCostUsd<=0){failure.textContent='Enter complete requirements and a positive cost ceiling.';failure.hidden=false;return;}const hash=JSON.stringify(payload);if(record.request?.hash!==hash)record.request={hash,id:crypto.randomUUID()};record.saving=true;field('shared-queue-form').setAttribute('aria-busy','true');field('shared-queue-save').disabled=true;field('shared-queue-cancel').disabled=true;
-  try{if(!record.saved){await post(sharedThreadPath(record.id)+'/queue/'+record.work.id+'/edit',{...payload,requestId:record.request.id});record.saved=true;for(const input of field('shared-queue-form').querySelectorAll('input,textarea'))input.disabled=true;}sharedThreadSnapshot='';await refreshSharedThread(record.device);if(sharedQueueEdit===record)field('shared-queue-editor').close();}
-  catch(error){if(sharedQueueEdit===record){failure.textContent=(record.saved?'Saved. Refresh failed: ':'')+error.message;failure.hidden=false;}}
-  finally{record.saving=false;field('shared-queue-form').setAttribute('aria-busy','false');if(sharedQueueEdit===record){field('shared-queue-save').disabled=false;field('shared-queue-cancel').disabled=false;if(record.saved){field('shared-queue-save').textContent='Refresh saved work';field('shared-queue-cancel').textContent='Close';}}}
+
+sharedQueueForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  const draft = sharedQueueEdit;
+  if (!draft || draft.saving) return;
+  const selected = () => draft === sharedQueueEdit && draft.device === identity && draft.id === selectedSharedThread;
+  const fields = field("shared-queue-fields");
+  const save = field("shared-queue-save");
+  const cancel = field("shared-queue-cancel");
+  const failure = field("shared-queue-error");
+  const showError = message => { failure.textContent = message; failure.hidden = false; };
+  if (!selected()) return;
+  failure.hidden = true;
+  const message = field("shared-queue-message").value;
+  const cost = Number(field("shared-queue-cost").value);
+  const duration = Number(field("shared-queue-duration").value);
+  const tokens = field("shared-queue-tokens").value;
+  const budget = { maxEstimatedCostUsd: cost, maxDurationMs: Math.round(duration * 1000) };
+  if (tokens !== "") budget.maxTotalTokens = Number(tokens);
+  if (!draft.saved && (!message.trim() || !Number.isFinite(cost) || cost <= 0)) {
+    showError("Enter full requirements and a positive cost ceiling.");
+    return;
+  }
+  const workPath = sharedThreadPath(draft.id) + "/queue/" + encodeURIComponent(draft.work.id) + "/edit";
+  const payload = { stateVersion: draft.work.stateVersion, message, budget };
+  const intent = JSON.stringify(payload);
+  if (draft.request?.intent !== intent) draft.request = { intent, id: crypto.randomUUID() };
+  draft.saving = fields.disabled = save.disabled = cancel.disabled = true;
+  sharedQueueForm.setAttribute("aria-busy", "true");
+  try {
+    if (!draft.saved) {
+      await post(workPath, { ...payload, requestId: draft.request.id });
+      draft.saved = true;
+    }
+    if (!selected()) return;
+    sharedThreadSnapshot = "";
+    await refreshSharedThread(draft.device);
+    if (selected()) sharedQueueEditor.close();
+  } catch (error) {
+    if (selected()) showError((draft.saved ? "Saved. Refresh failed. " : "") + error.message);
+  } finally {
+    draft.saving = false;
+    if (sharedQueueEdit === draft) {
+      fields.disabled = draft.saved;
+      save.disabled = cancel.disabled = false;
+      sharedQueueForm.removeAttribute("aria-busy");
+      if (draft.saved) {
+        save.textContent = "Refresh saved work";
+        cancel.textContent = "Close";
+      }
+    }
+  }
 });
-field('shared-queue-cancel').addEventListener('click',()=>{if(!sharedQueueEdit?.saving)field('shared-queue-editor').close();});
-field('shared-queue-editor').addEventListener('cancel',event=>{if(sharedQueueEdit?.saving)event.preventDefault();});
-field('shared-queue-editor').addEventListener('close',()=>{sharedQueueEdit=undefined;});
+field("shared-queue-cancel").addEventListener("click", () => sharedQueueEditor.close());
+sharedQueueEditor.addEventListener("cancel", event => {
+  if (sharedQueueEdit?.saving) event.preventDefault();
+});
+sharedQueueEditor.addEventListener("close", () => {
+  if (!sharedQueueEditor.open) sharedQueueEdit = undefined;
+});
 
 function workItemState(item) {
   return { open: "To do", parked: "On hold", done: "Done" }[item.status] + (item.archived ? " · Archived" : "");
@@ -1018,7 +1639,7 @@ async function refreshWorkItems() {
   workItemList.replaceChildren();
   for (const row of rows) {
     const item = element("li", "", workItemList);
-    const button = action(row.title + " · Revision " + row.revision, item, async () => {
+    const button = action(row.title, item, async () => {
       if (device !== identity || item.parentNode !== workItemList) return;
       const id = selectedWorkItem === row.id ? "" : row.id;
       selectWorkItem(id);
@@ -1034,6 +1655,7 @@ async function refreshWorkItems() {
     element("p", workItemPlanning(row), item);
   }
   workItemsPanel.hidden = !rows.length;
+  sectionCount("work-item-count", rows.length);
   if (selected) await refreshWorkItem(selected, device);
   else selectWorkItem("");
 }
@@ -1058,7 +1680,7 @@ async function refreshWorkItem(id, device) {
   }
   if (!current()) return;
   workItemDetail.replaceChildren();
-  element("h3", workItem.title + " · Revision " + workItem.revision, workItemDetail);
+  element("h3", workItem.title, workItemDetail);
   element("p", "Todo: " + workItemState(workItem), workItemDetail);
   element("p", workItemPlanning(workItem), workItemDetail);
   element("p", workItem.objective, workItemDetail);
@@ -1076,7 +1698,7 @@ async function refreshWorkItem(id, device) {
   for (const run of workItem.runs) {
     const row = element("li", "", runs);
     const panelId = "work-item-run-" + run.id;
-    const button = action(taskStatusLabel(run.status) + " · Revision " + run.revision, row, async () => {
+    const button = action(taskStatusLabel(run.status), row, async () => {
       if (!current() || runs.parentNode !== workItemDetail) return;
       selectedWorkItemRun = selectedWorkItemRun === run.id ? "" : run.id;
       for (const entry of runs.children) {
@@ -1342,6 +1964,8 @@ async function refreshApprovals() {
     approvalList.replaceChildren();
     for (const row of visible) presentApproval(row, device);
     approvalsPanel.hidden = !visible.length;
+    const pendingCount = visible.filter(row => !row.expired).length;
+    field("approval-count").textContent = pendingCount ? pendingCount + " pending" : "";
   } catch (error) {
     if (current()) report(error);
   }
@@ -1350,9 +1974,17 @@ async function refreshApprovals() {
 function presentApproval(approval, device) {
   const row = element("li", "", approvalList);
   const label = approval.connection + " / " + approval.tool;
-  element("h3", label, row);
-  element("p", "Task " + approval.taskId + " · Action " + approval.approvalId, row);
+  const header = element("div", "", row);
+  header.className = "approval-identity";
+  header.innerHTML = ${JSON.stringify(workspaceIcon('phone-shield'))};
+  const title = element("div", "", header);
+  element("h3", label, title);
+  element("p", approval.expired ? "Approval expired" : "Needs your approval", title);
   element("p", (approval.expired ? "Expired " : "Expires ") + new Date(approval.expiresAt).toLocaleString(), row);
+  const provenance = element("details", "", row);
+  element("summary", "Task and action", provenance);
+  element("p", "Task " + approval.taskId + " · Action " + approval.approvalId, provenance);
+  element("p", "Parameters", row).className = "approval-parameters";
   element("pre", approval.argumentsPreview, row);
   const controls = element("div", "", row);
   controls.className = "controls";
@@ -1383,7 +2015,7 @@ function presentApproval(approval, device) {
       }
     }
   }
-  if (!approval.expired) action("Allow once", controls, () => decide("allow"));
+  if (!approval.expired) action("Allow once", controls, () => decide("allow")).classList.add("primary");
   action("Deny", controls, () => decide("deny"));
   const pending = approvalDecisions.get(path);
   if (pending) {
@@ -1925,6 +2557,7 @@ function presentTask(view, id) {
   task.replaceChildren();
   task.hidden = !view;
   if (!view) return;
+  task.dataset.status = view.status;
   element("h2", taskStatusLabel(view.status), task);
   if (view.userQuestion?.credential) element("p", "Provide this credential on the host computer.", task);
   else if (view.userQuestion && ["waiting_user", "clarifying"].includes(view.status)) {
@@ -1990,14 +2623,38 @@ function presentTask(view, id) {
   }
   presentChildActions(view, id);
   if (view.delivery) {
-    if (view.delivery.summary) element("p", view.delivery.summary, task);
-    if (view.delivery.verification) element("p", view.delivery.verification, task);
+    const title = task.children[0];
+    title.className = "visually-hidden";
+    if (view.delivery.summary) {
+      const summary = element("p", view.delivery.summary, task);
+      summary.className = "delivery-summary";
+      const avatar = element("span", "", summary);
+      avatar.className = "delivery-avatar";
+      avatar.innerHTML = ${JSON.stringify(kadaBrandMark)};
+    }
     if (view.delivery.artifacts.length) {
       const artifacts = element("ul", "", task);
+      artifacts.className = "delivery-files";
       for (const artifact of view.delivery.artifacts) {
         const row = element("li", "", artifacts);
-        action((artifact.kind === "directory" ? "Open " : "Download ") + artifact.name, row, () => download(artifact, row));
+        if (artifact.unavailable) {
+          element("p", artifact.name + " · Original verified file unavailable", row);
+          continue;
+        }
+        element("span", "", row).innerHTML = ${JSON.stringify(workspaceIcon('verified'))};
+        row.children[0].className = "delivery-check";
+        const fileIcon = element("span", "", row);
+        fileIcon.innerHTML = ${JSON.stringify(workspaceIcon('file'))};
+        const file = action(artifact.name, row, () => download(artifact, row));
+        file.setAttribute("aria-label", (artifact.kind === "directory" ? "Open " : "Download ") + artifact.name);
+        element("small", "Verified", row).className = "delivery-verified";
       }
+    }
+    if (view.delivery.verification) {
+      const evidence = element("details", "", task);
+      evidence.className = "delivery-evidence";
+      element("summary", "Verification details", evidence);
+      element("p", view.delivery.verification, evidence);
     }
   }
 }
@@ -2040,7 +2697,7 @@ async function refresh() {
     const fromUser = message.role === "user";
     const article = element("article", "", messages);
     article.className = "message " + (fromUser ? "message-user" : "message-assistant");
-    element("p", fromUser ? "You" : "Kada", article).classList.add("speaker");
+    messageSpeaker("p", fromUser, article);
     if (message.text) element("p", message.text, article);
     if (message.attachments?.length) presentAttachments(message.attachments, article);
     if (!fromUser && message.text && identity.voiceOutput) presentReplyAudio(article, id, message.sequence);
@@ -2136,9 +2793,13 @@ async function connect(value) {
   if (pending) displayReceipt({ state: "unknown" });
   showComputers(identity);
   field("connection").textContent = identity.deviceId;
+  field("paired-device-name").textContent = identity.deviceId;
   field("connection").hidden = false;
   pair.hidden = true;
   assistant.hidden = false;
+  showRemoteView("chat");
+  field("phone-toolbar").hidden = false;
+  updateConversationNavigation();
   signout.hidden = false;
   status.textContent = "";
   updateComposer();
@@ -2149,7 +2810,9 @@ async function connect(value) {
 
 function selectFiles() {
   const selected = [...fileInput.files];
-  field("file-names").textContent = selected.length ? selected.map((file) => file.name).join(", ") : "Up to 4 files, 5 MB each";
+  const names = field("file-names");
+  names.dataset.selected = String(Boolean(selected.length));
+  names.textContent = selected.length ? selected.map((file) => file.name).join(", ") : "Up to 4 files, 5 MB each";
 }
 
 async function upload(file, path) {
@@ -2254,8 +2917,39 @@ signout.addEventListener("click", async () => {
   } finally { location.reload(); }
 });
 
-conversations.addEventListener("change", () => choose(conversations.value));
-field("new").addEventListener("click", () => { choose(""); prompt.focus(); });
+sharedNavigation.addEventListener("click", () => {
+  const view = assistant.dataset.view;
+  showRemoteView(view === "chat" ? "shared" : view === "shared" ? "chat" : "shared");
+});
+for (const [summary, view] of [["shared-threads-summary", "threads"], ["shared-rooms-summary", "rooms"]]) {
+  field(summary).addEventListener("click", event => {
+    event.preventDefault();
+    showRemoteView(assistant.dataset.view === view ? "shared" : view);
+  });
+}
+conversations.addEventListener("change", () => { showRemoteView("chat"); choose(conversations.value); });
+field("new").addEventListener("click", () => { showRemoteView("chat"); choose(""); prompt.focus(); });
+for (const [button, step] of [[previousConversation, -1], [nextConversation, 1]]) {
+  button.addEventListener("click", () => {
+    if (button.disabled) return;
+    choose(conversations.children[conversationPosition() + step].value);
+    if (button.disabled) conversations.focus();
+  });
+}
+field("search-conversations").addEventListener("click", () => {
+  conversationSearchInput.value = "";
+  renderConversationSearch();
+  conversationSearch.showModal();
+});
+conversationSearchInput.addEventListener("input", renderConversationSearch);
+field("close-conversation-search").addEventListener("click", () => conversationSearch.close());
+field("open-pending-work").addEventListener("click", () => {
+  showRemoteView("shared");
+  const panel = approvalsPanel.hidden ? pendingWork : approvalsPanel;
+  if (panel.hidden) return sharedNavigation.focus();
+  panel.open = true;
+  field(panel === approvalsPanel ? "approvals-summary" : "pending-summary").focus();
+});
 field("refresh-conversations").addEventListener("click", () => refreshList().catch(report));
 let returning = false;
 async function refreshOnReturn() {
@@ -2392,7 +3086,12 @@ setInterval(async () => {
   if (!identity || polling || document.hidden || busy) return;
   const device = identity;
   polling = true;
-  try { await refresh(); if (selectedSharedThread) await refreshSharedThreads(); await refreshSharedRooms();await refreshAssistantProjects(); }
+  try {
+    await refresh();
+    if (selectedSharedThread) await refreshSharedThreads();
+    await refreshSharedRooms();
+    await refreshAssistantProjects();
+  }
   catch (error) {
     if (device !== identity) return;
     if (error instanceof RequestError && error.status === 401) {
@@ -2407,6 +3106,8 @@ setInterval(async () => {
       sessionStorage.removeItem("kada-device-token");
       assistant.hidden = true;
       pair.hidden = false;
+      field("phone-toolbar").hidden = true;
+      if (conversationSearch.open) conversationSearch.close();
       signout.hidden = true;
       field("connection").hidden = true;
     }

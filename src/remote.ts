@@ -1063,7 +1063,7 @@ export function createRemoteHandler(runtime: LocalRuntime, options: RemoteOption
           if(action==='start'){
             if(!team){if(Object.keys(input!).length)throw new HttpError(400,'The call uses the original host voice settings.');return runtime.startRealtimeVoice(taskId!,callId,binding);}
             const target=input!.target;
-            if(Object.keys(input!).length!==1||!target||typeof target!=='object'||Array.isArray(target)||Object.keys(target).some(key=>!['kind','roomRevision','memberId','memberRevision'].includes(key))||target.kind!=='room')throw new HttpError(400,'Select only the original team member and revisions; the host retains its work budget and scope.');
+            if(Object.keys(input!).length!==1||!target||typeof target!=='object'||Array.isArray(target)||Object.keys(target).some(key=>!['kind','roomRevision','memberId','memberRevision'].includes(key))||(target as {kind?:unknown}).kind!=='room')throw new HttpError(400,'Select only the original team member and revisions; the host retains its work budget and scope.');
             return runtime.startRealtimeVoice(taskId!,callId,binding,target);
           }
           if(action==='tools')return runtime.realtimeVoiceTool(taskId!,callId,input,binding);

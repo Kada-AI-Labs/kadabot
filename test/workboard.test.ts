@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { runInNewContext } from 'node:vm';
 import test from 'node:test';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { createClient } from '../src/client.js';
@@ -107,5 +108,72 @@ test('a browser workboard ticket grants only the original project and only board
   const page = await fetch(origin + '/workboard');
   assert.equal(page.status, 200);
   assert.match(page.headers.get('content-security-policy') ?? '', /script-src 'nonce-/);
-  assert.doesNotMatch(await page.text(), /Outside board/);
+  const html = await page.text();
+  assert.doesNotMatch(html, /Outside board/);
+  assert.match(html, /href="\/workbench"/);
+  const script = /<script nonce="[^"]+">([\s\S]*?)<\/script>/.exec(html)![1]!;
+  await daemon.runtime.create('工作台最近会话', f.workspace, [], { chat: true });
+  const workbench = await client.request<{ url: string }>('/v1/workbench/link', 'POST', { workspace: f.workspace });
+  const login = await fetch(origin + '/workbench/session', { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ ticket: new URL(workbench.url).hash.slice(1) }) });
+  const { token: workbenchToken } = await login.json();
+  const openPage = async (entries: [string, string][], hash = '') => {
+    const storage = new Map(entries), requested: string[] = [];
+    const node = () => ({ textContent: '', hidden: true, dataset: {}, children: [] as unknown[], content: { cloneNode: () => node() }, cloneNode: () => node(),
+      classList: { toggle() {}, add() {}, remove() {} }, append(...children: unknown[]) { this.children.push(...children); },
+      replaceChildren(...children: unknown[]) { this.children = children; }, setAttribute() {}, removeAttribute() {},
+      addEventListener() {}, querySelector() { return null; }, querySelectorAll(): unknown[] { return []; }, focus() {}, contains() { return false; } });
+    const nodes = new Map<string, ReturnType<typeof node>>();
+    const get = (id: string) => { if (!nodes.has(id)) nodes.set(id, node()); return nodes.get(id)!; };
+    const destinations: string[] = [];
+    const mobile = ['new', 'dashboard', 'tasks', 'followups'].map(view => ({ ...node(), dataset: { mobileView: view },
+      onClick: undefined as (() => void) | undefined,
+      addEventListener(event: string, action: () => void) { if (event === 'click') this.onClick = action; } }));
+    get('mobile-navigation').querySelectorAll = () => mobile;
+    await runInNewContext(script, {
+      URL, URLSearchParams, setTimeout, clearTimeout, location: Object.assign(new URL(origin + '/workboard' + hash), { assign: (url: string) => destinations.push(url) }), history: { replaceState() {} },
+      document: { getElementById: get, createElement: node, createElementNS: () => node(), addEventListener() {}, querySelectorAll: () => [] },
+      window: { addEventListener() {} }, ResizeObserver: class { observe() {} },
+      matchMedia: (query: string) => ({ matches: query.includes('min-width'), addEventListener() {} }),
+      sessionStorage: { getItem: (key: string) => storage.get(key) ?? null,
+        setItem: (key: string, value: string) => storage.set(key, value), removeItem: (key: string) => storage.delete(key) },
+      fetch: (path: string, init?: RequestInit) => { requested.push(path); return fetch(origin + path, init); },
+    });
+    return { storage, requested, destinations, mobile, status: get('status').textContent, project: get('project').textContent,
+      ready: !get('toolbar').hidden, returnWorkbench: !get('return-workbench').hidden, projectNavHidden: get('workspace-project').hidden,
+      threadLabels: (nodes.get('threads')?.children as { children: { textContent: string }[] }[] | undefined)?.map(entry => entry.children.at(-1)?.textContent) ?? [] };
+  };
+  const recovered = await openPage([['kada.workbench', workbenchToken]]);
+  assert.equal(recovered.status, ''); assert.equal(recovered.ready, true);
+  assert.deepEqual({ returnWorkbench: recovered.returnWorkbench, projectNavHidden: recovered.projectNavHidden },
+    { returnWorkbench: false, projectNavHidden: false });
+  assert.equal(recovered.project, f.workspace.split(/[\\/]/).at(-1));
+  assert.deepEqual(recovered.requested, ['/workbench/links/workboard', '/workboard/session', '/workboard/board',
+    '/workbench/threads?project=' + encodeURIComponent(f.workspace)]);
+  assert.deepEqual(recovered.threadLabels, ['工作台最近会话']);
+  assert(recovered.mobile.every(control => !control.hidden));
+  for (const control of recovered.mobile) if (control.dataset.mobileView !== 'tasks') control.onClick!();
+  assert.deepEqual(recovered.destinations, ['/workbench?view=new', '/workbench?view=dashboard', '/workbench?view=followups']);
+  const recoveredToken = recovered.storage.get('kada-workboard-session')!;
+  assert.equal((await use('/workboard/board', 'GET', undefined, recoveredToken)).status, 200);
+  assert.equal((await use('/v1/tasks', 'GET', undefined, recoveredToken)).status, 401);
+  const reused = await openPage([['kada-workboard-session', recoveredToken], ['kada.workbench', workbenchToken]]);
+  assert.deepEqual(reused.requested, ['/workboard/board', '/workbench/threads?project=' + encodeURIComponent(f.workspace)]);
+  assert.deepEqual({ returnWorkbench: reused.returnWorkbench, projectNavHidden: reused.projectNavHidden },
+    { returnWorkbench: false, projectNavHidden: false });
+  assert.deepEqual(reused.threadLabels, ['工作台最近会话']);
+  const expiredBoard = await openPage([['kada-workboard-session', 'expired-board'], ['kada.workbench', workbenchToken]]);
+  assert.equal(expiredBoard.ready, true);assert.equal(expiredBoard.status, '');
+  assert.deepEqual(expiredBoard.requested, ['/workboard/board', '/workbench/links/workboard', '/workboard/session', '/workboard/board',
+    '/workbench/threads?project=' + encodeURIComponent(f.workspace)]);
+  const reopened = await openPage([['kada-workboard-session', recoveredToken], ['kada.workbench', 'expired']]);
+  assert.equal(reopened.ready, true); assert.deepEqual(reopened.requested, ['/workboard/board',
+    '/workbench/threads?project=' + encodeURIComponent(f.workspace)]);
+  assert.equal(reopened.returnWorkbench, true); assert.equal(reopened.projectNavHidden, true);
+  const disconnected = await openPage([]);
+  assert.equal(disconnected.ready, false); assert.match(disconnected.status, /返回已登录的工作台/);
+  assert.equal(disconnected.returnWorkbench, true); assert.equal(disconnected.projectNavHidden, true);
+  assert.deepEqual(disconnected.requested, []);
+  const refused = await openPage([['kada.workbench', workbenchToken]], '#expired-ticket');
+  assert.equal(refused.ready, false); assert.deepEqual(refused.requested, ['/workboard/session']);
 });

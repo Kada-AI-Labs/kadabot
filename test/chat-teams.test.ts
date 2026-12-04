@@ -84,7 +84,7 @@ test('ordinary chat creates a named team, produces a real project file and recei
   inspect = false;
   second = true;
   await runtime.followUp(chat.id, 'Have the Writer do the second requested job with the same per-job budget.', 'second');
-  const twice = await until(() => runtime.status(chat.id), row => row.threadReports.length === 2 && reports === 2);
+  const twice = await until(() => runtime.status(chat.id), row => row.status === 'answered' && row.threadReports.length === 2 && reports === 2);
   const reportIds = twice.threadReports.map(report => report.kind === 'room' ? report.reportId : report.taskId);
   assert.equal(new Set(reportIds).size, 2); assert.equal(blockedReportActions, 2);
   await runtime.close(); runtime = new LocalRuntime(f.settings, { models: f.models }); await runtime.recover();

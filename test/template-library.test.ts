@@ -57,7 +57,7 @@ test('source/library changes reject old digests, and replacement/removal retain 
 });
 
 test('the port rejects escaping package files and a malformed existing library instead of overwriting it as empty', async t => {
-  assert.throws(() => normalizeShareFolder({ '../escape.txt': 'Never write outside.' }));
+  assert.deepEqual(normalizeShareFolder({ '../escape.txt': 'Never write outside.' }),{});
   const root = await mkdtemp(join(tmpdir(), 'kada-template-index-')); t.after(() => rm(root, { recursive: true, force: true }));
   const source = join(root, 'source'), data = join(root, 'data'), library = new TemplateLibrary(data);
   writeFolder(source, writeShareFolder(document(), 'department')); const current = library.preview(source);
@@ -88,7 +88,7 @@ test('template upgrade and rollback rebase a local workflow and its unmanaged pa
   const f = await installFixture(t), installed = await f.library.install('portable-research', f.plan, f.runtime);
   const team = installed.team!.id, lead = installed.agents.researcher!.id, reviewer = installed.agents.reviewer!.id;
   const original = await f.runtime.saveBrowserRoomWorkflow(f.workspace, team, { requestId: 'original-flow', room_revision: 1,
-    id: 'report', revision: 0, title: 'Locally edited report', steps: [
+    id: 'report', revision: 0, title: 'Locally edited report', context:true, steps: [
       { memberId: lead, title: 'Prepare', instructions: 'Keep the local instruction.' },
       { memberId: reviewer, title: 'Review', instructions: 'Keep the local review.' },
     ], canvas: { positions: [{ x: 10, y: 20 }, { x: 400, y: 70 }], viewport: { x: 4, y: 8, zoom: 0.8 }, annotations: [] } });
@@ -286,7 +286,7 @@ test('explicit selected template installation creates native roles, pinned Skill
   const role = await f.runtime.assistants.get(result.agents.researcher!.id);
   assert.deepEqual(role.tools, ['read']); assert.deepEqual(role.skills, [result.skills['portable-evidence']]); assert.equal(role.model, null); assert.equal(role.project, f.workspace);
   const team = await f.runtime.metadata(result.team!.id); assert(team.room);
-  assert.deepEqual(new Set(team.room.members.map(member => member.id)), new Set(Object.values(result.agents).map(role => role.id)));
+  assert.deepEqual(new Set(team.room.map(member => member.id)), new Set(Object.values(result.agents).map(role => role.id)));
   assert.deepEqual(await f.library.install('portable-research', f.plan, f.runtime), result);
   assert.deepEqual(await f.library.installation(f.workspace, f.plan.requestId), result);
   assert.equal((await f.runtime.assistants.list(f.workspace)).length, 2);

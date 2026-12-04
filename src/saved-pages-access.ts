@@ -61,7 +61,7 @@ export function createSavedPagesAccess(pages:SavedPages,runtime:LocalRuntime,pre
     }
     if(url.pathname===prefix+'/deliveries'&&req.method==='GET'){
       const tasks=await runtime.list('all',workspace),rows=[];
-      for(const task of tasks){const status=await runtime.status(task.id);if(status.remotePolicy||status.room)continue;
+      for(const task of tasks){const meta=await runtime.metadata(task.id);if(meta.remotePolicy||meta.room)continue;const status=await runtime.status(task.id);
         for(const file of await artifactList(status,true))if(file.state==='verified'&&/\.html?$|\.jsx$/i.test(file.name)&&'sha256'in file&&file.bytes<=256*1024)rows.push({taskId:task.id,taskTitle:task.thread?.title??task.objective,name:file.name,index:file.index,sha256:file.sha256,...('deliveryId'in file?{deliveryId:file.deliveryId}:{})});
       }
       return send(200,rows);

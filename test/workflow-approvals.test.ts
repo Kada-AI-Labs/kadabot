@@ -85,6 +85,7 @@ test('independent approval nodes wait without models, branch and revisit with fr
   const pending = (await until(() => runtime.status(team), row => row.approvals.some(item => item.status === 'pending'))).approvals.find(item => item.status === 'pending')!;
   await assert.rejects(readFile(effects), { code: 'ENOENT' });
   await runtime.decideApproval(team, pending.id, 'allow', pending.digest);
+  await until(() => readRoomTurn(runtime['active'].get(team)!.harness, first.turnId, ctx), row => row?.status === 'answered');
   await until(() => runtime.status(source.id), row => row.threadReports.length === 1);
   assert.equal(await readFile(effects, 'utf8'), 'Prepared original record 42\n');
   const run = await readRoomTurn(runtime['active'].get(team)!.harness, first.turnId, ctx);

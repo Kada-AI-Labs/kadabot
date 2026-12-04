@@ -30,7 +30,7 @@ const network = { lookup: async () => [{ address: '8.8.8.8', family: 4 }], reque
   });
   return request;
 }) as typeof HttpsRequest };
-const runtime = new LocalRuntime({ dataDir: directory, port: 4317, model: { provider: faux.provider.id, modelId: 'scripted' }, maxSubagents: 0, maxDurationMs: 600_000, review: false, web: false, discovery: false }, { models, credentialNetwork: network });
+const runtime = new LocalRuntime({ dataDir: directory, port: 4317, model: { provider: faux.provider.id, modelId: 'scripted' }, maxSubagents: 0, maxDurationMs: 600_000, compactAtTokens:90_000, review: false, web: false, discovery: false }, { models, credentialNetwork: network });
 try {
   if (phase === 'create') {
     await mkdir(workspace);

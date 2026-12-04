@@ -1,0 +1,196 @@
+export const overviewStyle = String.raw`
+  .overview-view { min-height: 0; overflow: auto; padding: 28px 30px 35px; }
+  .overview-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 28px; }
+  .overview-heading h2 { font-size: 22px; font-weight: 650; letter-spacing: -.025em; }
+  .overview-heading p { margin-top: 7px; color: var(--muted); font-size: 12px; }
+  .overview-view button { font-size: 12px; min-height: 34px; }
+  .overview-layout { display: grid; grid-template-columns: minmax(0,1fr) 292px; gap: 38px; }
+  .overview-main, .overview-aside { min-width: 0; }
+  .overview-section + .overview-section { margin-top: 29px; }
+  .overview-section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+  .overview-section h3 { margin: 0; font-size: 17px; font-weight: 600; }
+  .overview-section h3 span { margin-left: 10px; color: var(--muted); font-size: 12px; font-weight: 400; }
+  .overview-row { display: flex; align-items: center; gap: 14px; padding: 19px 0; border-bottom: 1px solid var(--line); }
+  .overview-view .overview-row > .workspace-icon { flex: none; width: 32px; height: 32px; padding: 8px; border-radius: 9px; background: var(--tint); color: var(--link); }
+  .overview-row[data-kind=pending] > .workspace-icon { background: #f7efe1; color: var(--warning); }
+  .overview-row-copy { min-width: 0; flex: 1; }
+  .overview-row strong { display: block; font-size: 13px; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .overview-row p { margin-top: 5px; font-size: 12px; line-height: 1.75; color: var(--muted); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .overview-row small { display: block; font-size: 11px; color: var(--muted); margin-top: 6px; }
+  .overview-row button { flex: none; border: 1px solid var(--line); border-radius: var(--control-radius); padding: 6px 11px; background: var(--surface); }
+  .overview-empty { font-size: 12px; color: var(--muted); padding: 18px 0 12px; }
+  .overview-file-list { margin-left: 45px; }
+  .overview-file-list button { display: flex; align-items: center; width: 100%; padding: 11px 0; gap: 9px; text-align: start; color: var(--link); }
+  .overview-file-list button span { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .overview-file-list .workspace-icon { width: 16px; height: 16px; flex: none; }
+  .overview-aside { background: var(--panel); border-radius: var(--panel-radius); padding: 23px; align-self: start; }
+  .overview-aside h3 { font-size: 15px; margin: 0 0 18px; }
+  .overview-upcoming { display: flex; width: 100%; align-items: start; gap: 9px; text-align: start; padding: 10px 0; }
+  .overview-upcoming > .workspace-icon { margin-top: 2px; width: 15px; height: 15px; color: var(--muted); }
+  .overview-upcoming span { min-width: 0; }
+  .overview-upcoming b { font-size: 12px; font-weight: 500; }
+  .overview-upcoming small { display: block; font-size: 11px; color: var(--muted); line-height: 1.7; margin-top: 5px; overflow-wrap: anywhere; }
+  .overview-counts { margin: 22px 0 0; padding-top: 18px; border-top: 1px solid var(--line); display: grid; gap: 12px; font-size: 12px; }
+  .overview-counts > div { display: flex; justify-content: space-between; }
+  .overview-counts dt { color: var(--muted); }
+  .overview-counts dd { margin: 0; }
+  .overview-error { color: var(--error); font-size: 12px; padding: 12px 0; }
+  #app[data-view=dashboard] .toolbar h1 { text-align: start; }
+  @media (max-width: 1000px) { .overview-layout { grid-template-columns: minmax(0,1fr); gap: 26px; } }
+  @media (max-width: 680px) {
+    .overview-view { padding: 16px 16px 24px; }
+    .overview-heading { align-items: center; gap: 12px; margin-bottom: 22px; }
+    .overview-heading h2 { display: none; }
+    .overview-heading p { margin: 0; font-size: 13px; line-height: 1.75; }
+    .overview-heading > div { min-width: 0; }
+    .overview-heading > button { flex: none; min-height: 44px; padding-inline: 12px; font-size: 13px; }
+    .overview-section + .overview-section { margin-top: 23px; }
+    .overview-section h3 { font-size: 17px; }
+    .overview-row { display: grid; grid-template-columns: 30px minmax(0,1fr) auto; gap: 10px; padding: 15px 0; align-items: center; }
+    .overview-view .overview-row > .workspace-icon { width: 30px; height: 30px; padding: 6px; }
+    .overview-row strong { font-size: 14px; line-height: 1.65; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .overview-row p { font-size: 12px; -webkit-line-clamp: 2; line-height: 1.75; }
+    .overview-row > button { min-height: 44px; margin: 0; font-size: 12px; padding-inline: 9px; }
+    .overview-empty { padding: 10px 0 14px; line-height: 1.8; }
+    .overview-file-list { margin-left: 40px; }
+    .overview-file-list button { min-height: 48px; font-size: 13px; padding-block: 10px; }
+    .overview-layout { gap: 22px; }
+    .overview-aside { padding: 18px; }
+    .overview-upcoming { min-height: 58px; }
+    .overview-upcoming b { font-size: 13px; }
+    .overview-counts { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; }
+    .overview-counts > div { display: grid; gap: 6px; }
+    .overview-counts dd { font-size: 19px; font-weight: 550; }
+  }
+`;
+
+export const overviewMarkup = String.raw`
+  <section id="overview-view" class="overview-view" aria-label="工作面板" hidden>
+    <div class="overview-heading"><div><h2>工作面板</h2><p id="overview-summary">正在读取任务进展…</p></div><button type="button" class="primary" id="overview-new">交代一件事</button></div>
+    <p class="overview-error" id="overview-error" role="alert" hidden></p><button type="button" id="overview-retry" class="subtle" hidden>重新读取工作面板</button>
+    <div class="overview-layout"><div class="overview-main" id="overview-main"></div><aside class="overview-aside" id="overview-aside" aria-label="近期任务安排"></aside></div>
+  </section>
+`;
+
+export const overviewScript = String.raw`
+    let overviewData, overviewRead = 0, overviewUpdatedAt = 0, overviewBusy = false;
+    async function openOverview(remember = true) {
+      closePreview(); closeReport();
+      if (followupDialog.open) followupDialog.close();
+      if (remember) rememberView('dashboard', null);
+      changeView('dashboard'); updateAddress({ view: 'dashboard' });
+      await refreshOverview();
+    }
+    async function refreshOverview() {
+      const read = ++overviewRead;
+      overviewBusy = true;
+      byId('overview-view').setAttribute('aria-busy', 'true');
+      const finishLoading = !overviewData ? workspaceLoading(byId('overview-main')) : () => {};
+      byId('overview-error').hidden = byId('overview-retry').hidden = true;
+      try {
+        const data = await api('/overview');
+        if (view !== 'dashboard' || read !== overviewRead) return;
+        overviewData = data; overviewUpdatedAt = Date.now();
+        renderOverview();
+      } catch (failure) {
+        if (view !== 'dashboard' || read !== overviewRead) return;
+        byId('overview-error').textContent = failure.message;
+        byId('overview-error').hidden = byId('overview-retry').hidden = false;
+        if (!overviewData) byId('overview-summary').textContent = '暂时无法读取任务进展。';
+      } finally {
+        finishLoading();
+        if (read === overviewRead) {
+          overviewUpdatedAt = Date.now();
+          overviewBusy = false;
+          byId('overview-view').removeAttribute('aria-busy');
+        }
+      }
+    }
+    function renderOverview() {
+      if (!overviewData) return;
+      const data = overviewData;
+      byId('overview-summary').textContent = data.pending.length || data.running.length
+        ? '有 ' + data.pending.length + ' 件事需要你处理，' + data.running.length + ' 件事正在进行。'
+        : '没有等待你处理的任务。可以交代一件新工作，或查看最近的交付。';
+      const main = byId('overview-main');
+      const focused = main.contains(document.activeElement) ? document.activeElement.dataset.overviewKey : undefined;
+      const section = (title, count, empty) => {
+        const node = element('section', '', 'overview-section'), head = element('div', '', 'overview-section-head');
+        const heading = element('h3', title); heading.append(element('span', String(count))); head.append(heading); node.append(head);
+        if (!count) node.append(element('p', empty, 'overview-empty'));
+        return node;
+      };
+      const row = (task, kind) => {
+        const node = element('div', '', 'overview-row'), copy = element('div', '', 'overview-row-copy');
+        node.dataset.kind = kind;
+        const title = element('strong', task.title); title.title = task.title;
+        copy.append(title);
+        if (kind === 'delivered') copy.append(element('small', deliveryDate.format(new Date(task.completedAt)) + ' · ' + task.assistant));
+        else {
+          const summary = task.status === 'awaiting_confirmation' ? '执行方案已就绪，等待你确认范围和预算。'
+            : task.status === 'clarifying' ? '方案还需要你补充信息。'
+            : task.summary === task.status || task.summary === '执行目标' ? statuses[task.status] || '正在处理' : task.summary;
+          if (summary !== statuses[task.status]) copy.append(element('p', summary));
+          copy.append(element('small', (statuses[task.status] || task.status) + ' · ' + task.assistant));
+        }
+        node.append(icon(kind === 'delivered' ? 'file' : kind === 'pending' ? 'chat' : 'clock'), copy);
+        const label = task.status === 'awaiting_confirmation' ? '查看方案' : ['waiting_user','clarifying'].includes(task.status) ? '去回答' : kind === 'delivered' ? '打开会话' : '查看进展';
+        const action = button(label, () => select(task.id)); action.dataset.overviewKey = task.id;
+        node.append(action);
+        return node;
+      };
+      const pending = section('待我处理', data.pending.length, '暂时没有需要你确认或补充的事项。');
+      for (const task of data.pending) pending.append(row(task, 'pending'));
+      const running = section('正在进行', data.running.length, '当前没有正在执行的任务。');
+      for (const task of data.running) running.append(row(task, 'running'));
+      const delivered = section('最近交付', data.delivered.length, '完成任务后，交付文件会出现在这里。');
+      for (const task of data.delivered) {
+        delivered.append(row(task, 'delivered'));
+        const files = element('div', '', 'overview-file-list');
+        for (const file of task.files) {
+          const action = button('', async () => {
+            await select(task.id);
+            const original = current?.id === task.id ? current.files.find(item => !item.deliveryId && item.index === file.index && item.sha256 === file.sha256 && item.state === 'verified') : undefined;
+            if (original) await showPreview(task.id, original);
+            else error('交付文件已变化，请在原会话重新查看。');
+          });
+          action.dataset.overviewKey = task.id + ':' + file.index;
+          action.disabled = file.state !== 'verified';
+          action.append(icon('file'), element('span', file.name + (file.state === 'verified' ? '' : ' · 已变化')), icon('forward'));
+          files.append(action);
+        }
+        delivered.append(files);
+      }
+      const sections = [];
+      if (data.pending.length) sections.push(pending);
+      if (data.running.length) sections.push(running);
+      if (!sections.length) sections.push(element('p', '当前事项已处理完，新的确认和执行进展会显示在这里。', 'overview-empty'));
+      sections.push(delivered);
+      main.replaceChildren(...sections);
+      if (focused) for (const control of main.querySelectorAll('[data-overview-key]')) if (control.dataset.overviewKey === focused) control.focus({ preventScroll: true });
+      const aside = byId('overview-aside'); aside.replaceChildren(element('h3', '接下来'));
+      if (!data.upcoming.length) {
+        aside.append(element('p', '给任务设置截止日期后，会在这里显示安排。', 'overview-empty'));
+        aside.append(button('安排任务', () => openLink('workboard'), 'subtle'));
+      }
+      for (const task of data.upcoming) {
+        const action = button('', async () => {
+          try {
+            const result = await api('/links/workboard', {}), url = new URL(result.url);
+            url.searchParams.set('item', task.id); location.assign(url.href);
+          } catch (failure) { byId('overview-error').textContent = failure.message; byId('overview-error').hidden = false; }
+        }, 'overview-upcoming');
+        const date = task.dueAt ? new Intl.DateTimeFormat('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: task.timeZone, hourCycle: 'h23' }).format(new Date(task.dueAt)) : task.dueDate;
+        const copy = element('span'); copy.append(element('b', date), element('small', task.title + (task.dueAt ? ' · ' + task.timeZone : '')));
+        action.append(icon('calendar'), copy); aside.append(action);
+      }
+      const counts = element('dl', '', 'overview-counts');
+      for (const [key, label] of [['open','待办任务'],['parked','暂时搁置'],['done','已经完成']]) {
+        const fact = element('div'); fact.append(element('dt', label), element('dd', String(data.counts[key]))); counts.append(fact);
+      }
+      aside.append(counts);
+    }
+    byId('dashboard').addEventListener('click', () => void openOverview());
+    byId('overview-retry').addEventListener('click', () => void refreshOverview());
+    byId('overview-new').addEventListener('click', () => select(null));
+`;

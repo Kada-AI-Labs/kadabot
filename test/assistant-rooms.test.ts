@@ -126,7 +126,8 @@ test('the terminal and authenticated API use the original room, outside its ordi
   assert.equal(send.memberId, build.id);
   const view = await until(() => server.runtime.roomDetails(room.id), value => value.messages.length === 2);
   assert.equal(view.messages[1]?.text, 'Terminal group answer');
-  assert.deepEqual(view.messages[0]?.attachments, [{ id: 1, name: 'terminal-note.txt', bytes: 17 }]);
+  assert.deepEqual(view.messages[0]?.attachments?.map(({sha256,...file})=>file), [{ id: 1, name: 'terminal-note.txt', bytes: 17 }]);
+  assert.match(view.messages[0]?.attachments?.[0]?.sha256??'',/^[a-f0-9]{64}$/);
   const fixed = await command('file', room.id, String(view.messages[0]!.id), '1');
   assert.equal(await readFile(fixed.path, 'utf8'), 'Another room file');
   assert.deepEqual((await command('show', room.id)).messages, view.messages);

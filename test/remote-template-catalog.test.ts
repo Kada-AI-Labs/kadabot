@@ -13,7 +13,7 @@ test('explicit original release imports once; original receipt and file grant bo
   const tokenEnv='KADA_REMOTE_TEMPLATE_DEFERRED_'+randomUUID().replaceAll('-',''),taskId=randomUUID();
   process.env[tokenEnv]='A'.repeat(43);t.after(async()=>{delete process.env[tokenEnv];await rm(folder,{recursive:true,force:true});});
   const library=new TemplateLibrary(join(folder,'data'));
-  const document={format:'openmaus.package',version:3,package:{id:'portable-catalog',release:'1.0.0',name:'Portable catalog',tagline:'Explicit original source.',summary:'No agent installation.',category:'research',author:{name:'Synthetic'},license:'MIT',outcomes:['Import'],setupMinutes:1,requirements:{apps:[],capabilities:[]},agents:[{key:'researcher',name:'Researcher',soul:'Read original files.',appearance:{color:'green'}}]}};
+  const document={format:'openmaus.package',version:3,package:{id:'portable-catalog',release:'1.0.0',name:'Portable catalog',tagline:'Explicit original source.',summary:'No agent installation.',category:'research',author:{name:'Synthetic'},license:'MIT',outcomes:['Import'],setupMinutes:1,requirements:{apps:[],capabilities:[]},team:{name:'Portable team',leader:'researcher'},agents:[{key:'researcher',name:'Researcher',soul:'Read original files.',appearance:{color:'green'}}]}};
   const preview=library.previewDocument(document,'department');let reads=0,files=true;
   const catalog=new RemoteTemplateCatalog(join(folder,'data'),[{name:'Original source',origin:'https://original.invalid',assistant:{taskId,tokenEnv}}],library,{
     request:async(_peer,path)=>{reads++;if(path==='/remote/api/session')return Response.json({accountId:'synthetic-account',deviceId:'synthetic-device',pairingId:'a'.repeat(64),assistantChatTaskId:taskId,sharedTemplates:true});

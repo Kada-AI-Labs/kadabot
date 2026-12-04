@@ -13,6 +13,12 @@ import { workbenchPage } from './workbench-page.js';
 import { Workspace } from './workspace.js';
 import { workQueuePage, type WorkQueueAction } from './task-threads.js';
 import { documentContext } from './document-input.js';
+import { workbenchFollowUp, workbenchProjectRoutines, workbenchRoutineRequest } from './workbench-routines.js';
+import { workbenchReport } from './workbench-report.js';
+import { assistantRef } from './assistants.js';
+import { importWorkbenchFile, workbenchFileMaxBytes, WorkbenchFileError } from './workbench-files.js';
+import { workbenchMarkdown } from './workbench-markdown.js';
+import { workbenchOverview } from './workbench-overview.js';
 
 const prefix = '/workbench';
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
@@ -20,6 +26,7 @@ const requestPattern = /^[A-Za-z0-9_-]{1,120}$/;
 const readable = (task: TaskMeta, project: string) => task.workspace === project && !task.remotePolicy && !task.room;
 const viewHeaders = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' };
 type Link = (workspace: string) => Promise<{ url: string }>;
+const workbenchTitle = (meta: Pick<TaskMeta, 'thread' | 'objective'>) => meta.thread?.title ?? meta.objective.split('\n')[0]!.slice(0, 60);
 
 async function taskMessage(input: Record<string, unknown>, project: string) {
   if (typeof input.message !== 'string' || !input.message.trim() || input.message.length > 32_000 || input.message.includes('\0')) {
@@ -32,7 +39,7 @@ async function taskMessage(input: Record<string, unknown>, project: string) {
   const workspace = await Workspace.open(project, { create: false });
   const file = await workspace.path(input.reference);
   if (!(await lstat(file)).isFile()) throw new Error('请选择工作区里的文件。');
-  const reference = relative(workspace.root, file);
+  const reference = relative(workspace.root, file).split(/[\\/]/).join('/');
   const context = await documentContext(workspace, [file]);
   return input.message + '\n\n工作区资料：' + reference + context;
 }
@@ -42,6 +49,7 @@ export function createWorkbenchAccess(runtime: LocalRuntime, origin: string,
   issuePage: ReturnType<typeof createPagePreviews>['issue']) {
   const host = new URL(origin).host;
   const sessions = createLocalBrowserSessions();
+  const reportDownloads = new Map<string, { name: string; bytes: Buffer; expiresAt: number }>();
   const findTask = (id: string) => runtime.metadata(id).catch((error: unknown) => {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
   });
@@ -80,9 +88,43 @@ export function createWorkbenchAccess(runtime: LocalRuntime, origin: string,
       const token = sessions.exchange(ticket);
       return token ? send(200, { token }) : send(401, { error: '工作台链接已过期，请从 Kada 重新打开。' });
     }
+    const reportDownload = /^\/workbench\/report-download\/([A-Za-z0-9_-]{32})$/.exec(path);
+    if (reportDownload && req.method === 'GET') {
+      const item = reportDownloads.get(reportDownload[1]!);
+      reportDownloads.delete(reportDownload[1]!);
+      if (!item || item.expiresAt <= Date.now() || req.headers['sec-fetch-site'] !== 'same-origin') {
+        return send(404, { error: '报告下载已过期，请重新打开报告。' });
+      }
+      const filename = encodeURIComponent(item.name).replace(/[!'()*]/g, character => '%' + character.charCodeAt(0).toString(16));
+      res.writeHead(200, { ...viewHeaders, 'Content-Type': 'application/json; charset=utf-8',
+        'Content-Disposition': "attachment; filename*=UTF-8''" + filename });
+      res.end(item.bytes);
+      return true;
+    }
     const project = sessions.scope(req.headers.authorization);
     if (!project) return send(401, { error: '请从 Kada 打开工作台。' });
     if ((await Workspace.open(project, { create: false })).root !== project) return send(409, { error: '工作区位置已变化，请重新打开。' });
+    const upload = /^\/workbench\/files\/([a-f0-9-]{36})$/.exec(path);
+    if (upload && req.method === 'PUT') {
+      try {
+        if (!uuid.test(upload[1]!)) return send(400, { error: '请选择原文件重新上传。' });
+        const encodedName = req.headers['x-kada-filename'];
+        if (typeof encodedName !== 'string') return send(400, { error: '缺少文件名称。' });
+        let name: string;
+        try { name = decodeURIComponent(encodedName); } catch { return send(400, { error: '文件名称无效。' }); }
+        if (Number(req.headers['content-length']) > workbenchFileMaxBytes) return send(413, { error: '每个文件最多 5 MiB。' });
+        const chunks: Buffer[] = []; let bytes = 0;
+        for await (const chunk of req) {
+          bytes += chunk.length;
+          if (bytes > workbenchFileMaxBytes) return send(413, { error: '每个文件最多 5 MiB。' });
+          chunks.push(Buffer.from(chunk));
+        }
+        return send(201, await importWorkbenchFile(project, upload[1]!, name, Buffer.concat(chunks)));
+      } catch (error) {
+        if (error instanceof WorkbenchFileError) return send(error.status, { error: error.message });
+        throw error;
+      }
+    }
     if (path === prefix + '/brief' && req.method === 'GET') {
       return send(200, await runtime.dailyBrief.refresh(project, true));
     }
@@ -97,15 +139,30 @@ export function createWorkbenchAccess(runtime: LocalRuntime, origin: string,
       return send(200, await runtime.dailyBrief.dismiss(project, input.key));
     }
 
+    if (path === prefix + '/overview' && req.method === 'GET') return send(200, await workbenchOverview(runtime, project));
+    const prepareItem = /^\/workbench\/work-items\/([a-f0-9-]{36})\/prepare$/.exec(path)?.[1];
+    if (prepareItem && req.method === 'POST') {
+      const item = await runtime.workItems.get(prepareItem);
+      if (item.project !== await memoryProject(project)) return send(404, { error: '当前项目中没有该任务。' });
+      if (item.workspace !== project) return send(409, { error: '请从此任务的原工作区打开工作台，再准备方案。' });
+      const input = await readBody(req);
+      if (Object.keys(input).some(key => !['revision', 'requestId'].includes(key))) return send(400, { error: '请先准备执行方案，再到原会话确认。' });
+      const task = await runtime.workItems.run(prepareItem, { ...input, confirmed: false });
+      return send(201, { id: task.id });
+    }
     if (path === prefix + '/threads' && req.method === 'GET') {
       const rows = await runtime.list('all', project);
-      const threads = rows.map(row => ({ id: row.id, title: row.thread?.title ?? row.objective, status: row.status, group: row.group, createdAt: row.createdAt }));
+      const threads = rows.map(row => ({ id: row.id, title: workbenchTitle(row), status: row.status, group: row.group, createdAt: row.createdAt,
+        ...(row.workItem ? { workItem: row.workItem } : {}) }));
       return send(200, {
         workspace: project,
         project: await memoryProject(project),
         threads,
         inbox: await runtime.notifications(project),
         brief: await runtime.dailyBrief.refresh(project),
+        model: await runtime.providers.selected(runtime.config.model, project) ?? null,
+        assistants: (await runtime.assistants.list(project)).filter(item => !item.archived)
+          .map(({ id, revision, name, description }) => ({ id, revision, name, description })),
       });
     }
     if (path === prefix + '/threads' && req.method === 'POST') {
@@ -113,12 +170,30 @@ export function createWorkbenchAccess(runtime: LocalRuntime, origin: string,
       if (typeof input.id !== 'string' || !uuid.test(input.id)) return send(400, { error: '缺少新会话 ID。' });
       const existing = await findTask(input.id);
       if (existing && !readable(existing, project)) return send(404, { error: '在当前工作区找不到此会话。' });
-      const task = await runtime.create(await taskMessage(input, project), project, [], { id: input.id, prepare: true, chat: true });
+      const assistant = input.assistant === undefined ? undefined : assistantRef(input.assistant);
+      const task = await runtime.create(await taskMessage(input, project), project, [], { id: input.id, prepare: true, chat: true, ...(assistant ? { assistant } : {}) });
       return send(201, { id: task.id });
     }
-    const destination = /^\/workbench\/links\/([a-z]+)$/.exec(path)?.[1];
+    const destination = /^\/workbench\/links\/([A-Za-z]+)$/.exec(path)?.[1];
     if (req.method === 'POST' && destination && Object.hasOwn(links, destination)) {
       return send(200, await links[destination]!(project));
+    }
+
+    if (path === prefix + '/routines' && req.method === 'GET') return send(200, await workbenchProjectRoutines(runtime, project));
+    const routineRoute = /^\/workbench\/threads\/([a-f0-9-]{36})\/routines(?:\/([A-Za-z0-9_-]{1,120})(?:\/(pause|resume))?)?$/.exec(path);
+    if (routineRoute && uuid.test(routineRoute[1]!)) {
+      const meta = await findTask(routineRoute[1]!);
+      if (!meta || !readable(meta, project)) return send(404, { error: '在当前工作区找不到此会话。' });
+      const input = req.method === 'POST' ? await readBody(req) : {};
+      try {
+        const result = await workbenchRoutineRequest(runtime, meta, req.method ?? '', routineRoute[2], routineRoute[3], input);
+        return send(result.status, result.data);
+      } catch (error) {
+        const status = error && typeof error === 'object' && 'status' in error ? error.status : undefined;
+        return error instanceof Error && typeof status === 'number' && status >= 400 && status < 500
+          ? send(status, { error: status === 409 ? '日程设置已变化，请查看最新设置后再保存。' : error.message })
+          : send(500, { error: '暂时无法确认保存结果，请稍后核对。' });
+      }
     }
 
     const route = /^\/workbench\/threads\/([a-f0-9-]{36})(?:\/(messages|confirm|read|pause|resume|cancel|queue\/(?:initial|work-\d+)\/(?:cancel|retry|edit|up|down|stop)|approvals\/(?:[a-f0-9-]{36}:)?\d+\/(?:allow|deny)|files\/(\d+)\/(preview|open)))?$/.exec(path);
@@ -131,23 +206,35 @@ export function createWorkbenchAccess(runtime: LocalRuntime, origin: string,
       const before = cursor === null ? undefined : Number(cursor);
       if (before !== undefined && (!Number.isSafeInteger(before) || before <= 0)) return send(400, { error: '无效的历史记录位置。' });
       const history = await runtime.sharedThreadMessages(meta.id, before as EntryId | undefined);
-      const messages = history.messages.filter(message => message.role !== 'user' || !message.text.startsWith('USER_CONFIRMED_BRIEF '));
+      const messages = history.messages.flatMap(message => {
+        if (message.role !== 'user') return [{ ...message, html: workbenchMarkdown(message.text) }];
+        if (message.text.startsWith('USER_CONFIRMED_BRIEF ')) return [];
+        if (!meta.workThreadContinuations) return [message];
+        const assignment = /^NEW_ASSISTANT_WORK: ([\s\S]+)\nPrepare a new brief for this assignment with this total budget: \{[^\n]+\}\. (?:The previous work and its confirmation are finished|The previous work has ended and its confirmation no longer applies); no new execution is authorized until the owner confirms this new brief\.$/.exec(message.text);
+        return assignment ? [{ ...message, text: assignment[1]! }] : [message];
+      });
       if (before !== undefined) return send(200, { messages, before: history.before });
       const status = await runtime.status(meta.id);
       const queueOffset=Number(url.searchParams.get('queueOffset')??0);
       if(!Number.isSafeInteger(queueOffset)||queueOffset<0)return send(400,{error:'无效的队列分页位置。'});
       const { brief, briefDigest, budget, resumeBudget, question, userQuestion, reason, progress, delivery } = taskView(status);
-      const files = (await artifactList(status,true)).filter(file=>'deliveryId' in file||status.status==='completed').map(file => {
+      const files = (await artifactList(status, true)).filter(file => 'deliveryId' in file || status.status === 'completed').map(file => {
         const { index: fileIndex, name, state } = file;
-        const identity='deliveryId' in file?{deliveryId:file.deliveryId}:{};
-        return state === 'verified' ? { index: fileIndex, name, state,...identity, sha256: file.sha256 } : { index: fileIndex, name, state,...identity };
+        const history = 'deliveryId' in file && 'completedAt' in file ? { deliveryId: file.deliveryId, completedAt: file.completedAt } : {};
+        return { index: fileIndex, name, state, ...history, ...(state === 'verified' ? { sha256: file.sha256 } : {}) };
       });
-      return send(200, { id: status.id, title: status.thread?.title ?? status.objective, status: status.status,workspace:status.workspace,thread:status.thread,
+      return send(200, { id: status.id, title: workbenchTitle(status), status: status.status,workspace:status.workspace,thread:status.thread,
+        model: status.model,
+        ...(status.assistant ? { assistant: { id: status.assistant.id, revision: status.assistant.revision, name: status.assistant.name } } : {}),
+        needsResume: Boolean(status.goal?.confirmation && (Date.now() >= status.deadlineAt ||
+          status.budget.costLimit != null && status.budget.estimatedCostUsd >= status.budget.costLimit ||
+          status.budget.tokenLimit !== null && status.budget.totalTokens >= status.budget.tokenLimit)),
         brief, briefDigest, budget, resumeBudget, question, userQuestion, reason, progress,
-        delivery: delivery ? { summary: delivery.summary, verification: delivery.verification } : null,
+        delivery: delivery ? { summary: delivery.summary, html: workbenchMarkdown(delivery.summary), verification: delivery.verification } : null,
+        questionHistory: await runtime.workbenchQuestionHistory(meta.id),
         approvals:(await runtime.approvals(meta.id)).filter(action=>!action.member),control:status.control,
         workQueue:status.workThreadContinuations?workQueuePage(status,status.workQueue,queueOffset,status.goal):null,
-        files, before: history.before, messages, archived: Boolean(meta.thread?.archivedAt) });
+        files, before: history.before, messages, archived: Boolean(meta.thread?.archivedAt), followUp: await workbenchFollowUp(runtime, meta) });
     }
     if (req.method !== 'POST' || !action) return send(405, { error: '当前请求不支持该操作。' });
     const input = await readBody(req);
@@ -198,6 +285,17 @@ export function createWorkbenchAccess(runtime: LocalRuntime, origin: string,
         if (fileAction === 'open') {
           await openLocalPath(artifact.path, artifact.kind);
           break;
+        }
+        if (artifact.kind === 'file' && /\.report\.json$/i.test(artifact.name)) {
+          const report = await workbenchReport(status, artifact.index, input.deliveryId as string | undefined);
+          const snapshot = await (await Workspace.open(artifact.workspace, { create: false })).readBinarySnapshot(artifact.path, 1_048_576);
+          if (snapshot.file.sha256 !== artifact.sha256) return send(409, { error: '报告已变化，请重新核验后打开。' });
+          const now = Date.now();
+          for (const [id, item] of reportDownloads) if (item.expiresAt <= now) reportDownloads.delete(id);
+          while (reportDownloads.size >= 16) reportDownloads.delete(reportDownloads.keys().next().value!);
+          const downloadId = randomBytes(24).toString('base64url');
+          reportDownloads.set(downloadId, { name: artifact.name, bytes: snapshot.data, expiresAt: now + 5 * 60_000 });
+          return send(200, { kind: 'report', ...report, downloadUrl: origin + prefix + '/report-download/' + downloadId });
         }
         if (artifact.kind === 'file' && /\.html?$/i.test(artifact.name)) {
           const preview = await issuePage(status, artifact.index,input.deliveryId as string|undefined);

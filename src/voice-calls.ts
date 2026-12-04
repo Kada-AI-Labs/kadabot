@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { defineDoc, type Harness } from '@earendil-works/pi-durable';
-import type { Context } from '@earendil-works/chord';
+import { copyJson, type Context, type JsonValue } from '@earendil-works/chord';
 import { z } from 'zod';
 import type { RealtimeVoiceConfig } from './config.js';
 import { redactCredentials } from './util.js';
@@ -20,7 +20,7 @@ export type VoiceUsage={estimatedCostUsd:number;totalTokens:number};
 export type VoiceWorkBudget=z.output<typeof voiceBudget>;
 export type VoiceCall={id:string;createdAt:number;expiresAt:number;endedAt?:number;binding?:string;sessions:number;lines:CallLine[];sent:string[];
   target?:VoiceTarget;usageStart?:VoiceUsage;workBudget?:VoiceWorkBudget;
-  tools:Record<string,{hash:string;message?:string;lineIds?:string[];result?:unknown}>};
+  tools:Record<string,{hash:string;message?:string;lineIds?:string[];result?:JsonValue}>};
 export const RealtimeVoiceCalls=defineDoc<{calls:Record<string,VoiceCall>}>({scope:'session',kind:'local.realtime_voice_calls',version:1,initial:()=>({calls:{}}),checkpointWhen:()=>true});
 export class VoiceCallError extends Error{constructor(readonly status:number,message:string){super(message);}}
 export const voiceCallId=(input:unknown)=>{if(typeof input!=='string'||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(input))throw new VoiceCallError(400,'Provide the original voice call ID.');return input;};
@@ -77,7 +77,7 @@ export async function voiceToolClaim(harness:Harness,id:string,input:unknown,con
     call.tools[value.id]=receipt;return {value,receipt:JSON.parse(JSON.stringify(receipt)) as typeof receipt};
   },context);
 }
-export function voiceToolDone(harness:Harness,id:string,toolId:string,result:unknown,context:Context,binding?:string){return harness.commit(async tx=>{const call=authorized((await tx.doc(RealtimeVoiceCalls)).calls[key(id)],binding),receipt=call?.tools[toolId];if(!call||!receipt)throw new VoiceCallError(409,'The original voice tool receipt is unavailable.');receipt.result=result;for(const line of receipt.lineIds??[])if(!call.sent.includes(line))call.sent.push(line);return result;},context);}
+export function voiceToolDone(harness:Harness,id:string,toolId:string,result:unknown,context:Context,binding?:string){const saved=copyJson(result);return harness.commit(async tx=>{const call=authorized((await tx.doc(RealtimeVoiceCalls)).calls[key(id)],binding),receipt=call?.tools[toolId];if(!call||!receipt)throw new VoiceCallError(409,'The original voice tool receipt is unavailable.');receipt.result=saved;for(const line of receipt.lineIds??[])if(!call.sent.includes(line))call.sent.push(line);return saved;},context);}
 export function requireVoiceCall(harness:Harness,id:string,context:Context,binding?:string){return harness.commit(async tx=>{const call=active(authorized((await tx.doc(RealtimeVoiceCalls)).calls[key(id)],binding));return {expiresAt:call.expiresAt};},context);}
 export function readVoiceCall(harness:Harness,id:string,context:Context,binding?:string,ending=false){return harness.commit(async tx=>{const saved=authorized((await tx.doc(RealtimeVoiceCalls)).calls[key(id)],binding);if(!saved)throw new VoiceCallError(404,'Original voice call not found.');const call=ending?saved:active(saved);return structuredClone(call);},context);}
 export function currentVoiceCall(harness:Harness,context:Context,binding?:string){return harness.commit(async tx=>{const calls=Object.values((await tx.doc(RealtimeVoiceCalls)).calls).filter(call=>!call.endedAt&&Date.now()<call.expiresAt),own=calls.find(call=>call.binding===binding);return {current:own?{id:own.id,expiresAt:own.expiresAt}:null,busy:calls.length>0&&!own};},context);}

@@ -61,7 +61,7 @@ test('room memory follows original private members through handoff and recovery,
   const first = await runtime.assistants.create({ workspace: f.workspace, name: 'First memory member', instructions: 'Use only original scope.', memoryScope: 'isolated', tools: ['user_memory_search', 'user_remember', 'room_handoff'] });
   const second = await runtime.assistants.create({ workspace: f.workspace, name: 'Second memory member', instructions: 'Use only your own memory.', memoryScope: 'isolated', tools: ['user_memory_search'] }); secondId = second.id;
   for (const [role, value] of [[first, 'PRIVATE_A_NEEDLE_47 PRIVATE_DETAIL_A_47'], [second, 'PRIVATE_B_NEEDLE_47 PRIVATE_DETAIL_B_47']] as const)
-    await runtime.importAssistantSeed(f.workspace, role, { requestId: 'seed-' + role.id, packageId: 'member-source', digest: 'a'.repeat(64), files: { 'MEMORY.md': value } });
+    await runtime.importAssistantSeed(f.workspace, {id:role.id,revision:role.revision}, { requestId: 'seed-' + role.id, packageId: 'member-source', digest: 'a'.repeat(64), files: { 'MEMORY.md': value } });
   const room = await runtime.createRoom({ workspace: f.workspace, title: 'Memory room', members: [first, second].map(({ id, revision }) => ({ id, revision, workspace: f.workspace })) });
   await runtime.sendRoomMessage(room.id, { memberId: first.id, message: 'ROUTE_MEMORY_47', requestId: 'handoff-memory' });
   const delivered = await until(() => runtime.roomDetails(room.id), value => value.active === null && value.messages.some(row => row.text === 'Second member checked its own memory.'));

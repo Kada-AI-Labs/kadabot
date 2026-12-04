@@ -24,7 +24,7 @@ export function fromB64url(s: unknown, len?: number): Uint8Array | null {
 export const utf8 = (s: string): Uint8Array => new TextEncoder().encode(s)
 
 export const sha256 = async (bytes: Uint8Array): Promise<Uint8Array> =>
-  new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
+  new Uint8Array(await crypto.subtle.digest('SHA-256', new Uint8Array(bytes)))
 
 export const randomId = (n = 16): string => b64url(crypto.getRandomValues(new Uint8Array(n)))
 
@@ -36,8 +36,8 @@ export const COMPUTER_ID = /^[A-Za-z0-9_-]{22}$/
 export async function verifyEd25519(pub: Uint8Array, sig: Uint8Array, msg: Uint8Array): Promise<boolean> {
   if (pub.length !== 32 || sig.length !== 64) return false
   try {
-    const key = await crypto.subtle.importKey('raw', pub, { name: 'Ed25519' }, false, ['verify'])
-    return await crypto.subtle.verify({ name: 'Ed25519' }, key, sig, msg)
+    const key = await crypto.subtle.importKey('raw', new Uint8Array(pub), { name: 'Ed25519' }, false, ['verify'])
+    return await crypto.subtle.verify({ name: 'Ed25519' }, key, new Uint8Array(sig), new Uint8Array(msg))
   } catch {
     return false
   }

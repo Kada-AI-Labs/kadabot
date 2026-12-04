@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { LOGIN_FIELD_MAX } from './ports/saved-login-origin.js';
 
 type Scope = { command: string; url: string; session: string; loginOrigin?:string };
-type Reply = { success: boolean; data?: unknown; error?: string };
+type Reply = { success: boolean; data?: unknown; error?: string | null };
 type Run = (args: string[], stdin?: string) => Promise<Reply>;
 const inputSchema = z.object({ origin: z.string(), username: z.string().max(LOGIN_FIELD_MAX), password: z.string().min(1).max(LOGIN_FIELD_MAX),
   operationId: z.string().regex(/^[a-f0-9]{64}$/) }).strict();
@@ -18,7 +18,7 @@ function executor(scope: Scope, signal?: AbortSignal): Run {
     const child = execFile(scope.command, ['--session', scope.session, '--allowed-domains', new URL(agentBrowserLoginOrigin(scope)).hostname, '--no-webmcp', '--json', ...args],
       { windowsHide: true, shell: false, encoding: 'utf8', timeout: 30_000, maxBuffer: 128_000, signal }, (error, stdout) => {
         try {
-          const parsed = z.object({ success: z.boolean(), data: z.unknown().optional(), error: z.string().optional() }).parse(JSON.parse(stdout));
+          const parsed = z.object({ success: z.boolean(), data: z.unknown().optional(), error: z.string().nullish() }).parse(JSON.parse(stdout));
           if (error && parsed.success) throw new Error('Unresolved process result.');
           resolve(parsed);
         } catch { reject(new Error('The protected browser operation outcome is unresolved.')); }

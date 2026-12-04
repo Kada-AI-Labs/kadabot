@@ -1,242 +1,532 @@
 import { kadaWebTheme } from './web-theme.js';
+import { workspaceIcon, workspaceIcons, workspaceShellStyle, workspacePopoverScript } from './workspace-shell.js';
+import { workbenchFollowupMarkup, workbenchFollowupScript, workbenchFollowupStyle } from './workbench-followup-page.js';
+import { followupsViewMarkup, followupsViewScript, followupsViewStyle } from './workbench-followups-view.js';
+import { reportViewMarkup, reportViewScript, reportViewStyle } from './workbench-report-page.js';
+import { workbenchBrandStyle } from './workbench-brand-style.js';
+import { overviewMarkup, overviewScript, overviewStyle } from './workbench-overview-page.js';
+import { workspaceFeedbackStyle, workspaceFeedbackScript } from './workspace-feedback.js';
+import { workbenchPreviewScript } from './workbench-preview.js';
+import { productShellMarkup, productMobileMarkup, productSettingsMarkup } from './workbench-product-shell.js';
+import { productPagesMarkup, productPagesStyle, productPagesScript } from './workbench-product-pages.js';
 
 export const workbenchPage = String.raw`<!doctype html>
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Kada 工作台</title>
   <style>
     ${kadaWebTheme}
-    :root { --preview-width: clamp(320px, 30vw, 420px); }
+    ${workspaceShellStyle}
     body { display: grid; place-items: center; }
     button { border: 0; background: none; }
     h1, h2, p { margin: 0; }
     svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    .app {
-      height: min(920px, calc(100dvh - 2 * var(--window-gutter)));
-      position: relative; overflow: hidden; display: grid; grid-template-columns: 216px minmax(0, 1fr);
+    .main { display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; min-height: 0; }
+    .toolbar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px;
+      padding: 0 clamp(12px, 1.4vw, 22px); }
+    .toolbar h1 { text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .toolbar-start, .toolbar-end { display: flex; align-items: center; gap: clamp(1px, .6vw, 10px); }
+    .toolbar-end { justify-content: flex-end; }
+    .toolbar .workspace-icon-button { width: 40px; height: 40px; color: var(--ink); }
+    .toolbar-mark { display: none; }
+    #close-docked { display: none; }
+    .toolbar #refresh { display: none; }
+    #app[data-view=inbox] :is(#refresh, #toggle) { display: inline-grid; }
+    #app[data-view=inbox] :is(#back:disabled, #forward:disabled, #search, #notifications, #settings) { display: none; }
+    #app:is([data-view=new], [data-view=inbox]) .toolbar { padding-inline-start: clamp(18px, 2.4vw, 37px); }
+    #app:is([data-view=new], [data-view=inbox]) .toolbar h1 { grid-column: 1; grid-row: 1; text-align: start; }
+    #app:is([data-view=new], [data-view=inbox]) .toolbar { grid-template-columns: minmax(0, 1fr) auto auto; }
+    #app[data-view=new] .toolbar { background: var(--window-surface); }
+    @media (min-width: 901px) {
+      .toolbar { grid-template-columns: minmax(160px, 1fr) minmax(0, 3fr) minmax(160px, 1fr); }
+      #app[data-view=thread] .toolbar h1 { translate: -2.1vw 0; }
+      #app:is([data-view=new], [data-view=inbox]):not(.sidebar-closed) .toolbar-start { order: 1; justify-self: end; }
+      #app:is([data-view=new], [data-view=inbox]) :is(#back:disabled, #forward:disabled, #search, #notifications) { display: none; }
     }
-    .app.sidebar-closed { grid-template-columns: minmax(0, 1fr); }
-    .sidebar { min-height: 0; display: flex; flex-direction: column; gap: 13px; padding: 17px 11px 13px;
-      background: var(--sidebar); border-right: 1px solid var(--line); }
-    .sidebar-closed .sidebar { display: none; }
-    .brand { display: flex; align-items: center; gap: 8px; padding: 0 7px 9px; font-size: 19px; font-weight: 670; letter-spacing: -.045em; }
-    .brand img { width: 32px; height: 32px; }
-    .navigation { display: grid; gap: 2px; }
-    .nav-button, .thread-button, .file-row, .inbox-row {
-      width: 100%; display: flex; align-items: center; text-align: left; gap: 8px;
-      min-height: 36px; padding: 6px 9px; border-radius: 7px;
+    @media (hover: hover) { .subtle:hover:not(:disabled) { background: var(--hover); } }
+    .stage {
+      --chat-gutter: clamp(20px, 1.8vw, 28px);
+      --chat-top: clamp(26px, 4vw, 63px);
+      --message-font: clamp(16px, 1.35vw, 20.75px);
+      --message-gap: clamp(9px, 1vw, 16px);
+      --avatar-size: clamp(30px, 2.7vw, 42px);
+      --preview-width: clamp(320px, 29.5vw, 454px);
+      --preview-inset: clamp(20px, 2.34vw, 36px);
+      --reading-width: 1090px;
+      position: relative; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto;
     }
-    .nav-button:hover, .thread-button:hover { background: var(--hover); }
-    .nav-button[aria-current], .thread-button[aria-current] { background: var(--selected); font-weight: 650; }
-    .nav-button small { margin-left: auto; color: var(--muted); }
-    .project { min-height: 0; display: flex; flex-direction: column; gap: 5px; border-top: 1px solid var(--line); padding-top: 13px; }
-    .project-label { padding: 0 9px; font-size: 13px; color: var(--muted); }
-    .project-name { display: flex; align-items: center; gap: 8px; padding: 3px 9px; min-width: 0; font-weight: 620; }
-    .project-name span, .thread-button span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-    .threads { overflow: auto; }
-    .thread-button { font-size: 13px; }
-    .thread-button svg { color: var(--muted); }
-    .main { display: grid; grid-template-rows: 53px minmax(0, 1fr); min-width: 0; min-height: 0; }
-    .toolbar { display: grid; grid-template-columns: 82px minmax(0, 1fr) 82px; align-items: center; gap: 6px;
-      padding: 0 12px; background: var(--toolbar); border-bottom: 1px solid var(--line); }
-    .toolbar h1 { text-align: center; font-size: 15px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .toolbar-end { display: flex; justify-content: flex-end; gap: 3px; }
-    .icon-button { width: 34px; height: 34px; display: inline-grid; place-items: center; border-radius: 8px; color: #394959; }
-    .icon-button:hover, .subtle:hover { background: var(--hover); }
-    .stage { position: relative; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
-    .scroll { overflow: auto; min-width: 0; padding: clamp(16px, 3vw, 36px) 24px 20px; }
-    .column, .composer, .form-error { width: min(100%, 770px); margin-inline: auto; }
-    .column { display: flex; flex-direction: column; gap: 16px; }
-    .message { display: flex; align-items: flex-start; gap: 9px; }
+    .scroll { overflow: auto; min-width: 0; padding: var(--chat-top) var(--chat-gutter) 22px; }
+    .column, .composer, .form-error, .reference { width: min(100%, var(--reading-width, 1090px)); margin-inline: auto; }
+    .column { display: flex; flex-direction: column; gap: clamp(20px, 2.55vw, 39px); }
+    .message { display: flex; align-items: flex-start; gap: var(--message-gap); }
     .message.user { justify-content: flex-end; }
-    .message img { width: 26px; height: 26px; margin-top: 3px; flex: none; }
-    .message p { max-width: min(90%, 610px); padding: 8px 12px; border-radius: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
-    .message.user p { background: var(--tint); }
-    .message.assistant p { padding-inline: 0; }
-    .inline-state { align-self: stretch; margin-left: 35px; }
-    .delivery { position: relative; }
-    .delivery-avatar { position: absolute; left: -35px; top: 1px; width: 26px; height: 26px; }
-    .delivery > p { overflow-wrap: anywhere; }
-    .delivery details { margin-top: 4px; }
-    .status-text { color: var(--muted); font-size: 13px; white-space: pre-line; overflow-wrap: anywhere; }
-    .brief { padding: 13px 15px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--panel-radius); }
-    .brief h2 { font-size: 15px; margin-bottom: 4px; font-weight: 650; }
+    .message img { width: var(--avatar-size); height: var(--avatar-size); margin-top: 7px; flex: none; }
+    .message p, .reply-bubble { max-width: min(90%, 740px); padding: clamp(9px, .85vw, 13px) clamp(13px, 1.4vw, 22px);
+      border-radius: clamp(14px, 1.5vw, 23px); font-size: var(--message-font); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .message.user p { background: linear-gradient(132deg, var(--tint), var(--selected)); }
+    .message.assistant p, .reply-bubble { border: 1px solid var(--line); background: var(--surface); box-shadow: 0 1px 3px #2645600c; }
+    .reply-bubble { width: fit-content; max-width: 100%; }
+    .inline-state { align-self: stretch; margin-inline-start: calc(var(--avatar-size) + var(--message-gap)); }
+    .delivery, .task-question, .brief { position: relative; }
+    .delivery .reply-bubble { font-size: clamp(16px, 1.3vw, 20px); }
+    .assistant-mark { position: absolute; inset: 6px auto auto calc(-1 * (var(--avatar-size) + var(--message-gap)));
+      width: var(--avatar-size); height: var(--avatar-size); }
+    .delivery details { margin-top: clamp(10px, 1.4vw, 21px); }
+    .delivery details p { padding: 7px 0; }
+    .delivery details summary { width: fit-content; max-width: 100%; list-style: none; }
+    .delivery details summary::-webkit-details-marker { display: none; }
+    .delivery details summary .workspace-icon { vertical-align: -.2em; margin-inline-end: .4em; color: var(--muted); }
+    .status-text { color: var(--muted); font-size: clamp(13px, 1.05vw, 16px); white-space: pre-line; overflow-wrap: anywhere; }
+    .brief { padding: clamp(15px, 1.45vw, 23px); background: var(--surface); border: 1px solid var(--line); border-radius: var(--panel-radius); }
+    .brief h2 { font-size: clamp(17px, 1.55vw, 24px); margin-bottom: 8px; font-weight: 650; }
     .brief p { overflow-wrap: anywhere; }
     .brief-section { margin-top: 7px; }
     .brief ul { margin: 4px 0; padding-left: 20px; }
     .actions { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; margin-top: 9px; }
     .primary, .subtle { display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      min-height: 34px; padding: 5px 10px; border-radius: 7px; font-weight: 620; }
+      min-height: 34px; padding: 6px 13px; border-radius: var(--control-radius); font-weight: 600; }
     .primary { background: var(--primary); color: white; }
-    .primary:hover { background: var(--primary-hover); }
-    .subtle { color: #394f67; }
-    .file-row, .inbox-row { border: 1px solid var(--line); background: var(--panel); }
-    .file-row:hover, .inbox-row:hover { background: var(--hover); }
-    .file-row { gap: 9px; margin-top: 7px; }
-    .file-row span:first-of-type { flex: 1; overflow-wrap: anywhere; }
-    .file-row small { white-space: nowrap; color: var(--muted); }
-    .empty { margin: clamp(25px, 11vh, 104px) auto 0; text-align: center; padding: 10px; }
-    .empty img { width: 65px; height: 65px; margin-bottom: 9px; }
-    .empty h2 { font-size: 23px; font-weight: 650; letter-spacing: -.04em; }
-    .empty p { color: var(--muted); margin-top: 6px; }
-    .composer-area { padding: 1px 24px 22px; }
-    .composer { display: flex; align-items: flex-end; gap: 4px; padding: 7px; border: 1px solid #d5dfec;
-      background: #fbfdff; border-radius: 14px; box-shadow: 0 3px 11px #365d8010; }
-    .composer:focus-within { border-color: #94aac1; }
-    .composer textarea { width: 100%; min-width: 0; display: block; min-height: 34px; max-height: 180px; resize: vertical;
-      padding: 6px 7px 4px; background: transparent; border: 0; outline-offset: -1px; }
+    @media (hover: hover) { .primary:hover { background: var(--primary-hover); } }
+    .subtle { color: var(--link); }
+    .question-head { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 14px; }
+    .question-head .status-text { padding: 3px 9px; border-radius: 8px; background: var(--panel); }
+    .question-choices { gap: clamp(8px, 1.4vw, 21px); margin-top: clamp(10px, 1.4vw, 21px); }
+    .question-choices button {
+      min-height: clamp(40px, 3.4vw, 52px); padding-inline: clamp(13px, 1.65vw, 25px);
+      border: 1px solid var(--control-line); border-radius: var(--control-radius);
+      background: var(--surface); font-size: clamp(15px, 1.3vw, 20px);
+    }
+    @media (hover: hover) { .question-choices button:hover { background: var(--selected); } }
+    .file-row, .inbox-row { text-align: start; border-radius: var(--control-radius); }
+    @media (hover: hover) { .file-row:hover, .inbox-row:hover { background: var(--hover); } }
+    .file-row {
+      display: flex; align-items: center; gap: clamp(9px, 1.1vw, 16px); width: 100%; min-height: clamp(44px, 3.6vw, 55px);
+      margin-top: clamp(10px, 1.8vw, 27px); padding: 7px clamp(12px, 1.4vw, 21px);
+      font-size: clamp(15px, 1.3vw, 20px); background: var(--panel); border: 1px solid var(--line);
+    }
+    .file-row svg { width: clamp(16px, 1.45vw, 22px); height: clamp(16px, 1.45vw, 22px); color: var(--muted); }
+    .file-row span { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 520; }
+    .file-row small { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; color: var(--muted); }
+    .delivery-history { padding-top: clamp(12px, 1.5vw, 23px); border-top: 1px solid var(--line); }
+    .delivery-history h2 { font-size: clamp(15px, 1.35vw, 21px); font-weight: 550; }
+    .delivery-history .file-row { margin-top: 9px; }
+    .delivery-history .file-row :is(time, .history-verified) {
+      flex: none; padding-inline-start: 9px; border-inline-start: 1px solid var(--line);
+      color: var(--muted); font-size: .75em;
+    }
+    .history-verified { display: inline-flex; align-items: center; gap: 5px; }
+    .task-run-actions { gap: 0; padding-inline: 5px; border: 1px solid var(--line);
+      border-radius: var(--control-radius); background: var(--panel); }
+    .task-run-actions button + button { margin-inline-start: auto; }
+    .file-row + .status-text { margin-top: 6px; }
+    .stage:has(.empty) .scroll { display: grid; align-items: safe center; padding-block: 22px clamp(22px, 9vh, 92px); }
+    .empty { margin-inline: auto; text-align: center; }
+    .empty img { display: block; width: clamp(57px, 5.2vw, 80px); height: auto; margin: 0 auto clamp(14px, 1.8vw, 28px); }
+    .empty h2 { font-size: clamp(25px, 2.85vw, 44px); font-weight: 550; letter-spacing: 0; }
+    .empty p { color: var(--muted); margin-top: clamp(10px, 1.25vw, 19px); font-size: clamp(15px, 1.5vw, 23px); }
+    .composer-area { padding: 1px var(--chat-gutter) clamp(14px, 2.1vw, 32px); }
+    .composer { display: flex; align-items: flex-end; gap: clamp(6px, .85vw, 13px); min-height: clamp(57px, 4.4vw, 68px);
+      padding: clamp(6px, .85vw, 13px); border: 1px solid var(--line); background: var(--surface);
+      border-radius: clamp(15px, 1.4vw, 22px); box-shadow: 0 3px 8px #26394f19; }
+    .composer #attach { width: 42px; height: 42px; position: relative; }
+    .composer #attach::after { content: ""; position: absolute; inset: 8px -5px 8px auto; border-inline-end: 1px solid var(--line); }
+    .composer:has(textarea:focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; }
+    #app[data-view=new] .composer:has(textarea:focus-visible) { outline-color: color-mix(in srgb, var(--focus) 63%, var(--surface)); }
+    .composer textarea { flex: 1; min-width: 0; display: block; min-height: 42px; max-height: min(170px, 32dvh); resize: vertical;
+      padding: 7px 5px; background: transparent; border: 0; font-size: clamp(16px, 1.32vw, 20px); line-height: 1.4; }
+    @supports (field-sizing: content) { .composer textarea { field-sizing: content; resize: none; } }
+    .composer textarea:focus-visible { outline: none; }
     .composer textarea::placeholder { color: var(--muted); }
-    .send { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--primary); color: white; }
-    .send:hover:not(:disabled) { background: var(--primary-hover); }
+    .send { width: 42px; height: 42px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--primary); color: white; }
+    .send svg { width: 22px; height: 22px; }
+    @media (hover: hover) { .send:hover:not(:disabled) { background: var(--primary-hover); } }
     .form-error { color: var(--error); font-size: 13px; padding: 4px 4px 8px; overflow-wrap: anywhere; }
     .reference { color: var(--muted); font-size: 13px; padding: 4px 7px; overflow-wrap: anywhere; }
-    .quicklook, .modal { padding: 12px; }
-    .quicklook { position: absolute; margin: 0; inset: 24px 20px auto auto; width: var(--preview-width); max-height: calc(100% - 44px); z-index: 3; }
+    dialog.quicklook { position: absolute; margin: 0; inset: var(--chat-top) var(--preview-inset) auto auto;
+      width: var(--preview-width); max-height: calc(100% - var(--chat-top) - var(--preview-inset)); z-index: 3;
+      background: var(--surface); border: 1px solid var(--line); border-radius: clamp(17px, 1.65vw, 25px);
+      box-shadow: 0 17px 38px #304b6a30, 0 3px 8px #304b6a12; }
     .quicklook:modal, .modal { position: fixed; inset: 0; margin: auto; width: min(440px, calc(100vw - 28px)); max-height: calc(100dvh - 28px); }
+    dialog.quicklook:modal {
+      --dialog-offset: min(11.5dvh, 88px);
+      position: fixed; inset: var(--dialog-offset) 0 0; margin: auto;
+      width: min(284px, calc(100vw - 48px)); max-height: calc(100dvh - var(--dialog-offset) - 24px);
+    }
+    .workspace-frame:has(.quicklook:modal)::after {
+      --window-veil: #454f6a66;
+      inset-block-start: var(--workspace-header-height); border-start-start-radius: 0; border-start-end-radius: 0;
+    }
+    .quicklook .workspace-inspector-bar { padding: 10px clamp(12px, 1.65vw, 25px) 2px; min-height: clamp(47px, 4vw, 62px); }
+    .quicklook .workspace-inspector-bar p { flex: 1; min-width: 0; font-size: clamp(13px, 1.13vw, 17px); color: var(--muted); }
+    .quicklook .subtle { flex: none; font-size: clamp(13px, 1.13vw, 17px); color: var(--ink); }
+    .quicklook .workspace-inspector-bar > :last-child { border-inline-start: 1px solid var(--line); border-start-start-radius: 0; border-end-start-radius: 0; }
+    .preview-content { padding: 0 0 8px; }
+    .file-preview-title { margin: 6px 23px 1px; font-size: clamp(17px, 1.6vw, 24px); line-height: 1.3; overflow-wrap: anywhere; }
+    .quicklook:has(iframe):not(:modal) .file-preview-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .dialog-bar { display: flex; gap: 5px; justify-content: flex-end; align-items: center; min-height: 36px; margin-bottom: 8px; }
     .dialog-bar h2 { font-weight: 650; font-size: 14px; margin-right: auto; }
-    .file-name { color: var(--muted); font-size: 13px; padding: 0 6px 6px; overflow-wrap: anywhere; }
-    .preview-content iframe { display: block; border: 0; width: 100%; height: min(38vh, 345px); min-height: 235px; background: white; border-radius: 9px; }
-    .preview-content pre { margin: 0; padding: 12px; max-height: 48vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
-      border-radius: 9px; background: white; font: 13px/1.65 "IBM Plex Mono", "Cascadia Mono", monospace; }
-    .preview-content p { padding: 6px; color: var(--muted); }
-    .modal label { display: block; margin: 4px 0; }
-    .modal input, .modal textarea { width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 8px; background: white; }
-    .modal textarea { min-height: 140px; resize: vertical; }
+    .preview-content iframe { display: block; border: 0; width: 100%; height: clamp(235px, 30.5dvh, 315px); background: white; }
+    .quicklook:modal:has(iframe) .file-preview-title { margin: 4px 18px 2px; }
+    .quicklook:modal .preview-content iframe { height: clamp(170px, 24dvh, 220px); }
+    #preview-history { display: flex; align-items: center; flex-wrap: wrap; gap: 7px;
+      margin: 0 clamp(14px, 1.65vw, 25px); padding-block: 10px; border-top: 1px solid var(--line);
+      color: var(--muted); font-size: clamp(12px, 1.04vw, 16px); }
+    .preview-content pre { margin: 0; padding: 16px; max-height: 50dvh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
+      font: 13px/1.65 "IBM Plex Mono", "Cascadia Mono", monospace; }
+    .preview-content p { padding: 16px; color: var(--muted); }
+    .modal { padding: clamp(18px, 2.1vw, 32px); }
+    .modal::backdrop { background: transparent; }
+    body:has(.modal:modal) .workspace-frame::after {
+      content: ""; inset-block-start: 0; border-radius: inherit; background: var(--window-veil);
+    }
+    #reference-dialog { width: min(500px, calc(100vw - 36px)); }
+    .modal .dialog-bar { min-height: 0; }
+    .modal .dialog-bar h2 { font-size: clamp(18px, 1.75vw, 27px); }
+    .modal label { display: block; margin: 12px 0 5px; font-weight: 620; }
+    .modal input { width: 100%; }
+    .modal .actions { margin-top: 18px; padding-top: 13px; border-top: 1px solid var(--line); }
+    #reference-dialog :is(label, input, button) { font-size: clamp(15px, 1.24vw, 19px); }
+    #reference-dialog :is(input, button) { min-height: clamp(38px, 3vw, 46px); }
+    #reference-dialog .actions button { padding-inline: 20px; font-weight: 550; }
+    #reference-dialog .dialog-bar { margin-bottom: 20px; }
+    #search-dialog input { margin-top: 8px; }
+    #search-results { display: grid; gap: 4px; max-height: 38dvh; overflow: auto; margin-top: 10px; padding: 2px; }
+    #search-results button { justify-content: flex-start; text-align: start; overflow-wrap: anywhere; }
+    .queue-editor fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+    .queue-editor textarea { display: block; width: 100%; min-height: 92px; resize: vertical; }
+    .queue-budget-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 10px; }
+    .queue-editor .status-text { margin-top: 10px; }
     .settings { display: grid; gap: 3px; }
     .settings button { justify-content: flex-start; }
-    .inbox { overflow: auto; padding: 25px; }
-    .inbox-row { flex-direction: column; align-items: flex-start; gap: 3px; overflow-wrap: anywhere; }
-    @media (min-width: 1000px) {
-      .stage.preview-open .scroll, .stage.preview-open .composer-area { margin-right: calc(var(--preview-width) + 13px); }
+    #settings-popover {
+      width: min(clamp(230px, 16.5vw, 254px), calc(100vw - 24px)); background: var(--toolbar); padding: 8px 10px;
     }
-    @media (max-width: 900px) {
-      .app { grid-template-columns: 172px minmax(0, 1fr); }
+    #settings-popover h2 { color: var(--ink); font-size: clamp(14px, 1.12vw, 17px); }
+    #settings-popover button { min-height: clamp(36px, 2.7vw, 42px); font-size: clamp(14px, 1.12vw, 17px); }
+    #settings-popover button + button { border-top: 1px solid var(--line); border-top-left-radius: 0; border-top-right-radius: 0; }
+    .inbox { overflow: auto; padding: clamp(16px, 1.9vw, 30px); }
+    .inbox .column { width: 100%; gap: 14px; }
+    .inbox h2 { margin: 4px 8px; font-size: clamp(16px, 1.4vw, 21px); font-weight: 650; }
+    .inbox h2 span { margin-inline-start: 9px; font-weight: 450; color: var(--muted); }
+    .inbox-row { display: grid; align-items: center; width: 100%; grid-template-columns: 10px auto minmax(0, 1fr) auto;
+      gap: 1px clamp(7px, 1vw, 16px); min-height: clamp(66px, 7vw, 101px); padding: 10px clamp(10px, 1.35vw, 21px);
+      border-bottom: 1px solid var(--line); border-radius: 0; background: white; overflow-wrap: anywhere; }
+    .inbox-row strong { font-size: var(--workspace-font-size); }
+    .inbox-row strong { grid-column: 3; }
+    .inbox-row > .workspace-icon { grid-row: 1 / span 2; grid-column: 2; color: var(--muted); }
+    .inbox-row .status-text { grid-column: 3 / -1; }
+    .inbox-row time { grid-column: 4; grid-row: 1; color: var(--muted); font-size: clamp(12px, 1.1vw, 17px); font-variant-numeric: tabular-nums; }
+    .inbox-row[data-unread]:first-of-type { background: var(--tint); border-radius: var(--control-radius); }
+    .inbox-dot { grid-row: 1 / span 2; width: 7px; height: 7px; border-radius: 50%; }
+    .inbox-row[data-unread] .inbox-dot { background: var(--accent-action); }
+    .brief { width: min(calc(100% - var(--avatar-size) - var(--message-gap)), 554px); box-shadow: var(--dialog-shadow); }
+    .brief:not(.approval-card) { padding-inline: clamp(15px, 1.7vw, 26px); }
+    .brief:not(.approval-card) h2 { margin-bottom: clamp(8px, .95vw, 14px); font-weight: 600; line-height: 1.32; }
+    .brief-section { display: grid; grid-template-columns: minmax(76px, 25%) minmax(0, 1fr); gap: clamp(10px, .95vw, 14px);
+      margin: 0; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: clamp(14px, 1.27vw, 19.5px); line-height: 1.45; }
+    .brief-section strong { color: var(--muted); font-weight: 400; }
+    .brief-section ul { margin: 0; padding: 0; list-style: none; }
+    .brief .actions { margin-top: 15px; }
+    .brief .actions button { min-height: 44px; padding-inline: 18px; }
+    .brief:not(.approval-card) .actions { gap: clamp(7px, 1.1vw, 17px); margin-top: clamp(15px, 1.9vw, 29px); }
+    .brief:not(.approval-card) .actions button { font-size: clamp(14px, 1.22vw, 19px); font-weight: 450; }
+    .brief:not(.approval-card) .actions .primary { min-width: min(100%, clamp(124px, 11.25vw, 172px)); }
+    .brief:not(.approval-card) .actions button:not(.primary) { color: var(--muted); }
+    .approval-card { width: min(100%, 585px); margin-inline: auto; box-shadow: 0 5px 15px #26394f17; }
+    .approval-card h2 { display: flex; align-items: center; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+    .approval-card h2 svg {
+      width: clamp(30px, 3vw, 46px); height: clamp(30px, 3vw, 46px); padding: clamp(6px, .8vw, 12px);
+      border-radius: var(--control-radius); background: var(--panel);
+    }
+    .approval-tool { font: 600 clamp(14px, 1.24vw, 19px)/1.5 ui-monospace, monospace; overflow-wrap: anywhere; }
+    .approval-arguments { margin: 8px 0; padding: 8px 10px; border-radius: var(--control-radius); background: var(--panel);
+      max-height: 220px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: clamp(13px, 1.1vw, 17px); }
+    .approval-card .actions button {
+      flex: 1 1 105px; min-height: clamp(44px, 3.55vw, 55px); border: 1px solid var(--control-line);
+      font-size: clamp(15px, 1.25vw, 19px);
+    }
+    .work-queue { padding-top: 12px; border-top: 1px solid var(--line); }
+    .work-queue h2, .queue-body h3 { margin: 0; font-size: 15px; font-weight: 650; }
+    .queue-count { margin-left: 8px; font-size: 13px; font-weight: 500; color: var(--muted); }
+    .queue-items { margin: 8px 0 0; padding: 0; list-style: none; border: 1px solid var(--line);
+      border-radius: var(--panel-radius); background: var(--surface); }
+    .queue-items > li { display: flex; flex-wrap: wrap; align-items: start; gap: 6px 14px; padding: 11px 13px; }
+    .queue-items > li + li { border-top: 1px solid var(--line); }
+    .queue-body { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; }
+    .queue-body h3, .queue-body details p { white-space: pre-wrap; }
+    .queue-body .status-text, .queue-body details { margin-top: 3px; }
+    .queue-body summary { color: var(--link); }
+    .queue-blocked { color: var(--warning); }
+    .queue-error { color: var(--error); margin-top: 4px; }
+    .queue-actions { justify-content: flex-end; margin: 0 0 0 auto; }
+    .queue-actions .subtle, .queue-pages .subtle { border: 1px solid var(--control-line); }
+    .queue-actions .queue-stop { color: var(--error); }
+    @media (hover: hover) { .queue-pages .subtle:hover:not(:disabled), .queue-actions .subtle:hover:not(:disabled) { background: var(--hover); } }
+    @media (min-width: 1000px) {
+      #app[data-docked][data-view=thread] { --window-width: 1400px; --workspace-header-height: 60px; }
+      #reference-dialog { inset-block-start: 30px; }
+      .stage.preview-open .scroll { margin-inline-end: calc(var(--preview-width) + var(--preview-inset) + 23px); }
+      .stage.preview-open .composer-area { margin-inline-end: calc(var(--preview-width) + var(--preview-inset) - 12px); }
+      #app[data-docked][data-view=thread] .toolbar h1 { translate: none; }
+      #app[data-docked][data-view=thread] #close-docked { display: inline-grid; }
+      #app[data-docked] .stage { --preview-width: clamp(330px, 32vw, 492px); }
+      #app[data-docked] .stage.preview-open :is(.scroll, .composer-area) { margin-inline-end: var(--preview-width); }
+      #app[data-docked] .scroll { padding-top: 20px; }
+      #app[data-docked] .thread-heading { margin: 0 0 16px; font-size: clamp(19px, 1.6vw, 25px); overflow-wrap: anywhere; }
+      #app[data-docked] dialog.quicklook {
+        inset: 0 0 0 auto; height: 100%; max-height: 100%; padding: 0 clamp(14px, 2.1vw, 32px);
+        border: 0; border-inline-start: 1px solid var(--line); border-radius: 0; box-shadow: none; background: var(--sidebar);
+      }
+      #app[data-docked] .quicklook .workspace-inspector-bar { padding-inline: 0; }
+      #app[data-docked] .quicklook .workspace-inspector-bar p { font-weight: 600; color: var(--ink); }
+      #app[data-docked] #close-quicklook { display: none; }
+      #app[data-docked] .preview-content {
+        margin-block: clamp(25px, 3vw, 46px) 19px; padding: 0; background: var(--surface); border-radius: var(--panel-radius); overflow: hidden;
+        box-shadow: var(--dialog-shadow);
+      }
+      #app[data-docked] .delivery .assistant-mark,
+      #app[data-docked] .stage:has(#open-file:enabled) .delivery:not(:has(.file-row + .file-row)) .file-row { display: none; }
+      #app[data-docked] .delivery { margin-inline-start: 0; }
+      #app[data-docked] .delivery .reply-bubble { padding: 0; border: 0; background: transparent; box-shadow: none; }
+    }
+    @media (min-width: 681px) and (max-width: 900px) {
+      .toolbar .workspace-icon-button { width: 31px; }
+      .toolbar h1 { text-align: start; }
     }
     @media (max-width: 680px) {
-      body { padding: 0; }
-      .app { border: 0; border-radius: 0; width: 100%; height: 100dvh; grid-template-columns: minmax(0, 1fr); }
-      .sidebar { position: absolute; z-index: 4; inset: 53px auto 0 0; width: min(255px, 85vw); box-shadow: 16px 0 28px #365d8029; }
-      .toolbar { padding-inline: 8px; }
-      .scroll, .inbox { padding: 16px 12px; }
-      .composer-area { padding: 0 12px 13px; }
+      .kada-desktop:has(.workspace-frame) { --compact-block-gutter: clamp(8px, calc(19vw - 66px), 32px); }
+      #app { --workspace-header-height: 51px; }
+      .toolbar { padding-inline: 7px; gap: 3px; }
+      .toolbar .workspace-icon-button { width: 32px; height: 44px; }
+      .toolbar h1 { font-size: clamp(13px, 2.8vw, 17px); }
+      .toolbar-mark { display: flex; align-items: center; gap: 4px; padding: 0 7px 0 4px;
+        border-inline-end: 1px solid var(--line); font-size: 14px; line-height: 1; font-weight: 620; }
+      .toolbar-mark img { width: 24px; }
+      .toolbar #refresh { display: none; }
+      .toolbar-start, .toolbar-end { gap: 0; }
+      .stage { --chat-gutter: clamp(14px, 4.8vw, 25px); --avatar-size: 27px; --message-font: 14px; --message-gap: 8px; }
+      .stage .column { gap: 18px; }
+      .scroll { padding: 24px var(--chat-gutter) 18px; }
+      .inbox { padding: 16px 14px; }
+      .message p, .reply-bubble { padding: 7px 12px; }
+      .delivery .reply-bubble { font-size: var(--message-font); }
+      .delivery details { margin-top: 8px; }
+      .delivery .file-row { margin-top: 9px; min-height: 36px; font-size: 13px; }
+      .delivery-history .file-row { flex-wrap: wrap; }
+      .delivery-history .file-row time { order: 1; width: 100%; padding: 0; border: 0; }
+      .inbox-row .status-text { grid-column: 3 / -1; }
+      .composer-area { padding: 1px clamp(13px, 3.6vw, 18px) 20px; }
+      .composer { min-height: 0; padding: 0 2px; align-items: flex-end; }
       .composer textarea, .modal input { font-size: 16px; }
-      .inline-state { margin-left: 0; }
-      .delivery-avatar { display: none; }
+      .composer textarea { min-height: 44px; padding: 10px 5px; }
+      .composer textarea::placeholder { font-size: 13px; }
+      .composer #attach, .composer .send { width: 44px; height: 44px; }
+      .composer .send { padding: 8px; background-clip: content-box; }
+      .composer .send svg { width: 15px; height: 15px; }
+      .quicklook .subtle { min-height: 44px; }
+      #reference-dialog :is(input, button) { min-height: 44px; }
+      #reference-dialog input { font-size: 16px; }
+      .question-choices button, .work-queue .actions button, .work-queue summary { min-height: 44px; }
+      .queue-editor button { min-height: 44px; }
+      .work-queue summary { padding-block: 10px; }
+      .queue-body { flex-basis: 100%; }
+      .work-queue, .approval-card { margin-inline-start: 0; }
+      .approval-card { width: 100%; }
+      .quicklook .workspace-inspector-bar { padding-top: 0; }
     }
+    @media (max-width: 480px) {
+      #back, #forward { display: none; }
+      .toolbar .workspace-icon-button { width: 38px; }
+      .delivery .file-row { min-height: 44px; }
+      .inbox-row time { grid-column: 3; grid-row: 3; }
+      .inbox-dot { grid-row: 1 / span 2; }
+    }
+    @media (max-width: 360px) {
+      .toolbar-mark span { display: none; }
+      .toolbar .workspace-icon-button { width: 32px; }
+    }
+    ${workbenchFollowupStyle}
+    ${followupsViewStyle}
+    ${reportViewStyle}
+    ${workbenchBrandStyle}
+    ${overviewStyle}
+    ${workspaceFeedbackStyle}
+    ${productPagesStyle}
   </style>
 </head>
-<body class="kada-desktop">
+<body class="kada-desktop workbench-desktop light-workspace product-ui">
+  ${workspaceIcons}
   <svg hidden aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-    <symbol id="i-pane" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 5v14"/></symbol>
-    <symbol id="i-add" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-    <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M5 5h14l3 8v6H2v-6zM2 13h6l1 3h6l1-3h6"/></symbol>
-    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v11H3z"/></symbol>
-    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6"/></symbol>
-    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="2" fill="white"/><circle cx="15" cy="12" r="2" fill="white"/><circle cx="10" cy="17" r="2" fill="white"/></symbol>
-    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 10a8 8 0 1 0 .3 4M20 4v6h-6"/></symbol>
     <symbol id="i-clip" viewBox="0 0 24 24"><path d="M20 10l-8.8 8.8a4 4 0 0 1-5.7-5.6l8.8-8.9a2.6 2.6 0 1 1 3.7 3.7l-8.8 8.8a1.1 1.1 0 0 1-1.6-1.6l7.2-7.2"/></symbol>
     <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></symbol>
-    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
   </svg>
   <template id="file-icon"><svg aria-hidden="true"><use href="#i-file"/></svg></template>
-  <div class="app kada-window" id="app">
-    <aside class="sidebar" id="sidebar" aria-label="工作台导航">
-      <div class="brand"><img src="/workbench/icon.svg" alt=""><span>Kada</span></div>
-      <nav id="navigation" class="navigation" aria-label="工作台">
-        <button type="button" id="new" class="nav-button"><svg aria-hidden="true"><use href="#i-add"/></svg>新对话</button>
-        <button type="button" id="inbox" class="nav-button"><svg aria-hidden="true"><use href="#i-inbox"/></svg>收件箱 <small id="count"></small></button>
-        <button type="button" id="workboard" class="nav-button"><svg aria-hidden="true"><use href="#i-folder"/></svg>工作看板</button>
-      </nav>
-      <section class="project">
-        <p class="project-label">工作区</p>
-        <p class="project-name"><svg aria-hidden="true"><use href="#i-folder"/></svg><span id="project">本机项目</span></p>
-        <nav class="threads" id="threads" aria-label="最近会话"></nav>
-      </section>
-    </aside>
+  <template id="verified-icon">${workspaceIcon('verified')}</template>
+  <template id="chat-icon">${workspaceIcon('chat')}</template>
+  <template id="quicklook-icon">${workspaceIcon('eye')}</template>
+  <template id="calendar-icon">${workspaceIcon('calendar')}</template>
+  <template id="forward-icon">${workspaceIcon('forward')}</template>
+  <template id="folder-icon">${workspaceIcon('folder')}</template>
+  <template id="search-icon">${workspaceIcon('search')}</template>
+  <template id="close-icon">${workspaceIcon('close')}</template>
+  <template id="clock-icon">${workspaceIcon('clock')}</template>
+  <template id="globe-icon">${workspaceIcon('globe')}</template>
+  <template id="eye-icon">${workspaceIcon('eye')}</template>
+  <template id="product-tasks-icon"><svg class="workspace-icon" aria-hidden="true"><use href="#i-product-tasks"/></svg></template>
+  <template id="send-icon">${workspaceIcon('send')}</template>
+  <template id="queue-edit-icon">${workspaceIcon('new')}</template>
+  <template id="queue-retry-icon">${workspaceIcon('refresh')}</template>
+  <template id="queue-stop-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg></template>
+  <div class="workspace-frame kada-window" id="app">
+    ${productShellMarkup}
     <main class="main">
-      <header class="toolbar">
-        <div><button type="button" class="icon-button" id="toggle" aria-label="切换侧栏" aria-controls="sidebar" aria-expanded="true"><svg aria-hidden="true"><use href="#i-pane"/></svg></button></div>
+      <header class="toolbar workspace-toolbar">
+        <div class="toolbar-start">
+          <span class="toolbar-mark"><img src="/workbench/icon.svg" alt=""> <span>Kada</span></span>
+          <button type="button" class="subtle" id="report-back" hidden>${workspaceIcon('back')}返回会话</button>
+          <button type="button" class="workspace-icon-button" id="back" aria-label="返回上一页" disabled>${workspaceIcon('back')}</button>
+          <button type="button" class="workspace-icon-button" id="forward" aria-label="前往下一页" disabled>${workspaceIcon('forward')}</button>
+          <button type="button" class="workspace-icon-button" id="toggle" aria-label="切换侧栏" aria-controls="sidebar" aria-expanded="true">${workspaceIcon('pane')}</button>
+        </div>
         <h1 id="title">Kada 工作台</h1>
         <div class="toolbar-end">
-          <button type="button" class="icon-button" id="refresh" aria-label="刷新"><svg aria-hidden="true"><use href="#i-refresh"/></svg></button>
-          <button type="button" class="icon-button" id="settings" aria-label="项目设置"><svg aria-hidden="true"><use href="#i-sliders"/></svg></button>
+          <label class="assistant-select" id="assistant-select-label"><span class="sr-only">本次会话助手</span><select id="chat-assistant" aria-label="本次会话助手"><option value="">通用助手</option></select></label>
+          <button type="button" class="workspace-icon-button" id="refresh" aria-label="刷新">${workspaceIcon('refresh')}</button>
+          <button type="button" class="subtle" id="report-export" popovertarget="report-export-menu" hidden>${workspaceIcon('external')}导出</button>
+          <button type="button" class="workspace-icon-button" id="search" aria-label="搜索会话" aria-haspopup="dialog">${workspaceIcon('search')}</button>
+          <button type="button" class="workspace-icon-button" id="notifications" aria-label="收件箱">${workspaceIcon('bell')}</button>
+          <button type="button" class="workspace-icon-button" id="settings" aria-label="项目设置" popovertarget="settings-popover">${workspaceIcon('sliders')}</button>
+          <button type="button" class="workspace-icon-button" id="close-docked" aria-label="切回浮动快览" title="切回浮动快览">${workspaceIcon('pane')}</button>
         </div>
       </header>
       <section id="stage" class="stage" aria-label="会话">
-        <div class="scroll" id="scroll"><div class="column" id="column"></div></div>
+        <div class="scroll" id="scroll">
+          <div class="column">
+            <div>
+              <h2 class="thread-heading" id="thread-heading" hidden></h2>
+              <div class="column" id="column"></div>
+            </div>
+            <section class="inline-state work-queue" id="work-queue" aria-label="工作队列" tabindex="-1" hidden></section>
+          </div>
+        </div>
         <div class="composer-area">
           <p class="form-error" id="error" role="alert" hidden></p>
           <form class="composer" id="compose" hidden>
-            <button type="button" class="icon-button" id="attach" aria-label="引用工作区文件"><svg aria-hidden="true"><use href="#i-clip"/></svg></button>
             <label for="message" class="sr-only">消息</label>
             <textarea id="message" rows="1" maxlength="32000" placeholder="给 Kada 发消息…" required></textarea>
-            <button type="submit" class="send" id="send" aria-label="发送"><svg aria-hidden="true"><use href="#i-send"/></svg></button>
+            <div class="composer-controls">
+              <button type="button" class="attach-file" id="attach" aria-label="添加文件" title="添加文件" popovertarget="attachment-menu">${workspaceIcon('add')}</button>
+              <button type="submit" class="send" id="send" aria-label="发送">${workspaceIcon('send')}</button>
+            </div>
           </form>
-          <p id="reference" class="composer-note reference" hidden></p>
+          <p class="composer-note composer-model" id="composer-model"></p>
+          <input type="file" id="attachment-file" hidden>
+          <div id="reference" class="composer-note reference" hidden><span id="reference-name"></span><button type="button" id="reference-remove" aria-label="移除所选文件">${workspaceIcon('close')}</button></div>
+          <p id="upload-state" class="composer-note" role="status" hidden></p>
         </div>
-        <dialog class="quicklook" id="quicklook" aria-labelledby="quicklook-title">
-          <div class="dialog-bar">
-            <h2 id="quicklook-title">快速预览</h2>
-            <button type="button" class="subtle" id="open-file">打开</button>
-            <button type="button" class="icon-button" id="close-quicklook" aria-label="关闭快览"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+        <dialog class="quicklook workspace-inspector" id="quicklook" aria-labelledby="quicklook-title preview-name">
+          <div class="workspace-inspector-bar">
+            <p id="quicklook-title">快速预览</p>
+            <button type="button" class="subtle" id="open-file">${workspaceIcon('external')}打开</button>
+            <button type="button" class="workspace-icon-button" id="close-quicklook" aria-label="关闭快览" autofocus>${workspaceIcon('close')}</button>
           </div>
-          <p class="file-name" id="preview-name"></p>
+          <h2 class="file-preview-title" id="preview-name"></h2>
           <div class="preview-content" id="preview-content"></div>
+          <p id="preview-history" hidden></p>
         </dialog>
       </section>
       <section id="notices" class="inbox" hidden aria-label="收件箱"><div class="column" id="inbox-content"></div></section>
+      ${overviewMarkup}
+      ${followupsViewMarkup}
+      ${reportViewMarkup}
+      ${productPagesMarkup}
+      ${productSettingsMarkup}
+      ${productMobileMarkup}
     </main>
   </div>
-  <dialog class="modal" id="settings-dialog" aria-labelledby="settings-title">
-    <div class="dialog-bar"><h2 id="settings-title">项目设置</h2><form method="dialog"><button class="icon-button" aria-label="关闭设置"><svg aria-hidden="true"><use href="#i-close"/></svg></button></form></div>
-    <div class="settings">
-      <button type="button" class="subtle" data-link="model">模型</button>
-      <button type="button" class="subtle" data-link="modelLogin">连接 Pi 模型账号（本机生效）</button>
-      <button type="button" class="subtle" data-link="dailyBudget">每日总预算</button>
-      <button type="button" class="subtle" data-link="assistants">项目助手</button>
-      <button type="button" class="subtle" data-link="teams">项目团队</button>
-      <button type="button" class="subtle" data-link="mcp">MCP 工具</button>
-        <button type="button" class="subtle" data-link="pages">页面与小应用</button>
-        <button type="button" class="subtle" data-link="templates">模板安装</button>
-        <button type="button" class="subtle" data-link="computers">跨电脑派工</button>
-        <button type="button" class="subtle" data-link="organizations">组织与权限</button>
-        <button type="button" class="subtle" data-link="subscriptions">应用事件订阅</button>
-        <button type="button" class="subtle" data-link="gmailWatches">Gmail 推送订阅</button>
-        <button type="button" class="subtle" data-link="calendarWatches">日历推送订阅</button>
-        <button type="button" class="subtle" data-link="logins">网页登录</button>
-        <button type="button" class="subtle" data-link="teaching">示范教助手</button>
+  <div class="workspace-popover" id="attachment-menu" popover role="group" aria-label="添加资料">
+    <button type="button" id="upload-file-button">${workspaceIcon('clip')}上传文件</button>
+    <button type="button" id="reference-existing">${workspaceIcon('folder')}引用工作区文件</button>
+  </div>
+  <div class="workspace-popover" id="settings-popover" popover role="group" aria-labelledby="settings-title">
+    <h2 id="settings-title">项目设置</h2>
+    <button type="button" id="open-product-settings">${workspaceIcon('settings')}全部设置</button>
+    <button type="button" id="open-dashboard">${workspaceIcon('pane')}工作面板</button>
+    <button type="button" id="open-followups">${workspaceIcon('calendar')}定时跟进</button>
+    <button type="button" id="open-workboard">${workspaceIcon('board')}工作看板</button>
+    <button type="button" data-link="model">${workspaceIcon('sliders')}项目模型</button>
+    <button type="button" data-link="assistants">${workspaceIcon('chat')}项目助手</button>
+    <button type="button" data-link="teams">${workspaceIcon('folder')}项目团队</button>
+    <button type="button" data-link="mcp">${workspaceIcon('board')}MCP 工具</button>
+    <button type="button" id="dock-preview" aria-pressed="false">${workspaceIcon('pane')}常驻交付预览</button>
+    <button type="button" id="refresh-chat">${workspaceIcon('refresh')}刷新会话</button>
+  </div>
+  <dialog class="modal kada-controls" id="search-dialog" aria-labelledby="search-title">
+    <div class="dialog-bar"><h2 id="search-title">搜索会话</h2>
+      <button type="button" class="workspace-icon-button" id="close-search" aria-label="关闭搜索">${workspaceIcon('close')}</button>
     </div>
+    <input type="search" id="thread-search" aria-label="会话名称" placeholder="搜索当前项目的会话" autofocus>
+    <div id="search-results" aria-live="polite"></div>
   </dialog>
-  <dialog class="modal" id="reference-dialog" aria-labelledby="reference-title">
+  <dialog class="modal kada-controls" id="reference-dialog" aria-labelledby="reference-title">
     <form method="dialog" id="reference-form">
       <div class="dialog-bar"><h2 id="reference-title">引用工作区文件</h2></div>
-      <label for="reference-path">相对工作区的路径</label>
-      <input id="reference-path" maxlength="4096" placeholder="资料/报价.pdf">
-      <div class="actions"><button type="submit" class="primary">确定</button><button type="button" class="subtle" id="reference-cancel">取消</button></div>
+      <label for="reference-path">工作区内的相对路径</label>
+      <input id="reference-path" maxlength="4096" placeholder="资料/报价.pdf" autofocus>
+      <div class="actions kada-action-row">
+        <button type="button" id="reference-cancel">取消</button>
+        <button type="submit" class="primary">确定</button>
+      </div>
     </form>
   </dialog>
-  <dialog class="modal" id="queue-edit-dialog" aria-labelledby="queue-edit-title">
+  <dialog class="modal kada-controls queue-editor" id="queue-edit-dialog" aria-labelledby="queue-edit-title" aria-describedby="queue-edit-note">
     <form id="queue-edit-form">
-      <div class="dialog-bar"><h2 id="queue-edit-title">编辑待办</h2></div>
-      <label for="queue-edit-message">完整要求</label><textarea id="queue-edit-message" required maxlength="32000" rows="5"></textarea>
-      <label for="queue-edit-cost">费用估算上限（US$）</label><input id="queue-edit-cost" type="number" min="0" step="any" required>
-      <label for="queue-edit-duration">时限（秒）</label><input id="queue-edit-duration" type="number" min="0.001" step="0.001" required>
-      <label for="queue-edit-tokens">Token 上限（留空不限制）</label><input id="queue-edit-tokens" type="number" min="1" step="1">
-      <p class="status-text">沿用原助手与项目，执行仍需确认新方案。</p>
-      <p id="queue-edit-error" class="status-text" role="alert" hidden></p>
-      <div class="actions"><button id="queue-edit-save" type="submit" class="primary">保存待办</button><button id="queue-edit-cancel" type="button" class="subtle">取消修改</button></div>
+      <div class="dialog-bar"><h2 id="queue-edit-title">编辑排队工作</h2></div>
+      <fieldset id="queue-edit-fields">
+        <div class="queue-edit-body">
+          <label for="queue-edit-message">工作要求</label>
+          <textarea id="queue-edit-message" maxlength="32000" rows="4" required autofocus></textarea>
+          <div class="queue-budget-fields">
+            <div>
+              <label for="queue-edit-cost">费用上限（US$）</label>
+              <input id="queue-edit-cost" type="number" min="0" step="any" required>
+            </div>
+            <div>
+              <label for="queue-edit-duration">时限（秒）</label>
+              <input id="queue-edit-duration" type="number" min="0.001" step="0.001" required>
+            </div>
+          </div>
+          <div class="queue-token-field">
+            <label for="queue-edit-tokens">Token 用量上限（选填）</label>
+            <input id="queue-edit-tokens" type="number" min="1" step="1" placeholder="不设上限">
+          </div>
+          <p id="queue-edit-error" class="status-text queue-error" role="alert" hidden></p>
+        </div>
+        <div class="queue-edit-footer">
+          <p id="queue-edit-note" class="status-text queue-confirmation-note">${workspaceIcon('verified')}保存后仅更新待办要求和预算，执行前仍需确认新方案。</p>
+          <div class="actions kada-action-row">
+            <button type="button" id="queue-edit-cancel">取消修改</button>
+            <button type="submit" class="primary" id="queue-edit-save">保存待办</button>
+          </div>
+        </div>
+      </fieldset>
     </form>
   </dialog>
+  ${workbenchFollowupMarkup}
   <script nonce="__WORKBENCH_NONCE__">
+    ${workspaceFeedbackScript}
+    ${workspacePopoverScript}
     const route = '/workbench';
     const key = 'kada.workbench';
     const byId = id => document.getElementById(id);
+    const app = byId('app');
     const field = byId('message');
     const quicklook = byId('quicklook');
+    const searchDialog = byId('search-dialog');
+    const searchField = byId('thread-search');
     const wide = matchMedia('(min-width: 1000px)');
     const narrow = matchMedia('(max-width: 680px)');
     const statuses = {
@@ -250,24 +540,39 @@ export const workbenchPage = String.raw`<!doctype html>
     let token = sessionStorage.getItem(key);
     let directory;
     let view = 'chat';
-    let selected = new URL(location.href).searchParams.get('task');
+    const initial = new URLSearchParams(location.search);
+    let docked = initial.get('preview') === 'docked';
+    let selected = initial.get('task');
+    let selectedAssistant = initial.get('assistant') || '';
     let current;
     let older = [];
     let before = null;
     let reference = '';
+    let referenceName = '';
+    let fileUpload;
+    let uploading = false;
     let draft;
     let sending = false;
-    const decidingApprovals = new Set();
-    const decidingQueue = new Set();
-    const queueRequests = new Map();
-    let queueOffset = 0;
-    let queueLoading = false;
-    let queueError = '';
-    let queueEdit;
+    let actingTask;
     let loading = false;
     let selectionVersion = 0;
     let taskReadVersion = 0;
     let preview;
+    const deliveryDate = new Intl.DateTimeFormat('zh-CN', {
+      month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    });
+    const navigation = [];
+    let navigationIndex = -1;
+    const decidingApprovals = new Set();
+    const queueDecisions = new Map();
+    const queuePanel = byId('work-queue');
+    const queueEditDialog = byId('queue-edit-dialog');
+    const queueEditForm = byId('queue-edit-form');
+    const queueEditFields = byId('queue-edit-fields');
+    let queueEdit;
+    let queuePageRequest = null;
+    let queueReadError = '';
+    let queueRenderKey;
 
     function element(tag, text = '', className = '') {
       const node = document.createElement(tag);
@@ -280,6 +585,15 @@ export const workbenchPage = String.raw`<!doctype html>
       node.type = 'button';
       node.addEventListener('click', action);
       return node;
+    }
+    function icon(id) {
+      return byId(id + '-icon').content.cloneNode(true);
+    }
+    function assistantMark(className = '') {
+      const mark = element('img', '', className);
+      mark.src = route + '/icon.svg';
+      mark.alt = 'Kada';
+      return mark;
     }
     function error(message = '') {
       const node = byId('error');
@@ -299,140 +613,288 @@ export const workbenchPage = String.raw`<!doctype html>
         token = null;
         byId('compose').hidden = true;
       }
-      if (!response.ok) throw new Error(data.error || '请求失败');
+      if (!response.ok) throw Object.assign(new Error(data.error || '请求失败'), { status: response.status, current: data.current });
       return data;
     }
     const taskPath = id => '/threads/' + encodeURIComponent(id);
-    const connectionHint = '在终端运行 npm run harness -- workbench --workspace 路径，然后打开返回的链接。';
+    ${workbenchFollowupScript}
+    ${followupsViewScript}
+    ${reportViewScript}
+    ${overviewScript}
+    ${productPagesScript}
+    const connectionHint = '工作台尚未连接。请使用 Kada 提供的本机登录链接打开。';
+    const chatDrafts = new Map();
 
-    function sidebar(open) {
-      byId('app').classList.toggle('sidebar-closed', !open);
-      byId('toggle').setAttribute('aria-expanded', String(open));
-    }
+    const sidebar = workspaceSidebarControl(() => narrow.matches);
+    workspaceTimeZone(byId('followup-zone'), 'followup-time-zones');
     function renderSidebar() {
-      const project = byId('project');
+      const project = byId('sidebar-project');
       project.textContent = directory.workspace.split(/[\\/]/).filter(Boolean).at(-1) || directory.workspace;
       project.title = directory.workspace;
-      byId('threads').replaceChildren(...directory.threads.map(thread => {
+      const threads = byId('threads');
+      const focusedThread = threads.contains(document.activeElement) ? document.activeElement.dataset.threadId : undefined;
+      const query = byId('context-search').value.trim().toLocaleLowerCase();
+      const visible = directory.threads.filter(thread => thread.title.toLocaleLowerCase().includes(query));
+      threads.replaceChildren(...visible.map(thread => {
         const node = button('', () => select(thread.id), 'thread-button');
-        node.append(byId('file-icon').content.cloneNode(true), element('span', thread.title));
+        node.dataset.threadId = thread.id;
+        node.append(byId('thread-icon').content.cloneNode(true), element('span', thread.title));
         node.title = thread.title;
         if (view === 'chat' && thread.id === selected) node.setAttribute('aria-current', 'true');
         return node;
       }));
+      byId('context-empty').hidden = visible.length > 0;
+      byId('context-empty').textContent = query ? '没有匹配的会话' : '点击 + 开始新对话';
+      if (focusedThread) threads.querySelector('[data-thread-id="' + CSS.escape(focusedThread) + '"]')?.focus({ preventScroll: true });
       byId('count').textContent = directory.inbox.filter(event => !event.readAt).length || '';
-      byId('inbox').toggleAttribute('aria-current', view === 'inbox');
+      byId('mobile-navigation').hidden = !token;
+      for (const control of byId('mobile-navigation').querySelectorAll('[data-mobile-view]')) {
+        const active = control.dataset.mobileView === (view === 'chat' || view === 'report' ? 'new' : view);
+        if (active) control.setAttribute('aria-current', 'page');
+        else control.removeAttribute('aria-current');
+      }
+      for (const [id, active] of [['dashboard', view === 'dashboard'], ['inbox', view === 'inbox'], ['new', view === 'chat' && !selected], ['followups',view==='followups']]) {
+        if (active) byId(id).setAttribute('aria-current', 'page');
+        else byId(id).removeAttribute('aria-current');
+      }
+      for (const [id,active] of [['product-chat',view==='chat'||view==='report'],['product-ideas',view==='ideas'],['product-library',view==='library'],['product-settings',view==='settings']]) {
+        byId(id).toggleAttribute('aria-current',active);
+        if (active) byId(id).setAttribute('aria-current','page');
+      }
+      byId('inbox').setAttribute('data-unread',String(directory.inbox.filter(event=>!event.readAt).length));
     }
     function renderInbox() {
-      const brief = directory.brief;
-      const card = element('section', '', 'brief');
-      card.append(element('h2', brief?.card?.day ? '每日简报 · ' + brief.card.day : '每日简报'));
-      if (brief?.enabled && brief.card) {
-        for (const row of brief.card.rows) {
-          const item = element('article', '', 'inbox-row');
-          const title = row.taskId
-            ? button(row.title, () => select(row.taskId))
-            : element('strong', row.title);
-          item.append(title, element('span', row.detail, 'status-text'));
-          item.append(button('本日略过', async () => {
-            await api('/brief/dismiss', { key: row.key });
-            await refreshDirectory();
-          }));
-          card.append(item);
-        }
-        for (const reason of brief.card.unavailable) card.append(element('p', reason, 'status-text'));
-        if (!brief.card.rows.length) card.append(element('p', '当前没有需要汇总的新事项。', 'status-text'));
-      } else {
-        card.append(element('p', '开启后汇总本项目原任务、待办、会议与已授权的重要邮件，不额外调用模型。', 'status-text'));
-      }
-
-      const form = document.createElement("form");
-      const enabled = document.createElement("input");
-      enabled.type = "checkbox";
-      enabled.checked = brief?.enabled === true;
-      const enabledLabel = element('label', '启用此项目每日简报 ');
-      enabledLabel.append(enabled);
-
-      const zone = document.createElement("input");
-      zone.value = brief?.settings?.timeZone || Intl.DateTimeFormat().resolvedOptions().timeZone;
-      zone.required = true;
-      zone.setAttribute('aria-label', '简报 IANA 时区');
-      const time = document.createElement("input");
-      time.type = "time";
-      time.value = brief?.settings?.morning || '08:00';
-      time.required = true;
-      time.setAttribute('aria-label', '简报时间');
-      const save = element('button', '保存简报设置', 'subtle');
-      save.type = "submit";
-      form.append(enabledLabel, zone, time, save);
-      form.addEventListener("submit", event => {
-        event.preventDefault();
-        save.disabled = true;
-        void api('/brief/settings', {
-          enabled: enabled.checked,
-          timeZone: zone.value,
-          morning: time.value,
-        })
-          .then(refreshDirectory)
-          .catch(failure => error(failure.message))
-          .finally(() => save.disabled = false);
-      });
-      card.append(form);
-      const entries = directory.inbox.map(event => {
-        const thread = directory.threads.find(item => item.id === event.taskId);
-        const title = thread?.title || '任务通知';
+      const content = byId('inbox-content');
+      const focused = content.contains(document.activeElement) ? document.activeElement.dataset.notificationId : undefined;
+      const list = element('section', '', 'inbox-group');
+      const heading = element('h2', '动态');
+      heading.append(element('span', String(directory.inbox.length)));
+      list.append(heading);
+      const day = new Intl.DateTimeFormat('zh-CN', { month: 'numeric', day: 'numeric' });
+      const hour = new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+      const today = new Date();
+      const yesterday = new Date(today);
+      yesterday.setDate(yesterday.getDate() - 1);
+      for (const event of directory.inbox) {
+        const title = directory.threads.find(thread => thread.id === event.taskId)?.title || '任务通知';
         const node = event.taskId ? button('', async () => {
           await select(event.taskId);
           try { await api(taskPath(event.taskId) + '/read', {}); await refreshDirectory(); }
           catch (failure) { error(failure.message); }
         }, 'inbox-row') : element('div', '', 'inbox-row');
-        node.append(element('strong', title), element('span', event.detail, 'status-text'));
-        return node;
-      });
-      byId('inbox-content').replaceChildren(card,...(entries.length ? entries : [element('p', '暂无通知', 'status-text')]));
+        const unread = !event.readAt;
+        node.dataset.notificationId = event.id;
+        node.toggleAttribute('data-unread', unread);
+        const dot = element('span', '', 'inbox-dot');
+        dot.setAttribute('aria-hidden', 'true');
+        const timestamp = new Date(event.at);
+        const calendarDay = timestamp.toDateString();
+        const label = calendarDay === today.toDateString() ? '今天' : calendarDay === yesterday.toDateString() ? '昨天' : day.format(timestamp);
+        const date = element('time', label + ' ' + hour.format(timestamp));
+        date.dateTime = timestamp.toISOString();
+        const detail = event.detail === 'Task checks passed' ? '已完成并交付，打开原会话查看文件。' : event.detail;
+        const description = [statuses[event.event], detail].filter(Boolean).join(' · ');
+        if (unread) node.setAttribute('aria-label', '未读 · ' + title + ' · ' + description);
+        node.append(dot, icon(event.event === 'completed' ? 'verified' : 'chat'), element('strong', title), date, element('span', description, 'status-text'), element('span','查看会话','product-feed-action'));
+        list.append(node);
+      }
+      if (!directory.inbox.length) list.append(element('p', '暂无通知', 'status-text'));
+      content.replaceChildren(list);
+      if (focused) content.querySelector('[data-notification-id="' + CSS.escape(focused) + '"]')?.focus({ preventScroll: true });
     }
     async function refreshDirectory() {
       directory = await api('/threads');
       renderSidebar();
+      renderAssistantChoice();
       if (view === 'inbox') renderInbox();
+      if (searchDialog.open) renderSearch();
     }
     function changeView(name) {
       view = name;
+      app.dataset.view = ['dashboard','inbox','followups','report','library','ideas','settings'].includes(name) ? name : selected ? 'thread' : 'new';
       byId('stage').hidden = name !== 'chat';
       byId('notices').hidden = name !== 'inbox';
-      byId('title').textContent = name === 'inbox' ? '收件箱' : current?.title || (selected ? '会话' : '新对话');
+      byId('overview-view').hidden = name !== 'dashboard';
+      byId('followups-view').hidden = name !== 'followups';
+      byId('report-view').hidden = name !== 'report';
+      byId('product-view').hidden = !['library','ideas'].includes(name);
+      byId('product-settings-view').hidden = name !== 'settings';
+      byId('report-back').hidden = name !== 'report';
+      byId('report-export').hidden = name !== 'report';
+      renderTitle();
       if (narrow.matches) sidebar(false);
       if (directory) renderSidebar();
     }
+    function renderTitle() {
+      const title = view === 'dashboard' ? '工作面板' : view === 'report' ? reportView?.data.report.title : view === 'followups' ? '跟进' : view === 'inbox' ? '动态' : view === 'library' ? '资源库' : view === 'ideas' ? '点子' : view === 'settings' ? '设置' : current?.assistant?.name || 'Kada';
+      const heading = byId('thread-heading');
+      heading.hidden = !app.hasAttribute('data-docked') || !selected || view !== 'chat';
+      heading.textContent = title;
+      byId('title').textContent = heading.hidden ? title : byId('sidebar-project').textContent;
+      renderAssistantChoice();
+    }
+    function renderAssistantChoice() {
+      const control = byId('chat-assistant');
+      const roles = directory?.assistants || [];
+      const value = current?.assistant ? current.assistant.id + '@' + current.assistant.revision : selected ? '' : selectedAssistant;
+      control.replaceChildren(new Option('通用助手', ''));
+      for (const role of roles) control.add(new Option(role.name, role.id + '@' + role.revision));
+      if (value && !Array.from(control.options).some(option => option.value === value)) {
+        control.add(new Option(current?.assistant?.name || '原选择已变化，请重新选择助手', value));
+      }
+      control.value = value;
+      control.disabled = Boolean(selected) || sending || uploading;
+      control.title = selected ? '当前会话保留原助手；新对话可重新选择。' : '选择本次新对话的助手';
+      byId('assistant-select-label').hidden = view !== 'chat';
+      const model = current?.model || directory?.model;
+      byId('composer-model').textContent = model ? model.provider + ' · ' + model.modelId : '尚未连接模型';
+    }
+    function updateAddress(parameters) {
+      const query = new URLSearchParams(parameters);
+      if (parameters.view === 'new' && selectedAssistant) query.set('assistant', selectedAssistant);
+      if (docked) query.set('preview', 'docked');
+      history.replaceState(null, '', route + '?' + query);
+    }
+    function moveNavigation(offset) {
+      const index = navigationIndex + offset;
+      const entry = navigation[index];
+      if (!entry) return;
+      navigationIndex = index;
+      updateNavigation();
+      if (entry.view === 'inbox') openInbox(false);
+      else if (entry.view === 'dashboard') void openOverview(false);
+      else if(entry.view==='followups')void openFollowups(false);
+      else if(['library','ideas'].includes(entry.view))void openProductPage(entry.view,false);
+      else if(entry.view==='settings')openProductSettings(false);
+      else void select(entry.id, false);
+    }
+    function updateNavigation() {
+      byId('back').disabled = navigationIndex <= 0;
+      byId('forward').disabled = navigationIndex >= navigation.length - 1;
+    }
+    function rememberView(name, id) {
+      const last = navigation[navigationIndex];
+      if (last?.view === name && last.id === id) return;
+      navigationIndex += 1;
+      navigation.splice(navigationIndex, navigation.length - navigationIndex, { view: name, id });
+      updateNavigation();
+    }
+    function openInbox(remember = true) {
+      if (!directory) return;
+      closePreview();
+      error();
+      if (remember) rememberView('inbox', null);
+      changeView('inbox');
+      updateAddress({ view: 'inbox' });
+      renderInbox();
+      void refresh();
+    }
+    function openProductSettings(remember = true) {
+      closePreview(); closeReport();
+      if (followupDialog.open) followupDialog.close();
+      if (remember) rememberView('settings',null);
+      changeView('settings'); updateAddress({view:'settings'});
+    }
+    function returnToProductChat() {
+      if (view === 'chat') return;
+      closePreview(); closeReport();
+      rememberView('chat',selected || null); changeView('chat');
+      updateAddress(selected ? {task:selected} : {view:'new'}); renderChat();
+      if (selected) void refreshTask(selected,selectionVersion).catch(failure=>error(failure.message));
+    }
+    async function composeProductPrompt(prompt) {
+      if (sending || uploading) return;
+      await select(null);
+      field.value = field.value.trim() ? field.value + '\n\n' + prompt : prompt;
+      field.focus();
+    }
+    function renderSearch() {
+      const query = searchField.value.trim().toLocaleLowerCase();
+      const matches = directory.threads.filter(thread => thread.title.toLocaleLowerCase().includes(query));
+      const results = byId('search-results');
+      results.replaceChildren(...matches.map(thread => button(thread.title, () => {
+        searchDialog.close();
+        void select(thread.id);
+      })));
+      if (!matches.length) results.append(element('p', query ? '没有匹配的会话' : '暂无会话', 'status-text'));
+    }
     function empty() {
       const node = element('div', '', 'empty');
-      const icon = element('img');
-      icon.src = route + '/icon.svg';
-      icon.alt = '';
-      node.append(icon, element('h2', token ? '今天，想做成什么？' : '打开本机工作台'));
-      if (!token) node.append(element('p', connectionHint));
+      node.append(assistantMark(), element('h2', token ? '今天，想做成什么？' : '打开本机工作台'));
+      node.append(element('p', token ? '直接提问，或添加文件，让我帮你处理一件事。' : connectionHint));
       return node;
     }
     function messageRow(message) {
       const row = element('div', '', 'message ' + message.role);
-      if (message.role === 'assistant') {
-        const avatar = element('img');
-        avatar.src = route + '/icon.svg';
-        avatar.alt = 'Kada';
-        row.append(avatar);
-      } else row.append(element('span', '你', 'sr-only'));
-      row.append(element('p', message.text));
+      if (message.role === 'assistant') row.append(assistantMark());
+      else row.append(element('span', '你', 'sr-only'));
+      const content = element(message.role === 'assistant' ? 'div' : 'p', message.text, message.role === 'assistant' ? 'markdown' : '');
+      if (message.role === 'assistant' && message.html) content.innerHTML = message.html;
+      row.append(content);
       return row;
+    }
+    function renderQuestionReceipt(question) {
+      const card = element('section', '', 'inline-state task-question question-receipt');
+      card.dataset.questionReceipt = question.id;
+      const original = element('div', '', 'question-original');
+      original.append(element('p', '原问题', 'status-text question-part-label'), element('h2', question.text, 'question-title'));
+      const options = element('div', '', 'question-option-history');
+      options.append(element('span', '当时选项', 'question-history-label'));
+      for (const option of question.options) {
+        const label = element('span', option);
+        if (question.status === 'answered' && option === question.answer.text) {
+          label.className = 'question-option-answered';
+          label.prepend(icon('verified'));
+        }
+        options.append(label);
+      }
+      original.append(options);
+      if (question.detail) original.append(element('p', question.detail, 'status-text question-detail'));
+      card.append(original);
+      if (question.status === 'answered') {
+        const answer = element('div', '', 'question-answer');
+        const heading = element('div', '', 'question-answer-head');
+        const received = element('p', '', 'status-text question-received');
+        received.append(icon('verified'), '已收到');
+        heading.append(element('span', '你的回答', 'status-text question-part-label'), received);
+        answer.append(heading, element('p', question.answer.text));
+        card.append(answer);
+      } else if (question.status === 'ended') {
+        card.append(element('p', '此问题已结束', 'status-text question-ended'));
+      }
+      return card;
+    }
+    function syncQuestionChoices() {
+      for (const choice of byId('column').querySelectorAll('[data-question-option]')) {
+        const chosen = choice.dataset.questionOption === field.value;
+        choice.setAttribute('aria-pressed', String(chosen));
+        choice.toggleAttribute('data-selected', chosen);
+        choice.disabled = sending || field.disabled || field.readOnly;
+      }
     }
     function renderBrief(task) {
       const brief = task.brief;
       const card = element('section', '', 'inline-state brief');
-      card.append(element('h2', '执行方案'), element('p', brief.outcome));
-      if(task.thread?.sourceWorkspace)card.append(element('p','执行目录：'+task.workspace+'；来源项目：'+task.thread.sourceWorkspace+'。'+(task.thread.reportBack?'核验结果回传原聊天。':'未启用自动回传。')+'方案与应用动作在此目标项目确认。','status-text'));
-      for (const [label, values] of [
-        ['交付物', brief.deliverables], ['输入资料', brief.inputs], ['验收标准', brief.criteria.map(item => item.text)],
-        ['执行范围', brief.scope], ['假设', brief.assumptions], ['待补充', brief.questions]
-      ]) {
+      const heading = element('div', '', 'state-card-head');
+      heading.append(element('h2', '执行方案'), element('span', task.status === 'awaiting_confirmation' ? '等待确认' : statuses[task.status], 'status-text'));
+      card.append(assistantMark('assistant-mark'), heading);
+      if (task.thread?.sourceWorkspace) {
+        card.append(element('p', '执行目录 · ' + task.workspace + '\n来源项目 · ' + task.thread.sourceWorkspace, 'status-text'));
+        const report = task.thread.reportBack ? '核验结果回传原聊天。' : '自动回传已关闭。';
+        card.append(element('p', report + '方案与应用动作在执行项目确认。', 'status-text'));
+      }
+      const budget = brief.budget;
+      const cost = ['US$' + budget.maxEstimatedCostUsd + ' 上限'];
+      if (task.budget.priceKnown === false) cost.push('当前模型价格未知');
+      else cost.push('已用 US$' + task.budget.estimatedCostUsd.toFixed(4));
+      const duration = budget.maxDurationMs % 60000 === 0 ? budget.maxDurationMs / 60000 + ' 分钟' : budget.maxDurationMs / 1000 + ' 秒';
+      const facts = [
+        ['预期成果', [brief.outcome]], ['交付物', brief.deliverables], ['输入资料', brief.inputs],
+        ['验收标准', brief.criteria.map(item => item.text)], ['执行范围', brief.scope], ['假设', brief.assumptions],
+        ['待补充', brief.questions], ['任务预算', [cost.join(' · ')]], ['执行时限', [duration]],
+      ];
+      if (budget.maxTotalTokens !== undefined) facts.push(['Token 上限', [String(budget.maxTotalTokens)]]);
+      for (const [label, values] of facts) {
         if (!values.length) continue;
         const list = element('ul');
         list.replaceChildren(...values.map(value => element('li', value)));
@@ -440,12 +902,6 @@ export const workbenchPage = String.raw`<!doctype html>
         section.append(element('strong', label), list);
         card.append(section);
       }
-      const budget = brief.budget;
-      const limits = ['US$' + budget.maxEstimatedCostUsd + ' 总费用上限', budget.maxDurationMs / 60000 + ' 分钟'];
-      if (budget.maxTotalTokens !== undefined) limits.push(budget.maxTotalTokens + ' token 上限');
-      if (task.budget.priceKnown === false) limits.push('当前模型价格未知');
-      else limits.push('已用 US$' + task.budget.estimatedCostUsd.toFixed(4));
-      card.append(element('p', limits.join(' · '), 'status-text'));
       const commands = brief.criteria.flatMap(item => item.verification ? [item.verification.command] : []);
       if (commands.length) {
         const verification = element('details', '', 'status-text');
@@ -454,103 +910,332 @@ export const workbenchPage = String.raw`<!doctype html>
       }
       if (task.status === 'awaiting_confirmation') {
         const actions = element('div', '', 'actions');
-        actions.append(button('确认并开始', () => taskAction(task.id, '/confirm', { revision: brief.revision, digest: task.briefDigest }), 'primary'));
-        actions.append(button('调整方案', () => field.focus()));
+        const confirming = actingTask === task.id + ':/confirm';
+        card.setAttribute('aria-busy', String(confirming));
+        const confirm = button(confirming ? '正在提交…' : '确认并开始', () => taskAction(task.id, '/confirm', { revision: brief.revision, digest: task.briefDigest }), 'primary');
+        const adjust = button('调整方案', () => field.focus());
+        confirm.disabled = sending;
+        adjust.disabled = sending;
+        actions.append(confirm, adjust);
         card.append(actions);
       }
       return card;
     }
     function renderApprovals(task) {
-      const section=element('section','','inline-state');
-      const labels={pending:'等待决定',allowed:'已允许一次',dispatching:'正在执行',completed:'已执行',denied:'已拒绝',uncertain:'结果待核对',expired:'已过期',stale:'任务已变化'};
-      for(const action of task.approvals || []){
-        const card=element('section','','brief');
-        card.append(element('h2','应用动作审批'),element('p',(action.source?.name || task.title)+' · '+action.connection+'/'+action.tool));
-        card.append(element('pre',JSON.stringify(action.arguments,null,2),'status-text'));
-        card.append(element('p',(labels[action.status] || action.status)+' · 有效至 '+new Date(action.expiresAt).toLocaleString(),'status-text'));
-        if(action.result)card.append(element('p',action.result,'status-text'));
-        if(action.status==='pending'&&!action.decision&&task.control==='active'&&!task.archived){
-          const actions=element('div','','actions'),busy=decidingApprovals.has(task.id+':'+action.id);
-          for(const [decision,label] of [['allow','允许一次'],['deny','拒绝']]){
-            const control=button(label,()=>decideAction(task.id,action,decision),decision==='allow'?'primary':'subtle');control.disabled=busy;actions.append(control);
-          }card.append(actions,element('p','仅决定此动作；后续动作需要分别审核。','status-text'));
-        }section.append(card);
-      }return section;
+      const labels = { pending: '等待决定', allowed: '已允许一次', dispatching: '正在执行', completed: '已执行',
+        denied: '已拒绝', uncertain: '结果待核对', expired: '已过期', stale: '任务已变化' };
+      return task.approvals.map(approval => {
+        const card = element('section', '', 'inline-state brief approval-card');
+        const deciding = decidingApprovals.has(task.id + ':' + approval.id);
+        card.setAttribute('aria-busy', String(deciding));
+        card.toggleAttribute('data-pending', approval.status === 'pending' && !approval.decision);
+        const head = element('div', '', 'state-card-head');
+        head.append(element('h2', '应用动作审批'), element('span', deciding ? '正在提交决定…' : approval.status === 'pending' ? '等待批准' : labels[approval.status] || approval.status, 'status-text'));
+        const identity = element('p', '', 'approval-tool');
+        identity.append(icon('file'), approval.connection + ' · ' + approval.tool);
+        const argumentsList = element('dl', '', 'approval-arguments');
+        for (const [name, value] of Object.entries(approval.arguments)) {
+          const row = element('div');
+          row.append(element('dt', name), element('dd', typeof value === 'string' ? value : JSON.stringify(value, null, 2)));
+          argumentsList.append(row);
+        }
+        card.append(head, identity, element('p', '工作区 · ' + task.workspace, 'status-text approval-workspace'), argumentsList);
+        const source = approval.source ? '来自 ' + approval.source.name : '来自当前对话';
+        card.append(element('p', source, 'status-text approval-source'));
+        if (approval.status === 'pending') {
+          card.append(element('p', '有效至 ' + new Date(approval.expiresAt).toLocaleString(), 'status-text'));
+          card.append(element('p', '仅对本次所示参数生效。', 'status-text approval-scope'));
+        }
+        if (approval.result) card.append(element('p', approval.result, 'status-text'));
+        if (approval.status === 'pending' && !approval.decision && task.control === 'active' && !task.archived) {
+          const actions = element('div', '', 'actions');
+          for (const [decision, label] of [['allow', '允许一次'], ['deny', '拒绝']]) {
+            const control = button(label, () => decideAction(task.id, approval, decision), decision === 'allow' ? 'primary' : 'subtle');
+            control.disabled = deciding;
+            actions.append(control);
+          }
+          card.append(actions);
+        }
+        return card;
+      });
     }
-    async function decideAction(id,action,decision){
-      const key=id+':'+action.id,version=selectionVersion;if(decidingApprovals.has(key))return;
-      decidingApprovals.add(key);error();renderChat();
-      try{await api(taskPath(id)+'/approvals/'+action.id+'/'+decision,{digest:action.digest});await refreshTask(id,version);}
-      catch(failure){if(id===selected&&version===selectionVersion)error(failure.message);}
-      finally{decidingApprovals.delete(key);if(id===selected&&version===selectionVersion)renderChat();}
-    }
-    function renderWorkQueue(task) {
-      const queue=task.workQueue;if(!queue)return null;const refreshing=queueLoading||queueOffset!==queue.offset;
-      const section=element('section','','inline-state');section.setAttribute('aria-label','工作队列');section.setAttribute('aria-busy',String(refreshing));
-      section.append(element('h2','工作队列 · '+queue.total+' 项'),element('p','后续工作按顺序准备，执行仍需确认新方案。','status-text'));
-      if(queue.current?.canStop){const work=queue.current,busy=decidingQueue.has(task.id+':'+work.id),stop=button(busy?'正在停止…':'停止当前工作',()=>decideQueue(task.id,work,'stop'));stop.disabled=busy||refreshing;section.append(element('p','停止当前工作会保留后续待办；已经发生的效果不会撤销。','status-text'),stop);}
-      if(refreshing)section.append(element('p','正在读取队列…','status-text'));
-      else if(!queue.items.length)section.append(element('p',queue.total?'此页暂无待办，请返回上一页。':'暂无待办工作。','status-text'));
-      const labels={queued:'等待前项完成',blocked:'准备受阻',started:'当前工作'};
-      for(const work of queue.items){
-        const card=element('section','','brief'),busy=decidingQueue.has(task.id+':'+work.id);
-        card.setAttribute('aria-busy',String(busy));card.append(element('h3',work.message.slice(0,120)),element('p',busy?'正在处理决定…':labels[work.status]||work.status,'status-text'));
-        const limits=['US$'+work.budget.maxEstimatedCostUsd+' 上限',work.budget.maxDurationMs/60000+' 分钟'];if(work.budget.maxTotalTokens!==undefined)limits.push(work.budget.maxTotalTokens+' token');card.append(element('p','请求预算：'+limits.join(' · '),'status-text'));
-        const detail=element('details');detail.append(element('summary','完整要求'),element('pre',work.message,'status-text'));card.append(detail);
-        if(work.error)card.append(element('p',work.error,'status-text'));
-        const actions=element('div','','actions');
-        if(work.canEdit){const edit=button('编辑待办',()=>openQueueEditor(task.id,work));edit.disabled=busy||refreshing;edit.setAttribute('aria-label','编辑待办 '+work.message.slice(0,60));actions.append(edit);}
-        for(const [action,label,allowed] of [['up','上移',work.canMoveUp],['down','下移',work.canMoveDown]])if(allowed){const move=button(label,()=>decideQueue(task.id,work,action,queue.orderVersion));move.disabled=busy||refreshing;move.setAttribute('aria-label',label+' '+work.message.slice(0,60));actions.append(move);}
-        for(const [action,label,allowed] of [['cancel','取消待办',work.canCancel],['retry','重试准备',work.canRetry]])if(allowed){const control=button(label,()=>decideQueue(task.id,work,action));control.disabled=busy||refreshing;control.setAttribute('aria-label',label+' '+work.message.slice(0,60));actions.append(control);}
-        card.append(actions);section.append(card);
+    async function decideAction(id, approval, decision) {
+      const pending = id + ':' + approval.id;
+      if (decidingApprovals.has(pending)) return;
+      const version = selectionVersion;
+      decidingApprovals.add(pending);
+      error();
+      renderChat();
+      try {
+        await api(taskPath(id) + '/approvals/' + approval.id + '/' + decision, { digest: approval.digest });
+        await refreshTask(id, version);
+      } catch (failure) {
+        if (id === selected && version === selectionVersion) error(failure.message);
+      } finally {
+        decidingApprovals.delete(pending);
+        if (id === selected && version === selectionVersion) renderChat();
       }
-      if(queueError){const failure=element('p',queueError,'status-text');failure.setAttribute('role','alert');section.append(failure,button('刷新队列',()=>loadQueuePage(queue.offset)));}
-      const pages=element('div','','actions');
-      for(const [label,offset] of [['上一页',queue.previousOffset],['下一页',queue.nextOffset]])if(offset!==null){const control=button(label,()=>loadQueuePage(offset));control.disabled=refreshing;pages.append(control);}
-      section.append(pages);return section;
     }
-    async function loadQueuePage(offset){
-      const id=selected,version=selectionVersion,previous=queueOffset;if(queueLoading)return;
-      queueOffset=offset;queueLoading=true;queueError='';renderChat();
-      try{await refreshTask(id,version);}
-      catch(failure){if(id===selected&&version===selectionVersion){queueOffset=previous;queueError=failure.message;}}
-      finally{if(id===selected&&version===selectionVersion){queueLoading=false;renderChat();}}
+    function renderWorkQueue() {
+      const queue = current?.workQueue;
+      queuePanel.hidden = !queue;
+      if (!queue) {
+        queuePanel.replaceChildren();
+        queueRenderKey = undefined;
+        return;
+      }
+      const loadingPage = queuePageRequest !== null;
+      const activeWork = queue.current?.canStop ? queue.current : null;
+      const activeItem = activeWork && queue.items.find(work => work.id === activeWork.id);
+      const pendingItems = queue.items.filter(work => work.id !== activeWork?.id);
+      const pendingTotal = queue.total - (activeWork && activeWork.id !== 'initial' ? 1 : 0);
+      const activeDecision = activeWork && queueDecisions.get(current.id + ':' + activeWork.id);
+      const decisions = queue.items.map(work => queueDecisions.get(current.id + ':' + work.id));
+      const renderKey = JSON.stringify([current.id, queue, loadingPage, queueReadError,
+        current.status, current.brief?.budget,
+        [activeDecision, ...decisions].map(decision => [decision?.busy, decision?.acceptedAtRead, decision?.error])]);
+      if (renderKey === queueRenderKey) return;
+      queueRenderKey = renderKey;
+      const focused = queuePanel.contains(document.activeElement) ? document.activeElement : null;
+      const focusKey = focused?.dataset.queueControl;
+      const expanded = new Set([...queuePanel.querySelectorAll('details[open]')].map(details => details.dataset.workId));
+      queuePanel.setAttribute('aria-busy', String(loadingPage));
+      queuePanel.replaceChildren();
+      if (activeWork) {
+        const active = element('ul', '', 'queue-current-items');
+        active.setAttribute('aria-label', '当前工作');
+        active.append(queueItem(current.id, { ...activeWork, budget: activeItem?.budget ?? current.brief?.budget },
+          queue.orderVersion, activeDecision, loadingPage, expanded.has(activeWork.id), activeWork));
+        queuePanel.append(active);
+      }
+      const title = element('h2', '排队中');
+      title.append(element('span', ' · ' + pendingTotal + ' 项', 'queue-count'));
+      queuePanel.append(title);
+      if (loadingPage) queuePanel.append(element('p', '正在读取队列…', 'status-text'));
+      else if (!pendingItems.length) {
+        queuePanel.append(element('p', pendingTotal ? '此页已无待办，可返回上一页。' : '暂无排队工作。', 'status-text'));
+      }
+      if (pendingItems.length) {
+        const items = element('ul', '', 'queue-items');
+        pendingItems.forEach(work => {
+          items.append(queueItem(current.id, work, queue.orderVersion, queueDecisions.get(current.id + ':' + work.id),
+            loadingPage, expanded.has(work.id), null));
+        });
+        queuePanel.append(items, element('p', '按顺序准备，执行前需确认新方案。', 'status-text queue-help'));
+      }
+      const pages = element('div', '', 'actions queue-pages');
+      for (const [label, offset] of [['上一页', queue.previousOffset], ['下一页', queue.nextOffset]]) {
+        if (offset === null) continue;
+        const control = button(label, () => loadQueuePage(offset));
+        control.dataset.queueControl = label;
+        control.disabled = loadingPage;
+        pages.append(control);
+      }
+      if (queueReadError) {
+        const failure = element('p', queueReadError, 'status-text queue-error');
+        failure.setAttribute('role', 'alert');
+        queuePanel.append(failure);
+        const reload = button('刷新队列', () => loadQueuePage(queue.offset));
+        reload.dataset.queueControl = '刷新队列';
+        reload.disabled = loadingPage;
+        pages.append(reload);
+      }
+      if (pages.childElementCount) queuePanel.append(pages);
+      if (focused) {
+        const next = focusKey && queuePanel.querySelector('[data-queue-control="' + CSS.escape(focusKey) + '"]:not(:disabled)');
+        (next || queuePanel).focus({ preventScroll: true });
+      }
     }
-    async function decideQueue(id,work,action,orderVersion){
-      const key=id+':'+work.id,version=selectionVersion,offset=queueOffset;if(decidingQueue.has(key))return;let accepted=false;
-      const intent=key+':'+work.stateVersion+':'+action+':'+(orderVersion||'');if(!queueRequests.has(intent))queueRequests.set(intent,crypto.randomUUID());
-      decidingQueue.add(key);queueError='';renderChat();
-      try{await api(taskPath(id)+'/queue/'+work.id+'/'+action,{requestId:queueRequests.get(intent),stateVersion:work.stateVersion,...(orderVersion?{orderVersion}:{})});accepted=true;queueRequests.delete(intent);await refreshTask(id,version);}
-      catch(failure){if(id===selected&&version===selectionVersion){if(accepted)queueError='决定已提交，队列读取失败：'+failure.message;else if(offset===queueOffset)queueError=failure.message;if(!accepted)try{await refreshTask(id,version);}catch(refreshFailure){if(id===selected&&version===selectionVersion)queueError=failure.message+'；队列读取失败：'+refreshFailure.message;}}}
-      finally{decidingQueue.delete(key);if(id===selected&&version===selectionVersion)renderChat();}
+    function queueItem(taskId, work, orderVersion, decision, loadingPage, expanded, activeWork) {
+      const row = element('li', '', activeWork ? 'queue-current' : 'queue-item');
+      const mark = element('span', '', 'queue-mark');
+      mark.append(icon('file'));
+      row.append(mark);
+      const body = element('div', '', 'queue-body');
+      const firstLine = work.message.split('\n')[0];
+      const heading = firstLine.length > 96 ? firstLine.slice(0, 96) + '…' : firstLine;
+      const truncated = heading !== work.message;
+      body.append(element('h3', heading));
+      const labels = { queued: '等待前项完成', blocked: '准备受阻', started: '当前工作' };
+      const busy = Boolean(decision?.busy);
+      row.setAttribute('aria-busy', String(busy));
+      body.append(element('p', busy ? (activeWork ? '正在停止…' : '正在提交…') : activeWork ? statuses[current.status] : labels[work.status],
+        'status-text' + (work.status === 'blocked' ? ' queue-blocked' : '')));
+      let budget;
+      if (work.budget) {
+        const duration = work.budget.maxDurationMs;
+        const timeLimit = duration % 60000 === 0 ? duration / 60000 + ' 分钟' : duration / 1000 + ' 秒';
+        const limits = ['US$' + work.budget.maxEstimatedCostUsd, timeLimit];
+        if (work.budget.maxTotalTokens !== undefined) limits.push(work.budget.maxTotalTokens + ' token');
+        budget = element('p', '预算上限 · ' + limits.join(' · '), 'status-text queue-budget');
+        if (!activeWork) body.append(budget);
+      }
+      if (activeWork) body.append(element('p', '停止后，后续待办和已发生的效果会保留。', 'status-text'));
+      if (truncated) {
+        const details = element('details');
+        details.dataset.workId = work.id;
+        details.open = expanded;
+        const summary = element('summary', '查看完整要求');
+        summary.dataset.queueControl = work.id + '-requirements';
+        details.append(summary, element('p', work.message, 'status-text'));
+        body.append(details);
+      }
+      if (work.error) body.append(element('p', work.error, 'status-text queue-blocked'));
+      if (decision?.error) {
+        const failure = element('p', decision.error, 'status-text queue-error');
+        failure.setAttribute('role', 'alert');
+        body.append(failure);
+      }
+      row.append(body);
+      if (activeWork && budget) row.append(budget);
+      const actions = element('div', '', 'actions queue-actions');
+      const controlIcons = { edit: 'queue-edit', up: 'send', down: 'send', cancel: 'close', retry: 'queue-retry', stop: 'queue-stop' };
+      const controls = [
+        ['edit', '编辑待办', work.canEdit, () => openQueueEditor(taskId, work)],
+        ['up', '上移', work.canMoveUp, () => decideQueuedWork(taskId, work, 'up', { orderVersion })],
+        ['down', '下移', work.canMoveDown, () => decideQueuedWork(taskId, work, 'down', { orderVersion })],
+        ['cancel', '取消待办', work.canCancel, () => decideQueuedWork(taskId, work, 'cancel')],
+        ['retry', '重试准备', work.canRetry, () => decideQueuedWork(taskId, work, 'retry')],
+        ['stop', '停止当前工作', activeWork?.canStop, () => decideQueuedWork(taskId, activeWork, 'stop')],
+      ];
+      for (const [action, label, allowed, run] of controls) {
+        if (!allowed) continue;
+        const control = button(label, run, action === 'stop' ? 'subtle queue-stop' : 'subtle');
+        control.classList.add('queue-action-' + action);
+        control.prepend(icon(controlIcons[action]));
+        control.dataset.queueControl = work.id + '-' + action;
+        const stateVersion = action === 'stop' ? activeWork.stateVersion : work.stateVersion;
+        control.disabled = busy || loadingPage || (decision?.acceptedAtRead !== undefined && decision.stateVersion === stateVersion);
+        control.setAttribute('aria-label', label + ' ' + heading);
+        actions.append(control);
+      }
+      if (actions.childElementCount) row.append(actions);
+      return row;
     }
-    function openQueueEditor(id,work){
-      queueEdit={id,work,selection:selectionVersion,saving:false};byId('queue-edit-message').value=work.message;byId('queue-edit-cost').value=work.budget.maxEstimatedCostUsd;byId('queue-edit-duration').value=work.budget.maxDurationMs/1000;byId('queue-edit-tokens').value=work.budget.maxTotalTokens??'';byId('queue-edit-error').hidden=true;byId('queue-edit-save').disabled=false;byId('queue-edit-cancel').disabled=false;byId('queue-edit-dialog').showModal();
+    function loadQueuePage(offset) {
+      if (queuePageRequest !== null) return;
+      queuePageRequest = offset;
+      queueReadError = '';
+      renderWorkQueue();
+      void refreshTask(selected, selectionVersion);
     }
-    async function saveQueueEditor(event){
-      event.preventDefault();const record=queueEdit;if(!record||record.saving)return;const form=byId('queue-edit-form'),failure=byId('queue-edit-error');failure.hidden=true;
-      const budget={maxEstimatedCostUsd:Number(byId('queue-edit-cost').value),maxDurationMs:Math.round(Number(byId('queue-edit-duration').value)*1000),...(byId('queue-edit-tokens').value===''?{}:{maxTotalTokens:Number(byId('queue-edit-tokens').value)})};
-      if(!byId('queue-edit-message').value.trim()||!Number.isFinite(budget.maxEstimatedCostUsd)||budget.maxEstimatedCostUsd<=0){failure.textContent='请输入完整要求和大于 0 的费用估算上限。';failure.hidden=false;return;}
-      const payload={stateVersion:record.work.stateVersion,message:byId('queue-edit-message').value,budget},fingerprint=JSON.stringify(payload);if(record.request?.fingerprint!==fingerprint)record.request={fingerprint,id:crypto.randomUUID()};record.saving=true;byId('queue-edit-save').disabled=true;byId('queue-edit-cancel').disabled=true;form.setAttribute('aria-busy','true');let saved=false;
-      try{await api(taskPath(record.id)+'/queue/'+record.work.id+'/edit',{...payload,requestId:record.request.id});saved=true;if(queueEdit===record)byId('queue-edit-dialog').close();await refreshTask(record.id,record.selection);}
-      catch(error){if(!saved&&queueEdit===record){failure.textContent=error.message;failure.hidden=false;}else if(saved&&record.id===selected&&record.selection===selectionVersion){queueError='待办已保存，队列读取失败：'+error.message;renderChat();}}
-      finally{record.saving=false;form.setAttribute('aria-busy','false');if(queueEdit===record){byId('queue-edit-save').disabled=false;byId('queue-edit-cancel').disabled=false;}}
+    async function decideQueuedWork(id, work, action, details = {}, edit) {
+      const key = id + ':' + work.id;
+      const previous = queueDecisions.get(key);
+      if (id !== selected || previous?.busy || queuePageRequest !== null) return;
+      const decision = previous?.stateVersion === work.stateVersion ? previous : { stateVersion: work.stateVersion, requests: new Map() };
+      if (decision.acceptedAtRead !== undefined) return;
+      const version = selectionVersion;
+      const selectedHere = () => id === selected && version === selectionVersion;
+      const intent = JSON.stringify([action, details]);
+      const requestId = decision.requests.get(intent) ?? crypto.randomUUID();
+      decision.requests.set(intent, requestId);
+      decision.busy = true;
+      decision.error = '';
+      queueDecisions.set(key, decision);
+      if (edit) {
+        queueEditFields.disabled = true;
+        queueEditForm.setAttribute('aria-busy', 'true');
+      }
+      renderWorkQueue();
+      try {
+        await api(taskPath(id) + '/queue/' + work.id + '/' + action, { requestId, stateVersion: work.stateVersion, ...details });
+        decision.requests.delete(intent);
+        decision.acceptedAtRead = taskReadVersion;
+        if (edit && queueEdit === edit) queueEditDialog.close();
+      } catch (failure) {
+        if (edit && queueEdit === edit) queueEditError(failure.message);
+        else if (selectedHere()) decision.error = failure.message;
+      }
+      if (id === selected) {
+        const readSelection = selectionVersion;
+        try { await refreshTask(id, readSelection); }
+        catch (failure) {
+          if (id === selected && readSelection === selectionVersion) {
+            queueReadError = (decision.acceptedAtRead !== undefined ? '决定已提交。' : '') + '队列读取失败 · ' + failure.message;
+          }
+        }
+      }
+      decision.busy = false;
+      if (edit && queueEdit === edit) {
+        queueEditFields.disabled = false;
+        queueEditForm.removeAttribute('aria-busy');
+        if (queueEditDialog.open && document.activeElement === queueEditDialog) byId('queue-edit-message').focus();
+      }
+      if (id === selected) renderWorkQueue();
+    }
+    function queueEditError(message = '') {
+      const failure = byId('queue-edit-error');
+      failure.textContent = message;
+      failure.hidden = !message;
+    }
+    function openQueueEditor(id, work) {
+      queueEdit = { id, work, selection: selectionVersion };
+      byId('queue-edit-message').value = work.message;
+      byId('queue-edit-cost').value = work.budget.maxEstimatedCostUsd;
+      byId('queue-edit-duration').value = work.budget.maxDurationMs / 1000;
+      byId('queue-edit-tokens').value = work.budget.maxTotalTokens ?? '';
+      queueEditFields.disabled = false;
+      queueEditForm.removeAttribute('aria-busy');
+      queueEditError();
+      queueEditDialog.showModal();
+    }
+    function saveQueueEditor(event) {
+      event.preventDefault();
+      const edit = queueEdit;
+      if (!edit || queueEditFields.disabled || edit.selection !== selectionVersion) return;
+      const message = byId('queue-edit-message').value;
+      const maxEstimatedCostUsd = byId('queue-edit-cost').valueAsNumber;
+      const maxDurationMs = Math.round(byId('queue-edit-duration').valueAsNumber * 1000);
+      const tokens = byId('queue-edit-tokens');
+      const maxTotalTokens = tokens.value === '' ? undefined : tokens.valueAsNumber;
+      if (!message.trim() || !Number.isFinite(maxEstimatedCostUsd) || maxEstimatedCostUsd <= 0 ||
+          !Number.isSafeInteger(maxDurationMs) || maxDurationMs < 1 ||
+          (maxTotalTokens !== undefined && (!Number.isSafeInteger(maxTotalTokens) || maxTotalTokens < 1))) {
+        queueEditError('请输入完整要求和有效的预算。费用和时限须大于 0。');
+        return;
+      }
+      queueEditError();
+      void decideQueuedWork(edit.id, edit.work, 'edit', { message, budget: { maxEstimatedCostUsd, maxDurationMs, maxTotalTokens } }, edit);
     }
     function renderState(task) {
-      const state = element('section', '', 'inline-state' + (task.delivery ? ' delivery' : ''));
-      const actionWait=task.approvals?.some(action=>action.status==='pending'&&!action.decision)&&!task.userQuestion;
-      if (statuses[task.status]) state.append(element('p', task.status==='waiting_user'&&actionWait?'等待动作决定':statuses[task.status], 'status-text'));
-      if (task.question && ['waiting_user', 'clarifying'].includes(task.status)&&!actionWait) {
-        state.append(element('p', task.question));
+      const actionWait = !task.userQuestion && task.approvals?.some(action => action.status === 'pending' && !action.decision);
+      const asking = task.question && !actionWait && ['waiting_user', 'clarifying'].includes(task.status);
+      const state = element('section', '', 'inline-state');
+      const status = statuses[task.status];
+      if (status && !task.delivery && !asking && !actionWait && !(task.status === 'awaiting_confirmation' && task.brief)) {
+        state.append(element('p', status, 'status-text'));
+      }
+      if (asking) {
+        state.classList.add('task-question');
+        const head = element('div', '', 'question-head');
+        head.append(element('h2', task.question, 'question-title reply-bubble'), element('span', status, 'status-text'));
+        state.append(assistantMark('assistant-mark'), head);
         const question = task.userQuestion;
-        if (question?.credential) state.append(element('p', '请在本机终端接回会话并处理该请求。', 'status-text'));
-        if(question?.browserSignIn)state.append(element('p','请在网页登录中核对原请求、资料与浏览器后，逐次填充或接管回交。','status-text'),button('处理网页登录',()=>openLink('logins')));
-        else if (question?.options.length) {
-          const options = element('div', '', 'actions');
-          for (const option of question.options) options.append(button(option, () => { field.value = option; field.focus(); }));
-          state.append(options);
+        if (question?.credential || question?.browserSignIn) state.append(element('p', '请在本机终端接回会话并处理该请求。', 'status-text'));
+        else {
+          if (question?.detail) state.append(element('p', question.detail, 'status-text question-detail'));
+          if (question?.options.length) {
+            const options = element('div', '', 'question-choices');
+            options.setAttribute('role', 'group');
+            options.setAttribute('aria-label', '选择答复');
+            for (const option of question.options) {
+              const choice = button('', () => {
+                if (sending || field.disabled || field.readOnly) return;
+                field.value = option;
+                syncQuestionChoices();
+                field.focus();
+              }, 'question-choice');
+              choice.dataset.questionOption = option;
+              choice.append(element('span', option));
+              options.append(choice);
+            }
+            state.append(options, element('p', '选择后发送，也可以直接输入其他答复。', 'status-text question-help'));
+          }
         }
-      } else if (task.reason && ['failed', 'blocked', 'paused', 'needs_attention', 'budget_limited', 'interrupted'].includes(task.status)) {
+      } else if (task.status === 'interrupted') {
+        state.append(element('p', '后续待办已保留。', 'status-text'));
+      } else if (task.reason && ['failed', 'blocked', 'paused', 'needs_attention', 'budget_limited'].includes(task.status)) {
         state.append(element('p', task.reason, 'status-text'));
       }
       if (task.progress.steps.length && live.has(task.status)) {
@@ -561,6 +1246,10 @@ export const workbenchPage = String.raw`<!doctype html>
         }
         state.append(steps);
       }
+      if (live.has(task.status) && task.progress.tools.length) {
+        const names = { read: '读取文件', read_document: '读取文档', write: '写入交付文件', edit: '修改文件', bash: '执行工作区命令', task_verify: '核验结果', task_submit: '提交交付' };
+        state.append(element('p', '正在' + [...new Set(task.progress.tools.map(tool => names[tool.name] || '处理任务'))].join('、'), 'status-text task-activity'));
+      }
       if (['running', 'paused', 'budget_limited'].includes(task.status)) {
         const control = task.status === 'running' ? 'pause' : 'resume';
         if (control === 'resume') {
@@ -570,31 +1259,87 @@ export const workbenchPage = String.raw`<!doctype html>
           if (budget.maxTotalTokens !== null) limits.push(budget.maxTotalTokens + ' token');
           state.append(element('p', '继续额度 · ' + limits.join(' · '), 'status-text'));
         }
-        state.append(button(control === 'pause' ? '暂停' : '继续', () => taskAction(task.id, '/' + control, {})));
-        state.append(button('取消任务', () => {
-          if (confirm('取消这个任务？')) void taskAction(task.id, '/cancel', {});
+        const actions = element('div', '', 'actions task-run-actions');
+        actions.append(button(control === 'pause' ? '暂停' : '继续', () => taskAction(task.id, '/' + control, {})));
+        actions.append(button(task.workQueue ? '取消全部工作' : '取消任务', () => {
+          const question = task.workQueue ? '取消当前工作和全部未完成的待办？' : '取消这个任务？';
+          if (confirm(question)) void taskAction(task.id, '/cancel', {});
         }));
+        state.append(actions);
       }
       if (task.delivery) {
-        const avatar = element('img', '', 'delivery-avatar');
-        avatar.src = route + '/icon.svg';
-        avatar.alt = 'Kada';
-        state.prepend(avatar);
-        state.append(element('p', task.delivery.summary));
+        state.classList.add('delivery');
+        const content = element('div', task.delivery.summary, 'reply-bubble markdown');
+        if (task.delivery.html) content.innerHTML = task.delivery.html;
+        state.append(assistantMark('assistant-mark'), content);
+        const files = task.files.filter(file => !file.deliveryId);
+        const verified = files.filter(file => file.state === 'verified').length;
         const verification = element('details', '', 'status-text');
-        verification.append(element('summary', '验收记录'), element('p', task.delivery.verification));
+        const summary = element('summary');
+        summary.append(icon('verified'), '已验收' + (verified ? ' · ' + verified + ' 个文件' : ''));
+        summary.setAttribute('aria-label', '验收记录');
+        verification.append(summary, element('p', task.delivery.verification));
+        const reports = files.filter(file => /\.report\.json$/i.test(file.name));
+        if (reports.length) verification.append(...files.filter(file=>!reports.includes(file)).map(file=>deliveryFile(task.id,file)));
         state.append(verification);
+        state.append(...(reports.length ? reports : files).map(file => deliveryFile(task.id, file)));
       }
-      for (const file of task.files) {
-        if (file.state !== 'verified') {
-          state.append(element('p', file.name + ' · 已在验收后变化', 'status-text'));
-          continue;
-        }
-        const item = button('', () => showPreview(task.id, file, item), 'file-row');
-        item.append(byId('file-icon').content.cloneNode(true), element('span', (file.deliveryId?'较早交付 · ':'')+file.name), element('small', '快览'));
-        state.append(item);
+      if (task.needsResume && task.status === 'completed') {
+        const limits = [task.resumeBudget.maxDurationMs / 60000 + ' 分钟'];
+        if (task.resumeBudget.maxEstimatedCostUsd !== null) limits.unshift('US$' + task.resumeBudget.maxEstimatedCostUsd);
+        if (task.resumeBudget.maxTotalTokens !== null) limits.push(task.resumeBudget.maxTotalTokens + ' token');
+        state.append(element('p', '原任务额度已结束。继续修改将增加最多 ' + limits.join('、') + ' 的额度，原交付保留。', 'status-text resume-notice'));
+        const actions = element('div', '', 'actions');
+        actions.append(button('恢复额度后继续修改', () => taskAction(task.id, '/resume', {}), 'subtle'));
+        state.append(actions);
       }
       return state;
+    }
+    function deliveryFile(taskId, file) {
+      if (file.state !== 'verified') {
+        return element('p', file.name + (file.deliveryId ? ' · 原核验文件不可用' : ' · 已在验收后变化'), 'status-text');
+      }
+      const row = button('', () => showPreview(taskId, file, row), 'file-row');
+      row.setAttribute('aria-haspopup', 'dialog');
+      row.setAttribute('aria-controls', 'quicklook');
+      const label = element('small');
+      label.append(/\.(?:report\.json|html?)$/i.test(file.name)?'查看报告':'查看文件',icon('forward'));
+      row.append(icon('file'), element('span', file.name.replace(/\.(?:report\.json|html?)$/i,'')));
+      if (file.deliveryId) {
+        const verified = element('small', '', 'history-verified');
+        verified.append(icon('verified'), '已验证');
+        row.append(deliveryTime(file.completedAt), verified);
+      }
+      row.append(label);
+      return row;
+    }
+    function deliveryTime(completedAt) {
+      const date = new Date(completedAt);
+      const time = element('time', deliveryDate.format(date));
+      time.dateTime = date.toISOString();
+      return time;
+    }
+    function renderDeliveryHistory(task) {
+      const files = task.files.filter(file => file.deliveryId);
+      if (!files.length) return;
+      const section = element('section', '', 'inline-state delivery-history');
+      section.append(element('h2', '历史交付'));
+      section.append(...files.map(file => deliveryFile(task.id, file)));
+      return section;
+    }
+    function messageRows(messages, questionHistory) {
+      const ended = questionHistory.filter(question => question.status === 'ended');
+      const answered = new Map(questionHistory.filter(question => question.status === 'answered' && question.answerSequence !== undefined)
+        .map(question => [question.answerSequence, question]));
+      const rows = [];
+      for (const message of messages) {
+        while (ended.length && ended[0].createdAt <= message.timestamp) rows.push(renderQuestionReceipt(ended.shift()));
+        const receipt = message.role === 'user' && answered.get(message.sequence);
+        rows.push(receipt ? renderQuestionReceipt(receipt) : messageRow(message));
+        if (receipt) answered.delete(message.sequence);
+      }
+      rows.push(...ended.map(renderQuestionReceipt), ...questionHistory.filter(question => question.status === 'answered' && question.answerSequence === undefined).map(renderQuestionReceipt));
+      return rows;
     }
     function renderChat(scrollToEnd = false) {
       if (view !== 'chat') return;
@@ -602,48 +1347,68 @@ export const workbenchPage = String.raw`<!doctype html>
       const pinned = scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 76;
       const column = byId('column');
       const previousScroll = scroll.scrollTop;
-      byId('title').textContent = current?.title || (selected ? '会话' : '新对话');
+      renderTitle();
       if (!selected) column.replaceChildren(empty());
       else if (!current) column.replaceChildren(element('p', '正在读取会话…', 'status-text'));
       else {
         const seen = new Set(current.messages.map(message => message.sequence));
         const messages = [...older.filter(message => !seen.has(message.sequence)), ...current.messages];
-        column.replaceChildren(...messages.map(messageRow));
+        column.replaceChildren(...messageRows(messages, current.questionHistory ?? []));
         if (before ?? current.before) column.prepend(button('较早的消息', loadEarlier));
         if (current.brief && ['awaiting_confirmation', 'clarifying'].includes(current.status)) column.append(renderBrief(current));
-        if(current.approvals?.length)column.append(renderApprovals(current));
-        const queue=renderWorkQueue(current);if(queue)column.append(queue);
         const state = renderState(current);
         if (state.childNodes.length) column.append(state);
+        const followupSection = renderFollowup(current);
+        if (followupSection) column.append(followupSection);
+        if (current.approvals?.length) column.append(...renderApprovals(current));
+        const history = renderDeliveryHistory(current);
+        if (history) column.append(history);
       }
+      renderWorkQueue();
       const blocked = Boolean(current?.archived || current?.status === 'cancelled' || current?.userQuestion?.credential || current?.userQuestion?.browserSignIn);
       byId('compose').hidden = !token || Boolean(selected && !current);
       field.disabled = blocked;
       byId('attach').disabled = blocked;
-      byId('send').disabled = blocked || sending;
+      byId('send').disabled = blocked || sending || uploading;
+      byId('attach').disabled = blocked || sending || uploading;
+      byId('reference-existing').disabled = blocked || sending || uploading;
+      byId('reference-remove').disabled = sending || uploading;
       field.placeholder = current?.userQuestion ? '答复 Kada…' : current ? '继续交代…' : '给 Kada 发消息…';
+      syncQuestionChoices();
+      syncDockedPreview();
       if (scrollToEnd || pinned) scroll.scrollTop = scroll.scrollHeight;
       else scroll.scrollTop = previousScroll;
+      positionFollowup();
     }
-    function setReference(value) {
+    function setReference(value, name = value.split(/[\\/]/).at(-1)) {
       reference = value;
+      referenceName = value ? name : '';
       const label = byId('reference');
-      label.textContent = value ? '已引用 · ' + value : '';
+      byId('reference-name').textContent = referenceName;
+      label.title = value;
       label.hidden = !value;
     }
-    async function select(id) {
+    async function select(id, remember = true) {
+      chatDrafts.set(selected || 'new',{message:field.value,reference,referenceName,draft,fileUpload});
+      reportView=undefined;
+      if (followupDialog.open) followupDialog.close();
       closePreview();
+      if (remember) rememberView('chat', id);
       selected = id;
       current = undefined;
       older = [];
       before = null;
-      queueOffset=0;queueLoading=false;queueError='';
-      field.value = '';
-      draft = undefined;
-      setReference('');
+      queuePageRequest = null;
+      queueReadError = '';
+      const saved = chatDrafts.get(id || 'new');
+      field.value = saved?.message || '';
+      draft = saved?.draft;
+      fileUpload = saved?.fileUpload;
+      setReference(saved?.reference || '',saved?.referenceName);
       error();
+      byId('upload-state').hidden = true;
       const version = ++selectionVersion;
-      history.replaceState(null, '', route + (id ? '?task=' + encodeURIComponent(id) : ''));
+      updateAddress(id ? { task: id } : { view: 'new' });
       changeView('chat');
       renderChat(true);
       if (!id) return field.focus();
@@ -654,16 +1419,34 @@ export const workbenchPage = String.raw`<!doctype html>
       }
     }
     async function refreshTask(id, version, end = false) {
-      if(id!==selected||version!==selectionVersion)return;
-      const offset=queueOffset,read=++taskReadVersion;
-      const currentRead=()=>id===selected&&version===selectionVersion&&offset===queueOffset&&read===taskReadVersion;
-      try{
-        const next = await api(taskPath(id)+'?queueOffset='+offset);if(!currentRead())return;
-        queueLoading=false;
-        if (preview && !next.files.some(file => file.index === preview.file.index && file.deliveryId===preview.file.deliveryId && file.sha256 === preview.file.sha256)) closePreview();
-        if (JSON.stringify(next) === JSON.stringify(current)) return;
-        current = next;renderChat(end);
-      }catch(failure){if(!currentRead())return;if(current?.workQueue&&offset!==current.workQueue.offset){queueOffset=current.workQueue.offset;queueLoading=false;queueError=failure.message;renderChat();}throw failure;}
+      if (id !== selected || version !== selectionVersion) return;
+      const read = ++taskReadVersion;
+      const requestedPage = queuePageRequest;
+      const offset = requestedPage ?? current?.workQueue?.offset ?? 0;
+      const latest = () => id === selected && version === selectionVersion && read === taskReadVersion;
+      let next;
+      try { next = await api(taskPath(id) + '?queueOffset=' + offset); }
+      catch (failure) {
+        if (!latest()) return;
+        if (requestedPage === null) throw failure;
+        queuePageRequest = null;
+        queueReadError = failure.message;
+        renderWorkQueue();
+        return;
+      }
+      if (!latest()) return;
+      if (requestedPage !== null) queuePageRequest = null;
+      for (const [key, decision] of queueDecisions) {
+        if (key.startsWith(id + ':') && decision.acceptedAtRead !== undefined && read > decision.acceptedAtRead) {
+          queueDecisions.delete(key);
+        }
+      }
+      if (preview && !next.files.some(file => file.index === preview.file.index &&
+          file.deliveryId === preview.file.deliveryId && file.sha256 === preview.file.sha256)) closePreview();
+      if (JSON.stringify(next) === JSON.stringify(current)) { renderWorkQueue(); return; }
+      current = next;
+      renderChat(end);
+      return true;
     }
     async function loadEarlier() {
       const id = selected, version = selectionVersion;
@@ -680,41 +1463,58 @@ export const workbenchPage = String.raw`<!doctype html>
     async function taskAction(id, action, payload) {
       if (sending) return;
       sending = true;
+      actingTask = id + ':' + action;
       error();
       const version = selectionVersion;
+      renderChat();
       try {
         await api(taskPath(id) + action, payload);
         await refreshTask(id, version, true);
         await refreshDirectory();
       } catch (failure) {
-        error(failure.message);
+        if (id === selected && version === selectionVersion) error(failure.message);
         await refreshTask(id, version).catch(() => {});
       } finally {
         sending = false;
+        actingTask = undefined;
         byId('send').disabled = field.disabled;
+        if (id === selected && version === selectionVersion) renderChat();
       }
     }
     async function send(event) {
       event.preventDefault();
-      if (sending || !field.value.trim()) return;
+      if (sending || uploading || !field.value.trim()) return;
       const message = field.value.trim();
       const id = selected;
       const version = selectionVersion;
-      const questionId = current?.userQuestion?.id;
-      const fingerprint = JSON.stringify([id, message, reference, questionId]);
-      if (draft?.fingerprint !== fingerprint) draft = { fingerprint, requestId: crypto.randomUUID() };
-      const requestId = draft.requestId;
-      const payload = { message, ...(reference ? { reference } : {}), ...(questionId ? { questionId } : {}) };
+      const fingerprint = JSON.stringify([id, message, reference, id ? '' : selectedAssistant]);
+      if (draft?.fingerprint !== fingerprint) {
+        const questionId = current?.userQuestion?.id;
+        const assistant = !id && selectedAssistant ? { id: selectedAssistant.split('@')[0], revision: Number(selectedAssistant.split('@')[1]) } : undefined;
+        draft = { fingerprint, requestId: crypto.randomUUID(),
+          payload: { message, ...(reference ? { reference } : {}), ...(questionId ? { questionId } : {}), ...(assistant ? { assistant } : {}) } };
+      }
+      const { requestId, payload } = draft;
       sending = true;
       byId('send').disabled = true;
       field.readOnly = true;
       byId('attach').disabled = true;
+      syncQuestionChoices();
       error();
       try {
+        if (id && current?.status === 'completed') {
+          await refreshTask(id, version);
+          if (version !== selectionVersion) return;
+          if (current.needsResume) {
+            error('原任务额度已结束，请先在交付下方恢复额度。已输入的修改要求会保留。');
+            return;
+          }
+        }
         const receipt = await api(id ? taskPath(id) + '/messages' : '/threads',
           id ? { ...payload, requestId } : { ...payload, id: requestId });
         if (version === selectionVersion) {
           field.value = '';
+          chatDrafts.delete(id || 'new');
           draft = undefined;
           setReference('');
           if (id) await refreshTask(id, version, true);
@@ -728,48 +1528,52 @@ export const workbenchPage = String.raw`<!doctype html>
         field.readOnly = false;
         byId('attach').disabled = field.disabled;
         byId('send').disabled = field.disabled;
+        renderChat();
       }
     }
     function closePreview() {
       if (quicklook.open) quicklook.close();
     }
-    const previewPath = record => taskPath(record.id) + '/files/' + record.file.index;
-    async function showPreview(id, file, anchor) {
-      if (quicklook.open) closePreview();
-      const record = { id, file, anchor };
-      preview = record;
-      byId('preview-name').textContent = file.name;
-      byId('open-file').disabled = true;
-      const content = byId('preview-content');
-      content.replaceChildren(element('p', '正在读取交付…'));
-      if (wide.matches) {
-        byId('stage').classList.add('preview-open');
-        quicklook.show();
-      } else quicklook.showModal();
-      try {
-        const result = await api(previewPath(record) + '/preview', { sha256: file.sha256,deliveryId:file.deliveryId });
-        if (preview !== record || !quicklook.open) return;
-        if (result.kind === 'page') {
-          const frame = element('iframe');
-          frame.title = '交付页面';
-          frame.setAttribute('sandbox', 'allow-scripts');
-          frame.referrerPolicy = 'no-referrer';
-          frame.src = result.url;
-          content.replaceChildren(frame);
-          record.openUrl = result.openUrl;
-        } else if (result.kind === 'text') content.replaceChildren(element('pre', result.text));
-        else content.replaceChildren(element('p', '使用本机应用打开此交付。'));
-        byId('open-file').disabled = false;
-      } catch (failure) {
-        if (preview === record) content.replaceChildren(element('p', failure.message));
-      }
+    function layoutPreview() {
+      const active = docked && wide.matches;
+      app.toggleAttribute('data-docked', active);
+      byId('quicklook-title').textContent = active ? '交付预览' : '快速预览';
+      byId('dock-preview').setAttribute('aria-pressed', String(docked));
+      renderTitle();
+      syncDockedPreview();
     }
+    function togglePreviewLayout() {
+      docked = !docked;
+      layoutPreview();
+      if (!docked && !preview) closePreview();
+      updateAddress(view === 'inbox' ? { view: 'inbox' } : selected ? { task: selected } : { view: 'new' });
+    }
+    function syncDockedPreview() {
+      if (!app.hasAttribute('data-docked') || view !== 'chat' || !current || quicklook.open && preview) return;
+      const file = current.files.find(file => file.state === 'verified' && !file.deliveryId)
+        ?? current.files.find(file => file.state === 'verified');
+      const focus = document.activeElement;
+      if (file) void showPreview(current.id, file);
+      else if (!quicklook.open) {
+        byId('preview-name').textContent = '';
+        byId('open-file').disabled = true;
+        byId('preview-content').replaceChildren(element('p', '暂无可预览的交付文件。'));
+        quicklook.show();
+        byId('stage').classList.add('preview-open');
+      }
+      if (focus instanceof HTMLElement && focus !== document.body) focus.focus({ preventScroll: true });
+    }
+    ${workbenchPreviewScript}
     async function openLink(destination) {
+      if (sending || uploading) return;
+      chatDrafts.set(selected || 'new',{message:field.value,reference,referenceName,draft,fileUpload});
+      if ((field.value.trim() || reference || [...chatDrafts.values()].some(saved=>saved.message.trim() || saved.reference)) &&
+          !confirm('尚有未发送的消息或文件。离开工作台会丢弃这些输入，继续？')) return;
       try {
         const link = await api('/links/' + destination, {});
         location.assign(link.url);
       } catch (failure) {
-        if (byId('settings-dialog').open) byId('settings-dialog').close();
+        byId('settings-popover').hidePopover();
         changeView('chat');
         error(failure.message);
       }
@@ -779,46 +1583,138 @@ export const workbenchPage = String.raw`<!doctype html>
       loading = true;
       try {
         await refreshDirectory();
+        if (view === 'dashboard') await refreshOverview();
+        if(view==='followups')await refreshFollowups();
         if (selected && view === 'chat') await refreshTask(selected, selectionVersion);
       } catch (failure) { error(failure.message); }
       finally { loading = false; }
     }
     byId('toggle').addEventListener('click', () => sidebar(byId('app').classList.contains('sidebar-closed')));
     narrow.addEventListener('change', () => sidebar(!narrow.matches));
-    wide.addEventListener('change', closePreview);
+    wide.addEventListener('change', () => { closePreview(); layoutPreview(); });
     sidebar(!narrow.matches);
+    byId('back').addEventListener('click', () => moveNavigation(-1));
+    byId('forward').addEventListener('click', () => moveNavigation(1));
     byId('new').addEventListener('click', () => select(null));
-    byId('inbox').addEventListener('click', () => {
+    byId('product-new').addEventListener('click', () => select(null));
+    byId('product-chat').addEventListener('click',returnToProductChat);
+    byId('product-search').addEventListener('click',()=>byId('search').click());
+    byId('context-search').addEventListener('input',renderSidebar);
+    byId('product-ideas').addEventListener('click',()=>openProductPage('ideas'));
+    byId('product-library').addEventListener('click',()=>openProductPage('library'));
+    byId('product-settings').addEventListener('click',()=>openProductSettings());
+    byId('open-product-settings').addEventListener('click',()=>{byId('settings-popover').hidePopover();openProductSettings();});
+    byId('open-dashboard').addEventListener('click',()=>{byId('settings-popover').hidePopover();void openOverview();});
+    byId('open-followups').addEventListener('click',()=>{byId('settings-popover').hidePopover();void openFollowups();});
+    for (const control of byId('mobile-navigation').querySelectorAll('[data-mobile-view]')) control.addEventListener('click', () => {
+      const destination = control.dataset.mobileView;
+      if (destination === 'tasks') void openLink('workboard');
+      else if (destination === 'dashboard') void openOverview();
+      else if (destination === 'followups') void openFollowups();
+      else if (destination === 'inbox') openInbox();
+      else if (['library','ideas'].includes(destination)) void openProductPage(destination);
+      else if (view !== 'chat') {
+        closePreview();
+        rememberView('chat', selected || null);
+        changeView('chat');
+        updateAddress(selected ? { task: selected } : { view: 'new' });
+        renderChat();
+        if (selected) void refreshTask(selected, selectionVersion).catch(failure => error(failure.message));
+      }
+    });
+    byId('inbox').addEventListener('click', () => openInbox());
+    byId('notifications').addEventListener('click', () => openInbox());
+    byId('search').addEventListener('click', () => {
       if (!directory) return;
-      closePreview();
-      error();
-      changeView('inbox');
-      renderInbox();
-      void api('/brief').then(value=>{directory.brief=value;if(view==='inbox')renderInbox();}).catch(failure=>error(failure.message));
+      searchField.value = '';
+      renderSearch();
+      searchDialog.showModal();
+    });
+    searchField.addEventListener('input', renderSearch);
+    byId('close-search').addEventListener('click', () => searchDialog.close());
+    byId('refresh').addEventListener('click', refresh);
+    byId('refresh-chat').addEventListener('click', () => {
+      byId('settings-popover').hidePopover();
       void refresh();
     });
-    byId('refresh').addEventListener('click', refresh);
+    byId('dock-preview').addEventListener('click', () => {
+      byId('settings-popover').hidePopover();
+      togglePreviewLayout();
+    });
+    byId('close-docked').addEventListener('click', () => {
+      togglePreviewLayout();
+      byId('settings').focus();
+    });
     byId('workboard').addEventListener('click', () => openLink('workboard'));
-    byId('settings').addEventListener('click', () => byId('settings-dialog').showModal());
+    byId('assistant-settings').addEventListener('click', () => openLink('assistants'));
+    byId('chat-assistant').addEventListener('change', event => {
+      if (selected) return;
+      selectedAssistant = event.target.value;
+      updateAddress({ view: 'new' });
+    });
+    byId('open-workboard').addEventListener('click',()=>openLink('workboard'));
+    workspacePopover(byId('settings-popover'));
+    workspacePopover(byId('attachment-menu'));
     for (const item of document.querySelectorAll('[data-link]')) item.addEventListener('click', () => openLink(item.dataset.link));
-    byId('attach').addEventListener('click', () => {
+    byId('upload-file-button').addEventListener('click', () => {
+      if (sending || uploading) return;
+      byId('attachment-menu').hidePopover(); byId('attachment-file').click();
+    });
+    byId('attachment-file').addEventListener('change', async event => {
+      const file = event.target.files?.[0];
+      if (!file || sending || uploading) return;
+      if (file.size > 5 * 1024 * 1024) { error('每个文件最多 5 MiB，请选择较小的文件。'); return; }
+      if (!fileUpload || fileUpload.file.name !== file.name || fileUpload.file.size !== file.size || fileUpload.file.lastModified !== file.lastModified) fileUpload = { file, id: crypto.randomUUID() };
+      const attempt = fileUpload, version = selectionVersion;
+      uploading = true;
+      const notice = byId('upload-state');
+      notice.hidden = false; notice.textContent = '正在添加 ' + file.name + '…';
+      error(); renderChat();
+      try {
+        const response = await fetch(route + '/files/' + attempt.id, { method: 'PUT', headers: {
+          Authorization: 'Bearer ' + token, 'Content-Type': 'application/octet-stream', 'X-Kada-Filename': encodeURIComponent(file.name),
+        }, body: file, signal: AbortSignal.timeout(45000) });
+        const saved = await response.json();
+        if (!response.ok) throw new Error(saved.error || '文件添加失败，请重试。');
+        if (version === selectionVersion) setReference(saved.reference, saved.name);
+        fileUpload = undefined;
+        notice.hidden = true;
+      } catch (failure) {
+        if (version === selectionVersion) error(failure.message);
+        notice.hidden = true;
+      } finally { uploading = false; event.target.value = ''; renderChat(); }
+    });
+    byId('reference-remove').addEventListener('click', () => setReference(''));
+    byId('reference-existing').addEventListener('click', () => {
+      byId('attachment-menu').hidePopover();
       byId('reference-path').value = reference;
       byId('reference-dialog').showModal();
     });
     byId('reference-form').addEventListener('submit', () => setReference(byId('reference-path').value.trim()));
     byId('reference-cancel').addEventListener('click', () => byId('reference-dialog').close());
-    byId('queue-edit-form').addEventListener('submit',saveQueueEditor);
-    byId('queue-edit-cancel').addEventListener('click',()=>byId('queue-edit-dialog').close());
-    byId('queue-edit-dialog').addEventListener('cancel',event=>{if(queueEdit?.saving)event.preventDefault();});
-    byId('queue-edit-dialog').addEventListener('close',()=>{if(!byId('queue-edit-dialog').open)queueEdit=undefined;});
+    queueEditForm.addEventListener('submit', saveQueueEditor);
+    byId('queue-edit-cancel').addEventListener('click', () => queueEditDialog.close());
+    queueEditDialog.addEventListener('cancel', event => {
+      if (queueEditFields.disabled) event.preventDefault();
+    });
+    queueEditDialog.addEventListener('close', () => {
+      if (queueEditDialog.open) return;
+      const edit = queueEdit;
+      queueEdit = undefined;
+      if (!edit || edit.selection !== selectionVersion || queuePanel.hidden) return;
+      const trigger = queuePanel.querySelector('[data-queue-control="' + CSS.escape(edit.work.id) + '-edit"]:not(:disabled)');
+      (trigger || queuePanel).focus({ preventScroll: true });
+    });
     byId('compose').addEventListener('submit', send);
+    field.addEventListener('input', syncQuestionChoices);
     field.addEventListener('keydown', event => {
       if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) { event.preventDefault(); byId('compose').requestSubmit(); }
     });
     byId('close-quicklook').addEventListener('click', closePreview);
     document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && quicklook.open && !quicklook.matches(':modal') &&
-          !byId('settings-dialog').open && !byId('reference-dialog').open && !byId('queue-edit-dialog').open) closePreview();
+      if (!event.defaultPrevented && event.key === 'Escape' && quicklook.open && !app.hasAttribute('data-docked') && !quicklook.matches(':modal') &&
+          !byId('settings-popover').matches(':popover-open') && !byId('reference-dialog').open &&
+          !searchDialog.open && !queueEditDialog.open) closePreview();
     });
     quicklook.addEventListener('close', () => {
       if (quicklook.open) return;
@@ -826,26 +1722,44 @@ export const workbenchPage = String.raw`<!doctype html>
       preview = undefined;
       byId('stage').classList.remove('preview-open');
       byId('preview-content').replaceChildren();
+      byId('preview-history').hidden = true;
       if (anchor?.isConnected && view === 'chat') anchor.focus();
     });
     byId('open-file').addEventListener('click', async () => {
       const record = preview;
       if (!record) return;
+      if(record.report){openReport(record,record.report);return;}
       if (record.openUrl) {
         window.open(record.openUrl, '_blank', 'noopener,noreferrer');
         return;
       }
-      try { await api(previewPath(record) + '/open', { sha256: record.file.sha256,deliveryId:record.file.deliveryId }); }
+      try { await api(previewPath(record) + '/open', fileIdentity(record.file)); }
       catch (failure) { if (preview === record) byId('preview-content').replaceChildren(element('p', failure.message)); }
     });
     let polling = false;
+    let followupPolledAt = 0;
     setInterval(async () => {
-      if (!token || document.hidden || polling || sending || queueLoading || view !== 'chat' || !selected || !live.has(current?.status)&&!current?.workQueue?.poll) return;
+      if (view === 'dashboard') {
+        if (!token || document.hidden || overviewBusy || Date.now() - overviewUpdatedAt < 10000) return;
+        await refreshOverview(); return;
+      }
+      if(view==='followups'){
+        if(!token||document.hidden||polling||followupDialog.open||Date.now()-followupPolledAt<10000)return;
+        polling=true;followupPolledAt=Date.now();
+        try{await refreshFollowups();}finally{polling=false;}
+        return;
+      }
+      const activeApproval = current?.approvals?.some(approval => ['allowed', 'dispatching'].includes(approval.status));
+      const scheduledFollowup = current?.followUp?.routines.some(rule => rule.status === 'scheduled');
+      if (!token || document.hidden || polling || sending || queuePageRequest !== null || view !== 'chat' || !selected ||
+          (!live.has(current?.status) && !activeApproval && !current?.workQueue?.poll && !scheduledFollowup)) return;
+      if (!live.has(current?.status) && !activeApproval && !current?.workQueue?.poll && Date.now() - followupPolledAt < 10000) return;
+      followupPolledAt = Date.now();
       polling = true;
       const version = selectionVersion;
       try {
-        await refreshTask(selected, version);
-        if (version === selectionVersion && !live.has(current?.status)) await refreshDirectory();
+        const changed = await refreshTask(selected, version);
+        if (changed && version === selectionVersion && !live.has(current?.status)) await refreshDirectory();
       } catch (failure) { if (version === selectionVersion) error(failure.message); }
       finally { polling = false; }
     }, 1500);
@@ -860,9 +1774,24 @@ export const workbenchPage = String.raw`<!doctype html>
         token = session.token;
         sessionStorage.setItem(key, token);
       }
-      if (!token) { selected = null; renderChat(); return; }
+      if (!token) { selected = null; changeView('chat'); renderChat(); return; }
       await refreshDirectory();
-      await select(selected || directory.threads[0]?.id || null);
+      layoutPreview();
+      if (initial.get('view') === 'inbox') openInbox();
+      else if (initial.get('view') === 'dashboard') await openOverview();
+      else if(initial.get('view')==='followups')await openFollowups();
+      else if(['library','ideas'].includes(initial.get('view')))await openProductPage(initial.get('view'));
+      else if(initial.get('view')==='settings'){
+        openProductSettings();
+        const panel=initial.get('panel');
+        if(panel)await openLink(panel);
+      }
+      else if(initial.get('view')==='tasks')await openLink('workboard');
+      else if(initial.get('view')==='search'){
+        await select(selected || directory.threads[0]?.id || null);
+        byId('search').click();
+      }
+      else await select(initial.get('view') === 'new' || initial.has('assistant') ? null : selected || directory.threads[0]?.id || null);
     }
     start().catch(failure => {
       selected = null;

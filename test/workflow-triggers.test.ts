@@ -1,4 +1,4 @@
-// Deferred acceptance source only. Do not execute until the user resumes validation.
+// Acceptance coverage for original message-trigger workflow permissions and replay.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -13,10 +13,14 @@ const workflow: TeamWorkflow = { id: 'message-flow', revision: 1, roomRevision: 
   steps: [{ type: 'trigger', title: 'New human input', triggerType: 'message', next: 1 }, { type: 'end', title: 'End', status: 'completed', message: '' }] };
 
 async function fixture(t: TestContext, source: () => Promise<number> = async () => 10) {
-  const root = await mkdtemp(join(tmpdir(), 'kada-workflow-trigger-')); t.after(() => rm(root, { recursive: true, force: true }));
+  const root = await mkdtemp(join(tmpdir(), 'kada-workflow-trigger-'));
   const service = new LocalRoutines({ dataDir: root, validateMessageSource: source, validateRoom: async () => {}, validateWorkflow: async () => {},
+    roomOverview: async () => ({ status: 'completed', roomStatus: 'completed' }),
     execute: async occurrence => ({ status: 'started', room: { ...occurrence.room!, turnId: occurrence.id } }) });
-  t.after(() => service.close());
+  t.after(async () => {
+    await service.close();
+    await rm(root, { recursive: true, force: true });
+  });
   const input: RoutineInput = { id: 'original-message-rule', action: 'room', workspace: root, objective: 'Use only original permissions.',
     room: { id: teamId, revision: 1, memberId: taskId }, workflow: { id: workflow.id, revision: 1 },
     schedule: { kind: 'event' }, message: { taskId, keyword: 'deploy' }, budget: { maxEstimatedCostUsd: 0.1, maxDurationMs: 60000 } };

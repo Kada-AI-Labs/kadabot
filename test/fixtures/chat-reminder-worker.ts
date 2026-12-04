@@ -22,7 +22,7 @@ faux.setResponses(Array.from({ length: 8 }, () => async context => {
       { id: 'cancel-target', revision: 1, note: 'Chat applied reminder', schedule: editSchedule } : { id: 'cancel-target', revision: 1 }), { stopReason: 'toolUse' });
 }));
 const models = createModels(); models.setProvider(faux.provider);
-const runtime = new LocalRuntime({ dataDir, port: 4317, model, maxSubagents: 1, maxDurationMs: 600_000, review: false, discovery: false, web: false },
+const runtime = new LocalRuntime({ dataDir, port: 4317, model, maxSubagents: 1, maxDurationMs: 600_000, compactAtTokens:90_000, review: false, discovery: false, web: false },
   { models, routineClock: clock });
 try {
   if (mode === 'create') {

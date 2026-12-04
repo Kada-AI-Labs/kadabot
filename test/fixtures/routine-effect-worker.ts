@@ -58,7 +58,7 @@ const effect = defineExtension({ name: "routine_effect_fixture", wraps: [wrapToo
     throw new Error("Fixture did not interrupt the command");
   },
 }))] });
-const runtime = new LocalRuntime({ dataDir, port: 4317, model, maxSubagents: 1, maxDurationMs: 60_000, web: false, review: false, discovery: false },
+const runtime = new LocalRuntime({ dataDir, port: 4317, model, maxSubagents: 1, maxDurationMs: 60_000, compactAtTokens:90_000, web: false, review: false, discovery: false },
   { models, extensions: [effect], routineClock: clock });
 const routineId = "dispatch";
 try {
@@ -80,7 +80,7 @@ try {
         instructions: 'ORIGINAL_ROUTINE_RECOVERY_ROLE_27', tools: ['bash', 'read'], skills: [], ...(thinking ? { thinkingLevel: 'high' } : {}) }) : undefined;
       await runtime.routines.create({ id: routineId, action: "task", workspace, objective: "Dispatch one label.",
         ...(role ? { assistant: { id: role.id, revision: role.revision } } : {}),
-        schedule: { kind: "once", at: new Date(due).toISOString() }, budget: { maxEstimatedCostUsd: 1, maxDurationMs: 60_000, maxTotalTokens: 20_000 } });
+        schedule: { kind: "once", at: new Date(due).toISOString() }, budget: { maxEstimatedCostUsd: 1, maxDurationMs: 60_000, maxTotalTokens: 100_000 } });
       await until(async () => clock.waitingAt(due), Boolean);
       clock.advanceTo(due);
     }

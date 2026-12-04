@@ -237,7 +237,8 @@ export class Teaching {
       }
 
       const event = this.event(value.input, value.sensitive);
-      row.operations[value.requestId] = { state: "unknown", event, fingerprint };
+      const operation: Recording["operations"][string] = { state: "unknown", event, fingerprint };
+      row.operations[value.requestId] = operation;
       await atomicJson(this.path, values);
       await this.bridge.input(row.profile, row.driver, row.id, value.frameId, value.input);
 
@@ -251,7 +252,7 @@ export class Teaching {
         row.events.push(event);
       }
 
-      row.operations[value.requestId].state = "recorded";
+      operation.state = "recorded";
       await atomicJson(this.path, values);
       return { recorded: true, requestId: value.requestId };
     });

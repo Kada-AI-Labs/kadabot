@@ -28,7 +28,7 @@ const hold = mode === 'create' && stage === 'question-saved' ? [defineExtension(
   },
 })] })] : [];
 const runtime = new LocalRuntime({ dataDir: directory!, port: 4317, model: { provider: faux.provider.id, modelId: 'scripted' },
-  maxSubagents: 0, maxDurationMs: 600_000, review: false, web: false, discovery: false }, { models, extensions: hold });
+  maxSubagents: 0, maxDurationMs: 600_000, compactAtTokens:90_000, review: false, web: false, discovery: false }, { models, extensions: hold });
 try {
   if (mode === 'create') {
     await mkdir(workspace); await writeFile(statePath, JSON.stringify(state));

@@ -5,7 +5,9 @@ import {Type} from '@earendil-works/pi-ai';
 import { ArtifactError,artifactTarget } from './artifacts.js';
 import type { TaskStatus } from './client.js';
 import { kadaWebTheme } from './web-theme.js';
-import { Workspace } from './workspace.js';
+import { kadaBrandMark, kadaBrandSymbol } from './kada-brand.js';
+import { workspaceIcon, workspaceIcons } from './workspace-shell.js';
+import { TextFileError, Workspace } from './workspace.js';
 import {pageKitGuide,renderJsxPage} from './rakazo-page-kit.js';
 import { pageDataClientScript,pageDataHostScript,type PageDataBinding } from './page-data-bridge.js';
 
@@ -31,47 +33,91 @@ function previewShell(name: string, token: string,prefix:string,bridge?:string,n
   <title>${title} · Kada</title>
   <style>
     ${kadaWebTheme}
-    main { display: grid; grid-template-rows: auto minmax(240px, 1fr); min-height: 320px;
-      height: calc(100dvh - 2 * var(--window-gutter)); overflow: hidden; }
+    :root { --ui-font: "Noto Sans SC", "Microsoft YaHei UI", "Segoe UI", system-ui, sans-serif; }
+    body.kada-desktop { min-height: 100dvh; padding: 0; background: var(--surface); }
+    main.kada-window { display: grid; grid-template-rows: auto minmax(0, 1fr); width: 100%; min-height: 0;
+      height: 100dvh; overflow: hidden; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
+    .kada-titlebar { min-width: 0; min-height: 68px; gap: 14px; padding: 10px 22px;
+      border-radius: 0; background: var(--surface); }
+    .kada-titlebar h1 { font-size: 16px; font-weight: 600; line-height: 1.5; }
+    .kada-titlebar p { font-size: 12px; }
+    .kada-brand-mark { width: 30px; height: 30px; }
+    .file-identity { flex: 1; min-width: 0; }
+    .preview-actions { display: flex; align-items: center; flex: none; gap: 4px; }
+    .preview-actions > :is(a, button) { display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+      border: 0; border-radius: var(--control-radius); background: transparent; color: var(--ink); }
+    .preview-actions > :is(a, button):hover { background: var(--hover); }
+    .preview-actions > svg { box-sizing: content-box; padding-inline-end: 16px; border-inline-end: 1px solid var(--control-line); }
+    .workspace-icon { width: 20px; height: 20px; fill: none; stroke: currentColor;
+      stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
     iframe { display: block; width: 100%; height: 100%; border: 0; background: white; }
+    @media (max-width: 680px) {
+      main { height: 100dvh; margin: 0; }
+      .kada-titlebar { gap: 8px; padding-inline: 12px; }
+      .file-identity { padding-inline-start: 8px; }
+      .kada-titlebar h1 { font-size: clamp(16px, 4.4vw, 22px); }
+      .preview-actions > svg { display: none; }
+    }
+    @media print {
+      html, .kada-desktop, .kada-window { display: block; min-height: 0; margin: 0; padding: 0; background: white; }
+      main.kada-window { width: 100%; height: auto; border: 0; box-shadow: none; }
+      .kada-titlebar { display: none; }
+      iframe { height: 98vh; }
+    }
   </style>
 </head>
 <body class="kada-desktop">
+  ${kadaBrandSymbol}
+  ${workspaceIcons}
   <main class="kada-window">
-    <header class="kada-titlebar"><h1>${title}</h1><p>已保存的页面快照 · 此预览链接 10 分钟内有效</p></header>
+    <header class="kada-titlebar kada-title-identity">
+      ${kadaBrandMark}<div class="file-identity"><h1>${title}</h1><p title="此预览链接 10 分钟内有效">已验收的页面快照 · 只读交付</p></div>
+      <div class="preview-actions">${workspaceIcon('file')}
+        <a href="${prefix}/${token}/download" download aria-label="下载原文件" title="下载原文件">${workspaceIcon('download')}</a>
+        <button type="button" id="print-page" aria-label="打印预览" title="打印预览">${workspaceIcon('print')}</button>
+      </div>
+    </header>
     <iframe title="交付页面" sandbox="allow-scripts" referrerpolicy="no-referrer" src="${prefix}/${token}/document"></iframe>
   </main>
+  <script nonce="${nonce}">document.getElementById('print-page').addEventListener('click', () => window.print());</script>
   ${bridge?'<script nonce="'+nonce+'">'+pageDataHostScript(bridge,prefix+'/'+token+'/data')+'</script>':''}
 </body>
 </html>`;
 }
 
 export function createPagePreviews(origin:string,options:{prefix?:string;embedded?:boolean}={}) {
-  const prefix=options.prefix??'/page-preview',host=new URL(origin).host,snapshots=new Map<string,{name:string;source:string;expiresAt:number;available?:()=>Promise<boolean>;data?:PageDataBinding;bridge?:string}>();
-  async function issueSource(name:string,text:string,jsx:boolean,available?:()=>Promise<boolean>,data?:PageDataBinding) {
+  const prefix=options.prefix??'/page-preview',host=new URL(origin).host,snapshots=new Map<string,{name:string;source:string;originalBytes:Buffer;expiresAt:number;available?:()=>Promise<boolean>;data?:PageDataBinding;bridge?:string}>();
+  async function issueSource(name:string,text:string,jsx:boolean,available?:()=>Promise<boolean>,data?:PageDataBinding,originalBytes:Buffer=Buffer.from(text)) {
     if(!text.trim()||Buffer.byteLength(text)>(jsx?256*1024:1_048_576))throw new ArtifactError(400,'Choose a nonblank page within the original preview limits.');
     let source=text;
     if(jsx)try{source=await renderJsxPage(text);}catch(error){throw new ArtifactError(400,'The JSX page could not compile: '+(error as Error).message);}
     const now=Date.now();for(const [token,snapshot]of snapshots)if(snapshot.expiresAt<=now)snapshots.delete(token);
     while(snapshots.size>=16)snapshots.delete(snapshots.keys().next().value!);
-    const token=randomBytes(24).toString('base64url'),expiresAt=now+lifetimeMs,bridge=data?randomBytes(18).toString('base64url'):undefined;snapshots.set(token,{name,source,expiresAt,...(available?{available}:{}),...(data?{data,bridge}:{})});
+    const token=randomBytes(24).toString('base64url'),expiresAt=now+lifetimeMs,bridge=data?randomBytes(18).toString('base64url'):undefined;snapshots.set(token,{name,source,originalBytes,expiresAt,...(available?{available}:{}),...(data?{data,bridge}:{})});
     return {url:origin+prefix+'/'+token,expiresAt};
   }
   async function issue(status:TaskStatus,index:number,deliveryId?:string) {
     const artifact=await artifactTarget(status,index,deliveryId);
     const jsx=/\.jsx$/i.test(artifact.name);
     if(artifact.kind!=='file'||!(/\.html?$/i.test(artifact.name)||jsx)||artifact.bytes>(jsx?256*1024:1_048_576))throw new ArtifactError(400,'Choose a verified HTML file up to 1 MiB or JSX file up to 256 KiB.');
-    const {file,text}=await(await Workspace.open(artifact.workspace,{create:false})).readSnapshot(artifact.path);
+    const {file,data}=await(await Workspace.open(artifact.workspace,{create:false})).readBinarySnapshot(artifact.path,jsx?256*1024:1_048_576);
     if(file.sha256!==artifact.sha256)throw new ArtifactError(409,'This artifact changed after verification.');
+    if(data.includes(0))throw new TextFileError('HTML previews do not accept binary NUL bytes.');
+    let text:string;try{text=new TextDecoder('utf-8',{fatal:true}).decode(data);}catch{throw new TextFileError('HTML previews require valid UTF-8.');}
     if(!text.trim())throw new ArtifactError(400,'Choose a nonblank HTML page.');
-    return issueSource(artifact.name,text,jsx);
+    return issueSource(artifact.name,text,jsx,undefined,undefined,data);
   }
   async function handle(request:IncomingMessage,response:ServerResponse,url:URL) {
     if(!url.pathname.startsWith(prefix+'/'))return false;
-    const match=/^([A-Za-z0-9_-]{32})(?:\/(document|data))?$/.exec(url.pathname.slice(prefix.length+1));if(!match)return false;
-    const snapshot=snapshots.get(match[1]!),document=match[2]==='document',data=match[2]==='data';
-    if(!snapshot||snapshot.expiresAt<=Date.now()||!['GET',...(data?['POST']:[])].includes(request.method??'')||request.headers.host!==host||document&&(request.headers['sec-fetch-dest']!=='iframe'||request.headers['sec-fetch-site']!=='same-origin')||snapshot.available&&!await snapshot.available()) {
+    const match=/^([A-Za-z0-9_-]{32})(?:\/(document|data|download))?$/.exec(url.pathname.slice(prefix.length+1));if(!match)return false;
+    const snapshot=snapshots.get(match[1]!),document=match[2]==='document',data=match[2]==='data',download=match[2]==='download';
+    if(!snapshot||snapshot.expiresAt<=Date.now()||!['GET',...(data?['POST']:[])].includes(request.method??'')||request.headers.host!==host||document&&(request.headers['sec-fetch-dest']!=='iframe'||request.headers['sec-fetch-site']!=='same-origin')||download&&request.headers['sec-fetch-site']!=='same-origin'||snapshot.available&&!await snapshot.available()) {
       response.writeHead(404,{'Cache-Control':'no-store'});response.end('This page preview is unavailable. Open it again from Kada.');return true;
+    }
+    if(download){
+      const filename=encodeURIComponent(snapshot.name).replace(/[!'()*]/g,character=>'%'+character.charCodeAt(0).toString(16));
+      response.writeHead(200,{'Content-Type':'application/octet-stream','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Disposition':"attachment; filename*=UTF-8''"+filename});
+      response.end(snapshot.originalBytes);return true;
     }
     if(data){
       const send=(status:number,value:unknown)=>{response.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});response.end(JSON.stringify(value));return true;};

@@ -59,9 +59,10 @@ export async function demoFixture(delayMs = 0, maxDurationMs = 30_000) {
   const workspace = join(directory, "workspace");
   await prepareDemo(workspace);
   const { models, ref } = demoModels(workspace, { delayMs });
-  const config: Config = { dataDir: directory, port: 4317, model: ref, maxSubagents: 2, maxDurationMs, review: true, web: false, discovery: false };
+  // Scripted response sequences do not model summary turns; compaction cases set their own threshold.
+  const config: Config = { dataDir: directory, port: 4317, model: ref, maxSubagents: 2, maxDurationMs, compactAtTokens:90_000, review: true, web: false, discovery: false };
   const runtime = new LocalRuntime(config, { models });
-  return { directory, workspace, config, runtime, models, async close() { await runtime.close(); await rm(directory, { recursive: true, force: true }); } };
+  return { directory, workspace, config, runtime, models, async close() { await runtime.close(); await rm(directory, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } };
 }
 export async function until<T>(read: () => Promise<T>, done: (value: T) => boolean, timeoutMs = 15_000): Promise<T> {
   const end = Date.now() + timeoutMs;

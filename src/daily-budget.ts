@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { z } from "zod";
-import type { Api, AssistantMessage, Model, Models, Usage } from "@earendil-works/pi-ai";
-import { AssistantMessageEventStream } from "@earendil-works/pi-ai";
+import { createAssistantMessageEventStream } from "@earendil-works/pi-ai";
+import type { Api, AssistantMessage, AssistantMessageEventStream, Model, Models, Usage } from "@earendil-works/pi-ai";
 import { lazyStream } from "@earendil-works/pi-ai/api/lazy";
 import { defineDoc } from "@earendil-works/pi-durable";
 import { atomicJson, readJson, SerialQueue } from "./util.js";
@@ -244,7 +244,7 @@ export function dailyBudgetModels(
 
       if (["stream", "streamSimple", "streamDeferred", "fetchDeferred"].includes(String(property))) {
         return (model: Model<Api>, ...args: unknown[]) => {
-          const output = new AssistantMessageEventStream();
+          const output = createAssistantMessageEventStream();
           void (async () => {
             let source: AssistantMessageEventStream | undefined;
             try {
@@ -252,19 +252,11 @@ export function dailyBudgetModels(
               source = value.call(target, model, ...args) as AssistantMessageEventStream;
               for await (const event of source) {
                 if (event.type === "done") await budget.record(event.message, known(model));
+                if (event.type === "error") await budget.record(event.error, known(model));
                 output.push(event);
               }
               output.end(await source.result());
             } catch (error) {
-              if (source) {
-                try {
-                  output.end(await source.result());
-                  return;
-                } catch {
-                  // The stream failed before it could return a result.
-                }
-              }
-
               const fallback = lazyStream(model, async () => {
                 throw error;
               });

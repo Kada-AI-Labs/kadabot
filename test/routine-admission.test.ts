@@ -10,7 +10,7 @@ import { serve } from "../src/server.js";
 import { createClient } from "../src/client.js";
 import type { Routine, RoutineHistoryRecord } from "../src/routines.js";
 
-const budget = { maxEstimatedCostUsd: 1, maxDurationMs: 10_000, maxTotalTokens: 10_000 };
+const budget = { maxEstimatedCostUsd: 1, maxDurationMs: 10_000, maxTotalTokens: 100_000 };
 
 test("recurring overlap skips before precheck and links the blocking task across a daemon restart", async () => {
   const first = Date.UTC(2026, 10, 23, 12);

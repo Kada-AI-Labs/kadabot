@@ -456,9 +456,9 @@ export class TemplateVersions {
           draft.kept.push({item:'workflow-routine:'+rule.id,reason:'The workflow target was already stale or unavailable; its native rule is retained until explicit refresh.'});continue;
         }
         if(!rule.workspace||(await Workspace.open(rule.workspace,{create:false})).root!==context.root.root)throw new ShareError('The original workflow rule project changed.',409);
-        const workflow=clone(rule.workflow!),foreign=members.some(member=>(member.workspace??context.root.root)!==context.root.root);
-        workflow.revision=flow!.before.revision+1;
-        if(workflow.scope||foreign)workflow.scope=members.map(member=>({...member,workspace:member.workspace??context.root.root}));
+        const foreign=members.some(member=>(member.workspace??context.root.root)!==context.root.root);
+        const workflow={...clone(rule.workflow!),revision:flow!.before.revision+1,
+          scope:rule.workflow!.scope||foreign?members.map(member=>({...member,workspace:member.workspace??context.root.root})):undefined};
         const patch={room:{...rule.room!,revision:room.revision+1},workflow};
         if(existing){Object.assign(existing.patch,patch);existing.roomItem=room.item;existing.workflowItem=flow!.item;}
         else{const source=await this.runtime.routines.watchSource(rule.id);draft.steps.push({kind:'routine',item:'workflow-routine:'+rule.id,id:rule.id,revision:rule.revision,beforeStatus:rule.status as 'paused'|'scheduled',before:{...routineInputValue(rule)},patch,roomItem:room.item,workflowItem:flow!.item,linkOnly:true,...(source?{sourceFingerprint:source.fingerprint}:{})});}

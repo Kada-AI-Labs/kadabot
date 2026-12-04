@@ -7,7 +7,7 @@ import type { TaskStatus } from './client.js';
 import { Workspace } from './workspace.js';
 import { chartPage } from './chart-preview-page.js';
 
-type Chart = { title: string; type: 'bar' | 'line'; labels: string[]; series: { name: string; values: number[] }[] };
+type Chart = { title: string; subtitle?: string; type: 'bar' | 'line'; labels: string[]; series: { name: string; values: number[] }[] };
 const lifetimeMs = 10 * 60_000;
 
 export function parseChart(text: string): Chart {
@@ -24,18 +24,24 @@ export function parseChart(text: string): Chart {
       series.values.some(value => typeof value !== 'number' || !Number.isFinite(value) || Math.abs(value) > Number.MAX_SAFE_INTEGER))) {
     throw new ArtifactError(400, 'Provide a bar or line chart with a title, labels and matching finite numeric series.');
   }
-  return { title: chart.title, type: chart.type, labels: chart.labels, series: chart.series.map(({ name, values }) => ({ name, values })) };
+  return {
+    title: chart.title,
+    ...(label(chart.subtitle) ? { subtitle: chart.subtitle } : {}),
+    type: chart.type,
+    labels: chart.labels,
+    series: chart.series.map(({ name, values }) => ({ name, values })),
+  };
 }
 
 const title = Type.String({ minLength: 1, maxLength: 160 });
 const series = Type.Object({ name: title, values: Type.Array(Type.Number(), { minItems: 1, maxItems: 120 }) }, { additionalProperties: false });
-const chartSpec = Type.Object({ title, type: Type.Union([Type.Literal('bar'), Type.Literal('line')]),
+const chartSpec = Type.Object({ title, subtitle: Type.Optional(title), type: Type.Union([Type.Literal('bar'), Type.Literal('line')]),
   labels: Type.Array(title, { minItems: 1, maxItems: 120 }), series: Type.Array(series, { minItems: 1, maxItems: 6 }) }, { additionalProperties: false });
 
 export function chartArtifactExtension(workspace: Workspace) {
   return defineExtension({ name: 'local_chart_delivery', tools: [defineTool({
     name: 'save_chart',
-    description: 'Save a verified-delivery candidate for a bar or line chart. Use the real data with one number per label per series. After writing, submit the .chart.json file with the original task delivery. Inspect the existing file before retrying an interrupted write.',
+    description: 'Save a verified-delivery candidate for a bar or line chart. Use the real data with one number per label per series. Add an optional subtitle for units or context supplied by the source. After writing, submit the .chart.json file with the original task delivery. Inspect the existing file before retrying an interrupted write.',
     parameters: Type.Object({ path: Type.String({ pattern: '\\.chart\\.json$', maxLength: 4096 }), spec: chartSpec }, { additionalProperties: false }),
     execute: async ({ path, spec }, api, context) => {
       const chart = parseChart(JSON.stringify(spec));

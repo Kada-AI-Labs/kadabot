@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { Type } from "@earendil-works/pi-ai";
 import { createReadTool } from "@earendil-works/pi-durable/tools";
-import { defineExtension, defineTool } from "@earendil-works/pi-durable";
+import { defineExtension, defineTool, section } from "@earendil-works/pi-durable";
 import { acceptanceChecks, CheckSchema, type AcceptanceCheck } from "./checks.js";
 import { changeGoal, goalExtension, plain, type GoalState } from "./goal.js";
 import type { PathSnapshot, Workspace } from "./workspace.js";
@@ -44,7 +44,8 @@ export function preparationExtension(workspace: Workspace, defaults: TaskBudget|
   remote?: boolean;
   assistantDirectory?:{scope:AssistantDirectoryScope;count:number};
 } = {}) {
-  return defineExtension({ name: options.startGoal ? "local_conversation" : "local_preparation", tools: [
+  return defineExtension({ name: options.startGoal ? "local_conversation" : "local_preparation", sections: [section('task_preparation_workflow', () =>
+    'When the owner requests a file/report deliverable or other substantive execution, save the actual proposal with task_prepare before ending the turn. A prose-only plan leaves no confirmable brief in the interface. Never ask the owner to confirm a plan that you have not saved with that tool. Questions, advice, reading existing files, reminders, assistant settings and planning records remain ordinary conversation. Only the original host confirmation authorizes execution.')], tools: [
     createReadTool(),
     ...goalExtension().tools!.filter(t => !options.startGoal && t.name === "task_status"),
     defineTool({

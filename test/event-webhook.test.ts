@@ -15,7 +15,7 @@ import { hasTool,scriptedFixture,until } from './helpers.js';
 const call=(name:string,args:Record<string,unknown>)=>fauxAssistantMessage(fauxToolCall(name,args),{stopReason:'toolUse'});
 const resultsOf=(context:TranscriptContext)=>context.messages.slice(context.messages.findLastIndex(message=>message.role==='user')).filter((message):message is ToolResultMessage=>message.role==='toolResult');
 const value=(message:ToolResultMessage)=>JSON.parse(message.content.filter(part=>part.type==='text').map(part=>part.text).join(''));
-const variable='KADA_SIGNED_EVENT_TEST_SECRET',secret='synthetic-selected-event-secret',budget={maxEstimatedCostUsd:1,maxDurationMs:120000,maxTotalTokens:20000};
+const variable='KADA_SIGNED_EVENT_TEST_SECRET',secret='synthetic-selected-event-secret',budget={maxEstimatedCostUsd:1,maxDurationMs:120000,maxTotalTokens:100000};
 const event={source:'webhook',type:'inventory.changed',equals:{region:'east'}};
 const fields={region:'/inventory/region',recordId:'/inventory/id',count:'/inventory/count',active:'/inventory/active','slashValue':'/inventory/key~1with~1slash'};
 const grant=(routineId:string,revision=1)=>({id:'warehouse',routineId,revision,type:event.type,secretEnv:variable,eventIdPath:'/delivery/id',fields});

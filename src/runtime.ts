@@ -75,7 +75,7 @@ import { historyExtension, historyInstructions, historyMatch, historyQuery, type
 import { HistoryRecallDoc,automaticHistoryExtension,recallDisclosure,recallMatch,recallTerms,type HistoryRecallSnapshot } from './history-recall.js';
 import { projectCatalogExtension, projectCatalogSections, projectTasksExtension, type ProjectCatalogSection } from './project-tasks.js';
 import { chatWorkItemsExtension } from './chat-work-items.js';
-import { Questions, QuestionError, currentQuestion, questionExtension, recordQuestionAnswer } from './questions.js';
+import { Questions, QuestionError, currentQuestion, questionExtension, questionHistory, recordQuestionAnswer } from './questions.js';
 import { ApplicationCredentials, CredentialError, type CredentialNetwork } from './application-credentials.js';
 import { credentialTools, credentialExecution } from './credential-tools.js';
 import { Assistants, AssistantError, assistantCollaboratorRef, assistantProject, assistantRef,
@@ -764,8 +764,9 @@ export class LocalRuntime {
           const id=Number(record.id),human=record.type==='input'&&record.requestId?.startsWith('user:')&&!record.requestId.startsWith('user:browser-sign-in-')&&!protectedRequests.has(record.requestId);
           if(human&&record.status==='queued')break;
           if(human&&record.entry!==undefined){
-            const entry=await active.storage.entry(record.entry,ctx);
-            if(!entry)throw new TaskConflictError('The original message transcript is unavailable.');
+            const storedEntry=await active.storage.entry(record.entry,ctx);
+            if(!storedEntry)throw new TaskConflictError('The original message transcript is unavailable.');
+            const entry=storedEntry.entry;
             if(UserEntry.is(entry)){
               const text=redactCredentials((entry.model??[]).flatMap(message=>message.role==='user'?(typeof message.content==='string'?[message.content]:message.content.flatMap(part=>part.type==='text'?[part.text]:[])):[]).join('\n'));
               if(text.length>32000)throw new TaskConflictError('The original message exceeds its native trigger payload bound.');
@@ -1115,6 +1116,10 @@ export class LocalRuntime {
     teamSettingsCreate?:{requestId:string;fingerprint:string};
   } = {}): Promise<TaskMeta> {
     return this.changes.run(async () => {
+      if(this.closing&&options.requireRoutineAdmission&&options.signal&&!options.signal.aborted){
+        // Let Pi retain the claimed occurrence when shutdown interrupts queued admission.
+        await new Promise<void>(resolve=>options.signal!.addEventListener('abort',()=>resolve(),{once:true}));
+      }
       options.signal?.throwIfAborted();
       if (this.closing) throw new Error("Runtime is shutting down");
       const requireAdmission=options.requireAdmission??options.requireRoutineAdmission;
@@ -2491,6 +2496,12 @@ export class LocalRuntime {
       return { cursor: latest ?? null, messages, progressEvents, messageEntries };
     });
   }
+  async workbenchQuestionHistory(id: string) {
+    return this.changes.run(async () => {
+      const active = await this.open(await this.metadata(id), false);
+      return questionHistory(active.harness, active.root.id);
+    });
+  }
   async sharedThreadMessages(id: string, before?: EntryId) {
     return this.changes.run(async () => {
       const active = await this.open(await this.metadata(id), false);
@@ -3425,8 +3436,8 @@ export class LocalRuntime {
     do {
       const page = await active.storage.scanSubmissions({conversationId:active.root.id,order:'ascending'},200,cursor,ctx);
       for(const submission of page.items)if(submission.type==='input'&&submission.entry!==undefined&&submission.requestId?.startsWith('user:')&&!submission.requestId.startsWith('user:browser-sign-in-')&&!protectedRequests.has(submission.requestId)){
-        const entry=await active.storage.entry(submission.entry,ctx);
-        if(entry&&UserEntry.is(entry))for(const message of entry.model??[])if(message.role==='user')messages.push(redactCredentials(userOwnedInput(typeof message.content==='string'?message.content:message.content.filter(block=>block.type==='text').map(block=>block.text).join('\n'))));
+        const storedEntry=await active.storage.entry(submission.entry,ctx);
+        if(storedEntry&&UserEntry.is(storedEntry.entry))for(const message of storedEntry.entry.model??[])if(message.role==='user')messages.push(redactCredentials(userOwnedInput(typeof message.content==='string'?message.content:message.content.filter(block=>block.type==='text').map(block=>block.text).join('\n'))));
       }
       cursor = page.next;
     } while (cursor);
@@ -3576,9 +3587,8 @@ export class LocalRuntime {
   private async latest(active: TaskReader, conversationId = active.root.id) {
     let cursor: Cursor | undefined;
     do {
-      const page = await active.storage.scanSubmissions({ conversationId, order: 'descending' }, 1, cursor, ctx);
-      const latest = page.items[0];
-      if (!threadPostWakeId(latest)) return latest;
+      const page = await active.storage.scanSubmissions({ conversationId, order: 'descending' }, 200, cursor, ctx);
+      for(const submission of page.items)if(submission.type==='input'&&!threadPostWakeId(submission))return submission;
       cursor = page.next;
     } while (cursor);
   }
@@ -5420,13 +5430,14 @@ export class LocalRuntime {
     }
   }
   async close(): Promise<void> {
-    this.closing = true; clearInterval(this.timer);this.loginAbort.abort();this.browserLogins.linked.disconnect();await Promise.allSettled([...this.loginFills]);
+    this.closing = true; clearInterval(this.timer);this.loginAbort.abort();this.browserLogins.linked.disconnect();
+    await this.routines.close();
+    await Promise.allSettled([...this.loginFills]);
     await this.briefRun;await this.teaching.close();
     await this.remoteComputerWork.close();
     await this.appEventSubscriptions.close();
     await this.gmailWatches.close();
     await this.calendarWatches.close();
-    await this.routines.close();
     await this.mcp.close();
     await this.changes.run(async () => { await Promise.all([...this.active.keys()].map(id => this.closeTask(id))); });
     this.toolResults.clear();

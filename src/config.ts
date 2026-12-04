@@ -16,7 +16,7 @@ export function thinkingLevel(value: unknown): ModelThinkingLevel | undefined {
   return value as ModelThinkingLevel;
 }
 
-export interface ModelRef { provider: string; modelId: string }
+export type ModelRef = { provider: string; modelId: string };
 export interface RemoteComputer { name: string; origin: string; assistant?: { taskId:string; tokenEnv:string } }
 export type NativeMobileConfig={name:string;discovery?:boolean;relayOrigin?:string;relayTokenEnv?:string;pushRelayOrigin?:string};
 export function nativeMobileConfig(input:unknown):NativeMobileConfig{

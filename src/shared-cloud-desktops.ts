@@ -25,9 +25,9 @@ export class SharedCloudDesktops{
   private async paired<T>(actor:CloudDesktopActor,work:(device:RemoteDevice)=>Promise<T>,identity=false){
     const result=await this.devices.withPairedDevice(actor.tokenHash,async device=>{
       const pairingId=createHash('sha256').update('kada:browser-pairing:'+device.tokenHash).digest('hex');
-      if(device.accountId!==actor.accountId||device.deviceId!==actor.deviceId||pairingId!==actor.pairingId)throw new CloudComputerError(401,'The original paired cloud desktop identity changed.');return work(device);
+      if(device.accountId!==actor.accountId||device.deviceId!==actor.deviceId||pairingId!==actor.pairingId)throw new CloudComputerError(401,'The original paired cloud desktop identity changed.');return {value:await work(device)};
     },identity?'identity':undefined);
-    if(result===undefined)throw new CloudComputerError(401,'The original device is no longer paired.');return result;
+    if(result===undefined)throw new CloudComputerError(401,'The original device is no longer paired.');return result.value;
   }
   private grants(device:RemoteDevice){const result=z.array(cloudDesktopGrantSchema).max(64).safeParse(device.sharedCloudDesktops??[]);if(!result.success)throw new CloudComputerError(409,'The original shared cloud desktop grants are invalid.');return result.data;}
   private async grant(device:RemoteDevice,scopeId:string){const grant=this.grants(device).find(row=>cloudDesktopScopeId(row)===scopeId);if(!grant)throw new CloudComputerError(404,'The original cloud desktop grant was withdrawn or replaced.');if((await Workspace.open(grant.workspace,{create:false})).root!==grant.workspace)throw new CloudComputerError(409,'The original desktop project changed.');return grant;}

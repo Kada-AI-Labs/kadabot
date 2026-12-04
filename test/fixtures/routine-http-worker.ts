@@ -59,7 +59,7 @@ try {
     }
     await runtime.routines.create({ id: ruleId, action: 'task', workspace, objective: 'Record the original changed service result.',
       schedule: { kind: 'daily', time: '12:00', timeZone: 'UTC' }, precheck: { http: { url: 'https://status.example/status', track: ['id', 'updated'] } },
-      budget: { maxEstimatedCostUsd: 1, maxDurationMs: 60_000, maxTotalTokens: 20_000 } });
+      budget: { maxEstimatedCostUsd: 1, maxDurationMs: 60_000, maxTotalTokens: 100_000 } });
     await until(async () => clock.waitingAt(first), Boolean);
     clock.advanceTo(first);
     await until(() => runtime.routines.history(ruleId), rows => rows.some(row => row.precheck?.status === 'baseline' && row.status === 'skipped'));

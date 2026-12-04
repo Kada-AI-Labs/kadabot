@@ -35,9 +35,9 @@ test('direct source reads only original user/allowlisted accounts and never trea
 });
 
 test('direct callbacks share original native occurrence receipts without creating a broker cursor or saving unselected data',async t=>{
-  const root=await mkdtemp(join(tmpdir(),'kada-direct-composio-'));t.after(()=>rm(root,{recursive:true,force:true}));
+  const root=await mkdtemp(join(tmpdir(),'kada-direct-composio-'));
   for(const [key,value] of [[config.tokenEnv,'SYNTHETIC_DIRECT_KEY'],[config.webhookSecretEnv,'SYNTHETIC_CALLBACK_PRIVATE_65']]){const previous=process.env[key!];process.env[key!]=value;t.after(()=>{if(previous===undefined)delete process.env[key!];else process.env[key!]=previous;});}
-  const routines=new LocalRoutines({dataDir:root,execute:async()=>({status:'notified'})});t.after(()=>routines.close());
+  const routines=new LocalRoutines({dataDir:root,execute:async()=>({status:'notified'})});
   const rule=await routines.create({id:'direct-notify',action:'notify',objective:'Notify the original selected object.',schedule:{kind:'event'},event:{source:'webhook',type:'app.changed',equals:{objectId:'object_1'}}});
   const bindings=new Map<string,BrokerInventory['triggers'][number]>();
   const type={slug:'APP_CHANGED',toolkit:'exampleapp',name:'Changed',description:'Synthetic',config:{},payload:{}};
@@ -46,10 +46,10 @@ test('direct callbacks share original native occurrence receipts without creatin
     async inventory(){return {triggers:[...bindings.values()],unbound:[],limits:{plan:'direct',eventsPerDay:null},usage:{eventsToday:null}};},
     async create(){bindings.set('trigger_original',{triggerId:'trigger_original',slug:type.slug,toolkit:type.toolkit,connectedAccountId:'ca_original',enabled:true,remote:{state:'enabled',config:{}},dropped:{}});return {triggerId:'trigger_original'};},async setEnabled(){},async remove(){},async poll(){assert.fail('A direct callback source must not poll a copied queue.');},async testEvent(){assert.fail('No synthetic provider event is sent.');},
   };
-  const service=new AppEventSubscriptions(root,routines,undefined,client,config);t.after(()=>service.close());
+  const service=new AppEventSubscriptions(root,routines,undefined,client,config);t.after(async()=>{await service.close();await routines.close();await rm(root,{recursive:true,force:true});});
   await service.save({requestId:'save_direct',name:'Original direct source',enabled:true,spec:{routineId:rule.id,routineRevision:rule.revision,toolkit:type.toolkit,slug:type.slug,connectedAccountId:'ca_original',config:{},fields:{objectId:'/data/id'}}});await service.synchronize();
   const now=Date.now(),event=composioEvent({id:'evt_original',type:'composio.trigger.message',metadata:{trigger_id:'trigger_original',trigger_slug:type.slug,connected_account_id:'ca_original',user_id:'user_original'},data:{id:'object_1',unselected:'NEVER_PERSIST_EVENT_SECRET'}},config,{id:'evt_original',timestamp:now},now)!;
-  assert.equal((await service.receiveDirect(event)).accepted,true);await service.receiveDirect(event);assert.equal((await routines.history(rule.id)).length,1);
+  assert.equal((await service.receiveDirect(event)).accepted,true);await service.receiveDirect(event);assert.equal(new Set((await routines.history(rule.id)).map(row=>row.id)).size,1);
   const saved=await readFile(join(root,'app-event-subscriptions.json'),'utf8');assert.equal(Object.keys(JSON.parse(saved).cursors).length,0);assert(!saved.includes('NEVER_PERSIST_EVENT_SECRET'));assert(!saved.includes('SYNTHETIC_DIRECT_KEY'));assert(!saved.includes('SYNTHETIC_CALLBACK_PRIVATE_65'));
   process.env[config.webhookSecretEnv]='SYNTHETIC_CHANGED_CALLBACK_KEY';await assert.rejects(service.receiveDirect(event));
 });

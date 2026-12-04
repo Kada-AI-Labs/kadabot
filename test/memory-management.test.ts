@@ -101,7 +101,7 @@ test("an open Pi chat respects a live capture toggle and can still use existing 
   const models = createModels();
   models.setProvider(provider.provider);
   const config = { dataDir: f.data, port: 4317, model: { provider: "memory-capture", modelId: "scripted" },
-    maxSubagents: 1, maxDurationMs: 30_000, discovery: true, web: false };
+    maxSubagents: 1, maxDurationMs: 30_000, compactAtTokens:90_000, discovery: true, web: false };
   const runtime = new LocalRuntime(config, { models, discovery: { home: f.home } });
   try {
     const task = await runtime.create("Ordinary chat", f.alpha, [], { chat: true });
@@ -330,7 +330,7 @@ test('M07 memory searched through a real Pi tool is recorded when supplied',asyn
       fauxAssistantMessage('已查到项目标记。'),
     ]);
     const models=createModels();models.setProvider(provider.provider);
-    runtime=new LocalRuntime({dataDir:f.data,port:4317,model:{provider:'memory-search',modelId:'scripted'},maxSubagents:1,maxDurationMs:30000,discovery:true,web:false},{models,discovery:{home:f.home}});
+    runtime=new LocalRuntime({dataDir:f.data,port:4317,model:{provider:'memory-search',modelId:'scripted'},maxSubagents:1,maxDurationMs:30000,compactAtTokens:90_000,discovery:true,web:false},{models,discovery:{home:f.home}});
     const task=await runtime.create('你好，只做普通聊天。',f.alpha,[],{chat:true});
     const done=await until(()=>runtime!.status(task.id),status=>status.status==='answered');
     const result=done.messages.find(message=>message.role==='toolResult'&&message.toolName==='user_memory_search');

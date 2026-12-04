@@ -50,5 +50,6 @@ test('workbench CLI refuses an older same-version backend before issuing a link'
   const old=createHttpServer((req,res)=>{if(req.method!=='GET')writes++;res.setHeader('content-type','application/json').end(JSON.stringify({status:'ok',version:VERSION,capabilities:['ordinary-chat','desktop-workbench','workbench-approvals','workbench-queue','workbench-queue-edit']}));});
   await new Promise<void>(done=>old.listen(0,'127.0.0.1',done));t.after(async()=>{await new Promise<void>(done=>old.close(()=>done()));await f.close();});
   const config={...f.settings,port:(old.address() as {port:number}).port},file=join(f.directory,'older-workbench-config.json');await writeFile(file,JSON.stringify(config));await writeFile(join(f.directory,'token'),'synthetic-workbench-owner-token');
-  await assert.rejects(promisify(execFile)(process.execPath,['--import','tsx','src/cli.ts','workbench','--workspace',f.workspace,'--config',file]),/工作台动作审批|后台版本/);assert.equal(writes,0);
+  await assert.rejects(promisify(execFile)(process.execPath,['--import','tsx','src/cli.ts','workbench','--workspace',f.workspace,'--config',file],
+    { env: { ...process.env, HARNESS_PORT: String(config.port), HARNESS_DATA_DIR: config.dataDir } }),/工作台动作审批|后台版本/);assert.equal(writes,0);
 });

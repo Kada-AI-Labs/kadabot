@@ -144,11 +144,11 @@ export class ComputerBridge {
     let cursor: string | undefined;
     do { const page = await client.listTools({ cursor }); available.push(...page.tools); cursor = page.nextCursor; } while (cursor);
     for (const name of config.tools) if (!available.some(t => t.name === name)) throw new Error(`Configured computer tool not found: ${name}`);
-    if(config.desktop?.driver===platformDesktopServer){
+    if(config.transport!=='embedded'&&config.desktop?.driver===platformDesktopServer){
       if(client.getServerVersion()?.name!==platformDesktopServer||platformDesktopControlTools.some(name=>!available.some(tool=>tool.name===name)))throw new Error('Select the original Cua Driver and its native permission/session controls.');
       this.tools=config.tools.map(name=>platformDesktopTool(available.find(tool=>tool.name===name)!));
       this.desktopIdentity=platformDesktopIdentity({...config,desktop:config.desktop},client.getServerVersion()!,this.tools);await this.desktopOwnership?.bind(this.desktopIdentity.key);await this.windowsControl(client);
-    }else if(config.desktop){
+    }else if(config.transport!=='embedded'&&config.desktop?.driver===windowsDesktopServer){
       if(client.getServerVersion()?.name!==windowsDesktopServer||!available.some(tool=>tool.name==='ControlStatus'))throw new Error('The selected Windows-MCP driver must identify itself and expose its original control status.');
       this.tools=config.tools.map(name=>windowsDesktopTool(available.find(tool=>tool.name===name)!));
       this.desktopIdentity=windowsDesktopIdentity({...config,desktop:config.desktop},client.getServerVersion()!,this.tools,config.transport==='http'&&config.tokenEnv?process.env[config.tokenEnv]:undefined);
@@ -178,7 +178,14 @@ export class ComputerBridge {
   }
 
   browserKey() {
-    if(this.ready&&this.config?.desktop&&this.client&&this.desktopIdentity){const config=this.config,current=config.desktop.driver===platformDesktopServer?platformDesktopIdentity({...config,desktop:config.desktop},this.client.getServerVersion()!,this.tools):windowsDesktopIdentity({...config,desktop:config.desktop},this.client.getServerVersion()!,this.tools,config.transport==='http'&&config.tokenEnv?process.env[config.tokenEnv]:undefined);return current.key===this.desktopIdentity.key?current.key:undefined;}
+    const config=this.config;
+    if(this.ready&&config&&config.transport!=='embedded'&&config.desktop&&this.client&&this.desktopIdentity){
+      const desktop=config.desktop;
+      const current=desktop.driver===platformDesktopServer
+        ?platformDesktopIdentity({...config,desktop},this.client.getServerVersion()!,this.tools)
+        :windowsDesktopIdentity({...config,desktop},this.client.getServerVersion()!,this.tools,config.transport==='http'&&config.tokenEnv?process.env[config.tokenEnv]:undefined);
+      return current.key===this.desktopIdentity.key?current.key:undefined;
+    }
     if(this.ready&&this.embeddedIdentity&&this.client?.getServerVersion()?.name===cloudComputerAdapter)return this.embeddedIdentity.key;
     if (!this.ready || this.client?.getServerVersion()?.name !== browserAdapter || !this.config) return undefined;
     if(this.config.transport==='embedded')return undefined;

@@ -195,7 +195,7 @@ export class SavedPages {
       const plan=this.mergePlan(page,id,version,generation,actor,input);if(preview)return plan;
       if(!('requestId'in input)||input.revision!==plan.revision||input.previewToken!==plan.previewToken)throw new SavedPageError(409,'The current data changed after this merge preview. Keep the draft and review the new merge.');
       if(plan.unresolved.length||plan.value===undefined)throw new SavedPageError(409,'Choose every original conflict path before saving the merge.');
-      const data=page.data??={revision:0,value:{},updatedAt:page.createdAt,receipts:[]};if(data.receipts.length>=20000)throw new SavedPageError(409,'This page reached its retained data-write receipt limit.');
+      const data:NonNullable<Page['data']>=page.data??={revision:0,value:{},updatedAt:page.createdAt,receipts:[]};if(data.receipts.length>=20000)throw new SavedPageError(409,'This page reached its retained data-write receipt limit.');
       data.value=plan.value;data.revision++;data.updatedAt=Date.now();data.receipts.push({id:who+':'+input.requestId,fingerprint,revision:data.revision});await atomicJson(this.file,store);return {revision:data.revision};
     });
   }
@@ -205,7 +205,7 @@ export class SavedPages {
     if(Buffer.byteLength(JSON.stringify(input.value))>256*1024)throw new SavedPageError(400,'Page data must fit within 256 KiB.');
     return this.changes.run(async()=>{
       const store=await this.load(),page=this.dataPage(store,id,version,generation,actor,workspace,true),who=actor.kind==='owner'?'owner':actor.kind==='paired'?'account:'+actor.accountId:'link';
-      const data=page.data??={revision:0,value:{},updatedAt:page.createdAt,receipts:[]},key=who+':'+input.requestId,fingerprint=hash(stableJson([version,generation,input]));
+      const data:NonNullable<Page['data']>=page.data??={revision:0,value:{},updatedAt:page.createdAt,receipts:[]},key=who+':'+input.requestId,fingerprint=hash(stableJson([version,generation,input]));
       const previous=data.receipts.find(row=>row.id===key);if(previous){if(previous.fingerprint!==fingerprint)throw new SavedPageError(409,'This data write already has different content.');return {revision:previous.revision};}
       if(data.revision!==input.revision)throw new SavedPageError(409,'The page data changed. Load the current data before saving again.');
       if(data.receipts.length>=20000)throw new SavedPageError(409,'This page reached its retained data-write receipt limit.');

@@ -179,7 +179,8 @@ function validateStore(store: Store) {
       if (!org.resources.some(row => row.scope === grant.scope && row.id === grant.resourceId) || (grant.decision === 'allow') !== !!grant.access) throw new OrganizationError(409, 'Invalid saved organization resource grant.');
       if (grant.access) validAccess(grant.scope, grant.access);
       if (grant.audience.kind === 'department') department(org, grant.audience.departmentId);
-      if (grant.audience.kind === 'account' && !org.members.some(row=>row.accountId===grant.audience.accountId&&row.active)) throw new OrganizationError(409, 'A resource grant references an inactive member.');
+      const audience=grant.audience;
+      if (audience.kind === 'account' && !org.members.some(row=>row.accountId===audience.accountId&&row.active)) throw new OrganizationError(409, 'A resource grant references an inactive member.');
     }
   }
 }

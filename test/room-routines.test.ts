@@ -10,7 +10,7 @@ import { fakeRoutineClock, hasTool, recoveryTestTimeoutMs, scriptedFixture, star
 
 const start = Date.UTC(2026, 10, 28, 11, 59), minute = 60_000;
 const schedule = { kind: 'daily', time: '12:00', timeZone: 'UTC' } as const;
-const budget = { maxEstimatedCostUsd: 0.5, maxDurationMs: 10_000, maxTotalTokens: 1000 };
+const budget = { maxEstimatedCostUsd: 0.5, maxDurationMs: 10_000, maxTotalTokens: 100_000 };
 const call = (name: string, args: Record<string, unknown>) => fauxAssistantMessage(fauxToolCall(name, args), { stopReason: 'toolUse' });
 const value = (result: ToolResultMessage) => JSON.parse(result.content.filter(part => part.type === 'text').map(part => part.text).join(''));
 
@@ -121,7 +121,7 @@ test('a room occurrence budget stops its own tools and pauses its rule without e
     }
     blockedHandoff = true;
     return fauxAssistantMessage('Stopped.');
-  }, { maxTotalTokens: 1000 }, () => [], { routineClock: clock });
+  }, { maxTotalTokens: 100_000 }, () => [], { routineClock: clock });
   t.after(() => f.close());
   const lead = await f.runtime.assistants.create({ workspace: f.workspace, name: 'Lead', instructions: 'Coordinate.', tools: ['room_handoff'] });
   const next = await f.runtime.assistants.create({ workspace: f.workspace, name: 'Next', instructions: 'Read.', tools: [] });

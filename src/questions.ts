@@ -4,6 +4,7 @@ import { defineDoc, defineExtension, defineTool, LiveDoc, type ConversationId, t
 import { changeGoal, GoalDoc, plain, type GoalState } from './goal.js';
 import type { InputImage } from './input-images.js';
 import type { CredentialDestination } from './application-credentials.js';
+import { redactCredentials } from './util.js';
 
 export type UserQuestion = { id: string; text: string; options: string[]; detail?: string; createdAt: number;
   browserSignIn?: 'login' | 'verification'; credential?: CredentialDestination & { expectedRevision: number } };
@@ -13,6 +14,26 @@ export const Questions = defineDoc<{
   outbox?: { questionId: string; requestId: string; content: string; images?: InputImage[] };
 }>({ scope: 'conversation', kind: 'local.user_questions', version: 1, history: 'latest', fork: 'initial', initial: () => ({ questions: {} }), checkpointWhen: () => true });
 export class QuestionError extends Error { constructor(readonly status: number, message: string) { super(message); } }
+
+export type QuestionHistoryEntry = Pick<UserQuestion, 'id' | 'text' | 'options' | 'detail' | 'createdAt'> & {
+  status: 'answered' | 'ended'; answer?: { text: string }; answerSequence?: number;
+};
+export async function questionHistory(harness: Pick<Harness, 'snapshot' | 'commit'>, conversation: ConversationId): Promise<QuestionHistoryEntry[]> {
+  const state = await harness.snapshot(Questions, conversation, context);
+  const questions = Object.values(state?.questions ?? {}).filter(question => !question.credential && !question.browserSignIn && (question.answer || question.retired))
+    .sort((a, b) => a.createdAt - b.createdAt).slice(-8);
+  return harness.commit(async tx => {
+    const result: QuestionHistoryEntry[] = [];
+    for (const question of questions) {
+      const answer = question.answer ? await tx.submissionByRequest(conversation, question.answer.requestId) : undefined;
+      result.push({ id: question.id, text: redactCredentials(question.text), options: question.options.map(redactCredentials),
+        ...(question.detail ? { detail: redactCredentials(question.detail) } : {}), createdAt: question.createdAt,
+        status: question.answer ? 'answered' : 'ended', ...(question.answer ? { answer: { text: redactCredentials(question.answer.text) } } : {}),
+        ...(answer?.type === 'input' && answer.entry !== undefined ? { answerSequence: Number(answer.entry) } : {}) });
+    }
+    return result;
+  }, context);
+}
 
 export const ChoiceFields = {
   options: Type.Array(Type.String({ minLength: 1, maxLength: 80 }), { minItems: 2, maxItems: 4, uniqueItems: true }),

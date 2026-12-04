@@ -71,7 +71,7 @@ try {
   };
   const first = await models.complete(model, context, { toolChoice: { type: "function", function: { name: "add_numbers" } } });
   const call = first.content.find(part => part.type === "toolCall");
-  assert(call && call.name === "add_numbers", "The live model did not return the required tool call.");
+  assert(call && call.name === "add_numbers", `The live model did not return the required tool call (${first.stopReason}: ${first.errorMessage ?? JSON.stringify(first.content)}).`);
   assert.deepEqual(call.arguments, { a: 19, b: 23 });
   context.messages.push(first, {
     role: "toolResult", toolCallId: call.id, toolName: call.name,

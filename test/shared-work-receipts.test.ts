@@ -21,6 +21,6 @@ test('original paired edit receipt is content-free, survives withdrawal and cann
   const query={kind:'item-edit',resourceId:item.id,requestId:input.requestId};const read=async(token:string)=>(await(await call(token,'/shared-work-receipts',query)).json());
   const original=await read(alice.token);assert.deepEqual(original.result,{id:item.id,revision:item.revision+1});assert(!JSON.stringify(original).includes(item.objective));assert(!JSON.stringify(original).includes(item.workspace));
   assert.equal((await read(bob.token)).result,null);await devices.setSharedWorkItem('alice','phone',item.id,false,'view');assert.deepEqual(await read(alice.token),original);
-  assert.equal((await call(alice.token,'/work-items/'+item.id,input,'PATCH')).status,403);assert.equal((await call(alice.token,'/shared-work-receipts',{...query,pairingId:'a'.repeat(64)})).status,400);
+  assert.equal((await call(alice.token,'/work-items/'+item.id,input,'PATCH')).status,404);assert.equal((await call(alice.token,'/shared-work-receipts',{...query,pairingId:'a'.repeat(64)})).status,400);
   assert.equal((await f.runtime.list()).length,tasks);assert.equal((await f.runtime.workItems.get(item.id)).revision,item.revision+1);
 });

@@ -6,6 +6,7 @@ import type { Routine, RoutineInput } from './routines.js';
 import { RoomError } from './assistant-rooms.js';
 import { originalWorkflowDefinition, type WorkflowEditorGrant } from './native-workflow-editors.js';
 import { stableJson } from './routine-fingerprint.js';
+import { workflowObjectInput } from './workflow-context.js';
 
 // Original team-routines contracts on Pi LocalRoutines; no native scheduler or operation store.
 // Fixed references: third_party/Suparagent/NATIVE-WORKFLOW-CONTINUITY-SOURCES.json.
@@ -36,7 +37,7 @@ function belongs(rule:Routine,origin:ReturnType<typeof identity>){return rule.or
 function visible(rule:Routine){return originalWorkflowDefinition({...rule,id:rule.originNative!.localId,nativeRuleId:rule.id});}
 function definition(workspace:string,origin:ReturnType<typeof identity>,body:Extract<Save,{operation:'create'|'update'}>):RoutineInput{
   return {id:ruleId(origin),action:'room',workspace,objective:body.objective,room:{id:origin.roomId,revision:body.room_revision,memberId:body.memberId},
-    workflow:{...body.workflow,scope:body.scope,...(body.input===undefined?{}:{input:body.input})},budget:body.budget,schedule:body.schedule as RoutineInput['schedule'],
+    workflow:{...body.workflow,scope:body.scope,...(body.input===undefined?{}:{input:workflowObjectInput(body.input)})},budget:body.budget,schedule:body.schedule as RoutineInput['schedule'],
     originNative:origin,continuity:body.continuity,missedPolicy:body.missedPolicy,budgetPolicy:body.budgetPolicy,overlapPolicy:'skip',
     ...(body.event?{event:body.event}:{}),...(body.message?{message:body.message}:{})};
 }

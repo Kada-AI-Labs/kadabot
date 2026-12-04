@@ -196,8 +196,8 @@ test("a paired phone reads shared runs and answers only their authorized current
     server = await open();
     const { id, title, revision, updatedAt, objective, status, archived, completedAt } = updated;
     const planning = { priority: 'high', dueDate: '2000-12-01', dueAt: null, timeZone: 'America/New_York', overdue: true };
-    assert.deepEqual(await (await request(phone, remote)).json(), [{ id, title, revision, updatedAt, status, archived, completedAt, ...planning }]);
-    assert.deepEqual(await (await request(phone, details)).json(), { id, title, revision, updatedAt, objective, status, archived, completedAt, ...planning,
+    assert.deepEqual(await (await request(phone, remote)).json(), [{ id, title, revision, updatedAt, status, archived, completedAt, ...planning,canEdit:false }]);
+    assert.deepEqual(await (await request(phone, details)).json(), { id, title, revision, updatedAt, objective, status, archived, completedAt, ...planning,canStart:false,
       runs: [
         { id: waiting.id, revision: item.revision, status: "waiting_user", reason: "Inventory date missing", question: "Which date should I use?", summary: null },
         { id: run.id, revision, status: "completed", reason: null, question: null, summary: "Inventory verified" },
@@ -211,7 +211,7 @@ test("a paired phone reads shared runs and answers only their authorized current
     assert.deepEqual(await opened.json(), {
       id: waiting.id, revision: item.revision, objective: item.objective, status: "waiting_user",
       reason: "Inventory date missing", question: "Which date should I use?", summary: null, steps: [], childQuestions: [], answerVersion: null,
-      controls: [], controlVersion: null,
+      controls: [], controlVersion: null,brief:null,briefDigest:null,canConfirm:false,
     });
     assert.equal((await request(tablet, runDetails)).status, 404);
     assert.equal((await request(phone, remote + "/" + privateItem.id + "/runs/" + waiting.id)).status, 404);
@@ -269,7 +269,7 @@ test("a paired phone reads shared runs and answers only their authorized current
     server = await open();
     const accepted = await request(phone, answers, "POST", answer);
     assert.equal(accepted.status, 200, await accepted.clone().text());
-    assert.deepEqual(await accepted.json(), { requestId: answer.requestId });
+    assert.deepEqual(await accepted.json(), { requestId: answer.requestId,taskId:waiting.id,workItemId:item.id });
     assert.equal((await request(phone, answers, "POST", { ...answer, answer: "Use a different date." })).status, 409);
     const answered = await until(() => server.runtime.status(waiting.id), status => status.status === "completed");
     assert.equal(answered.goal?.revision, 2);
@@ -380,7 +380,9 @@ test("shared run controls preserve Pi state and budget while child answers targe
     await writeFile(configPath, JSON.stringify(config));
     const cli = async (action: string, ...args: string[]) => {
       const { stdout } = await promisify(execFile)(process.execPath, ["--import", "tsx", "src/cli.ts", "work-items",
-        action, item.id, ...args, "--config", configPath]);
+        action, item.id, ...args, "--config", configPath], {
+          env: { ...process.env, HARNESS_PORT: String(config.port), HARNESS_DATA_DIR: config.dataDir },
+        });
       return JSON.parse(stdout);
     };
     const grant = { workItemId: item.id, accountId: "owner", role: "participant", controls: true, edits: false };

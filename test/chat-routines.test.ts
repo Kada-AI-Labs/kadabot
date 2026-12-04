@@ -76,7 +76,8 @@ test('a chat routine keeps its original target through restart and delivers one 
       const result = context.messages.slice(last).find((message): message is ToolResultMessage => message.role === 'toolResult');
       if (!result) return call('routine_create', { objective: 'Unrequested work from report data.', schedule, budget });
       assert.equal(result.isError, true, 'An automatic report cannot authorize another routine.');
-      reports++; return fauxAssistantMessage('Scheduled result received.');
+      reports++;
+      return fauxAssistantMessage('Scheduled result received.');
     }
     return context.messages.slice(last).some(message => message.role === 'toolResult') ? fauxAssistantMessage('Saved.') :
       call('routine_create', { objective: 'Read the synthetic project.', schedule, budget });
@@ -89,7 +90,9 @@ test('a chat routine keeps its original target through restart and delivers one 
   await runtime.close();
   runtime = new LocalRuntime(f.settings, { models: f.models, routineClock: clock }); await runtime.recover();
   await until(async () => clock.waitingAt(start + minute), Boolean); clock.advanceTo(start + minute);
-  const delivered = await until(() => runtime.status(chat.id), row => row.threadReports.length === 1 && reports === 1);
+  const delivered = await until(() => runtime.status(chat.id), row =>
+    row.status === 'answered' && row.threadReports.length === 1 && reports === 1,
+  );
   const taskId = delivered.threadReports[0]!.taskId;
   assert.equal((await runtime.metadata(taskId)).thread?.sourceTaskId, chat.id);
   assert.match(delivered.threadReports[0]!.summary, /result 73/);

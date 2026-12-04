@@ -8,7 +8,15 @@ const link=()=>/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g;
 const tables=()=>/^([\t ]*\|.+\|[\t ]*\n[\t ]*\|[-:\s|]+\|[\t ]*\n(?:[\t ]*\|.+\|[\t ]*(?:\n|$))+)/gm;
 function plain(text:string){return text.replace(/\*\*(.+?)\*\*/g,'$1').replace(/__(.+?)__/g,'$1').replace(/(?<!\*)\*(?!\*)(.+?)(?<!\*)\*(?!\*)/g,'$1').replace(/~~(.+?)~~/g,'$1');}
 function protect(content:string){const code:string[]=[];return {code,text:content.replace(/```[\s\S]*?```/g,value=>{code.push(value);return '\u0000CODE'+(code.length-1)+'\u0000';})};}
-function restore(elements:Element[],code:string[]){for(const element of elements)if(element.tag==='markdown'&&typeof element.content==='string')for(let index=0;index<code.length;index++)element.content=element.content.replaceAll('\u0000CODE'+index+'\u0000',code[index]!);return elements;}
+function restore(elements:Element[],code:string[]){
+  for(const element of elements){
+    if(element.tag!=='markdown'||typeof element.content!=='string')continue;
+    let content=element.content;
+    for(let index=0;index<code.length;index++)content=content.replaceAll('\u0000CODE'+index+'\u0000',code[index]!);
+    element.content=content;
+  }
+  return elements;
+}
 function headings(content:string):Element[]{
   const protectedText=protect(content),elements:Element[]=[];let after=0;
   for(const match of protectedText.text.matchAll(/^(#{1,6})\s+(.+)$/gm)){

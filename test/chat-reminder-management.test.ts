@@ -176,9 +176,10 @@ test('a chat edit keeps a paused reminder paused and rejects a rule changed afte
   assert(!answer.messages.some(message => message.role === 'toolResult' && message.isError));
   const paused = (await f.runtime.routines.list())[0];
   assert.equal(paused.status, 'paused'); assert.equal(paused.nextRunAt, undefined); assert.equal(paused.revision, 2);
-  await assert.rejects(f.runtime.routines.update('paused', { ...input, schedule: { kind: 'once', at: '2026-12-02T22:00:00Z' } }, {
+  const single=await f.runtime.routines.update('paused', { ...input, schedule: { kind: 'once', at: '2026-12-02T22:00:00Z' } }, {
     expectedRevision: 2, requestId: 'paused-to-single',
-  }), { status: 409 });
+  });
+  assert.equal(single.status,'paused');assert.equal(single.schedule.kind,'once');assert.equal(single.nextRunAt,undefined);
   assert.equal((await f.runtime.routines.resume('paused')).status, 'scheduled');
   await f.runtime.routines.create({ ...input, id: 'changing' }); target = 'changing';
   const update = f.runtime.routines.update.bind(f.runtime.routines);

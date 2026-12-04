@@ -758,7 +758,15 @@ function makeTimer(options: LocalRoutineOptions, openedAt: number) {
       deliver: async (task, runtime, ctx) => {
         const { routineId, revision, manual } = task.input;
         const key = keyFor(routineId);
-        if(options.deferExecutionUntil){const action=await runtime.commit(async tx=>(await tx.doc(routinesDoc)).rules[key]?.action,ctx);if(action&&action!=='notify'){const until=await options.deferExecutionUntil();if(until!==undefined&&until>runtime.now())return runtime.sleepUntil(until,{phase:'deliver',at:task.state.checkpoint.at},ctx);}}
+        if (options.deferExecutionUntil) {
+          const action = (await runtime.snapshot(routinesDoc, ctx))?.rules[key]?.action;
+          if (action && action !== "notify") {
+            const until = await options.deferExecutionUntil();
+            if (until !== undefined && until > runtime.now()) {
+              return runtime.sleepUntil(until, { phase: "deliver", at: task.state.checkpoint.at }, ctx);
+            }
+          }
+        }
         const current = (rule: StoredRoutine | undefined): rule is StoredRoutine => Boolean(rule && rule.revision === revision &&
           (manual ? rule.manual?.timerId === task.id : rule.timerId === task.id && rule.status === "scheduled"));
         const claimFor = (rule: StoredRoutine) => manual ? rule.manual?.claim : rule.claim;
@@ -1014,6 +1022,12 @@ export class LocalRoutines {
 
   constructor(private readonly options: LocalRoutineOptions) {
     this.now = options.now ?? Date.now;
+  }
+
+  preview(schedule: RoutineSchedule) {
+    const normalized = normalizeRoutineSchedule(schedule);
+    const nextRunAt = new Date(firstTime(normalized, this.now())).toISOString();
+    return { schedule: normalized, nextRunAt, nextTiming: routineTiming(normalized, Date.parse(nextRunAt)) };
   }
 
   async recover(): Promise<void> {

@@ -19,7 +19,7 @@ provider.setResponses(Array.from({ length: 8 }, () => async context => {
     { id: state.roleId!, revision: 1, ...patch }), { stopReason: 'toolUse' });
 }));
 const models = createModels(); models.setProvider(provider.provider);
-const runtime = new LocalRuntime({ dataDir, port: 4317, model, maxSubagents: 0, maxDurationMs: 600_000, review: false, discovery: false, web: false }, { models });
+const runtime = new LocalRuntime({ dataDir, port: 4317, model, maxSubagents: 0, maxDurationMs: 600_000, compactAtTokens:90_000, review: false, discovery: false, web: false }, { models });
 try {
   if (phase === 'create') {
     await mkdir(workspace);

@@ -1,85 +1,238 @@
 import { kadaWebTheme } from './web-theme.js';
-import { assistantAppearanceUi,assistantAppearanceCss } from './assistant-appearance-ui.js';
+import { assistantAppearanceUi, assistantAppearanceCss } from './assistant-appearance-ui.js';
+import { kadaBrandMark, kadaBrandSymbol } from './kada-brand.js';
+import { workspaceConversationScript, workspaceIcon, workspaceIcons, workspaceShellStyle, workspaceToolbarActions } from './workspace-shell.js';
+import { workspaceSettingsScript, workspaceSettingsStyle } from './workspace-settings.js';
+import { workspaceFeedbackScript } from './workspace-feedback.js';
 
-function assistantsPage(shared:boolean){return String.raw`<!doctype html>
+function assistantsPage(shared: boolean) {
+  const actions = '<div class="kada-action-row"><label id="archive" hidden><input id="archived" type="checkbox"> 归档此助手</label>' +
+    (shared ? '' : '<a id="chat-with-assistant" href="/workbench?view=new" hidden>用此助手聊天</a>') +
+    '<button id="save" class="primary" type="submit">保存助手</button></div>';
+  return String.raw`<!doctype html>
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>项目助手 · Kada</title>
   <style>
     ${kadaWebTheme}
     ${assistantAppearanceCss}
-    main { --window-width: 760px; }
-    label { display:block; font-weight:650; }
-    input:not([type=checkbox]), select, textarea { display:block; width:100%; margin:5px 0 12px; }
-    textarea { min-height:4rem; resize:vertical; }
-    #instructions { min-height:8rem; }
-    #editor { margin-top:16px; }
-    fieldset { margin:0; padding:0; border:0; min-inline-size:0; }
-    .actions { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 12px; }
-    #status { color:var(--muted); overflow-wrap:anywhere; }
-    #status:empty { margin:0; }
-    #status.error { color:var(--error); }
+    ${workspaceShellStyle}
+    ${workspaceSettingsStyle}
+    .assistant-window { grid-template-rows: auto minmax(0, 1fr) auto; }
+    .assistant-window .kada-titlebar { display: grid; grid-column: 2; grid-row: 1; grid-template-columns: 1fr auto 1fr;
+      align-items: center; border-radius: 0; }
+    .assistant-window .kada-titlebar h1 { grid-column: 2; }
+    .assistant-toolbar-leading, .assistant-toolbar-trailing { display: flex; align-items: center; gap: 4px; min-width: 0; }
+    .assistant-toolbar-leading { grid-column: 1; }
+    .assistant-toolbar-trailing { grid-column: 3; justify-self: end; }
+    .assistant-window #settings { display: contents; }
+    .assistant-window .kada-source-list { grid-column: 1; grid-row: 1 / -1; overflow: auto;
+      padding: calc(var(--workspace-header-height) + 18px) 15px 24px; background: var(--sidebar); }
+    .assistant-window .assistant-list-actions { display: flex; align-items: center; gap: 6px; }
+    .assistant-window .assistant-list-actions #new-role { flex: 1; min-width: 0; width: auto; }
+    .assistant-window .assistant-list-actions #search-roles { margin-top: 0; }
+    .assistant-window #new-role { display: flex; align-items: center; gap: 10px; padding-inline: 13px; min-height: var(--workspace-row);
+      font-size: var(--workspace-font-size); border-color: var(--control-line); background: var(--surface); }
+    @media (hover: hover) { .assistant-window #new-role:hover { background: var(--hover); } }
+    .assistant-window #role-choices { padding-top: 24px; }
+    .assistant-window #role-choices button { display: flex; align-items: center; gap: 10px; min-height: var(--workspace-row);
+      padding: 5px 10px; font-size: var(--workspace-font-size); }
+    .assistant-window #role-choices .kada-brand-mark { width: 28px; height: 28px; }
+    .assistant-window #role-search-box { margin: 10px 4px 0; }
+    .assistant-window #role-search { width: 100%; }
+    .assistant-window #role-search-empty { margin: 12px 8px; color: var(--muted); }
+    .assistant-window.assistant-list-hidden { grid-template-columns: minmax(0, 1fr); }
+    .assistant-window.assistant-list-hidden :is(.kada-titlebar, #assistant-details, #status) { grid-column: 1; }
+    .assistant-window.assistant-list-hidden .kada-source-list { display: none; }
+    .assistant-window #assistant-details { grid-column: 2; grid-row: 2; overflow: auto;
+      padding: 22px 32px 32px; font-size: 14px; }
+    .assistant-window #status { grid-column: 2; grid-row: 3; }
+    .assistant-window #fields { display: flex; flex-direction: column; }
+    .assistant-window #fields > .kada-action-row { margin: 0 0 16px; gap: 16px; }
+    .assistant-window .kada-preference { grid-template-columns: minmax(105px, 18%) minmax(0, 1fr);
+      align-items: center; padding: 18px 0; }
+    .assistant-window .kada-preference:has(textarea#instructions) { align-items: start; }
+    .assistant-window .kada-preference > label { font-weight: 500; padding-top: 0; }
+    .assistant-window :is(input:not([type=checkbox]), select, textarea) { min-height: 40px; padding-inline: .9em; }
+    .assistant-window #save { min-height: 40px; }
+    .assistant-window .workspace-model-options { max-width: 560px; }
+    .assistant-window #save { min-width: 96px; }
+    .assistant-window #description { min-height: 40px; }
+    .assistant-window #instructions { min-height: 120px; }
+    .assistant-window .advanced { margin: 0; border-top: 0; border-bottom: 1px solid var(--line); }
+    .assistant-window .advanced summary { padding: 16px 10px; }
+    .assistant-window #launch summary { font-size: 13px; color: var(--muted); }
+    #role-choices { padding-top: 8px; }
+    #role-picker { display: none; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+    #assistant-details { min-width: 0; }
+    textarea { min-height: 4rem; resize: vertical; }
+    #instructions { min-height: 8rem; }
+    fieldset { margin: 0; padding: 0; border: 0; min-inline-size: 0; }
+    .advanced { margin-top: 12px; }
+    .kada-action-row { margin-top: 13px; }
+    .kada-titlebar .kada-action-row { margin: 0; }
+    #portal { display: inline-flex; align-items: center; min-height: 34px; }
+    #blocked-settings { margin: 12px 0; color: var(--muted); }
+    #launch { margin-top: 18px; }
+    #launch label { display: block; color: var(--muted); font-size: 13px; }
+    .launch-command { display: flex; gap: 8px; margin-top: 6px; }
+    #command { width: 100%; }
+    #copy { flex: none; }
+    #status { margin: 0; min-height: 38px; padding: 8px 32px; color: var(--muted); overflow-wrap: anywhere; font-size: 13px; }
+    #status.error { color: var(--error); }
+    @media (max-width: 680px) {
+      body { align-items: start; }
+      .assistant-window { height: auto; min-height: 100dvh; grid-template-rows: auto 1fr auto; }
+      .assistant-window :is(.kada-titlebar, #assistant-details, #status) { grid-column: 1; }
+      .assistant-window #assistant-details { overflow: visible; }
+      .assistant-window #assistant-details { padding: 20px; }
+      .assistant-window #fields > .kada-action-row { margin: 0 0 12px; }
+      .assistant-window .kada-preference { grid-template-columns: minmax(0, 1fr); }
+      #settings .kada-source-list { display: none; }
+      .assistant-toolbar-leading #toggle-assistant-list, .assistant-toolbar-trailing #advanced-settings { display: none; }
+      #role-picker { display: block; }
+      .assistant-window :is(input:not([type=checkbox]),select,textarea,#save) { min-height: 44px; }
+      #role-picker select { display: block; width: 100%; margin: 5px 0 10px; }
+      :is(#portal, #refresh, #save, #role-picker select, #assistant-details select:not([multiple]), #assistant-details input:not([type=checkbox])) { min-height: 44px; }
+      .advanced > summary { min-height: 44px; padding-block: 11px; }
+    }
   </style>
 </head>
-<body class="kada-desktop kada-controls">
-<main class="kada-window kada-sheet">
-  <header class="kada-titlebar"><h1>项目助手</h1><p id="project"></p><a id="portal" href="/remote" hidden>返回手机入口</a></header>
-  <div class="kada-content">
-  <section id="settings" hidden>
-    <label for="roles">助手</label>
-    <select id="roles"></select>
-    <button id="refresh" type="button">重新读取</button>
-    <p id="blocked-settings" hidden>此配置包含本机保护值，请在本机编辑。</p>
-    <form id="editor">
-      <fieldset id="fields">
-        <label for="name">名称</label><input id="name" required maxlength="80">
-        <label for="description">说明</label><textarea id="description" maxlength="1000"></textarea>
-        <details><summary>助手外观</summary><div id="appearance-preview"></div>
-          <label for="appearance-color">颜色</label><select id="appearance-color"><option value="">使用默认外观</option></select>
-          <label for="appearance-expression">形象表情说明</label><input id="appearance-expression" maxlength="80">
-          <label for="appearance-body">形象身体说明</label><input id="appearance-body" maxlength="40">
-          <label for="appearance-file">头像（PNG、JPEG、WebP，最多 64 KiB）</label><input id="appearance-file" type="file" accept="image/png,image/jpeg,image/webp">
-          <label for="appearance-crop">头像裁剪</label><select id="appearance-crop"><option value="circle">圆形</option><option value="rounded">圆角</option><option value="square">方形</option></select>
-          <button id="appearance-remove-avatar" type="button">移除头像</button><button id="appearance-clear" type="button">恢复默认外观</button>
-          <p>外观只修改展示资料。形象说明保留为文字，不生成或下载图片。</p>
-        </details>
-        <label for="instructions">指令</label><textarea id="instructions" required maxlength="16000"></textarea>
-        <label for="model">模型</label><select id="model"></select>
-        <label for="thinking-level">推理级别</label><select id="thinking-level"></select>
-        <label for="browser-profile">默认浏览器配置</label><select id="browser-profile"></select>
-        <label for="memoryScope">记忆范围</label>
-        <select id="memoryScope"><option value="shared">共享项目记忆</option><option value="isolated">此助手的私有记忆</option></select>
-        <label for="tools">允许的工具（每行一个）</label><textarea id="tools" spellcheck="false"></textarea>
-        <label for="skill-mode">Skills</label>
-        <select id="skill-mode"><option value="project">使用项目默认 Skills</option><option value="assigned">选择固定版本</option></select>
-        <div id="skill-selection" hidden>
-          <label for="skills">固定的 Skills（可多选，留空表示不选）</label><select id="skills" multiple size="5"></select>
-        </div>
-        <label id="archive" hidden><input id="archived" type="checkbox"> 归档此助手</label>
-        <div class="actions"><button id="save" class="primary" type="submit">保存助手</button></div>
-      </fieldset>
-    </form>
-    <div id="launch" hidden>
-      <label id="command-label" for="command">在 Kada 目录运行以开始新会话</label>
-      <input id="command" readonly>
-      <button id="copy" type="button">复制命令</button>
+<body class="kada-desktop kada-controls light-workspace workspace-settings">
+${kadaBrandSymbol}
+${workspaceIcons}
+<template id="assistant-avatar">${kadaBrandMark}</template>
+<main class="kada-window settings-window${shared ? '' : ' workspace-frame assistant-window'}">
+  <header class="kada-titlebar kada-titlebar-actions${shared ? '' : ' workspace-toolbar'}">
+    ${shared ? '<div class="kada-title-identity">' + kadaBrandMark + '<div><h1>项目助手</h1><p id="project"></p></div></div>' :
+      '<div class="assistant-toolbar-leading"><button id="back" class="workspace-icon-button" type="button" aria-label="返回">' + workspaceIcon('back') + '</button>' +
+        '<button id="forward" class="workspace-icon-button" type="button" aria-label="前进">' + workspaceIcon('forward') + '</button>' +
+        '<button id="toggle-assistant-list" class="workspace-icon-button" type="button" aria-label="切换助手列表" aria-expanded="true">' + workspaceIcon('pane') + '</button></div><h1>项目助手</h1>'}
+    ${shared ? '<div class="kada-action-row"><a id="portal" href="/remote/">返回手机入口</a><button id="refresh" type="button" hidden>重新读取</button></div>' :
+      '<div class="assistant-toolbar-trailing">' + workspaceToolbarActions() +
+        '<button id="advanced-settings" class="workspace-icon-button" type="button" aria-label="工具与方法" title="工具与方法">' + workspaceIcon('sliders') + '</button>' +
+        '<button id="refresh" class="workspace-icon-button" type="button" aria-label="重新读取" title="重新读取" hidden>' + workspaceIcon('refresh') + '</button></div>'}
+  </header>
+  <section id="settings" class="kada-split-layout" hidden aria-label="助手设置">
+    <aside class="kada-source-list" aria-label="项目助手列表">
+      <div class="assistant-list-actions">
+        <button id="new-role" type="button">${workspaceIcon('add')}新建助手</button>
+        ${shared ? '' : '<button id="search-roles" class="workspace-icon-button" type="button" aria-label="搜索助手" aria-expanded="false" title="搜索助手">' + workspaceIcon('search') + '</button>'}
+      </div>
+      <label id="role-search-box" hidden><span class="sr-only">搜索助手</span><input id="role-search" type="search" placeholder="搜索助手"></label>
+      <nav id="role-choices" aria-label="已保存的助手"></nav>
+      <p id="role-search-empty" role="status" hidden>没有匹配的助手。</p>
+    </aside>
+    <div id="assistant-details" class="kada-content">
+      <div id="role-picker"><label for="roles">助手</label><select id="roles"></select></div>
+      <p id="blocked-settings" role="status" hidden>此助手的配置包含本机保护值。请在本机编辑。</p>
+      <form id="editor">
+        <fieldset id="fields">
+          ${shared ? '' : actions}
+          <div class="kada-preference"><label for="name">名称</label><input id="name" required maxlength="80"></div>
+          <div class="kada-preference"><label for="description">说明</label><textarea id="description" rows="${shared ? 2 : 1}" maxlength="1000"></textarea></div>
+          <div class="kada-preference"><label for="instructions">指令</label><textarea id="instructions" required maxlength="16000"></textarea></div>
+          <div class="kada-preference"><label for="model">模型</label><div class="workspace-model-options"><input id="model-search" class="workspace-model-search" type="search" aria-label="搜索模型" placeholder="搜索模型或供应商" aria-describedby="model-search-status"><select id="model" aria-describedby="model-search-status"></select><p id="model-search-status" class="workspace-model-status" role="status"></p></div></div>
+      <details class="kada-disclosure advanced">
+            <summary>工具与方法</summary>
+            <details class="kada-disclosure"><summary>助手外观</summary><div id="appearance-preview"></div>
+              <label for="appearance-color">颜色</label><select id="appearance-color"><option value="">使用默认外观</option></select>
+              <label for="appearance-expression">形象表情说明</label><input id="appearance-expression" maxlength="80">
+              <label for="appearance-body">形象身体说明</label><input id="appearance-body" maxlength="40">
+              <label for="appearance-file">头像（PNG、JPEG、WebP，最多 64 KiB）</label><input id="appearance-file" type="file" accept="image/png,image/jpeg,image/webp">
+              <label for="appearance-crop">头像裁剪</label><select id="appearance-crop"><option value="circle">圆形</option><option value="rounded">圆角</option><option value="square">方形</option></select>
+              <button id="appearance-remove-avatar" type="button">移除头像</button><button id="appearance-clear" type="button">恢复默认外观</button>
+              <p>外观只修改展示资料。形象说明保留为文字，不生成或下载图片。</p>
+            </details>
+            <div class="kada-preference"><label for="thinking-level">推理级别</label><select id="thinking-level"></select></div>
+            <div class="kada-preference"><label for="browser-profile">默认浏览器配置</label><select id="browser-profile"></select></div>
+            <div class="kada-preference"><label for="memoryScope">记忆范围</label>
+              <select id="memoryScope"><option value="shared">共享项目记忆</option><option value="isolated">此助手的私有记忆</option></select>
+            </div>
+            <div class="kada-preference"><label for="tools">允许的工具（每行一个）</label><textarea id="tools" spellcheck="false"></textarea></div>
+            <div class="kada-preference"><label for="skill-mode">Skills</label>
+              <select id="skill-mode"><option value="project">使用项目默认 Skills</option><option value="assigned">选择固定版本</option></select>
+            </div>
+            <div id="skill-selection" class="kada-preference" hidden>
+              <label for="skills">固定的 Skills（可多选，留空表示不选）</label><select id="skills" multiple size="5"></select>
+            </div>
+            <details id="launch" hidden>
+              <summary>从终端启动</summary>
+              <label id="command-label" for="command">在 Kada 目录运行以开始新会话</label>
+              <div class="launch-command"><input id="command" readonly><button id="copy" type="button">复制命令</button></div>
+            </details>
+          </details>
+          ${shared ? actions : ''}
+        </fieldset>
+      </form>
     </div>
   </section>
   <p id="status" role="status" aria-live="polite"></p>
-  </div>
 </main>
 <script nonce="__ASSISTANTS_NONCE__">
 ${assistantAppearanceUi}
+${workspaceConversationScript}
+${workspaceSettingsScript}
+${workspaceFeedbackScript}
 const field = id => document.getElementById(id);
 const roles = field('roles'), models = field('model'), status = field('status');
-const shared = ${JSON.stringify(shared)};
+const shared = ${shared};
 const sharedProject = new URLSearchParams(location.search).get('project');
 const key = shared ? 'kada-device-token' : 'kada-project-assistants-session';
 const requestRoot = shared ? '/remote/api/assistant-projects/' + encodeURIComponent(sharedProject ?? '') : '/project-assistants';
-field('portal').hidden = !shared;
-let token, current, catalog = [], skillCatalog = [], browserProfiles = [], defaultModel, pending, workspaceArgument,currentAvatar=null;
+let token, current, catalog = [], skillCatalog = [], browserProfiles = [], defaultModel, pending, workspaceArgument, currentAvatar = null, busy = false;
+const modelSearch = workspaceSelectSearch(models, field('model-search'), field('model-search-status'));
+const unsaved = workspaceUnsaved(() => ({ fields: [...field('editor').querySelectorAll('input,select,textarea')]
+  .filter(control => !['model-search','command','appearance-file'].includes(control.id))
+  .map(control => [control.id, control.type === 'checkbox' ? control.checked : control.multiple ? [...control.selectedOptions].map(option => option.value) : control.value]), avatar: currentAvatar }));
+const leave = () => { if (busy || !unsaved.allow()) return false; unsaved.discard(); return true; };
+document.addEventListener('click', event => { if (event.target.closest('a[href]') && !leave()) event.preventDefault(); });
+if (!shared) {
+  field('back').disabled = history.length < 2;
+  field('back').addEventListener('click', () => { if (leave()) history.back(); });
+  field('forward').addEventListener('click', () => { if (leave()) history.forward(); });
+  field('toggle-assistant-list').addEventListener('click', event => {
+    const collapsed = document.querySelector('.assistant-window').classList.toggle('assistant-list-hidden');
+    event.currentTarget.setAttribute('aria-expanded', String(!collapsed));
+  });
+  const searchButton = field('search-roles'), searchBox = field('role-search-box'), searchInput = field('role-search');
+  function closeSearch() {
+    searchBox.hidden = true;
+    searchButton.setAttribute('aria-expanded', 'false');
+    searchInput.value = '';
+    filterRoles();
+    searchButton.focus();
+  }
+  searchButton.addEventListener('click', () => {
+    searchBox.hidden = !searchBox.hidden;
+    searchButton.setAttribute('aria-expanded', String(!searchBox.hidden));
+    if (searchBox.hidden) closeSearch();
+    else searchInput.focus();
+  });
+  searchInput.addEventListener('input', filterRoles);
+  searchInput.addEventListener('keydown', event => { if (event.key === 'Escape') closeSearch(); });
+  field('advanced-settings').addEventListener('click', () => {
+    const advanced = field('editor').querySelector('.advanced');
+    advanced.open = !advanced.open;
+    if (advanced.open) {
+      advanced.scrollIntoView({ block: 'nearest' });
+      advanced.querySelector('summary').focus();
+    }
+  });
+}
+function filterRoles() {
+  const query = field('role-search').value.trim().toLocaleLowerCase();
+  const choices = field('role-choices').querySelectorAll('button');
+  let matches = 0;
+  for (const choice of choices) {
+    choice.hidden = !choice.textContent.toLocaleLowerCase().includes(query);
+    if (!choice.hidden) matches++;
+  }
+  field('role-search-empty').hidden = !query || matches > 0;
+}
 function option(select, value, label) {
   const item = document.createElement('option');
   item.value = value;
@@ -97,24 +250,44 @@ async function request(path, method = 'GET', body) {
   });
   const result = await response.json();
   if (response.status === 401 && sessionStorage.getItem(key) === token) sessionStorage.removeItem(key);
-  if (shared && [401,403,404].includes(response.status)) field('settings').hidden = true;
+  if (shared && [401, 403, 404].includes(response.status)) {
+    field('settings').hidden = field('refresh').hidden = true;
+  }
   if (!response.ok) throw new Error(result.error);
   return result;
 }
-async function perform(work) {
-  const controls = [roles, field('refresh'), field('fields'), field('copy')];
-  controls.forEach(element => { element.disabled = true; });
-  report('');
+async function perform(work, progress = '正在读取…', control) {
+  if (busy) return;
+  busy = true;
+  const sourceControls = () => [roles, field('refresh'), field('fields'), field('copy'), field('new-role'), ...field('role-choices').querySelectorAll('button')];
+  sourceControls().forEach(element => { element.disabled = true; });
+  report(progress);
+  if (control) workspaceButtonBusy(control, true, progress);
   try { await work(); }
   catch (error) { report(error.message, true); }
-  finally { controls.forEach(element => { element.disabled = false; }); }
+  finally {
+    busy = false;
+    if (control) workspaceButtonBusy(control, false);
+    sourceControls().forEach(element => { element.disabled = false; });
+    if (status.textContent === progress) report('');
+  }
 }
 function render(role) {
   current = role;
+  if (!shared) {
+    const launch = field('chat-with-assistant');
+    launch.hidden = !role || role.archived;
+    if (role) launch.href = '/workbench?assistant=' + encodeURIComponent(role.id + '@' + role.revision);
+  }
   pending = undefined;
-  const blocked = shared && role?.editingBlocked === true;
-  field('editor').hidden = blocked;
-  field('blocked-settings').hidden = !blocked;
+  const editingBlocked = shared && role?.editingBlocked === true;
+  field('editor').hidden = editingBlocked;
+  field('blocked-settings').hidden = !editingBlocked;
+  roles.value = role?.id ?? '';
+  for (const choice of field('role-choices').querySelectorAll('button')) {
+    if (choice.value === roles.value) choice.setAttribute('aria-current', 'true');
+    else choice.removeAttribute('aria-current');
+  }
   for (const id of ['name','description','instructions']) field(id).value = role?.[id] ?? '';
   field('tools').value = role?.tools.join('\n') ?? '';
   field('memoryScope').value = role?.memoryScope ?? 'shared';
@@ -153,7 +326,9 @@ function render(role) {
   for (const { provider, modelId, name } of catalog) option(models, JSON.stringify({ provider, modelId }), name + ' · ' + provider);
   if (selected && !Array.from(models.options).some(item => item.value === selected)) option(models, selected, role.model.modelId + ' · 当前目录不可用');
   models.value = selected;
+  modelSearch.sync();
   renderThinking(role?.thinkingLevel ?? '');
+  unsaved.reset();
 }
 function renderThinking(selected = field('thinking-level').value) {
   const model = models.value ? JSON.parse(models.value) : defaultModel;
@@ -181,7 +356,10 @@ async function refresh(preferred, saved) {
   const state = await request('state');
   const chosen = preferred ?? state.roles[0]?.id ?? '';
   const role = chosen ? saved ?? await request('roles/' + encodeURIComponent(chosen)) : undefined;
-  field('project').textContent = state.project;
+  if (shared) {
+    field('project').textContent = state.project.split(/[\\/]/).filter(Boolean).at(-1) || state.project;
+    field('project').title = state.project;
+  }
   workspaceArgument = "'" + state.project.replaceAll("'", state.windows ? "''" : "'\\''") + "'";
   field('command-label').textContent = state.windows ? '在 Kada 目录的 PowerShell 中运行' : '在 Kada 目录运行以开始新会话';
   catalog = state.models;
@@ -190,20 +368,38 @@ async function refresh(preferred, saved) {
   browserProfiles = state.browserProfiles;
   roles.replaceChildren();
   option(roles, '', '新建助手');
-  for (const row of state.roles) option(roles, row.id, row.name + (row.archived ? '（已归档）' : ''));
-  roles.value = chosen;
+  const list = field('role-choices');
+  list.replaceChildren();
+  for (const row of state.roles) {
+    const label = row.name + (row.archived ? '（已归档）' : '');
+    option(roles, row.id, label);
+    const choice = document.createElement('button');
+    choice.type = 'button';
+    choice.value = row.id;
+    choice.append(field('assistant-avatar').content.cloneNode(true), label);
+    choice.addEventListener('click', () => selectRole(row.id));
+    list.append(choice);
+  }
+  filterRoles();
   render(role);
-  field('settings').hidden = false;
+  field('settings').hidden = field('refresh').hidden = false;
 }
-roles.addEventListener('change', () => void perform(async () => {
-  const selected = roles.value;
-  try { render(selected ? await request('roles/' + encodeURIComponent(selected)) : undefined); }
-  catch (error) { roles.value = current?.id ?? ''; throw error; }
-}));
-field('refresh').addEventListener('click', () => void perform(async () => {
+async function selectRole(selected) {
+  if (busy) return false;
+  if (!unsaved.allow()) { roles.value = current?.id ?? ''; return false; }
+  let applied = false;
+  await perform(async () => {
+    try { render(selected ? await request('roles/' + encodeURIComponent(selected)) : undefined); applied = true; }
+    catch (error) { roles.value = current?.id ?? ''; throw error; }
+  });
+  return applied;
+}
+roles.addEventListener('change', () => void selectRole(roles.value));
+field('new-role').addEventListener('click', async () => { if (await selectRole('')) field('name').focus(); });
+field('refresh').addEventListener('click', () => { if (busy || !unsaved.allow()) return; void perform(async () => {
   await refresh(roles.value);
   report('已读取项目助手。');
-}));
+}, '正在读取…'); });
 field('skill-mode').addEventListener('change', () => {
   field('skill-selection').hidden = field('skill-mode').value !== 'assigned';
 });
@@ -220,7 +416,7 @@ field('editor').addEventListener('submit', event => {
       const [name, version] = option.value.split('@');
       return { name, version };
     });
-    const appearance=readAppearance();
+    const appearance = readAppearance();
     const body = {
       name:field('name').value, description:field('description').value, instructions:field('instructions').value,
       tools:field('tools').value.split(/\r?\n/).map(name => name.trim()).filter(Boolean),
@@ -236,8 +432,8 @@ field('editor').addEventListener('submit', event => {
     if (pending?.signature !== signature) pending = { signature, id:crypto.randomUUID() };
     const saved = await request(path, method, { ...body, requestId:pending.id });
     await refresh(saved.id, shared ? undefined : saved);
-    report('已保存助手，修订 ' + current.revision + '。');
-  });
+    report('助手设置已保存。');
+  }, '正在保存…', field('save'));
 });
 field('copy').addEventListener('click', () => void perform(async () => {
   await navigator.clipboard.writeText(field('command').value);
@@ -248,7 +444,8 @@ async function open() {
     if (!sharedProject || !/^[a-f0-9]{64}$/.test(sharedProject)) throw new Error('请从手机入口选择已授权项目。');
     token = sessionStorage.getItem(key);
     if (!token) throw new Error('请先返回手机入口配对设备。');
-    await refresh(); return;
+    await refresh();
+    return;
   }
   const ticket = location.hash.slice(1);
   if (ticket) {
@@ -258,10 +455,13 @@ async function open() {
   } else token = sessionStorage.getItem(key);
   if (!token) throw new Error('请从 Kada 的 assistants browser 命令打开项目设置。');
   await refresh();
+  void showWorkspaceConversations({}, leave).catch(() => {});
 }
 open().catch(error => report(error.message, true));
 </script>
 </body>
-</html>`;}
-export const projectAssistantsPage=assistantsPage(false);
-export const sharedProjectAssistantsPage=assistantsPage(true);
+</html>`;
+}
+
+export const projectAssistantsPage = assistantsPage(false);
+export const sharedProjectAssistantsPage = assistantsPage(true);

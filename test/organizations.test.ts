@@ -25,7 +25,7 @@ async function directory(t: TestContext) {
   };
   const joinMember = async (accountId: string) => {
     const invitation = await invite(accountId);
-    await organizations.accept(id, { invitationId: invitation.id, requestId: 'accept-' + accountId }, accountId); return invitation;
+    await organizations.accept(id, { invitationId: invitation.id, requestId: 'accept-' + invitation.id }, accountId); return invitation;
   };
   return { root, organizations, id, checked, change, invite, joinMember };
 }

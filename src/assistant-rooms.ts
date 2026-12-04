@@ -60,7 +60,7 @@ type RoomBrowserOptions = {
   images?:{requireBudget?():Promise<void>;quote(kind?:'image'|'video'):WorkflowImageQuote;generate(quote:WorkflowImageQuote,prompt:string,signal:AbortSignal):Promise<GeneratedImage>;
     submit?(quote:WorkflowImageQuote,prompt:string,signal:AbortSignal):Promise<FalMediaJob>;poll?(quote:WorkflowImageQuote,job:FalMediaJob,signal:AbortSignal):Promise<FalMediaPoll>};
 };
-type Attachment = { id: number; name: string; bytes: number };
+type Attachment = { id: number; name: string; bytes: number; sha256?: string };
 type RoomFile=AssistantFile&{generatedImage?:true;generatedMedia?:true};
 type Handoff = { receiver: Speaker; message: string };
 type HumanDecision={decision:WorkflowDecision;notes?:string;step:number;visit:number};
@@ -476,7 +476,7 @@ function roomDelivery(options?: RoomBrowserOptions) { return defineTask<Delivery
       const kind=selected.type;
       const savedAttempt=(await runtime.snapshot(RoomState,context))?.turns[input.key]?.workflow?.approvals?.['approval-'+checkpoint.stage]?.image;
       if(!savedAttempt||savedAttempt.state==='ready')await options?.images?.requireBudget?.();
-      let ready=false,prompt='',quote:WorkflowImageQuote|undefined,workId='',workspacePath='',approvalId='approval-'+checkpoint.stage,usageConversation:ConversationId|undefined,job:FalMediaJob|undefined;
+      let ready=false,prompt='',quote:WorkflowImageQuote|undefined,workId='',workspacePath:string|undefined,approvalId='approval-'+checkpoint.stage,usageConversation:ConversationId|undefined,job:FalMediaJob|undefined;
       await runtime.commit(async tx=>{
         const state=await tx.doc(RoomState),turn=state.turns[input.key]!,flow=turn.workflow!;
         if(turn.outcome)return {status:'terminal',outcome:{status:'completed',result:null}};

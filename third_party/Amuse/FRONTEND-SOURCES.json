@@ -1,0 +1,57 @@
+{
+  "repository": "https://github.com/replit/amuse",
+  "commit": "a71da98873f05928bed217be1a48f9e0109ad1c4",
+  "license": "Apache-2.0",
+  "licenseFile": "third_party/Amuse/UPSTREAM-LICENSE",
+  "notice": "third_party/Amuse/FRONTEND-NOTICE",
+  "sources": [
+    {
+      "path": "apps/web/src/components/AppShell.tsx",
+      "snapshot": "third_party/Amuse/frontend-source/apps/web/src/components/AppShell.tsx",
+      "sha256": "a61b39774f386a0480d72188f2f22b713c67ce92522da5634dab9cda461a0dbc"
+    },
+    {
+      "path": "apps/web/src/components/Composer.tsx",
+      "snapshot": "third_party/Amuse/frontend-source/apps/web/src/components/Composer.tsx",
+      "sha256": "b588568a8819d4b0de10c0a81299b3b7063a130482822481874a352b8759c80b"
+    },
+    {
+      "path": "apps/web/src/pages/ChatView.tsx",
+      "snapshot": "third_party/Amuse/frontend-source/apps/web/src/pages/ChatView.tsx",
+      "sha256": "15d7619a96cb7449c96a602db7a4499e1678a0918f01d72c3af17737b14585be"
+    },
+    {
+      "path": "apps/web/src/pages/Discover.tsx",
+      "snapshot": "third_party/Amuse/frontend-source/apps/web/src/pages/Discover.tsx",
+      "sha256": "54323104f3aef8d56d216dd937c20f2e5c852419bc169c203240627ba55887b8"
+    },
+    {
+      "path": "apps/web/src/pages/Ideas.tsx",
+      "snapshot": "third_party/Amuse/frontend-source/apps/web/src/pages/Ideas.tsx",
+      "sha256": "8f95f50bfe6526c877c63769aa6af4d80ad12e0e2a9971499577d10cdcd4f2bb"
+    },
+    {
+      "path": "apps/web/src/pages/Spaces.tsx",
+      "snapshot": "third_party/Amuse/frontend-source/apps/web/src/pages/Spaces.tsx",
+      "sha256": "088ab31bf15d913124d4d6656e4202b9536aa2c6c0072046b164900028999f26"
+    },
+    {
+      "path": "apps/web/src/index.css",
+      "snapshot": "third_party/Amuse/frontend-source/apps/web/src/index.css",
+      "sha256": "5b60f205b335833a7b2634e667bb9c12361991532163387824451c6c0e36a55e"
+    }
+  ],
+  "adaptedFiles": [
+    "src/workbench-product-shell.ts",
+    "src/workbench-product-pages.ts",
+    "src/workbench-brand-style.ts",
+    "src/workbench-page.ts"
+  ],
+  "adaptations": [
+    "Adapt the icon rail, contextual chat list, grouped navigation and mobile destinations to existing Kada HTML and scoped sessions.",
+    "Translate React and Tailwind presentation to the existing TypeScript HTML templates; do not import router, accounts, database or agent runtime.",
+    "Use the user-provided light Muse screenshots for typography, spacing and neutral surfaces; retain Kada identity and existing task/approval/delivery flows.",
+    "Populate activity and library from original Kada notifications and verified task artifacts; use explicit starter prompts rather than claiming generated personal ideas.",
+    "Do not import nanoMuse GPL source or its catalogue content."
+  ]
+}

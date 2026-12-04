@@ -22,7 +22,7 @@ for (const target of ['member', 'room'] as const) for (const { legacy, rootFirst
     const last = transcript.messages.findLastIndex(message => message.role === 'user'), input = String(transcript.messages[last]?.content);
     const results = transcript.messages.slice(last).filter(message => message.role === 'toolResult');
     const memberTurn = system.includes('DEFAULT_BROWSER_MEMBER_93');
-    const rootTurn = transcript.messages.some(message => message.role === 'user' && String(message.content).includes('DEFAULT_ROOT_DIALOG'));
+    const rootTurn = transcript.messages.some(message => message.role === 'user' && String(message.content).startsWith('DEFAULT_ROOT_DIALOG'));
     if (memberTurn || rootTurn) {
       const continued = input.startsWith('ASSISTANT_BROWSER_STEP ') || input.startsWith('{') && JSON.parse(input).type === 'browser_step' || input.includes('The user finished the requested browser step.');
       if (continued) return rootTurn ? call('task_submit', { summary: 'Original root browser request completed.', artifacts: [] }) : fauxAssistantMessage('Original default-browser member completed.');
@@ -48,7 +48,7 @@ for (const target of ['member', 'room'] as const) for (const { legacy, rootFirst
   let second: { id: string; questionId: string; workId?: string; turnId?: string };
   if (target === 'member') {
     const source = await runtime.create('Handle the original default-browser member request.', f.workspace, [], { collaborators: [member] });
-    const pending = await until(() => runtime.status(source.id), row => row.assistantWork.some(work => work.questions.length > 0));
+    const pending = await until(async()=>{const row=await runtime.status(source.id);return {status:row.status,assistantWork:row.assistantWork};}, row => row.assistantWork.some(work => work.questions.length > 0));
     second = { id: source.id, workId: pending.assistantWork[0]!.id, questionId: pending.assistantWork[0]!.questions[0]!.id };
   } else {
     const companion = await runtime.assistants.create({ workspace: f.workspace, name: 'Companion', instructions: 'Read the room.', tools: [] });

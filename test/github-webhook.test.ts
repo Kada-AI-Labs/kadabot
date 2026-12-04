@@ -41,7 +41,7 @@ async function app(t: TestContext, eventType = 'issues.opened') {
     if (prior === undefined) delete process.env[variable]; else process.env[variable] = prior;
   });
   await server.runtime.routines.create({ id: 'triage', action: 'task', objective: 'Review the new issue using the approved project checklist.',
-    workspace: fixture.workspace, schedule: { kind: 'event' },
+    workspace: fixture.workspace, schedule: { kind: 'event' }, budget:{maxEstimatedCostUsd:1,maxDurationMs:30000,maxTotalTokens:100000},
     event: { source: 'github', type: eventType, equals: { repository: 'team/repo' } } });
   const origin = 'http://127.0.0.1:' + port;
   const send = (body: string | Buffer, headers: Record<string, string> = {}, endpoint = path, method = 'POST') => fetch(origin + endpoint, {
@@ -155,7 +155,7 @@ test('PR receipt loss, pause and a changed rule retain admission and revision bo
   assert.equal((await f.send(body, prHeaders)).status, 503); lost.mock.restore();
   await f.restart();
   assert.equal((await f.send(body, prHeaders)).status, 202);
-  await until(() => f.runtime().list(), rows => rows.length === 1 && rows[0]?.status === 'completed');
+  await until(async()=>({tasks:await f.runtime().list(),history:await f.runtime().routines.history('triage',true)}), row=>row.tasks.length===1&&row.tasks[0]?.status==='completed');
   const next = pullRequest('opened', { head: { sha: 'c'.repeat(40) } });
   await f.runtime().routines.pause('triage');
   assert.equal((await f.send(body, prHeaders)).status, 202);

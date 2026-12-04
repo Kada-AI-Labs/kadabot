@@ -325,7 +325,8 @@ export class McpTools {
         else if(body.operation==='logout')connection=await this.logout(context.connectionId,body.version);
         else if(body.operation==='disable')connection=await this.disable(context.connectionId,body.version);
         else if(body.operation==='discover')connection=await this.test(context.connectionId,undefined,body.version);
-        else connection=await this.enable(context.connectionId,body.tools,undefined,{version:body.version,requireWriteApproval:true});
+        else if(body.operation==='enable')connection=await this.enable(context.connectionId,body.tools,undefined,{version:body.version,requireWriteApproval:true});
+        else throw new McpProposalError(400,'Unknown connection operation.');
         result={connectionId:context.connectionId,requestId:body.requestId,operation:body.operation,recorded:true,state:'complete',connection:{...connection,allowedTools:connection.allowedTools.filter(name=>ceiling.includes(name)),test:connection.test?{...connection.test,tools:connection.test.tools?.filter(tool=>ceiling.includes(tool.name))}:undefined}};
       }catch{result={connectionId:context.connectionId,requestId:body.requestId,operation:body.operation,recorded:true,state:'unknown',message:'The original operation outcome remains unresolved. Read the connection status; the same request will not be sent again.'};}
       await this.changes.run(async()=>{const data=await this.readConfiguration(),row=data.nativeOperations!.find(row=>row.requestId===requestId)!;row.result=result;await this.writeConfiguration(data);});return result;

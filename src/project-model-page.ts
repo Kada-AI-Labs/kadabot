@@ -1,49 +1,97 @@
 import { kadaWebTheme } from './web-theme.js';
+import { kadaBrandMark, kadaBrandSymbol } from './kada-brand.js';
+import { workspaceConversationScript, workspaceIcons, workspaceShellStyle, workspaceToolbarActions } from './workspace-shell.js';
+import { workspaceSettingsScript, workspaceSettingsStyle } from './workspace-settings.js';
+import { workspaceFeedbackScript } from './workspace-feedback.js';
 
 export const projectModelPage = String.raw`<!doctype html>
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>项目模型 · Kada</title>
   <style>
     ${kadaWebTheme}
-    main { --window-width: 720px; }
-    #selected { margin: 0 0 16px; overflow-wrap: anywhere; }
-    label { display: block; margin-bottom: 6px; font-weight: 650; }
-    select { display: block; width: 100%; }
-    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
-    #status { color: var(--muted); overflow-wrap: anywhere; }
-    #status:empty { margin: 0; }
+    ${workspaceShellStyle}
+    ${workspaceSettingsStyle}
+    main { display: flex; flex-direction: column; }
+    .kada-titlebar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+    .kada-titlebar h1 { grid-column: 2; }
+    .kada-titlebar .workspace-toolbar-actions { grid-column: 3; justify-self: end; }
+    .model-back { display: inline-flex; align-items: center; justify-self: start; font-size: 13px; color: var(--muted); text-decoration: none; }
+    @media (hover: hover) { .model-back:hover { color: var(--ink); } }
+    .kada-content { flex: 1; display: flex; flex-direction: column; width: min(100%,860px); margin-inline: auto; padding: 38px 32px; }
+    .kada-title-identity { margin-bottom: 36px; gap: 14px; }
+    .kada-brand-mark { width: 38px; height: 38px; }
+    #project { margin: 0; font-size: 17px; font-weight: 550; overflow-wrap: anywhere; }
+    .kada-preference { grid-template-columns: 130px minmax(0,1fr); align-items: start; border: 0; padding: 0; }
+    .kada-preference > label { padding-top: 9px; font-weight: 500; }
+    .model-choice { display: flex; align-items: start; gap: 12px; }
+    .model-choice > button { flex: none; }
+    .model-field { flex: 1; min-width: 0; }
+    :is(#check,#reset,#save) { min-height: 40px; font-size: 14px; }
+    #check, #reset { border-color: transparent; background: transparent; color: var(--muted); }
+    @media (hover: hover) { #check:hover:not(:disabled), #reset:hover:not(:disabled) { background: var(--hover); } }
+    #selected, #status { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+    #selected { margin: 13px 0 0; }
+    #status { min-height: 21px; margin: 16px 0 0 130px; }
     #status.error { color: var(--error); }
+    #model-hint { margin-top: 9px; color: var(--muted); font-size: 12px; }
+    #save { min-width: 135px; }
+    .model-rule { border-top: 1px solid var(--line); margin-top: 32px; }
+    .kada-action-row { margin-top: auto; padding-top: 28px; }
+    @media(max-width:680px) {
+      .kada-content { padding: 26px 20px; }
+      .kada-preference { grid-template-columns: minmax(0,1fr); gap: 8px; }
+      .kada-preference > label { padding-top: 0; }
+      #status { margin-left: 0; }
+      .model-choice { gap: 8px; }
+      :is(#model,#check,#reset,#save,#model-search) { min-height: 44px; }
+      :is(#model,#model-search) { font-size: 16px; }
+    }
   </style>
 </head>
-<body class="kada-desktop kada-controls">
-<main class="kada-window kada-sheet">
-  <header class="kada-titlebar"><h1>项目模型</h1><p id="project"></p></header>
+<body class="kada-desktop kada-controls light-workspace workspace-settings">
+${kadaBrandSymbol}
+${workspaceIcons}
+<main class="kada-window settings-window">
+  <header class="kada-titlebar"><a href="/workbench" class="model-back">返回对话</a><h1>项目模型</h1>${workspaceToolbarActions()}</header>
   <div class="kada-content">
-  <section id="settings" aria-label="模型设置" hidden>
-    <p id="selected"></p>
-    <label for="model">模型</label>
-    <select id="model"></select>
-    <div class="actions">
-      <button type="button" id="check">检查连接</button>
-      <button type="button" id="save" class="primary">保存项目模型</button>
+    <div class="kada-title-identity">${kadaBrandMark}<p id="project"></p></div>
+    <section id="settings" aria-label="模型设置" hidden>
+      <div class="kada-preference">
+        <label for="model">默认模型</label>
+        <div>
+          <div class="model-choice"><div class="model-field workspace-model-options"><input id="model-search" class="workspace-model-search" type="search" aria-label="搜索模型" placeholder="搜索模型或供应商" aria-describedby="model-search-status"><select id="model" aria-describedby="model-search-status"></select><p id="model-search-status" class="workspace-model-status" role="status"></p></div><button type="button" id="check">检查连接</button></div>
+          <p id="selected"></p>
+          <p id="model-hint" class="kada-help"></p>
+        </div>
+      </div>
+    </section>
+    <p id="status" role="status" aria-live="polite"></p>
+    <div class="model-rule" id="model-rule" hidden></div>
+    <div class="kada-action-row" id="model-actions" hidden>
       <button type="button" id="reset">恢复全局模型</button>
+      <button type="button" id="save" class="primary">保存项目模型</button>
     </div>
-  </section>
-  <p id="status" role="status" aria-live="polite"></p>
   </div>
 </main>
 <script nonce="__MODEL_NONCE__">
+${workspaceConversationScript}
+${workspaceSettingsScript}
+${workspaceFeedbackScript}
 const field = id => document.getElementById(id);
 const model = field('model'), check = field('check'), save = field('save'), reset = field('reset'), status = field('status');
 const sessionKey = 'kada-project-model-session';
 let token, settings, catalog = [], busy = false;
 
 const label = ref => ref ? ref.provider + ' / ' + ref.modelId : '未设置';
-const chosen = () => model.value === '' ? undefined : catalog[Number(model.value)];
+const chosen = () => catalog.find(item => JSON.stringify(refOf(item)) === model.value);
 const refOf = item => ({ provider: item.provider, modelId: item.id });
+const modelSearch = workspaceSelectSearch(model, field('model-search'), field('model-search-status'));
+const unsaved = workspaceUnsaved(() => chosen() ? refOf(chosen()) : null);
+const leave = () => { if (!unsaved.allow()) return false; unsaved.discard(); return true; };
+document.querySelector('.model-back').addEventListener('click', event => { if (!leave()) event.preventDefault(); });
 
 async function request(path, method = 'GET', value) {
   const response = await fetch('/project-model/' + path, { method, headers: {
@@ -59,66 +107,84 @@ async function request(path, method = 'GET', value) {
 
 function controls() {
   const item = chosen();
+  model.title = item ? label(refOf(item)) : '';
   model.disabled = busy || !catalog.length;
+  field('model-search').disabled = busy || !catalog.length;
   check.disabled = busy || !item;
   save.disabled = busy || !item || item.check?.status !== 'available';
   reset.disabled = busy || !settings?.override;
+  field('model-hint').textContent = busy ? '' : !item ? '请先选择模型。' : !item.configured ? '此供应商尚未配置凭据，请先连接模型账号。'
+    : item.check?.status === 'available' ? '连接已验证，可以保存为此项目的默认模型。' : '保存前，请先点击“检查连接”。';
 }
 
 async function refresh(preferred) {
   settings = await request('state');
-  field('project').textContent = settings.project;
+  field('project').textContent = settings.project.split(/[\\/]/).filter(Boolean).at(-1) || settings.project;
+  field('project').title = settings.project;
   field('selected').textContent = (settings.override ? '当前项目模型 ' : '继承全局模型 ') + label(settings.selected);
   model.replaceChildren();
-  catalog = settings.providers.flatMap(provider => provider.models.map(item => ({ ...item, provider: provider.id, configured: provider.authentication.configured })));
-  for (const [index, item] of catalog.entries()) {
+  catalog = settings.providers.flatMap(provider => provider.models.map(item => ({ ...item, provider: provider.id, configured: provider.authentication.configured })))
+    .sort((a, b) => Number(b.configured) - Number(a.configured));
+  const available = document.createElement('optgroup'); available.label = '已配置的供应商';
+  const other = document.createElement('optgroup'); other.label = '其他模型（需连接账号）';
+  for (const item of catalog) {
     const option = document.createElement('option');
-    option.value = String(index);
+    option.value = JSON.stringify(refOf(item));
     option.textContent = label(refOf(item)) + (item.configured ? '' : ' · 未配置凭据');
-    model.append(option);
+    (item.configured ? available : other).append(option);
   }
+  if (available.childElementCount) model.append(available);
+  if (other.childElementCount) model.append(other);
   const selected = preferred || settings.selected;
   const index = catalog.findIndex(item => selected && item.provider === selected.provider && item.id === selected.modelId);
-  model.value = catalog.length ? String(index < 0 ? 0 : index) : '';
-  field('settings').hidden = false;
+  model.value = catalog.length ? JSON.stringify(refOf(catalog[index < 0 ? 0 : index])) : '';
+  modelSearch.sync();
+  if (!preferred) unsaved.reset();
+  field('settings').hidden = field('model-actions').hidden = field('model-rule').hidden = false;
   controls();
 }
 
-async function perform(action, progress) {
+async function perform(action, progress, control) {
   if (busy) return;
   busy = true;
-  status.classList.remove('error');
+  status.classList.remove('error', 'available');
   status.textContent = progress;
   controls();
+  workspaceButtonBusy(control, true, progress.endsWith('…') ? progress : progress + '…');
   try { await action(); }
   catch (error) { status.classList.add('error'); status.textContent = error.message; }
-  finally { busy = false; controls(); }
+  finally { busy = false; workspaceButtonBusy(control, false); controls(); }
 }
 
 model.addEventListener('change', () => {
   status.classList.remove('error');
   const previous = chosen()?.check;
+  status.classList.toggle('available', previous?.status === 'available');
   status.textContent = previous?.message || (previous?.status === 'available' ? '连接检查通过' : '');
   controls();
 });
 check.addEventListener('click', () => void perform(async () => {
   const selected = refOf(chosen());
+  const started = performance.now();
   const checked = await request('check', 'POST', selected);
+  const elapsed = Math.round(performance.now() - started);
   await refresh(selected);
   if (checked.status !== 'available') throw new Error(checked.message || '连接检查失败');
-  status.textContent = '连接检查通过';
-}, '正在检查连接'));
+  status.classList.add('available');
+  status.textContent = '连接检查通过 · 检查耗时 ' + elapsed + ' ms';
+}, '检查中…', check));
 save.addEventListener('click', () => void perform(async () => {
   const selected = refOf(chosen());
   await request('model', 'POST', selected);
   await refresh(selected);
+  unsaved.reset();
   status.textContent = '已保存项目模型';
-}, '正在保存'));
+}, '正在保存', save));
 reset.addEventListener('click', () => void perform(async () => {
   await request('model', 'DELETE');
   await refresh();
   status.textContent = '已恢复全局模型';
-}, '正在恢复'));
+}, '正在恢复', reset));
 
 async function open() {
   const ticket = location.hash.slice(1);
@@ -129,6 +195,7 @@ async function open() {
   } else token = sessionStorage.getItem(sessionKey);
   if (!token) throw new Error('请从 Kada 的 model browser 命令打开项目设置。');
   await refresh();
+  void showWorkspaceConversations({}, leave).catch(() => {});
 }
 open().catch(error => { status.classList.add('error'); status.textContent = error.message; });
 </script>

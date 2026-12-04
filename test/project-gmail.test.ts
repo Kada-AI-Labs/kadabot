@@ -132,7 +132,7 @@ test('project Gmail drafts, sends and labels use exact approval parameters and r
   const filename = 'outgoing.txt', content = 'Invoice total 42.';
   const message = { to:['recipient@example.invalid'], cc:['copy@example.invalid'],subject:'Invoice summary',body:'Total 42.',attachments:[filename] };
   const f = await scriptedFixture(context => {
-    const initial = JSON.stringify(context.messages.find(entry => entry.role === 'user')?.content) ?? '';
+    const initial = JSON.stringify(context.messages.find(entry => entry.role === 'user'&&!String(entry.content).startsWith('AUTO_HISTORY_CONTEXT '))?.content) ?? '';
     const reply = initial.includes('Reply'), forward = initial.includes('Forward');
     const operation = initial.includes('Send') || reply || forward ? 'send' : initial.includes('Label') ? 'labels' : 'draft';
     const name = 'project_gmail_' + operation;

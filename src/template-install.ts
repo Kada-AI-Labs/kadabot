@@ -123,7 +123,7 @@ export async function listTemplateInstalls(dataDir: string, workspace: string) {
 /** Persona mapping follows OpenMaus package-import.ts; mutations remain native Kada/Pi operations. */
 export function installTemplate(dataDir:string,library:TemplateLibrary,runtime:LocalRuntime,slug:string,input:Record<string,unknown>,access?:TemplateMutationAccess,options?:TemplateInstallOptions):Promise<Receipt>;
 export function installTemplate(dataDir:string,library:TemplateLibrary,runtime:LocalRuntime,slug:string,input:Record<string,unknown>,access:TemplateMutationAccess|undefined,options:TemplateInstallOptions|undefined,previewOnly:true):Promise<TemplateInstallPreview>;
-export async function installTemplate(dataDir: string, library: TemplateLibrary, runtime: LocalRuntime, slug: string, input: Record<string, unknown>, access?: TemplateMutationAccess,options:TemplateInstallOptions={},previewOnly=false) {
+export async function installTemplate(dataDir: string, library: TemplateLibrary, runtime: LocalRuntime, slug: string, input: Record<string, unknown>, access?: TemplateMutationAccess,options:TemplateInstallOptions={},previewOnly=false):Promise<Receipt|TemplateInstallPreview> {
   const parsed = templateInstallPlanSchema.safeParse(input);
   const apply: TemplateMutationAccess = access ?? (work => work());
   if (!parsed.success || !TEAM_TEMPLATE_SLUG.test(slug)) throw new ShareError('Provide the original template digest, workspace, stable request ID and explicit component selections.');
@@ -286,9 +286,10 @@ export async function installTemplate(dataDir: string, library: TemplateLibrary,
       if(role.seed){const result=await apply(()=>runtime.importAssistantSeed(workspace.root,{id:installed.id,revision:installed.revision},{requestId:'template-seed-'+hash([workspace.root,plan.requestId,role.kind,role.key]),packageId:pkg.id,digest:plan.digest,files:role.seed!}));
         receipt.seedMemories??={};receipt.seedMemories[role.kind+':'+role.key]=result;await save();}
     }
-    if (plan.team) {
+    const team=plan.team;
+    if (team) {
       const room = await apply(() => runtime.createBrowserRoom(workspace.root, { requestId: 'template-team-' + hash([workspace.root, plan.requestId]).slice(0, 64), title,
-        members: plan.team.members.map(key => { const role = agentRef(key); return { id: role.id, revision: role.revision, workspace: workspace.root }; }),
+        members: team.members.map(key => { const role = agentRef(key); return { id: role.id, revision: role.revision, workspace: workspace.root }; }),
       }));
       receipt.team = { id: room.id }; await save();
       baselines.team = { title: room.title, revision: room.revision, members: room.members.map(({ id, revision, workspace }) => ({ id, revision, ...(workspace ? { workspace } : {}) })) }; await save();

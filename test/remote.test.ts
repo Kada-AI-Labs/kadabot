@@ -322,6 +322,8 @@ test("D02 the portal rejects unpaired devices, foreign origins, and conversation
     channel: "web",
     accountId: "owner",
     deviceId: "phone",
+    computerDispatch: true,
+    computerDispatchQueue: true,
   });
   const endpoint = "/conversations/private";
   const privateRequest = await call(owner.token, endpoint + "/messages", turn("one", "A private request."));

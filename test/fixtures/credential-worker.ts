@@ -23,7 +23,7 @@ faux.setResponses(Array.from({ length: 8 }, () => async context => {
   return fauxAssistantMessage(fauxToolCall('request_credential', { name: 'reports', origin: 'https://api.example', auth: { type: 'bearer' }, label: 'Reports', reason: 'Configure API.' }), { stopReason: 'toolUse' });
 }));
 const models = createModels(); models.setProvider(faux.provider);
-const runtime = new LocalRuntime({ dataDir: directory, port: 4317, model, maxSubagents: 0, maxDurationMs: 600_000, review: false, web: false, discovery: false }, { models });
+const runtime = new LocalRuntime({ dataDir: directory, port: 4317, model, maxSubagents: 0, maxDurationMs: 600_000, compactAtTokens:90_000, review: false, web: false, discovery: false }, { models });
 try {
   if (phase === 'create') {
     await mkdir(workspace);

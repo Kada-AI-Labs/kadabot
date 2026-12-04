@@ -46,6 +46,13 @@ test('local team page scopes its session, creates and edits the original team an
   const other=await runtime.createRoom({workspace:foreign,title:'Other project',members:[b,c].map(({id,revision})=>({id,revision}))});
   const page=await fetch(f.base+'/assistant-teams');assert.equal(page.status,200);assert.match(page.headers.get('content-security-policy')??'',/nonce-/);assert.match(await page.text(),/团队/);
   assert.equal((await fetch(f.base+'/assistant-teams/state')).status,401);
+  assert.equal((await fetch(f.base+'/assistant-teams/assistants-link',{method:'POST',headers:{Origin:f.base}})).status,401);
+  const assistantLink=await f.request('/assistants-link','POST',{});assert.equal(assistantLink.status,200);
+  const assistantUrl=new URL((await assistantLink.json()).url);
+  const assistantSession=await fetch(assistantUrl.origin+'/project-assistants/session',{method:'POST',headers:{Origin:f.base,'Content-Type':'application/json'},body:JSON.stringify({ticket:assistantUrl.hash.slice(1)})});
+  const assistantToken=(await assistantSession.json()).token;
+  const assistantState=await fetch(assistantUrl.origin+'/project-assistants/state',{headers:{Authorization:'Bearer '+assistantToken}});
+  assert.equal((await assistantState.json()).project,f.workspace);
   assert.equal((await fetch(f.base+'/assistant-teams/session',{method:'POST',headers:{'Content-Type':'application/json',Origin:f.base},body:JSON.stringify({ticket:f.ticket})})).status,401);
   assert.equal((await fetch(f.base+'/assistant-teams/teams',{method:'POST',headers:{Authorization:'Bearer '+f.token,'Content-Type':'application/json'},body:JSON.stringify({requestId:'missing-origin',title:'No original origin',members:[]})})).status,403);
   assert.equal((await fetch(f.base+'/assistant-teams/state',{headers:{Authorization:'Bearer '+f.token,Origin:'https://external.invalid'}})).status,403);

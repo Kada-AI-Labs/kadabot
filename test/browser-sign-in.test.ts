@@ -53,7 +53,7 @@ test('the terminal cannot send a named task or takeover to a daemon without brow
 
 test('two selected browser profiles keep independent takeovers and resume their original tasks after restart', { timeout: 60_000 }, async t => {
   const f = await scriptedFixture(context => {
-    const profile = context.messages.some(message => message.role === 'user' && String(message.content).includes('Profile alpha')) ? 'alpha' : 'beta';
+    const profile = context.messages.some(message => message.role === 'user' && String(message.content).startsWith('Profile alpha')) ? 'alpha' : 'beta';
     const after = context.messages.findLastIndex(message => message.role === 'user' && String(message.content).includes('The user finished the requested browser step'));
     const results = context.messages.slice(after + 1).filter(message => message.role === 'toolResult');
     if (!results.some(result => result.toolName === 'computer_begin')) return call('computer_begin');
@@ -81,7 +81,7 @@ test('two selected browser profiles keep independent takeovers and resume their 
   assert((await control('beta')).connected);
   await assert.rejects(create('unknown'), /profile/i);
   const [alpha, beta] = await Promise.all([create('alpha'), create('beta')]);
-  const wait = (id: string) => until(() => service.runtime.status(id), status => status.status === 'waiting_user' && status.submission?.status === 'done');
+  const wait = (id: string) => until(async()=>{const {status,submission,userQuestion,messages}=await service.runtime.status(id);return {id,status,submission,userQuestion,messages};}, status => status.status === 'waiting_user' && status.submission?.status === 'done');
   const [a, b] = await Promise.all([wait(alpha.id), wait(beta.id)]);
   const action = (task: typeof a, verb: string) => client.request('/v1/tasks/' + task.id + '/browser-sign-in/' + task.userQuestion!.id, 'POST', { action: verb });
   await action(a, 'takeover');

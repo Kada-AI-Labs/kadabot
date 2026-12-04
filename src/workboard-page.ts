@@ -1,94 +1,126 @@
 import { kadaWebTheme } from './web-theme.js';
+import { workboardStyle } from './workboard-style.js';
+import { workspaceFeedbackStyle, workspaceFeedbackScript } from './workspace-feedback.js';
+import { kadaBrandMark } from './kada-brand.js';
+import { workspaceIcon, workspaceIcons, workspaceShellStyle, workspaceSidebar, workspaceMobileNavigation, workspacePopoverScript } from './workspace-shell.js';
 
 export const workboardPage = String.raw`<!doctype html>
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Kada 工作看板</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>我的任务 · Kada</title>
   <style>
     ${kadaWebTheme}
-    .board-window { min-height: calc(100dvh - 2 * var(--window-gutter)); }
-    header { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; justify-content: space-between; }
-    header > div:first-child { flex: 1 1 130px; min-width: 0; }
-    #toolbar, .actions { display: flex; flex-wrap: wrap; gap: 8px; }
-    .action { white-space: nowrap; }
-    button.quiet { border-color: transparent; background: transparent; }
-    #status, #calendar-status { margin: 12px var(--content-gutter) 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
-    #status:empty, #calendar-status:empty { display: none; }
-    #status.error { color: var(--error); }
-    #board { display: flex; align-items: flex-start; gap: 12px; overflow-x: auto; padding: var(--content-gutter); }
-    #board.deadlines { display: block; max-width: 960px; }
-    #deadline-controls { margin: 12px var(--content-gutter) 0; align-items: center; }
-    #deadline-controls h2 { min-width: 7em; }
-    #deadlines[aria-pressed="true"] { border-color: var(--control-line); background: var(--selected); }
-    .day { margin: 0 0 18px; }
-    .day h2 { margin: 0 0 8px; }
-    .day .cards { min-height: 0; padding: 0; }
-    .column { min-width: 194px; flex: 1 0 194px; border-radius: var(--panel-radius); background: var(--panel); border: 1px solid var(--line); }
-    .column.over { border-color: var(--focus); background: var(--tint); }
-    .column-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 12px 8px; }
-    h2 { font-size: 1.03rem; margin: 0; overflow-wrap: anywhere; }
-    .count { color: var(--muted); font-size: 13px; font-weight: 500; margin-left: 7px; font-variant-numeric: tabular-nums; }
-    .cards { margin: 0; list-style: none; padding: 0 10px 12px; min-height: 74px; display: grid; gap: 8px; }
-    .card { display: grid; gap: 6px; text-align: left; width: 100%; padding: 11px; }
-    .card-title { font-weight: 650; overflow-wrap: anywhere; }
-    .meta, .empty { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
-    .empty { padding: 10px 3px; }
-    dialog { padding: 18px; width: min(540px, calc(100vw - 28px)); }
-    .dialog-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
-    .dialog-head h2 { font-size: 1.18rem; }
-    form { display: grid; gap: 11px; margin: 0; }
-    label { display: grid; gap: 5px; font-size: .88rem; font-weight: 550; }
-    input, select, textarea { width: 100%; }
-    textarea { min-height: 100px; resize: vertical; }
-    .edit-block { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 15px; }
-    .sharing summary { cursor: pointer; font-weight: 600; }
-    .sharing label.permission { display: flex; align-items: center; gap: 8px; }
-    .sharing input[type="checkbox"] { width: auto; }
-    .sharing-accounts { padding: 0; list-style: none; }
-    .sharing-accounts li + li { margin-top: 8px; }
-    .dialog-error { color: var(--error); min-height: 1.1em; font-size: 13px; margin: 7px 0 0; }
-    @media (max-width: 680px) {
-      .board-window { min-height: 100dvh; }
-      #board:not(.deadlines) { display: grid; grid-template-columns: minmax(0, 1fr); overflow: visible; }
-      .column { min-width: 0; }
-    }
+    ${workspaceShellStyle}
+    ${workboardStyle}
+    ${workspaceFeedbackStyle}
   </style>
 </head>
-<body class="kada-desktop kada-controls">
-  <div class="kada-window board-window">
-  <header class="kada-titlebar">
-    <div><h1>工作看板</h1><p id="project"></p></div>
-    <div id="toolbar" hidden>
-      <button id="add-item" class="action primary" type="button">新建工作项</button>
-      <button id="add-column" class="action" type="button">添加列</button>
-      <button id="deadlines" class="action" type="button" aria-pressed="false" aria-controls="board">截止日历</button>
-      <button id="refresh" class="action" type="button">刷新</button>
-    </div>
-  </header>
-  <p id="status" role="status" aria-live="polite">正在打开看板</p>
-  <div id="deadline-controls" class="actions" hidden>
-    <h2 id="deadline-month" aria-live="polite"></h2>
-    <button id="deadline-prev" class="action" type="button">上个月</button>
-    <button id="deadline-today" class="action" type="button">本月</button>
-    <button id="deadline-next" class="action" type="button">下个月</button>
+<body class="kada-desktop kada-controls light-workspace">
+  ${workspaceIcons}
+  <svg hidden aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-checklist" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m6 8 1 1 2-2m-3 6 1 1 2-2m-3 6 1 1 2-2M12 8h5m-5 5h5m-5 5h5"/></symbol>
+    <symbol id="i-open" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/></symbol>
+    <symbol id="i-parked" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8v8m4-8v8"/></symbol>
+    <symbol id="i-done" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+    <symbol id="i-board-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-board-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/></symbol>
+  </svg>
+  <template id="empty-board"><div class="board-empty"><span>${workspaceIcon('checklist')}</span><p>还没有任务</p><small>新建任务后，可以交给助手准备执行方案。</small><button type="button" class="primary" data-create-task>新建任务</button></div></template>
+  <template id="open-icon">${workspaceIcon('open')}</template>
+  <template id="parked-icon">${workspaceIcon('parked')}</template>
+  <template id="done-icon">${workspaceIcon('done')}</template>
+  <template id="calendar-icon">${workspaceIcon('calendar')}</template>
+  <template id="board-shield-icon">${workspaceIcon('board-shield')}</template>
+  <div class="kada-window workspace-frame board-window" id="app">
+    ${workspaceSidebar(true)}
+    <main class="board-main">
+      <header class="workspace-toolbar board-toolbar">
+        <div class="board-identity">
+          <button id="toggle" class="workspace-icon-button" type="button" aria-label="切换侧栏" aria-controls="sidebar" aria-expanded="true"><svg class="workspace-icon board-pane-icon" aria-hidden="true"><use href="#i-pane"/></svg><svg class="workspace-icon board-menu-icon" aria-hidden="true"><use href="#i-board-menu"/></svg></button>
+          <h1>我的任务</h1>${workspaceIcon('folder')}<p id="project"></p>
+        </div>
+        <div id="toolbar" hidden>
+          <div class="board-view" role="group" aria-label="看板视图">
+            <button id="items-view" type="button" aria-pressed="true" aria-controls="board">任务</button>
+            <button id="deadlines" type="button" aria-pressed="false" aria-controls="board">日历</button>
+          </div>
+          <div class="board-actions">
+            <button id="add-item" type="button" aria-label="新建任务">${workspaceIcon('add')}<span>新建任务</span></button>
+            <button id="more" type="button" class="workspace-icon-button" aria-label="看板更多操作" popovertarget="board-menu">${workspaceIcon('more')}</button>
+          </div>
+        </div>
+      </header>
+      <div class="board-heading"><div><h2>我的任务</h2><p>把要做的事交给 Kada，随时回来查看进展。</p></div><label class="board-search">${workspaceIcon('search')}<input id="task-search" type="search" placeholder="搜索任务" aria-label="搜索任务"></label></div>
+      <nav class="board-filters" aria-label="任务筛选" id="task-filters">
+        <button type="button" data-filter="all" aria-pressed="true">全部<small id="filter-all">0</small></button>
+        <button type="button" data-filter="open" aria-pressed="false">待办<small id="filter-open">0</small></button>
+        <button type="button" data-filter="parked" aria-pressed="false">搁置<small id="filter-parked">0</small></button>
+        <button type="button" data-filter="done" aria-pressed="false">已完成<small id="filter-done">0</small></button>
+      </nav>
+      <p id="status" role="status">正在打开看板</p>
+      <button id="save-retry" class="save-recovery" type="button" hidden>确认保存结果</button>
+      <div id="deadline-controls" class="actions" hidden>
+        <h2 id="deadline-month" aria-live="polite"></h2>
+        <button id="deadline-prev" class="action quiet" type="button" aria-label="上个月">${workspaceIcon('back')}</button>
+        <button id="deadline-today" class="action" type="button">今天</button>
+        <button id="deadline-next" class="action quiet" type="button" aria-label="下个月">${workspaceIcon('forward')}</button>
+      </div>
+      <p id="calendar-status" role="status" hidden></p>
+      <div class="board-stage" id="board-stage">
+        <section id="board" aria-label="项目工作项"></section>
+        <dialog id="item-detail" class="workspace-inspector" aria-labelledby="detail-title">
+          <div class="workspace-inspector-bar">
+            ${kadaBrandMark}<h2>工作项详情</h2>
+            <button id="close-detail" class="workspace-icon-button" type="button" aria-label="关闭详情">${workspaceIcon('close')}</button>
+          </div>
+          <div class="detail-content">
+            <h3 id="detail-title"></h3>
+            <p id="detail-objective"></p>
+            <dl id="detail-facts"></dl>
+            <div class="detail-status-actions" id="detail-status-actions"></div>
+            <p id="detail-run-note" role="status"></p>
+            <button id="run-retry" type="button" hidden>继续查看准备结果</button>
+          </div>
+          <div class="actions">
+            <button id="prepare-item" type="button" class="primary">准备执行方案</button>
+            <button id="edit-item" type="button">${workspaceIcon('new')}编辑工作项</button>
+            <button id="share-item" type="button" hidden>手机账户权限</button>
+          </div>
+        </dialog>
+      </div>
+      ${workspaceMobileNavigation(true)}
+    </main>
+    <dialog id="editor" aria-labelledby="editor-title">
+      <div class="dialog-head"><h2 id="editor-title"></h2><button id="close-editor" class="workspace-icon-button" type="button" aria-label="关闭编辑">${workspaceIcon('close')}</button></div>
+      <div id="editor-content"></div>
+      <p id="editor-saving" class="meta" role="status" hidden>正在保存…</p>
+      <p class="dialog-error" id="editor-error" role="alert"></p>
+      <button id="editor-save-retry" class="save-recovery" type="button" hidden>确认保存结果</button>
+    </dialog>
   </div>
-  <p id="calendar-status" role="status" aria-live="polite" hidden></p>
-  <main id="board" aria-label="项目工作项"></main>
+  <div id="board-menu" class="workspace-popover" popover role="group" aria-label="看板操作">
+    <button id="menu-add-item" type="button">${workspaceIcon('add')}新建工作项</button>
+    <button id="add-column" type="button">添加分组</button>
+    <button id="refresh" type="button">刷新看板</button>
+    <div id="group-options"></div>
   </div>
-  <dialog id="editor" aria-labelledby="editor-title">
-    <div class="dialog-head"><h2 id="editor-title"></h2><button id="close-editor" class="action quiet" type="button">关闭</button></div>
-    <div id="editor-content"></div>
-    <p class="dialog-error" id="editor-error" role="alert"></p>
-  </dialog>
   <script nonce="__BOARD_NONCE__">
+  ${workspaceFeedbackScript}
+  ${workspacePopoverScript}
   const get = id => document.getElementById(id);
   const panel = get('board'), editor = get('editor'), fields = get('editor-content');
+  const detail = get('item-detail'), boardMenu = get('board-menu');
+  workspacePopover(boardMenu);
+  const wide = matchMedia('(min-width: 1000px)'), narrow = matchMedia('(max-width: 900px)');
   const accessKey = 'kada-workboard-session';
   const priorities = [['low','低'], ['normal','普通'], ['high','高'], ['urgent','紧急']];
   const statuses = [['open','待办'], ['parked','搁置'], ['done','已完成']];
-  let token, board, busy = false, dragged;
+  let token, board, busy = false, dragged, selectedItem = new URLSearchParams(location.search).get('item'), pendingSave, editorVersion = 0;
+  let taskFilter = 'all', workbenchConnected = false, launching = false, launchIntent;
+  let workbenchWorkspace;
+  const itemRuns = new Map();
   let viewingDeadlines = false, agendaMonth = new Date();
   let externalCalendar, calendarRead;
   function element(parent, tag, text, className) {
@@ -120,40 +152,115 @@ export const workboardPage = String.raw`<!doctype html>
     return value;
   }
   async function refresh() {
-    board = await request('board');
+    const finishLoading = !board ? workspaceLoading(panel) : () => {};
+    panel.setAttribute('aria-busy', 'true');
+    try { board = await request('board'); }
+    finally { finishLoading(); panel.removeAttribute('aria-busy'); }
     const project = get('project');
     project.textContent = board.project.split(/[\\/]/).filter(Boolean).at(-1) || board.project;
     project.title = board.project;
+    get('sidebar-project').textContent = project.textContent;
+    get('sidebar-project').title = board.project;
     get('toolbar').hidden = false;
+    renderGroupOptions();
     render();
+  }
+  async function loadSidebar(workbenchSession) {
+    const response = await fetch('/workbench/threads?' + new URLSearchParams({ project: board.project }),
+      { headers: { Authorization: 'Bearer ' + workbenchSession } });
+    if (!response.ok) return false;
+    const directory = await response.json();
+    if (directory.project !== board.project) return false;
+    for (const id of ['new', 'inbox', 'dashboard', 'sidebar-settings']) get(id).hidden = false;
+    for (const control of get('mobile-navigation').querySelectorAll('[data-mobile-view]')) control.hidden = false;
+    workbenchConnected = true;
+    workbenchWorkspace = directory.workspace;
+    itemRuns.clear();
+    for (const thread of directory.threads) if (thread.workItem) {
+      const key = thread.workItem.id + '@' + thread.workItem.revision;
+      if (!itemRuns.has(key) || itemRuns.get(key).createdAt < thread.createdAt) itemRuns.set(key, thread);
+    }
+    render();
+    renderDetail();
+    get('count').textContent = directory.inbox.filter(event => !event.readAt).length || '';
+    const threads = get('threads');
+    threads.replaceChildren();
+    for (const thread of directory.threads) {
+      const entry = button(threads, '', () => location.assign('/workbench?' + new URLSearchParams({ task: thread.id })));
+      entry.className = 'thread-button';
+      entry.title = thread.title;
+      entry.append(get('thread-icon').content.cloneNode(true));
+      element(entry, 'span', thread.title);
+    }
+    return true;
   }
   async function save(action, result, closeDialog = true) {
     if (busy) return;
+    if (pendingSave) {
+      const message = pendingSave.applied ? '上次保存已完成，请先重新读取看板。' : '请先确认上次保存结果，再继续编辑。';
+      setStatus(message, true);
+      if (editor.open) get('editor-error').textContent = message;
+      syncSaveRecovery();
+      return;
+    }
+    pendingSave = { action, result, closeDialog, editorVersion: editor.open ? editorVersion : undefined, applied: false };
+    await performSave(pendingSave);
+  }
+  function syncSaveRecovery() {
+    fields.inert = busy || Boolean(pendingSave);
+    get('editor-saving').hidden = !busy;
+    get('prepare-item').disabled = launching || busy || Boolean(pendingSave || launchIntent);
+    get('edit-item').disabled = launching || busy || Boolean(pendingSave || launchIntent);
+    get('close-detail').disabled = launching || Boolean(launchIntent);
+    for (const control of get('detail-status-actions').querySelectorAll('button')) control.disabled = launching || busy || Boolean(pendingSave || launchIntent);
+    for (const control of fields.querySelectorAll('button[type=submit]')) workspaceButtonBusy(control, busy, '正在保存…');
+    for (const id of ['save-retry', 'editor-save-retry']) {
+      const control = get(id);
+      control.hidden = !pendingSave;
+      control.disabled = busy;
+      control.textContent = pendingSave?.applied ? '重新读取看板' : '确认保存结果';
+    }
+  }
+  async function performSave(intent) {
+    if (busy) return;
     busy = true;
-    setStatus('正在保存');
+    syncSaveRecovery();
+    setStatus(intent.applied ? '正在重新读取看板' : '正在保存');
     get('editor-error').textContent = '';
     try {
-      await action();
+      if (!intent.applied) {
+        await intent.action();
+        intent.applied = true;
+      }
       await refresh();
-      if (closeDialog && editor.open) editor.close();
-      setStatus(result);
+      pendingSave = undefined;
+      if (intent.closeDialog && editor.open && intent.editorVersion === editorVersion) editor.close();
+      setStatus(intent.result);
     } catch (error) {
-      setStatus(error.message, true);
-      if (editor.open) get('editor-error').textContent = error.message;
+      if (!intent.applied && error.status) pendingSave = undefined;
+      const message = intent.applied ? intent.result + '，但未能重新读取看板。请重新读取。'
+        : pendingSave ? '尚未收到保存结果。请确认刚才提交的内容，当前输入已保留。' : error.message;
+      setStatus(message, true);
+      if (editor.open) get('editor-error').textContent = message;
       else if (error.status === 409) { try { await refresh(); } catch {} }
-    } finally { busy = false; }
+    } finally { busy = false; syncSaveRecovery(); }
   }
   function command(action, version = board.version) {
-    return request('board', 'PATCH', { ...action, version, requestId: crypto.randomUUID() });
+    const data = { ...action, version, requestId: crypto.randomUUID() };
+    return () => request('board', 'PATCH', data);
   }
   function selectField(parent, title, options, selected) {
-    const select = element(element(parent, 'label', title), 'select');
+    const label = element(parent, 'label');
+    element(label, 'span', title, 'field-label');
+    const select = element(label, 'select');
     for (const [value, text] of options) element(select, 'option', text).value = value;
     select.value = selected;
     return select;
   }
   function field(parent, title, value, max, tag = 'input', required = true) {
-    const node = element(element(parent, 'label', title), tag);
+    const label = element(parent, 'label');
+    element(label, 'span', title, 'field-label');
+    const node = element(label, tag);
     node.value = value; node.maxLength = max; node.required = required;
     return node;
   }
@@ -164,157 +271,335 @@ export const workboardPage = String.raw`<!doctype html>
     form.addEventListener('submit', event => { event.preventDefault(); submit(); });
     return control;
   }
-  function showEditor(title) {
+  function showEditor(title, kind) {
+    editorVersion++;
     fields.replaceChildren();
+    editor.dataset.kind = kind;
     get('editor-title').textContent = title;
-    get('editor-error').textContent = '';
+    get('editor-error').textContent = pendingSave ? '请先确认上次保存结果，再继续编辑。' : '';
+    syncSaveRecovery();
     return fields;
   }
-  function sharingEditor(host, item) {
-    const section = element(host, 'details', undefined, 'edit-block sharing');
-    element(section, 'summary', '账户共享');
-    const list = element(section, 'ul', undefined, 'sharing-accounts');
+  function sharingEditor(item) {
+    const section = element(showEditor('编辑工作项', 'sharing'), 'section', undefined, 'sharing');
+    element(section, 'h3', item.title);
+    const heading = element(section, 'div', undefined, 'sharing-heading');
+    heading.append(get('board-shield-icon').content.cloneNode(true));
+    element(heading, 'h4', '手机账户权限');
+    element(heading, 'p', '为此工作项设置账户访问权限');
     const form = element(section, 'form');
-    const account = field(form, '配对账户 ID', '', 80);
-    const role = selectField(form, '账户角色', [['viewer', '查看'], ['participant', '查看和答复']], 'viewer');
+    const inputs = element(form, 'fieldset', undefined, 'sharing-fields');
+    const list = element(inputs, 'ul', undefined, 'sharing-accounts');
+    list.setAttribute('aria-label', '已授权账户');
+    const addFields = element(inputs, 'fieldset', undefined, 'sharing-new');
+    const account = field(addFields, '配对账户 ID', '', 80);
+    const roleOptions = [['viewer', '查看'], ['participant', '参与']];
+    const newRole = selectField(addFields, '账户角色', roleOptions, 'viewer');
     const checkbox = title => {
-      const toggle = element(element(form, 'label', title, 'permission'), 'input');
+      const label = element(inputs, 'label', undefined, 'permission');
+      const toggle = element(label, 'input');
       toggle.type = 'checkbox';
+      label.append(title);
       return toggle;
     };
     const edits = checkbox('编辑工作项');
     const controls = checkbox('控制原运行');
+    const tools = element(inputs, 'div', undefined, 'actions sharing-tools');
+    const add = button(tools, '添加账户', () => { selectAccount(); account.focus(); }, 'quiet');
+    const revoke = button(tools, '撤回授权', () => void change('DELETE', selected.grant.accountId), 'quiet');
+    add.hidden = revoke.hidden = true;
     const status = element(section, 'p', undefined, 'meta');
     status.setAttribute('role', 'status');
     const path = 'items/' + item.id + '/accounts';
     const accountPath = id => path + '/' + encodeURIComponent(id);
-    let pending = false;
-    function selectGrant(grant) {
-      account.value = grant.accountId;
-      role.value = grant.role;
-      edits.checked = grant.edits;
-      controls.checked = grant.controls;
-      account.focus();
+    let selected, pending = false;
+    function selectAccount(next) {
+      if (selected && next !== selected) {
+        selected.identity.setAttribute('aria-pressed', 'false');
+        for (const radio of selected.roles.elements) radio.checked = radio.value === selected.grant.role;
+      }
+      selected = next;
+      const grant = next?.grant;
+      next?.identity.setAttribute('aria-pressed', 'true');
+      addFields.hidden = addFields.disabled = Boolean(grant);
+      add.hidden = revoke.hidden = !grant;
+      account.value = '';
+      newRole.value = 'viewer';
+      edits.checked = grant?.edits ?? false;
+      controls.checked = grant?.controls ?? false;
     }
-    async function load() {
+    async function load(preferredId) {
       const grants = await request(path);
+      const choices = [];
       list.replaceChildren();
       if (!grants.length) element(list, 'li', '暂无账户授权', 'meta');
       for (const grant of grants) {
         const row = element(list, 'li');
-        const scopes = [grant.role === 'participant' ? '查看和答复' : '查看'];
-        if (grant.edits) scopes.push('编辑');
-        if (grant.controls) scopes.push('控制');
-        element(row, 'div', grant.accountId + ' · ' + scopes.join('、'), 'meta');
-        const actions = element(row, 'div', undefined, 'actions');
-        button(actions, '编辑授权', () => selectGrant(grant), 'quiet').setAttribute('aria-label', '编辑授权 ' + grant.accountId);
-        button(actions, '撤回授权', () => void change('DELETE', grant.accountId), 'quiet').setAttribute('aria-label', '撤回授权 ' + grant.accountId);
+        const activate = () => { if (selected !== choice) selectAccount(choice); };
+        const identity = button(row, '', activate, 'quiet sharing-identity');
+        identity.setAttribute('aria-pressed', 'false');
+        const avatar = element(identity, 'span', Array.from(grant.accountId)[0], 'sharing-avatar');
+        avatar.setAttribute('aria-hidden', 'true');
+        element(identity, 'span', grant.accountId);
+        const roles = element(row, 'fieldset', undefined, 'sharing-roles');
+        roles.setAttribute('aria-label', grant.accountId + ' 账户角色');
+        const choice = { grant, identity, roles };
+        for (const [value, label] of roleOptions) {
+          const option = element(roles, 'label');
+          const radio = element(option, 'input');
+          radio.type = 'radio';
+          radio.name = 'role-' + grant.accountId;
+          radio.value = value;
+          radio.checked = value === grant.role;
+          radio.addEventListener('click', activate);
+          radio.addEventListener('change', activate);
+          option.append(label);
+        }
+        choices.push(choice);
       }
+      selectAccount(choices.find(choice => choice.grant.accountId === preferredId) || choices[0]);
     }
     async function run(message, action) {
       if (pending) return;
       pending = true;
-      submit.disabled = true;
+      inputs.disabled = submit.disabled = true;
       status.textContent = message;
       try {
         status.textContent = await action();
       } catch (error) { status.textContent = error.message; }
-      finally { pending = false; submit.disabled = false; }
+      finally { pending = false; inputs.disabled = submit.disabled = false; }
     }
     function change(method, id, value) {
       return run('正在更新授权', async () => {
         await request(accountPath(id), method, value);
-        await load();
+        await load(method === 'PUT' ? id : undefined);
         return method === 'DELETE' ? '已撤回账户授权' : '已保存账户授权';
       });
     }
-    const submit = formSubmit(form, '保存授权', () => void change('PUT', account.value.trim(), {
-      role: role.value, edits: edits.checked, controls: controls.checked,
+    const submit = formSubmit(form, '保存授权', () => void change('PUT', selected?.grant.accountId ?? account.value.trim(), {
+      role: selected ? selected.roles.querySelector(':checked').value : newRole.value,
+      edits: edits.checked, controls: controls.checked,
     }));
-    section.addEventListener('toggle', () => {
-      if (section.open) void run('正在读取授权', async () => { await load(); return ''; });
-    });
+    editor.showModal();
+    void run('正在读取授权', async () => { await load(); return ''; });
   }
   function itemEditor(item, column) {
-    const host = showEditor(item ? '工作项' : '新建工作项');
-    const form = element(host, 'form'), version = board.version;
-    const requestId = crypto.randomUUID();
+    const host = showEditor(item ? '编辑工作项' : '新建工作项', 'item');
+    const form = element(host, 'form', undefined, 'item-form'), version = board.version;
     const title = field(form, '名称', item?.title || '', 120);
     const objective = field(form, '任务说明', item?.objective || '', 32000, 'textarea');
-    const priority = selectField(form, '优先级', priorities, item?.priority || 'normal');
+    title.placeholder = '工作项名称';
+    objective.placeholder = '任务说明';
+    title.parentElement.classList.add('item-title');
+    objective.parentElement.classList.add('item-objective');
+    const priority = element(form, 'fieldset', undefined, 'item-property priority-field');
+    element(priority, 'legend', '优先级', 'field-label');
+    const segments = element(priority, 'div', undefined, 'priority-segments');
+    for (const [value, text] of priorities) {
+      const label = element(segments, 'label');
+      const input = element(label, 'input'); input.type = 'radio'; input.name = 'priority'; input.value = value;
+      input.checked = value === (item?.priority || 'normal');
+      element(label, 'span', text);
+    }
     const key = assistant => assistant.id + '@' + assistant.revision;
     const available = board.assistants || [];
     const current = item?.assignee;
     const candidates = current && !available.some(assistant => key(assistant) === key(current)) ? [current, ...available] : available;
     const assignment = selectField(form, '分配助手', [['', '未分配'], ...candidates.map(assistant =>
-      [key(assistant), assistant.name + ' · 修订 ' + assistant.revision])], current ? key(current) : '');
+      [key(assistant), assistant.name])], current ? key(current) : '');
     const date = field(form, '截止日期或时刻', item?.dueDate || item?.dueAt || '', 80, 'input', false);
     date.placeholder = 'YYYY-MM-DD 或带时区偏移的 ISO 时刻';
     const zone = field(form, '时区', item?.timeZone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC', 128);
+    workspaceTimeZone(zone, 'item-time-zones');
+    for (const control of [assignment, date, zone]) control.parentElement.classList.add('item-property');
     formSubmit(form, '保存工作项', () => {
       const deadline = date.value.trim(), day = /^\d{4}-\d{2}-\d{2}$/.test(deadline);
       const selected = candidates.find(assistant => key(assistant) === assignment.value);
-      const details = { title: title.value, objective: objective.value, priority: priority.value,
+      const details = { title: title.value, objective: objective.value, priority: priority.querySelector('input:checked').value,
         assignee: selected ? { id: selected.id, revision: selected.revision } : null,
         dueDate: day ? deadline : null, dueAt: deadline && !day ? deadline : null, timeZone: zone.value,
-        requestId, ...(item ? { revision: item.revision } : {}) };
+        requestId: crypto.randomUUID(), ...(item ? { revision: item.revision } : {}) };
       void save(() => request(item ? 'items/' + item.id : 'items', item ? 'PATCH' : 'POST', details), '已保存工作项');
     });
     if (item) {
-      const move = element(host, 'form', undefined, 'edit-block');
-      const destination = selectField(move, '移动到列', board.columns.map(entry => [entry.id, entry.title]), column.id);
-      const position = selectField(move, '放在此卡之前', [['', '列末']], '');
+      const transfer = element(host, 'details', undefined, 'edit-block');
+      element(transfer, 'summary', '移动工作项');
+      const move = element(transfer, 'form');
+      const destination = selectField(move, '移动到分组', board.columns.map(entry => [entry.id, entry.title]), column.id);
+      const position = selectField(move, '放在此项之前', [['', '组末']], '');
       const positions = () => {
-        position.replaceChildren(new Option('列末', ''));
+        position.replaceChildren(new Option('组末', ''));
         for (const card of board.columns.find(entry => entry.id === destination.value).items) {
           if (card.id !== item.id) position.add(new Option(card.title, card.id));
         }
       };
       positions(); destination.addEventListener('change', positions);
-      formSubmit(move, '移动工作项', () => void save(() => command({ action: 'move-card', itemId: item.id,
+      formSubmit(move, '移动工作项', () => void save(command({ action: 'move-card', itemId: item.id,
         itemRevision: item.revision, columnId: destination.value, beforeId: position.value || null }, version), '已移动工作项'));
-      if (board.manageSharing) sharingEditor(host, item);
     }
     editor.showModal(); title.focus();
   }
   function columnEditor(column) {
-    const host = showEditor(column ? '列选项' : '添加列');
+    const host = showEditor(column ? '编辑分组' : '添加分组', 'group');
+    const sidebar = get('sidebar');
+    sidebar.querySelector('.board-group-list')?.remove();
+    const groups = element(sidebar, 'section', undefined, 'workspace-project board-group-list');
+    element(groups, 'p', '分组', 'workspace-project-caption');
+    const groupList = element(groups, 'ul');
+    for (const entry of board.columns) {
+      const row = element(groupList, 'li', undefined, 'workspace-project-name');
+      if (entry.id === column?.id) row.setAttribute('aria-current', 'true');
+      row.append(get('sidebar-project').previousElementSibling.cloneNode(true));
+      const title = element(row, 'span', entry.title);
+      title.title = entry.title;
+    }
+    sidebar.insertBefore(groups, get('sidebar-settings'));
     const form = element(host, 'form'), version = board.version;
-    const name = field(form, '列名称', column?.title || '', 80);
-    const state = column ? undefined : selectField(form, '卡片状态', statuses, 'open');
-    formSubmit(form, column ? '保存列名称' : '创建列', () => {
-      const action = column ? { action: 'rename-column', columnId: column.id, title: name.value }
-        : { action: 'add-column', title: name.value, status: state.value };
-      void save(() => command(action, version), '已保存列');
-    });
+    const name = field(form, '分组名称', column?.title || '', 80);
+    const state = column ? undefined : selectField(form, '工作项状态', statuses, 'open');
     if (column) {
-      const controls = element(host, 'div', undefined, 'actions edit-block');
+      const position = element(form, 'div', undefined, 'group-position');
+      element(position, 'span', '排序位置');
       const ids = board.columns.map(entry => entry.id), at = ids.indexOf(column.id);
+      const order = element(position, 'details', undefined, 'group-order');
+      element(order, 'summary', '第 ' + (at + 1) + ' 位');
+      const controls = element(order, 'div', undefined, 'actions');
       const move = offset => {
         const reordered = ids.slice();
         reordered.splice(at + offset, 0, reordered.splice(at, 1)[0]);
-        void save(() => command({ action: 'reorder-columns', columnIds: reordered }, version), '已调整列顺序');
+        void save(command({ action: 'reorder-columns', columnIds: reordered }, version), '已调整分组顺序');
       };
-      button(controls, '左移', () => move(-1)).disabled = at === 0;
-      button(controls, '右移', () => move(1)).disabled = at === ids.length - 1;
+      button(controls, '上移', () => move(-1)).disabled = at === 0;
+      button(controls, '下移', () => move(1)).disabled = at === ids.length - 1;
       if (!column.items.length && !statuses.some(pair => pair[0] === column.id)) {
-        button(controls, '移除空列', () => void save(() => command({ action: 'remove-column', columnId: column.id }, version), '已移除空列'));
+        button(controls, '移除空分组', () => void save(command({ action: 'remove-column', columnId: column.id }, version), '已移除空分组'));
       }
     }
+    const submit = formSubmit(form, column ? '保存分组名称' : '创建分组', () => {
+      const action = column ? { action: 'rename-column', columnId: column.id, title: name.value }
+        : { action: 'add-column', title: name.value, status: state.value };
+      void save(command(action, version), '已保存分组');
+    });
+    submit.before(button(submit.parentElement, '取消', () => editor.close(), 'quiet'));
     editor.showModal(); name.focus();
   }
+  function renderGroupOptions() {
+    const controls = get('group-options');
+    controls.replaceChildren();
+    for (const column of board.columns) {
+      button(controls, '管理分组 · ' + column.title, () => {
+        boardMenu.hidePopover();
+        columnEditor(column);
+      });
+    }
+  }
+  function dateLabel(day, year = false) {
+    const [y, m, d] = day.split('-').map(Number);
+    return (year ? y + ' 年 ' : '') + m + ' 月 ' + d + ' 日';
+  }
+  function deadlineText(item, full = false) {
+    if (item.dueAt) return new Intl.DateTimeFormat('zh-CN', {
+      dateStyle: 'short', timeStyle: 'short', timeZone: item.timeZone,
+    }).format(new Date(item.dueAt)) + (full ? ' · ' + item.timeZone : '');
+    if (!item.dueDate) return '';
+    return dateLabel(item.dueDate, !item.dueDate.startsWith(new Date().getFullYear() + '-'));
+  }
+  function currentItem() {
+    const column = board?.columns.find(group => group.items.some(item => item.id === selectedItem));
+    const item = column?.items.find(item => item.id === selectedItem);
+    return item && { item, column };
+  }
+  const itemRun = item => itemRuns.get(item.id + '@' + item.revision);
+  const runLabel = run => ({ awaiting_confirmation: '查看方案', completed: '查看交付', waiting_user: '答复助手', clarifying: '补充信息' }[run.status] || '查看进展');
+  const rowFor = id => panel.querySelector('[data-item="' + CSS.escape(id) + '"] button');
+  function renderDetail() {
+    // Reopening the detail during a resize would put it above the editor.
+    if (editor.open) return;
+    const selection = currentItem();
+    for (const row of panel.querySelectorAll('[data-item]')) {
+      const card = row.querySelector('button');
+      if (row.dataset.item === selectedItem) card.setAttribute('aria-current', 'true');
+      else card.removeAttribute('aria-current');
+    }
+    if (!selection) {
+      if (detail.open) detail.close();
+      get('board-stage').classList.remove('has-detail');
+      return;
+    }
+    const { item, column } = selection;
+    get('detail-title').textContent = item.title;
+    get('detail-objective').textContent = item.objective;
+    get('share-item').hidden = !board.manageSharing;
+    const facts = get('detail-facts');
+    facts.replaceChildren();
+    const status = statuses.find(pair => pair[0] === item.status)?.[1];
+    for (const [key, value] of [['状态', status], ['分组', column.title !== status && column.title],
+      ['截止', deadlineText(item, true)], ['优先级', item.priority !== 'normal' && priorities.find(pair => pair[0] === item.priority)?.[1]],
+      ['助手', item.assignee?.name]]) {
+      if (!value) continue;
+      const fact = element(facts, 'div', undefined, 'detail-fact');
+      element(fact, 'dt', key);
+      element(fact, 'dd', value);
+    }
+    const actions = get('detail-status-actions');
+    actions.replaceChildren();
+    for (const [value, label] of statuses) if (value !== item.status) {
+      button(actions, value === 'done' ? '标记完成' : value === 'parked' ? '暂时搁置' : '重新待办', () => {
+        if (launching || launchIntent) return;
+        const update = { revision: item.revision, requestId: crypto.randomUUID(), status: value };
+        void save(() => request('items/' + item.id, 'PATCH', update), '已更新任务状态', false);
+      });
+    }
+    const run = itemRun(item);
+    const originalWorkspace = item.workspace === workbenchWorkspace;
+    get('prepare-item').hidden = !workbenchConnected || !run && (item.status !== 'open' || !originalWorkspace);
+    get('prepare-item').textContent = run ? runLabel(run) : '准备执行方案';
+    get('prepare-item').disabled = launching || busy || Boolean(pendingSave || launchIntent);
+    get('edit-item').disabled = launching || Boolean(launchIntent);
+    get('close-detail').disabled = launching || Boolean(launchIntent);
+    get('run-retry').hidden = !launchIntent || launchIntent.itemId !== item.id;
+    if (!launching && !launchIntent) get('detail-run-note').textContent = !workbenchConnected ? '从已登录的工作台打开，可让助手准备执行方案。'
+      : run ? '已有本次任务的执行记录，可以回到原会话查看方案、进展和交付。'
+      : !originalWorkspace ? '请从此任务的原工作区打开工作台，再准备执行方案。'
+      : item.status === 'open' ? '让助手读取任务并准备方案，由你确认范围和预算后执行。' : '';
+    syncSaveRecovery();
+    get('board-stage').classList.toggle('has-detail', wide.matches);
+    if (detail.open && detail.matches(':modal') === wide.matches) detail.close();
+    if (!detail.open) {
+      if (wide.matches) detail.show();
+      else detail.showModal();
+    }
+  }
   function drawCard(row, item, column, includeZone = false) {
+    row.dataset.item = item.id;
+    row.dataset.status = item.status;
     const card = element(row, 'button', undefined, 'card');
     card.type = 'button';
-    card.addEventListener('click', () => itemEditor(item, column));
-    element(card, 'span', item.title, 'card-title');
+    card.addEventListener('click', () => {
+      if (launching || launchIntent && launchIntent.itemId !== item.id) { setStatus('请先确认原任务的准备结果。', true); return; }
+      selectedItem = item.id; renderDetail();
+    });
+    card.append(get(item.status + '-icon').content.cloneNode(true));
+    card.setAttribute('aria-haspopup', 'dialog');
+    const copy = element(card, 'span', undefined, 'card-copy');
+    element(copy, 'span', item.title, 'card-title');
+    if (item.objective) element(copy, 'span', item.objective.split(/\r?\n/).find(line => line.trim()) || '', 'card-summary');
+    const run = itemRun(item);
+    const progress = { awaiting_confirmation: '等待确认', running: '执行中', verifying: '核验中', waiting_user: '待你答复', clarifying: '待你补充', completed: '已交付', failed: '执行失败', needs_attention: '需要处理', paused: '已暂停', budget_limited: '预算已用完' };
+    element(card, 'span', run ? progress[run.status] || '查看进展' : item.assignee?.name || '未分配', 'card-assignee');
     const priority = priorities.find(pair => pair[0] === item.priority)?.[1];
-    const deadline = item.dueDate || (item.dueAt && new Intl.DateTimeFormat('zh-CN', {
-      dateStyle: 'short', timeStyle: 'short', timeZone: item.timeZone,
-    }).format(new Date(item.dueAt)));
-    const details = [item.priority !== 'normal' && priority && priority + '优先级', deadline,
-      includeZone && item.dueAt && item.timeZone, item.assignee?.name].filter(Boolean);
-    if (details.length) element(card, 'span', details.join(' · '), 'meta');
+    const deadline = deadlineText(item, includeZone);
+    {
+      const meta = element(card, 'span', undefined, 'meta');
+      if (item.priority !== 'normal' && priority) element(meta, 'span', priority + '优先级', 'card-priority');
+      element(meta, 'span', deadline || '未设截止');
+    }
+    const chevron = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    chevron.classList.add('workspace-icon', 'card-chevron');
+    chevron.setAttribute('aria-hidden', 'true');
+    const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+    use.setAttribute('href', '#i-forward');
+    chevron.append(use); card.append(chevron);
     return card;
   }
   function selectedMonth() {
@@ -322,7 +607,11 @@ export const workboardPage = String.raw`<!doctype html>
   }
   function renderDeadlines() {
     const month = selectedMonth();
-    get('deadline-month').textContent = new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: 'long' }).format(agendaMonth);
+    get('deadline-month').textContent = agendaMonth.getFullYear() + ' 年 ' + (agendaMonth.getMonth() + 1) + ' 月';
+    const today = new Date();
+    const todayKey = [String(today.getFullYear()).padStart(4, '0'),
+      String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-');
+    const weekday = new Intl.DateTimeFormat('zh-CN', { timeZone: 'UTC', weekday: 'long' });
     const entries = board.columns.flatMap(column => column.items
       .filter(item => item.dueDay?.startsWith(month + '-'))
       .map(item => ({ day: item.dueDay, time: item.dueAt || '', title: item.title, item, column })));
@@ -330,28 +619,54 @@ export const workboardPage = String.raw`<!doctype html>
       entries.push(...externalCalendar.events.map(event => ({ day: event.day, time: event.allDay ? '' : event.start, title: event.title, event })));
     }
     entries.sort((a, b) => a.day.localeCompare(b.day) || a.time.localeCompare(b.time) || a.title.localeCompare(b.title));
-    if (!entries.length) element(panel, 'p', externalCalendar?.configured ? '本月没有截止时间或外部日程' : '本月没有设定截止时间的工作项', 'empty');
-    let currentDay, cards;
+    const empty = panel.querySelector('.empty');
+    if (!entries.length) {
+      const message = empty ?? element(panel, 'p', undefined, 'empty');
+      message.textContent = externalCalendar?.configured ? '本月没有截止时间或外部日程' : '本月没有设定截止时间的工作项';
+      return;
+    }
+    empty?.remove();
+    // External results insert into the current month without replacing clickable work items.
+    let currentDay, cards, nextRow;
+    let nextDay = panel.firstElementChild;
     for (const { day: entryDay, item, column, event } of entries) {
       if (entryDay !== currentDay) {
         currentDay = entryDay;
-        const day = element(panel, 'section', undefined, 'day');
-        const title = element(day, 'h2', currentDay);
-        title.id = 'deadline-day-' + currentDay;
-        day.setAttribute('aria-labelledby', title.id);
-        cards = element(day, 'ol', undefined, 'cards');
+        if (nextDay?.dataset.day === currentDay) {
+          cards = nextDay.lastElementChild;
+          nextDay = nextDay.nextElementSibling;
+        } else {
+          const day = document.createElement('section');
+          day.className = 'day';
+          day.dataset.day = currentDay;
+          const title = element(day, 'h2', currentDay === todayKey ? '今天' : weekday.format(new Date(currentDay + 'T00:00:00Z')));
+          element(title, 'time', ' · ' + dateLabel(currentDay)).dateTime = currentDay;
+          title.id = 'deadline-day-' + currentDay;
+          day.setAttribute('aria-labelledby', title.id);
+          cards = element(day, 'ol', undefined, 'cards');
+          panel.insertBefore(day, nextDay);
+        }
+        nextRow = cards.firstElementChild;
       }
-      const row = element(cards, 'li');
+      if (item && nextRow?.dataset.item === item.id) {
+        nextRow = nextRow.nextElementSibling;
+        continue;
+      }
+      const row = document.createElement('li');
       if (event) {
         const card = element(row, 'article', undefined, 'card');
-        element(card, 'span', event.title);
+        card.append(get('calendar-icon').content.cloneNode(true));
+        const copy = element(card, 'span', undefined, 'card-copy');
+        element(copy, 'span', event.title, 'card-title');
+        element(copy, 'span', 'Google 日历', 'card-summary');
         const time = event.allDay
           ? '全天 · ' + event.start + ' 至 ' + new Date(Date.parse(event.end) - 86_400_000).toISOString().slice(0, 10)
           : new Intl.DateTimeFormat('zh-CN', {
             timeZone: externalCalendar.timeZone, dateStyle: 'short', timeStyle: 'short',
           }).formatRange(new Date(event.start), new Date(event.end));
-        element(card, 'span', 'Google 日历 · ' + time, 'meta');
+        element(card, 'span', time, 'meta');
       } else drawCard(row, item, column, true);
+      cards.insertBefore(row, nextRow);
     }
   }
   async function loadCalendar() {
@@ -366,30 +681,50 @@ export const workboardPage = String.raw`<!doctype html>
       if (controller.signal.aborted) return;
       externalCalendar = data;
       get('calendar-status').textContent = '';
-      render();
+      renderDeadlines();
     } catch (error) {
       if (!controller.signal.aborted) get('calendar-status').textContent = error.message;
     }
   }
   function render() {
     panel.replaceChildren();
-    panel.classList.toggle('deadlines', viewingDeadlines);
+    const query = (get('task-search').value || '').trim().toLocaleLowerCase();
+    const visible = item => (taskFilter === 'all' || item.status === taskFilter) && (!query || (item.title + '\n' + item.objective).toLocaleLowerCase().includes(query));
+    const counts = { all: 0, open: 0, parked: 0, done: 0 };
+    for (const column of board.columns) for (const item of column.items) { counts.all++; counts[item.status]++; }
+    for (const key of Object.keys(counts)) get('filter-' + key).textContent = counts[key];
+    for (const control of get('task-filters').querySelectorAll('[data-filter]')) control.setAttribute('aria-pressed', String(control.dataset.filter === taskFilter));
+    const empty = !viewingDeadlines && !board.columns.some(column => column.items.some(visible));
+    panel.classList.toggle('empty-board', empty);
     get('deadline-controls').hidden = !viewingDeadlines;
     get('calendar-status').hidden = !viewingDeadlines;
+    get('items-view').setAttribute('aria-pressed', String(!viewingDeadlines));
     get('deadlines').setAttribute('aria-pressed', String(viewingDeadlines));
-    if (viewingDeadlines) { renderDeadlines(); return; }
+    if (viewingDeadlines) { renderDeadlines(); renderDetail(); return; }
+    if (empty) {
+      if (counts.all) {
+        const state = element(panel, 'div', undefined, 'board-empty');
+        element(state, 'p', query ? '没有找到“' + get('task-search').value.trim() + '”相关的任务。' : '当前状态下没有任务。');
+        button(state, '清除筛选', () => { taskFilter = 'all'; get('task-search').value = ''; render(); get('task-search').focus(); }, 'quiet');
+      } else {
+        panel.append(get('empty-board').content.cloneNode(true));
+        panel.querySelector('[data-create-task]')?.addEventListener('click', () => itemEditor());
+      }
+      renderDetail(); return;
+    }
+    const header = element(panel, 'div', undefined, 'board-list-head');
+    for (const label of ['任务名称', '分配助手', '截止时间']) element(header, 'span', label);
     for (const column of board.columns) {
+      if (taskFilter !== 'all' && column.status !== taskFilter) continue;
+      const visibleItems = column.items.filter(visible);
+      if (query && !visibleItems.length) continue;
       const lane = element(panel, 'section', undefined, 'column');
-      const head = element(lane, 'div', undefined, 'column-head');
-      const heading = element(head, 'h2', column.title);
+      const heading = element(lane, 'h2', column.title);
       heading.id = 'col-' + column.id; lane.setAttribute('aria-labelledby', heading.id);
-      element(heading, 'span', String(column.items.length), 'count');
-      const options = button(head, '列选项', () => columnEditor(column), 'quiet');
-      options.setAttribute('aria-label', column.title + '的列选项');
+      element(heading, 'span', String(visibleItems.length), 'count');
       const cards = element(lane, 'ol', undefined, 'cards');
-      if (!column.items.length) element(cards, 'li', '当前无工作项', 'empty');
-      for (const item of column.items) {
-        const row = element(cards, 'li'); row.dataset.item = item.id;
+      for (const item of visibleItems) {
+        const row = element(cards, 'li');
         const card = drawCard(row, item, column);
         card.draggable = true;
         card.addEventListener('dragstart', event => {
@@ -412,16 +747,99 @@ export const workboardPage = String.raw`<!doctype html>
         dragged = undefined;
         const beforeId = event.target.closest('[data-item]')?.dataset.item;
         if (beforeId === itemId) return;
-        void save(() => command({ action: 'move-card', itemId, itemRevision, columnId: column.id, beforeId: beforeId || null }, version), '已移动工作项');
+        void save(command({ action: 'move-card', itemId, itemRevision, columnId: column.id, beforeId: beforeId || null }, version), '已移动工作项');
       });
     }
+    renderDetail();
   }
   get('add-item').addEventListener('click', () => itemEditor());
-  get('add-column').addEventListener('click', () => columnEditor());
-  get('deadlines').addEventListener('click', () => {
-    viewingDeadlines = !viewingDeadlines;
+  get('menu-add-item').addEventListener('click', () => { boardMenu.hidePopover(); itemEditor(); });
+  get('add-column').addEventListener('click', () => { boardMenu.hidePopover(); columnEditor(); });
+  function setView(calendar) {
+    if (!board || viewingDeadlines === calendar) return;
+    viewingDeadlines = calendar;
+    setStatus('');
     if (viewingDeadlines) void loadCalendar();
     else { calendarRead?.abort(); render(); }
+  }
+  get('items-view').addEventListener('click', () => setView(false));
+  get('deadlines').addEventListener('click', () => setView(true));
+  get('workboard').addEventListener('click', () => { setView(false); if (narrow.matches) setSidebar(false); });
+  for (const control of get('mobile-navigation').querySelectorAll('[data-mobile-view]')) control.addEventListener('click', () => {
+    const destination = control.dataset.mobileView;
+    if (destination === 'tasks') { setView(false); if (narrow.matches) setSidebar(false); }
+    else location.assign('/workbench?view=' + destination);
+  });
+  for (const [id, view] of [['new', 'new'], ['inbox', 'inbox'], ['dashboard', 'dashboard'], ['sidebar-settings', 'settings']]) {
+    get(id).addEventListener('click', () => location.assign('/workbench?view=' + view));
+  }
+  const compact = matchMedia('(max-width: 680px)');
+  const setSidebar = workspaceSidebarControl(() => compact.matches);
+  compact.addEventListener('change', () => setSidebar(!narrow.matches));
+  narrow.addEventListener('change', () => setSidebar(!narrow.matches));
+  wide.addEventListener('change', () => { if (detail.open) renderDetail(); });
+  get('toggle').addEventListener('click', () => setSidebar(get('app').classList.contains('sidebar-closed')));
+  setSidebar(!narrow.matches);
+  get('close-detail').addEventListener('click', () => { if (!launching && !launchIntent) detail.close(); });
+  detail.addEventListener('cancel', event => { if (launching || launchIntent) event.preventDefault(); });
+  document.addEventListener('keydown', event => {
+    if (!event.defaultPrevented && event.key === 'Escape' && detail.open && !detail.matches(':modal') && !editor.open && !boardMenu.matches(':popover-open') && !launching && !launchIntent) detail.close();
+  });
+  detail.addEventListener('close', () => {
+    if (detail.open) return;
+    const anchor = selectedItem && rowFor(selectedItem);
+    selectedItem = undefined;
+    get('board-stage').classList.remove('has-detail');
+    anchor?.removeAttribute('aria-current');
+    anchor?.focus();
+  });
+  get('edit-item').addEventListener('click', () => {
+    const selection = currentItem();
+    if (selection) itemEditor(selection.item, selection.column);
+  });
+  for (const control of get('task-filters').querySelectorAll('[data-filter]')) control.addEventListener('click', () => {
+    taskFilter = control.dataset.filter;
+    setView(false); render();
+  });
+  get('task-search').addEventListener('input', () => { if (board) { setView(false); render(); } });
+  async function prepareItem() {
+    const selection = currentItem();
+    if (!selection || !workbenchConnected || launching || busy || pendingSave) return;
+    const run = itemRun(selection.item);
+    if (run && !launchIntent) { location.assign('/workbench?' + new URLSearchParams({ task: run.id })); return; }
+    if (launchIntent && launchIntent.itemId !== selection.item.id) {
+      setStatus('请先回到原任务确认刚才的准备结果。', true); return;
+    }
+    launchIntent ??= { itemId: selection.item.id, revision: selection.item.revision, requestId: crypto.randomUUID() };
+    const intent = launchIntent;
+    launching = true;
+    syncSaveRecovery();
+    get('run-retry').disabled = true;
+    get('detail-run-note').textContent = '正在准备执行方案…';
+    try {
+      const response = await fetch('/workbench/work-items/' + intent.itemId + '/prepare', { method: 'POST',
+        headers: { Authorization: 'Bearer ' + sessionStorage.getItem('kada.workbench'), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ revision: intent.revision, requestId: intent.requestId }), signal: AbortSignal.timeout(25000) });
+      const result = await response.json();
+      if (!response.ok) {
+        if (response.status < 500) launchIntent = undefined;
+        throw new Error(result.error || '暂时无法准备方案。');
+      }
+      location.assign('/workbench?' + new URLSearchParams({ task: result.id }));
+    } catch (error) {
+      get('detail-run-note').textContent = error.message + (launchIntent ? ' 原请求已保留，请继续查看结果。' : '');
+      get('run-retry').hidden = !launchIntent;
+    } finally {
+      launching = false;
+      syncSaveRecovery();
+      get('run-retry').disabled = false;
+    }
+  }
+  get('prepare-item').addEventListener('click', prepareItem);
+  get('run-retry').addEventListener('click', prepareItem);
+  get('share-item').addEventListener('click', () => {
+    const selection = currentItem();
+    if (selection && board.manageSharing) sharingEditor(selection.item);
   });
   function shiftMonth(offset) {
     agendaMonth = new Date(agendaMonth.getFullYear(), agendaMonth.getMonth() + offset, 1);
@@ -431,22 +849,69 @@ export const workboardPage = String.raw`<!doctype html>
   get('deadline-today').addEventListener('click', () => { agendaMonth = new Date(); void loadCalendar(); });
   get('deadline-next').addEventListener('click', () => shiftMonth(1));
   get('refresh').addEventListener('click', async () => {
+    boardMenu.hidePopover();
     await save(async () => {}, '已刷新', false);
     if (viewingDeadlines) await loadCalendar();
   });
-  get('close-editor').addEventListener('click', () => editor.close());
+  get('close-editor').addEventListener('click', () => { if (!busy) editor.close(); });
+  editor.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
+  for (const id of ['save-retry', 'editor-save-retry']) get(id).addEventListener('click', () => {
+    if (pendingSave) void performSave(pendingSave);
+  });
+  editor.addEventListener('close', () => { if (detail.open) renderDetail(); });
   async function openBoard() {
-    const ticket = location.hash.slice(1);
+    let ticket = location.hash.slice(1);
+    const explicitTicket = Boolean(ticket);
+    const workbenchSession = sessionStorage.getItem('kada.workbench');
+    const connectWorkbench = async () => {
+      const response = await fetch('/workbench/links/workboard', { method: 'POST', headers: { Authorization: 'Bearer ' + workbenchSession } });
+      if (!response.ok) return;
+      const nextTicket = new URL((await response.json()).url).hash.slice(1);
+      token = (await request('session', 'POST', { ticket: nextTicket })).token;
+      sessionStorage.setItem(accessKey, token);
+    };
+    if (ticket) history.replaceState(null, '', location.pathname);
+    else token = sessionStorage.getItem(accessKey);
+    if (!ticket && !token) {
+      if (workbenchSession) await connectWorkbench();
+    }
     if (ticket) {
       history.replaceState(null, '', location.pathname);
       token = (await request('session', 'POST', { ticket })).token;
       sessionStorage.setItem(accessKey, token);
-    } else token = sessionStorage.getItem(accessKey);
-    if (!token) throw new Error('请从 Kada 的 work-items board-link 打开项目看板。');
-    await refresh();
+    }
+    if (!token) throw new Error('请返回已登录的工作台，再打开项目看板。');
+    try { await refresh(); }
+    catch (error) {
+      if (explicitTicket || error.status !== 401 || !workbenchSession) throw error;
+      token = undefined;
+      await connectWorkbench();
+      if (!token) throw error;
+      await refresh();
+    }
     setStatus('');
+    get('workspace-project').hidden = true;
+    get('return-workbench').hidden = false;
+    if (workbenchSession) {
+      try {
+        if (await loadSidebar(workbenchSession)) {
+          get('workspace-project').hidden = false;
+          get('return-workbench').hidden = true;
+        }
+      } catch {
+        // A disconnected workbench session must not block the board ticket.
+      }
+    }
   }
-  openBoard().catch(error => setStatus(error.message, true));
+  openBoard().catch(error => {
+    get('workspace-project').hidden = true;
+    get('return-workbench').hidden = false;
+    setStatus(error.message, true);
+    panel.replaceChildren();
+    const state = element(panel, 'div', undefined, 'board-empty');
+    element(state, 'p', '任务暂时无法加载。');
+    button(state, '重新读取', () => location.reload(), 'quiet');
+  });
   </script>
 </body>
 </html>`;

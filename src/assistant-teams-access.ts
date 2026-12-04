@@ -8,7 +8,7 @@ import { assistantTeamsPage } from './assistant-teams-page.js';
 import { controlTeamRoutine,saveTeamRoutine,teamRoutine,teamRoutines,teamRoutineSources,teamRoutineRequestId } from './team-routines.js';
 
 const prefix='/assistant-teams';
-export function createAssistantTeamsAccess(runtime:LocalRuntime,origin:string,readBody:(req:IncomingMessage)=>Promise<Record<string,unknown>>) {
+export function createAssistantTeamsAccess(runtime:LocalRuntime,origin:string,readBody:(req:IncomingMessage)=>Promise<Record<string,unknown>>,assistantLink: (workspace:string)=>Promise<{url:string}>) {
   const host=new URL(origin).host,sessions=createLocalBrowserSessions();
   async function link(workspace:unknown) {
     if(typeof workspace!=='string'||!workspace)throw new RoomError(400,'Choose the original project workspace.');
@@ -31,6 +31,7 @@ export function createAssistantTeamsAccess(runtime:LocalRuntime,origin:string,re
     const workspace=sessions.scope(req.headers.authorization);
     if(!workspace)return send(401,{error:'请从 Kada 重新打开团队页面。'});
     if((await Workspace.open(workspace,{create:false})).root!==workspace)throw new RoomError(409,'原项目目录已变更。');
+    if(path===prefix+'/assistants-link'&&req.method==='POST')return send(200,await assistantLink(workspace));
     if(path===prefix+'/state'&&req.method==='GET')return send(200,{workspace,teams:(await runtime.listRooms()).filter(team=>team.workspace===workspace),assistants:await runtime.assistants.directory(true)});
     if(path===prefix+'/workflow-models'&&req.method==='GET')return send(200,runtime.workflowModels());
     if(path===prefix+'/workflow-media'&&req.method==='GET')return send(200,runtime.workflowMedia());

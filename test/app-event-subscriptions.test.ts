@@ -13,11 +13,9 @@ import type { Context } from '@earendil-works/chord';
 import { chatAppSubscriptionsExtension } from '../src/chat-app-subscriptions.js';
 
 async function fixture(t: TestContext, lostCreate = false) {
-  const root = await mkdtemp(join(tmpdir(), 'kada-app-events-')); t.after(() => rm(root, { recursive: true, force: true }));
+  const root = await mkdtemp(join(tmpdir(), 'kada-app-events-'));
   const tokenEnv = 'KADA_TEST_APP_EVENT_TOKEN', previous = process.env[tokenEnv]; process.env[tokenEnv] = 'synthetic-app-service-credential';
-  t.after(() => { if (previous === undefined) delete process.env[tokenEnv]; else process.env[tokenEnv] = previous; });
   const runs: RoutineOccurrence[] = [], routines = new LocalRoutines({ dataDir: root, execute: async occurrence => { runs.push(occurrence); return { status: 'notified' }; } });
-  t.after(() => routines.close());
   const rule = await routines.create({ id: 'app-notify', action: 'notify', objective: 'Notify only the approved object change.', schedule: { kind: 'event' },
     event: { source: 'webhook', type: 'app.object.changed', equals: { objectId: 'object-17' } } });
   const type: BrokerTriggerType = { slug: 'APP_OBJECT_CHANGED', toolkit: 'exampleapp', name: 'Object changed', description: 'Synthetic app event',
@@ -40,7 +38,8 @@ async function fixture(t: TestContext, lostCreate = false) {
     async poll({ after }) { const batch = events.filter(event => event.seq > after); return { events: structuredClone(batch), cursor: batch.at(-1)?.seq ?? after }; },
     async testEvent() { assert.fail('No external test event is requested.'); },
   };
-  const service = new AppEventSubscriptions(root, routines, { url: 'https://apps.example.test', tokenEnv }, broker); t.after(() => service.close());
+  const service = new AppEventSubscriptions(root, routines, { url: 'https://apps.example.test', tokenEnv }, broker);
+  t.after(async()=>{await service.close();await routines.close();if(previous===undefined)delete process.env[tokenEnv];else process.env[tokenEnv]=previous;await rm(root,{recursive:true,force:true});});
   const input = { requestId: 'save-app-event', name: 'Approved object events', enabled: true, spec: { routineId: rule.id, routineRevision: rule.revision,
     toolkit: type.toolkit, slug: type.slug, connectedAccountId: 'ca_owned', config: { label: 'approved' },
     fields: { objectId: '/data/id', detail: '/data/password' } } };

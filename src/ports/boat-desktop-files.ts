@@ -41,16 +41,16 @@ async function copyFrom(client:CloudProvider,id:string,workspace:Workspace,dataD
   }finally{await response.body?.cancel().catch(()=>{});await handle?.close();if(created){await workspace.path(temporary);await unlink(temporary).catch(error=>{if((error as NodeJS.ErrnoException).code!=='ENOENT')throw error;});}}
 }
 async function copyTo(client:CloudProvider,id:string,workspace:Workspace,dataDir:string,row:BoatCopy,signal:AbortSignal){
-  remotePath(row.destination);const source=await localPath(workspace,dataDir,row.source),handle=await open(source,constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK);let bytes=0;const hash=createHash('sha256');
+  remotePath(row.destination);const source=await localPath(workspace,dataDir,row.source),handle=await open(source,constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK);let bytes=0,read:Readable|undefined;const hash=createHash('sha256');
   try{const before=await handle.stat();if(!before.isFile()||before.size>maxBytes)throw new BoatError(413,'Cloud uploads require one regular workspace file of at most 2 GiB.');
-    const url=await transferLink(client,id,'upload-url',row.destination,signal),read=before.size?handle.createReadStream({start:0,end:before.size-1,autoClose:false,signal}):Readable.from([]);
-    async function* body(){for await(const part of read){signal.throwIfAborted();const chunk=Buffer.from(part);bytes+=chunk.length;if(bytes>before.size)throw new BoatError(409,'The original upload source changed.');hash.update(chunk);yield chunk;}}
-    let response:Response;try{response=await client.transfer(url,{method:'PUT',body:Readable.from(body()) as unknown as BodyInit,headers:{'Content-Type':'application/octet-stream','Content-Length':String(before.size)},duplex:'half'} as RequestInit,signal);}finally{read.destroy();}
+    const url=await transferLink(client,id,'upload-url',row.destination,signal);read=before.size?handle.createReadStream({start:0,end:before.size-1,autoClose:false,signal}):Readable.from([]);
+    async function* body(){for await(const part of read!){signal.throwIfAborted();const chunk=Buffer.from(part);bytes+=chunk.length;if(bytes>before.size)throw new BoatError(409,'The original upload source changed.');hash.update(chunk);yield chunk;}}
+    const response=await client.transfer(url,{method:'PUT',body:Readable.from(body()) as unknown as BodyInit,headers:{'Content-Type':'application/octet-stream','Content-Length':String(before.size)},duplex:'half'} as RequestInit,signal);
     try{refused(response,true);}finally{await response.body?.cancel().catch(()=>{});}
     signal.throwIfAborted();const after=await handle.stat(),current=await lstat(await localPath(workspace,dataDir,row.source));
     if(bytes!==before.size||before.size!==after.size||before.mtimeMs!==after.mtimeMs||before.ctimeMs!==after.ctimeMs||current.dev!==before.dev||current.ino!==before.ino)throw new BoatError(409,'The upload source changed; the original remote result is unconfirmed and was not repeated.',true);
     return {path:row.destination,bytes,sha256:hash.digest('hex')};
-  }finally{await handle.close();}
+  }finally{read?.destroy();await handle.close();}
 }
 export async function runBoatCopy(client:CloudProvider,id:string,workspace:Workspace,dataDir:string,row:BoatCopy,signal:AbortSignal,save:SaveBoatWork){
   try{row.file=row.kind==='copy_from_computer'?await copyFrom(client,id,workspace,dataDir,row,signal):await copyTo(client,id,workspace,dataDir,row,signal);row.state='complete';row.updatedAt=Date.now();delete row.error;await save();}
@@ -113,16 +113,16 @@ export async function writeBoatPhonePart(dataDir:string,id:string,totalBytes:num
 }
 export async function removeBoatPhoneUpload(dataDir:string,id:string){const target=(await phoneCacheDirectory(dataDir,id))+'.upload';await unlink(target).catch(error=>{if((error as NodeJS.ErrnoException).code!=='ENOENT')throw error;});}
 export async function uploadCachedBoatPhoneFile(client:CloudProvider,id:string,path:string,dataDir:string,workId:string,expected:{bytes:number;sha256:string},signal:AbortSignal,beforeSend:()=>Promise<void>){
-  remotePath(path);if(!Number.isSafeInteger(expected.bytes)||expected.bytes<0||expected.bytes>boatPhoneFileMaxBytes)throw new BoatError(413,'A phone file can contain at most 2 GiB.');const {target,handle}=await phoneUploadHandle(dataDir,workId,expected.bytes===0);
+  remotePath(path);if(!Number.isSafeInteger(expected.bytes)||expected.bytes<0||expected.bytes>boatPhoneFileMaxBytes)throw new BoatError(413,'A phone file can contain at most 2 GiB.');const {target,handle}=await phoneUploadHandle(dataDir,workId,expected.bytes===0);let read:Readable|undefined;
   try{const before=await handle.stat();if(!before.isFile()||before.size!==expected.bytes)throw new BoatError(409,'The original phone upload does not yet contain its complete reviewed file.');const hash=createHash('sha256');
     for(let offset=0;offset<expected.bytes;offset+=boatPhoneChunkBytes){signal.throwIfAborted();hash.update(await phoneBytes(handle,offset,Math.min(boatPhoneChunkBytes,expected.bytes-offset)));}
     const checked=await handle.stat(),current=await lstat(target);if(hash.digest('hex')!==expected.sha256||checked.size!==before.size||checked.mtimeMs!==before.mtimeMs||checked.ctimeMs!==before.ctimeMs||current.dev!==before.dev||current.ino!==before.ino||current.isSymbolicLink())throw new BoatError(409,'The stored phone file does not match its original complete SHA-256 digest. No cloud upload was sent.');
-    signal.throwIfAborted();await beforeSend();const url=await transferLink(client,id,'upload-url',path,signal),read=expected.bytes?handle.createReadStream({start:0,end:expected.bytes-1,autoClose:false,highWaterMark:boatPhoneChunkBytes,signal}):Readable.from([]),sentHash=createHash('sha256');let bytes=0;
-    async function* body(){for await(const part of read){signal.throwIfAborted();const chunk=Buffer.from(part);bytes+=chunk.length;if(bytes>expected.bytes)throw new BoatError(409,'The original phone cache changed during upload.',true);sentHash.update(chunk);yield chunk;}}
-    let response:Response;try{response=await client.transfer(url,{method:'PUT',body:Readable.from(body()) as unknown as BodyInit,headers:{'Content-Type':'application/octet-stream','Content-Length':String(expected.bytes)},duplex:'half'} as RequestInit,signal);}finally{read.destroy();}
+    signal.throwIfAborted();await beforeSend();const url=await transferLink(client,id,'upload-url',path,signal),sentHash=createHash('sha256');let bytes=0;read=expected.bytes?handle.createReadStream({start:0,end:expected.bytes-1,autoClose:false,highWaterMark:boatPhoneChunkBytes,signal}):Readable.from([]);
+    async function* body(){for await(const part of read!){signal.throwIfAborted();const chunk=Buffer.from(part);bytes+=chunk.length;if(bytes>expected.bytes)throw new BoatError(409,'The original phone cache changed during upload.',true);sentHash.update(chunk);yield chunk;}}
+    const response=await client.transfer(url,{method:'PUT',body:Readable.from(body()) as unknown as BodyInit,headers:{'Content-Type':'application/octet-stream','Content-Length':String(expected.bytes)},duplex:'half'} as RequestInit,signal);
     try{refused(response,true);}finally{await response.body?.cancel().catch(()=>{});}signal.throwIfAborted();const after=await handle.stat(),landed=await lstat(target);
     if(bytes!==expected.bytes||sentHash.digest('hex')!==expected.sha256||after.size!==before.size||after.mtimeMs!==before.mtimeMs||after.ctimeMs!==before.ctimeMs||landed.dev!==before.dev||landed.ino!==before.ino||landed.isSymbolicLink())throw new BoatError(409,'The original phone cache changed during upload; its cloud result is unconfirmed and was not repeated.',true);return {path,bytes,sha256:expected.sha256};
-  }finally{await handle.close();}
+  }finally{read?.destroy();await handle.close();}
 }
 export async function readBoatPhonePart(dataDir:string,id:string,file:{bytes:number;sha256:string},offset:number,parts:readonly string[]|undefined){
   const length=phonePartLength(file.bytes,offset);if(!parts){const content=(await readBoatPhoneFile(dataDir,id,file)).subarray(offset,offset+length);return {content,sha256:createHash('sha256').update(content).digest('hex')};}

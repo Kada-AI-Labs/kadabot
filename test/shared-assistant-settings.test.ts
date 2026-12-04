@@ -61,7 +61,7 @@ test('project/device scope, original revisions and pairing-salted saved receipts
 
 test('removed project settings are never recreated by the phone and the owner can still withdraw its original grant',async t=>{
   const x=await fixture(t),paired=await x.pair('phone'),project=join(x.f.directory,'removed-project'),file=join(x.f.directory,'assistant-settings-cli.json');await writeFile(file,JSON.stringify(x.settings));
-  const cli=async(action:string)=>JSON.parse((await promisify(execFile)(process.execPath,['--import','tsx','src/cli.ts','remote',action,process.platform==='win32'&&action==='unshare-assistant-settings'?project.toUpperCase():project,'owner','phone','--config',file],{cwd:process.cwd()})).stdout);
+  const cli=async(action:string)=>JSON.parse((await promisify(execFile)(process.execPath,['--import','tsx','src/cli.ts','remote',action,process.platform==='win32'&&action==='unshare-assistant-settings'?project.toUpperCase():project,'owner','phone','--config',file],{cwd:process.cwd(),env:{...process.env,HARNESS_PORT:String(x.settings.port),HARNESS_DATA_DIR:x.settings.dataDir}})).stdout);
   await mkdir(project);assert.equal((await cli('share-assistant-settings')).shared,true);await rmdir(project);const root='/assistant-projects/'+projectId(project);
   assert.equal((await x.remote(paired.token,root+'/state')).status,400);assert.equal((await x.remote(paired.token,root+'/roles','POST',{requestId:'do-not-recreate',name:'Unavailable project',instructions:'Do not create directories.',tools:[]})).status,400);await assert.rejects(access(project),{code:'ENOENT'});
   assert.equal((await cli('unshare-assistant-settings')).shared,false);assert.deepEqual((await x.remote(paired.token,'/assistant-projects')).body,[]);assert.equal(x.calls(),0);

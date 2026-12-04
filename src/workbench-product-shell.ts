@@ -1,0 +1,59 @@
+import { kadaBrandMark, kadaBrandSymbol } from './kada-brand.js';
+import { workspaceIcon } from './workspace-shell.js';
+
+// Adapted from Amuse AppShell at a71da98873f0 (Apache-2.0); see third_party/Amuse/FRONTEND-SOURCES.json.
+const navigation = (id: string, name: string, icon: string, extra = '') =>
+  `<button type="button" class="product-nav-button" id="${id}" aria-label="${name}" title="${name}" ${extra}>${workspaceIcon(icon)}<span class="product-nav-label">${name}</span></button>`;
+
+export const productShellMarkup = String.raw`
+${kadaBrandSymbol}
+<svg hidden aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-product-feed" viewBox="0 0 24 24"><rect x="5" y="3" width="15" height="17" rx="2"/><path d="M5 7H3v12a2 2 0 0 0 2 2h12M9 7h7M9 11h7M9 15h4"/></symbol>
+  <symbol id="i-product-idea" viewBox="0 0 24 24"><path d="M9 18h6m-5 3h4M8 14a6 6 0 1 1 8 0c-1 1-1 2-1 2H9s0-1-1-2Z"/></symbol>
+  <symbol id="i-product-tasks" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="i-product-library" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/><path d="m17.5 3 4 7h-8ZM6.5 14 10 17.5 6.5 21 3 17.5Z"/></symbol>
+  <symbol id="i-product-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+</svg>
+<nav class="product-rail" aria-label="Kada 导航">
+  <button type="button" class="product-profile" id="assistant-settings" aria-label="我的助手" title="我的助手">${kadaBrandMark}</button>
+  <div class="product-rail-main">
+    ${navigation('product-chat', '聊天', 'chat')}
+    ${navigation('product-search', '搜索', 'search')}
+    ${navigation('inbox', '动态', 'product-feed')}<span id="count" class="sr-only"></span>
+    ${navigation('product-ideas', '点子', 'product-idea')}
+    ${navigation('workboard', '任务', 'product-tasks')}
+    ${navigation('product-library', '资源库', 'product-library')}
+    <span class="product-rail-separator" aria-hidden="true"></span>
+    ${navigation('dashboard', '工作面板', 'pane')}
+    ${navigation('followups', '跟进', 'calendar')}
+    ${navigation('product-new', '新对话', 'new')}
+  </div>
+  <div class="product-rail-bottom">${navigation('product-settings', '设置', 'product-menu')}</div>
+</nav>
+<aside class="workspace-sidebar product-context" id="sidebar" aria-label="会话列表">
+  <div class="product-context-head"><label class="product-context-search">${workspaceIcon('search')}<input id="context-search" type="search" aria-label="搜索会话列表" placeholder="搜索"></label><button type="button" id="sidebar-close" class="workspace-icon-button" aria-label="关闭侧栏">${workspaceIcon('close')}</button></div>
+  <div class="product-context-caption"><span>会话</span><button type="button" id="new" class="workspace-icon-button" aria-label="新对话" title="新对话">${workspaceIcon('add')}</button></div>
+  <section class="workspace-project" id="workspace-project" aria-label="当前项目会话"><nav class="workspace-threads" id="threads" aria-label="最近会话"></nav><p id="context-empty" class="status-text" hidden></p></section>
+  <div class="product-context-footer">${workspaceIcon('folder')}<span id="sidebar-project">本机项目</span><button type="button" id="sidebar-settings" class="workspace-icon-button" aria-label="项目设置" title="项目设置" popovertarget="settings-popover">${workspaceIcon('more')}</button></div>
+</aside>
+<button type="button" id="sidebar-dismiss" class="workspace-sidebar-dismiss" aria-label="关闭侧栏并返回内容" hidden></button>
+<template id="thread-icon">${workspaceIcon('chat')}</template>`;
+
+export const productMobileMarkup = String.raw`
+<nav class="workspace-mobile-nav" id="mobile-navigation" aria-label="常用页面" hidden>
+  <button type="button" data-mobile-view="new">${workspaceIcon('chat')}<span>聊天</span></button>
+  <button type="button" data-mobile-view="inbox">${workspaceIcon('product-feed')}<span>动态</span></button>
+  <button type="button" data-mobile-view="ideas">${workspaceIcon('product-idea')}<span>点子</span></button>
+  <button type="button" data-mobile-view="tasks">${workspaceIcon('product-tasks')}<span>任务</span></button>
+  <button type="button" data-mobile-view="library">${workspaceIcon('product-library')}<span>资源库</span></button>
+</nav>`;
+
+export const productSettingsMarkup = String.raw`
+<section class="product-settings-view" id="product-settings-view" aria-labelledby="product-settings-title" hidden>
+  <header class="product-page-heading"><div><h2 id="product-settings-title">设置</h2><p>助手、应用和这台电脑的设置。</p></div></header>
+  <div class="product-setting-groups">
+    <section><h3>助手与工作</h3><button type="button" data-link="assistants">${workspaceIcon('chat')}我的助手${workspaceIcon('forward')}</button><button type="button" data-link="teams">${workspaceIcon('folder')}团队${workspaceIcon('forward')}</button><button type="button" data-link="model">${workspaceIcon('sliders')}模型${workspaceIcon('forward')}</button><button type="button" data-link="dailyBudget">${workspaceIcon('clock')}每日预算${workspaceIcon('forward')}</button></section>
+    <section><h3>应用与资料</h3><button type="button" data-link="mcp">${workspaceIcon('globe')}应用与工具${workspaceIcon('forward')}</button><button type="button" data-link="logins">${workspaceIcon('verified')}网页登录资料${workspaceIcon('forward')}</button><button type="button" data-link="templates">${workspaceIcon('file')}模板与方法${workspaceIcon('forward')}</button><button type="button" data-link="pages">${workspaceIcon('folder')}保存的页面${workspaceIcon('forward')}</button></section>
+    <section><h3>设备与连接</h3><button type="button" data-link="computers">${workspaceIcon('pane')}电脑与云电脑${workspaceIcon('forward')}</button><button type="button" data-link="organizations">${workspaceIcon('folder')}组织与权限${workspaceIcon('forward')}</button><button type="button" data-link="subscriptions">${workspaceIcon('bell')}应用事件${workspaceIcon('forward')}</button><button type="button" data-link="teaching">${workspaceIcon('eye')}示范教助手${workspaceIcon('forward')}</button></section>
+  </div>
+</section>`;

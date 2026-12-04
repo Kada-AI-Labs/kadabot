@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
@@ -86,7 +87,12 @@ test('a paired device sees only granted original rooms and sends once under its 
   await until(() => server.runtime.roomDetails(room.id), value => value.messages.length === 6);
   const sharedFile = await (await remote(path)).json();
   const fileMessage = sharedFile.messages.find((message: { attachments?: unknown[] }) => message.attachments);
-  assert.deepEqual(fileMessage?.attachments, [{ id: 1, name: 'private.txt', bytes: 31 }]);
+  assert.deepEqual(fileMessage?.attachments, [{
+    id: 1,
+    name: 'private.txt',
+    bytes: 31,
+    sha256: createHash('sha256').update('Original attached file content.').digest('hex'),
+  }]);
   assert(!JSON.stringify(sharedFile).includes('Original attached file content.'));
   assert(!JSON.stringify(sharedFile).includes(fixture.workspace));
   const download = path + '/attachments/' + fileMessage.id + '/1';

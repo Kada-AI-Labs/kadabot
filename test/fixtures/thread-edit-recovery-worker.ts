@@ -31,7 +31,7 @@ provider.setResponses(Array.from({ length: 16 }, () => context => {
 const models = createModels();
 models.setProvider(provider.provider);
 const runtime = new LocalRuntime({ dataDir: directory, port: 4317, model, maxSubagents: 1, maxDurationMs: 120_000,
-  web: false, review: false, discovery: false }, { models });
+  compactAtTokens:90_000, web: false, review: false, discovery: false }, { models });
 
 try {
   if (phase === 'create') {
