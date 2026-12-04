@@ -51,11 +51,11 @@ export const workbenchBrandStyle = String.raw`
   .workbench-desktop #app[data-disconnected="true"] :is(.product-rail,#sidebar,.toolbar,#mobile-navigation,.composer-area) { display: none; }
   .workbench-desktop #app[data-disconnected="true"] .main { grid-template-rows: minmax(0,1fr); background: var(--inspector-bg); }
   .workbench-desktop #app[data-disconnected="true"] .stage { background: var(--inspector-bg); }
-  .workbench-desktop .connect-gate { width: min(100%, 420px); margin-inline: auto; padding: 36px 32px 30px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: var(--card-shadow); text-align: center; }
-  .workbench-desktop .connect-gate h2 { font-size: 21px; font-weight: 650; letter-spacing: -.02em; color: var(--ink); }
-  .workbench-desktop .connect-gate .connect-lead { margin-top: 10px; font-size: 13.5px; line-height: 1.65; color: var(--muted); }
-  .workbench-desktop .connect-gate .connect-status { margin-top: 16px; padding: 9px 12px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--error) 22%, var(--line)); background: var(--error-bg); color: var(--error); font-size: 12.5px; line-height: 1.5; }
-  .workbench-desktop .connect-gate .connect-tip { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 12px; line-height: 1.6; color: var(--muted); }
+  .workbench-desktop .connect-gate { width: min(100%, 380px); margin-inline: auto; padding: 34px 28px 30px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: var(--card-shadow); text-align: center; }
+  .workbench-desktop .connect-gate .kada-companion-pill { display: none; }
+  .workbench-desktop .connect-gate h2 { font-size: 20px; font-weight: 650; letter-spacing: -.02em; color: var(--ink); }
+  .workbench-desktop .connect-gate .connect-lead { margin-top: 8px; font-size: 13.5px; line-height: 1.6; color: var(--muted); }
+  .workbench-desktop .connect-gate .connect-status { margin-top: 14px; padding: 9px 12px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--error) 22%, var(--line)); background: var(--error-bg); color: var(--error); font-size: 12.5px; line-height: 1.5; }
   .workbench-desktop .stage { --chat-top: 34px; --chat-gutter: 32px; --avatar-size: 29px; --message-gap: 13px; --message-font: 14.5px; --reading-width: 820px; --preview-width: 420px; --preview-inset: 18px; }
   .workbench-desktop .column { gap: 25px; }
   .workbench-desktop .scroll { padding-top: var(--chat-top); }

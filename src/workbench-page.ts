@@ -1030,7 +1030,7 @@ export const workbenchPage = String.raw`<!doctype html>
     ${overviewScript}
     ${productPagesScript}
     ${kadaCompanionScript}
-    const connectionHint = '工作台尚未连接。请使用 Kada 提供的本机登录链接打开。';
+    const connectionHint = '请通过 Kada 提供的登录链接打开。';
     let connectionError = '';
     const chatDrafts = new Map();
 
@@ -1298,10 +1298,9 @@ export const workbenchPage = String.raw`<!doctype html>
     function empty() {
       if (!token) {
         const card = element('div', '', 'empty connect-gate');
-        card.append(createHeroCompanion(), element('h2', connectionError ? '工作台连接已失效' : '打开本机工作台'));
-        card.append(element('p', connectionError ? '当前登录链接已过期或会话已重置，需要重新授权进入。' : connectionHint, 'connect-lead'));
+        card.append(createHeroCompanion(), element('h2', connectionError ? '登录链接已失效' : '打开本机工作台'));
+        card.append(element('p', connectionError ? '请从 Kada 重新获取本机登录链接。' : connectionHint, 'connect-lead'));
         if (connectionError) card.append(element('p', connectionError, 'connect-status'));
-        card.append(element('p', '从 Kada 客户端或最新本机登录链接打开，即可恢复当前项目与全部会话。', 'connect-tip'));
         return card;
       }
       const node = element('div', '', 'empty');
