@@ -5,7 +5,7 @@ export const workboardStyle = String.raw`
   ${lightWorkspaceStyle}
   ${productThemeStyle}
   ${productRailStyle}
-  .board-window { --board-inset: 28px; --board-detail-width: 320px; }
+  .board-window { --board-inset: 28px; --board-content-width: 1040px; --board-detail-width: 320px; }
   .light-workspace .board-window .workspace-sidebar { background: var(--sidebar, var(--surface, Canvas)); backdrop-filter: blur(18px) saturate(1.3); }
   .board-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--surface, Canvas); color: var(--ink, CanvasText); font-size: 14px; }
   .board-toolbar { display: flex; flex: none; align-items: center; justify-content: space-between; min-height: 52px; gap: 12px; padding: 0 20px; border-bottom: 1px solid var(--line, GrayText); background: var(--toolbar, var(--surface, Canvas)); backdrop-filter: blur(18px) saturate(1.3); }
@@ -24,7 +24,7 @@ export const workboardStyle = String.raw`
   #board-menu { --popover-top: 60px; }
   .action { white-space: nowrap; }
   button.quiet { border-color: transparent; background: transparent; }
-  .board-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 24px var(--board-inset) 18px; }
+  .board-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; width: min(100%, calc(var(--board-content-width) + var(--board-inset) * 2)); margin-inline: auto; padding: 24px var(--board-inset) 18px; }
   .board-heading h2 { font-size: 22px; font-weight: 650; line-height: 1.3; letter-spacing: -.02em; margin: 0 0 7px; }
   .board-heading p { color: var(--muted, GrayText); font-size: 12px; margin: 0; }
   .board-search { display: flex; align-items: center; gap: 7px; min-height: 34px; border: 1px solid var(--control-line, GrayText); border-radius: var(--control-radius, 8px); background: var(--panel, Canvas); padding: 6px 10px; max-width: 230px; box-shadow: inset 0 1px 2px color-mix(in srgb, var(--ink, CanvasText) 4%, transparent); }
@@ -33,16 +33,17 @@ export const workboardStyle = String.raw`
   .board-search input::placeholder { color: var(--muted, GrayText); opacity: 1; }
   .board-search:focus-within { outline: 2px solid var(--focus, Highlight); outline-offset: 2px; }
   .board-search input:focus-visible { outline: none; }
-  .board-filters { display: flex; align-items: center; gap: 22px; padding: 0 var(--board-inset); border-bottom: 1px solid var(--line, GrayText); }
+  .board-filters { display: flex; align-items: center; gap: 22px; width: min(calc(100% - var(--board-inset) * 2), var(--board-content-width)); margin-inline: auto; padding: 0; border-bottom: 1px solid var(--line, GrayText); }
   .board-filters button { min-height: 36px; border: 0; border-radius: 0; background: transparent; color: var(--muted, GrayText); padding: 6px 0 10px; font-size: 13px; border-bottom: 2px solid transparent; }
   .board-filters button[aria-pressed=true] { color: var(--brand, var(--ink, CanvasText)); font-weight: 600; border-bottom-color: var(--brand, var(--ink, CanvasText)); }
   .board-filters small { margin-left: 5px; font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; }
-  #status, #calendar-status { margin: 10px var(--board-inset); font-size: 12px; color: var(--muted, GrayText); overflow-wrap: anywhere; }
+  #status, #calendar-status { width: min(calc(100% - var(--board-inset) * 2), var(--board-content-width)); margin: 10px auto; font-size: 12px; color: var(--muted, GrayText); overflow-wrap: anywhere; }
   #status:empty, #calendar-status:empty { display: none; }
   #status.error, .dialog-error { color: var(--error, CanvasText); }
-  .save-recovery { align-self: start; margin: 8px var(--board-inset); }
+  .save-recovery { align-self: center; margin: 8px var(--board-inset); }
   .board-stage { display: grid; grid-template-columns: minmax(0,1fr); flex: 1; min-height: 0; gap: 0; }
-  #board { min-width: 0; overflow: auto; padding: 0 25px 24px var(--board-inset); }
+  #board { min-width: 0; overflow: auto; padding: 0 var(--board-inset) 24px; }
+  #board > * { width: min(100%, var(--board-content-width)); margin-inline: auto; }
   .board-list-head { display: grid; grid-template-columns: minmax(0,1fr) 104px 114px; gap: 10px; padding: 11px 10px 11px 36px; border-bottom: 1px solid var(--line, GrayText); font-size: 12px; color: var(--muted, GrayText); }
   .column { padding-bottom: 8px; }
   .column + .column { margin-top: 10px; }
@@ -75,7 +76,7 @@ export const workboardStyle = String.raw`
   .board-empty small { font-size: 12px; color: var(--muted, GrayText); }
   .board-empty button { min-height: 44px; padding: 9px 15px; font-size: 13px; }
   .board-group-list { display: none; }
-  #deadline-controls { margin: 16px var(--board-inset) 14px; padding: 10px 12px; gap: 6px; border: 1px solid var(--line, GrayText); border-radius: var(--control-radius, 8px); background: var(--toolbar, var(--surface, Canvas)); }
+  #deadline-controls { width: min(calc(100% - var(--board-inset) * 2), var(--board-content-width)); margin: 16px auto 14px; padding: 10px 12px; gap: 6px; border: 1px solid var(--line, GrayText); border-radius: var(--control-radius, 8px); background: var(--toolbar, var(--surface, Canvas)); }
   #deadline-controls h2 { font-size: 16px; font-weight: 600; margin: 0 auto 0 0; font-variant-numeric: tabular-nums; }
   #deadline-controls button { min-height: 34px; min-width: 34px; padding: 5px 9px; font-size: 13px; border: 1px solid var(--control-line, GrayText); border-radius: var(--control-radius, 8px); background: var(--surface, Canvas); }
   .day { margin-top: 14px; border: 1px solid var(--line, GrayText); border-radius: var(--panel-radius, 12px); overflow: hidden; }
@@ -207,7 +208,7 @@ export const workboardStyle = String.raw`
     .board-search { width: 100%; border: 1px solid var(--control-line, GrayText); background: var(--panel, Canvas); border-radius: var(--control-radius, 8px); min-height: 44px; padding-inline: 12px; }
     .board-search input { font-size: 16px; line-height: 1.5; }
     .board-search input::placeholder { color: var(--muted, GrayText); opacity: 1; }
-    .board-filters { justify-content: space-between; gap: 5px; padding: 0 var(--board-inset) 8px; }
+    .board-filters { width: 100%; justify-content: space-between; gap: 5px; padding: 0 var(--board-inset) 8px; }
     .board-filters button { min-height: 44px; font-size: 13px; padding-inline: 3px; }
     .board-filters small { font-size: 11px; }
     .board-list-head { display: none; }
@@ -225,7 +226,7 @@ export const workboardStyle = String.raw`
     .day article.card .meta { justify-content: start; padding-left: 0; text-align: start; }
     .board-empty { padding: 30px 0; }
     .board-empty p { font-size: 16px; }
-    #deadline-controls { margin: 12px var(--board-inset); padding: 8px; gap: 4px; }
+    #deadline-controls { margin: 12px auto; padding: 8px; gap: 4px; }
     #deadline-controls h2 { font-size: 16px; }
     #deadline-controls button { min-height: 44px; min-width: 44px; }
     #board { overscroll-behavior-y: contain; }

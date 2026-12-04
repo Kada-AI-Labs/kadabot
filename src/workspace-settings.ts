@@ -44,7 +44,7 @@ export const workspaceSettingsStyle = String.raw`
   .settings-management .kada-titlebar h1::before { content: '/'; color: color-mix(in srgb, var(--muted) 55%, transparent); font-weight: 400; }
   .settings-management .kada-titlebar p { margin: 0 0 0 auto; min-width: 0; }
   .settings-management .kada-titlebar p:not(:empty) { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--muted); font-size: 12px; }
-  .settings-management .settings-content { width: 100%; min-width: 0; margin-inline: auto; padding: 24px 28px 28px; }
+  .settings-management .settings-content { width: 100%; max-width: 1120px; min-width: 0; margin-inline: auto; padding: 24px 28px 28px; }
   .settings-page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
   .settings-page-head > div { min-width: 0; }
   .settings-page-head h2 { margin: 0; font-size: 22px; line-height: 1.3; font-weight: 650; letter-spacing: -.02em; }
