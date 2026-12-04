@@ -1,0 +1,48 @@
+{
+  "repository": "https://github.com/Anil-matcha/suparagent",
+  "commit": "f2ae9d0f5cc40e9acca9133be1b7abe9cb9af4fc",
+  "license": "Apache-2.0",
+  "files": [
+    {
+      "path": "desktop/src/backend.js",
+      "saved": "../../desktop/windows/backend.cjs",
+      "sha256": "782d1eca862aea15cf5ef1b4777ee596e8bd9e4cadde0d21cb3d686c24c9f30e",
+      "sourceMethod": "SHA-256 of original fixed-commit git show bytes; saved points to the adapted Kada implementation"
+    },
+    {
+      "path": "desktop/src/origin.js",
+      "saved": "../../desktop/windows/origin.cjs",
+      "sha256": "ab627fe6068ca33e129758a4111d18f6f86d87ab15ec4a57942f761f16917e98",
+      "sourceMethod": "SHA-256 of original fixed-commit git show bytes; saved points to the adapted Kada implementation"
+    },
+    {
+      "path": "desktop/main.js",
+      "saved": "../../desktop/windows/main.cjs",
+      "sha256": "d7aa12e476a58d63eea26bbf66f7268d040ee85f473d83844b8ae9794e273401",
+      "sourceMethod": "SHA-256 of original fixed-commit git show bytes; saved points to the adapted Kada implementation"
+    },
+    {
+      "path": "desktop/preload.js",
+      "saved": "../../desktop/windows/preload.cjs",
+      "sha256": "ff0642fa8c1489aaba9d43a65dcb323051dffd1fefa870ff88df6180ecc8fa5d",
+      "sourceMethod": "SHA-256 of original fixed-commit git show bytes; saved points to the adapted Kada implementation"
+    },
+    {
+      "path": "desktop/splash.html",
+      "saved": "../../desktop/windows/splash.html",
+      "sha256": "76ed4b91131e11d0ce220d165f4ed987d158b76bf09869c8e8d266c4a7825258",
+      "sourceMethod": "SHA-256 of original fixed-commit git show bytes; saved points to the adapted Kada implementation"
+    }
+  ],
+  "changes": [
+    "Attribution: Suparagent contributors, https://github.com/Anil-matcha/suparagent. Apache-2.0 license and existing upstream NOTICES.md retained in third_party/Suparagent.",
+    "Original backend child startup, 120-second startup deadline, ready/exit promises, idempotent stop and 25-second owned-process-tree fallback adapted to bundled Node 24 and Kada IPC. Python startup, launch-token generation, HMAC stdout parsing, file logging and database/key-store runtime omitted.",
+    "Original same-origin navigation/redirect/webview guards retained with an exact 127.0.0.1 origin plus the local splash allowlist. Token header injection deliberately omitted; same-origin window.open keeps native restricted child-window behavior and external HTTP(S) links use the system browser.",
+    "Original desktop startup and sandboxed narrow preload patterns adapted to local-splash-only IPC, existing Kada/Pi serve/config/client exports, own managed versus authenticated attached daemon ownership and graceful parent-disconnect shutdown.",
+    "New src/desktop-host.ts is a thin Kada-specific adapter because the donor launches a Python runtime and cannot provide Kada's existing authenticated workbench ticket or in-process serve contract. It does not call ensureDaemon or replace Pi infrastructure.",
+    "Original minimal splash document and restrictive CSP adapted to Kada silver frosted styling, finite startup stages, sanitized errors and real retry/project/configuration actions. UI style uses existing Kada theme colors/fonts; no renderer credentials or inline event handlers.",
+    "Original desktop data-path selection becomes explicit host-only ~/.kada for fresh desktop starts. Imported configCwd retains existing relative .harness/.env semantics; no CLI loadConfig changes, data migration or credential movement.",
+    "Microphone is allowed only for trusted same-origin top-level pages requesting audio within five seconds of native mouse/keyboard input. Other permission types, camera requests and untrusted frames are denied.",
+    "Source hashes record original source provenance only. No tests, builds, installs, static checks, execution verification or automated review were run."
+  ]
+}

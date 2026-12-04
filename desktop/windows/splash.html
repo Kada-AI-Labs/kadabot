@@ -1,0 +1,59 @@
+<!doctype html>
+<!-- Adapted from Suparagent desktop/splash.html (Apache-2.0); Kada silver styling and recovery actions. -->
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'nonce-kada-splash-style'; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; connect-src 'none'">
+  <title>Kada</title>
+  <style nonce="kada-splash-style">
+    :root { color-scheme: light; font: 14px/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif; color: #17202e; background: #edf0f5; }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 36px 24px; background: radial-gradient(ellipse at 12% 5%, #fdfdff 0, transparent 56%), radial-gradient(ellipse at 90% 100%, #e0e6f0 0, transparent 58%), linear-gradient(140deg, #eef0f4, #f6f7fa); }
+    main { width: min(640px, 100%); border: 1px solid rgba(255,255,255,.95); border-radius: 22px; padding: 36px; background: rgba(252,253,255,.74); backdrop-filter: blur(28px) saturate(120%); box-shadow: 0 24px 64px rgba(31,41,60,.10), 0 3px 12px rgba(31,41,60,.05), inset 0 0 0 1px rgba(27,37,54,.04); }
+    header { display: flex; align-items: center; gap: 12px; margin-bottom: 38px; }
+    .mark { display: grid; place-items: center; width: 42px; height: 42px; border: 1px solid #fff; border-radius: 13px; color: #7040bf; background: linear-gradient(150deg, #fff, #e6e7ee); box-shadow: 0 2px 6px #18273e12; font-size: 25px; font-weight: 650; }
+    .brand { font-size: 21px; font-weight: 650; letter-spacing: -.5px; }
+    .edition { margin-left: auto; color: #667184; font-size: 12px; }
+    h1 { font-size: 25px; line-height: 1.35; letter-spacing: -.5px; font-weight: 620; margin: 0 0 12px; }
+    p { color: #556274; margin: 0; }
+    #message { min-height: 52px; overflow-wrap: anywhere; }
+    progress { display: block; width: 100%; height: 5px; margin: 22px 0 28px; appearance: none; border: 0; border-radius: 5px; overflow: hidden; background: #e4e6ec; accent-color: #7040bf; }
+    progress::-webkit-progress-bar { background: #e4e6ec; }
+    progress::-webkit-progress-value { background: #7040bf; }
+    dl { margin: 26px 0; padding: 15px 17px; border: 1px solid rgba(25,38,58,.07); border-radius: 12px; background: rgba(255,255,255,.46); }
+    dt { color: #6b7586; font-size: 11px; margin-bottom: 3px; }
+    dd { margin: 0; overflow-wrap: anywhere; font-size: 12px; }
+    dd + dt { margin-top: 12px; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    button { min-height: 36px; padding: 7px 13px; border: 1px solid rgba(26,39,59,.14); border-radius: 8px; background: linear-gradient(#fff, #f3f4f7); color: #263244; box-shadow: 0 1px 2px #17202e09; font: inherit; font-size: 12px; cursor: pointer; }
+    button:hover { background: #fff; }
+    button:focus-visible, summary:focus-visible { outline: 2px solid #7040bf; outline-offset: 3px; }
+    button:disabled { opacity: .48; cursor: default; }
+    #retry { background: #1f242d; color: #fff; }
+    footer { margin-top: 24px; color: #758091; font-size: 11px; }
+    details { margin-top: 20px; font-size: 12px; color: #556274; }
+    summary { cursor: pointer; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 150px; overflow: auto; font-size: 11px; }
+    @media (max-width: 520px) { body { padding: 16px; } main { padding: 26px 22px; } .edition { display: none; } h1 { font-size: 22px; } }
+    @media (prefers-reduced-transparency: reduce) { main { background: #f9fafc; backdrop-filter: none; } }
+  </style>
+</head>
+<body>
+  <main id="startup" aria-busy="true">
+    <header><span class="mark" aria-hidden="true">k</span><span class="brand">Kada</span><span class="edition">你的本地任务伙伴</span></header>
+    <h1 id="heading">正在准备你的工作台</h1>
+    <p id="message" role="status" aria-live="polite">正在读取桌面设置…</p>
+    <progress id="progress" value="0" max="4" aria-label="启动阶段"></progress>
+    <dl><dt>项目目录</dt><dd id="workspace">正在读取…</dd><dt>配置</dt><dd id="configuration">正在读取…</dd></dl>
+    <div class="actions">
+      <button id="retry" type="button" hidden>重新连接</button>
+      <button id="choose-workspace" type="button">选择项目目录…</button>
+      <button id="import-config" type="button">导入已有配置…</button>
+    </div>
+    <details id="details" hidden><summary>查看诊断信息</summary><pre id="diagnostics"></pre></details>
+    <footer id="error-code">本机连接 · 数据保留在你的电脑</footer>
+  </main>
+</body>
+</html>

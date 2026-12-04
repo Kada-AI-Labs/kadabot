@@ -26,3 +26,8 @@ coverage/
 *.tsbuildinfo
 __pycache__/
 *.pyc
+
+# Windows desktop packaging outputs
+desktop/windows/dist/
+desktop/windows/stage/
+desktop/windows/node_modules/

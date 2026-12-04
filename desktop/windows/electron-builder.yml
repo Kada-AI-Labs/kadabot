@@ -1,0 +1,56 @@
+# Adapted from OpenMausBot 3aec210054cdbafec0701100796335f0de1a5b8e
+# and Suparagent f2ae9d0f5cc40e9acca9133be1b7abe9cb9af4fc (Apache-2.0).
+# Kada changes: independent Node runtime, explicit backend resources, NSIS + portable.
+appId: "com.kada.desktop"
+productName: "Kada"
+asar: true
+# Backend native dependencies belong to the bundled Node ABI, never Electron's ABI.
+npmRebuild: false
+directories:
+  output: "dist"
+files:
+  - "main.cjs"
+  - "preload.cjs"
+  - "backend.cjs"
+  - "origin.cjs"
+  - "tray.cjs"
+  - "single-instance.cjs"
+  - "splash.html"
+  - "icon.ico"
+  - "icon.png"
+  - "package.json"
+  - "!stage/**"
+  - "!dist/**"
+  - "!electron-builder.yml"
+extraResources:
+  - from: "stage/runtime"
+    to: "runtime"
+    filter: ["**/*"]
+  - from: "stage/app-runtime"
+    to: "app-runtime"
+    filter: ["**/*"]
+  # electron-builder filters nested node_modules from resource trees; copy its root explicitly.
+  - from: "stage/app-runtime/node_modules"
+    to: "app-runtime/node_modules"
+    filter: ["**/*"]
+win:
+  target:
+    - target: "nsis"
+      arch: ["x64"]
+    - target: "portable"
+      arch: ["x64"]
+  icon: "icon.ico"
+  # Optional Authenticode: configure win.signtoolOptions (or azureSignOptions)
+  # and supply CSC_LINK / CSC_KEY_PASSWORD from a private build environment.
+  # Set publisherName only when signing with that publisher. Never commit certificates.
+# Local trial builds can stay unsigned; no forceCodeSigning or bundled secrets.
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  deleteAppDataOnUninstall: false
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  artifactName: "Kada-Setup-${version}-win-x64.${ext}"
+portable:
+  artifactName: "Kada-Portable-${version}-win-x64.${ext}"

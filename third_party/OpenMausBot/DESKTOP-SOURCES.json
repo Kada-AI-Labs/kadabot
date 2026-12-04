@@ -1,0 +1,26 @@
+{
+  "repository": "https://github.com/milind-soni/OpenMausBot",
+  "commit": "3aec210054cdbafec0701100796335f0de1a5b8e",
+  "license": "Apache-2.0",
+  "files": [
+    {
+      "path": "electron/system-tray.mjs",
+      "saved": "../../desktop/windows/tray.cjs",
+      "sha256": "40e69a88449f750c0ef853301925b7f579306647c4b5020edec9eed2926c4a3f",
+      "sourceMethod": "SHA-256 of original fixed-commit git show bytes; saved points to the adapted Kada implementation"
+    },
+    {
+      "path": "electron/single-instance.mjs",
+      "saved": "../../desktop/windows/single-instance.cjs",
+      "sha256": "9a80c444e08dc47d74fe6417499cfd33b6f55e8e454cf3864c30540ddf3f2977",
+      "sourceMethod": "SHA-256 of original fixed-commit git show bytes; saved points to the adapted Kada implementation"
+    }
+  ],
+  "changes": [
+    "Attribution: OpenMausBot contributors, https://github.com/milind-soni/OpenMausBot. Apache-2.0 license retained in third_party/OpenMausBot/LICENSE; only non-enterprise desktop files used.",
+    "Original stable Windows tray identity, show/restore/focus, taskbar hide and destroy lifecycle adapted to Kada branding and its own tray GUID.",
+    "Original menu gains only Kada workbench, reconnect, project directory and existing configuration actions; attached mode explicitly keeps the external daemon running on quit.",
+    "Original single-instance window selection and restore/focus behavior wired to Electron requestSingleInstanceLock; no daemon PID, global scheduler or other source runtime transplanted.",
+    "Source hashes record original source provenance only. No tests, builds, installs, static checks, execution verification or automated review were run."
+  ]
+}
