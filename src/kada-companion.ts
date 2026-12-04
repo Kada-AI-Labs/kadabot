@@ -90,6 +90,11 @@ export const kadaCompanionStyle = String.raw`
     cursor: pointer;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
+    animation: kada-medallion-in .24s cubic-bezier(.22,1,.36,1) both;
+  }
+  @keyframes kada-medallion-in {
+    from { opacity: 0; transform: translateX(-50%) translateY(6px) scale(.88); }
+    to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
   }
   .kada-header-companion[hidden] { display: none; }
   .kada-header-companion:focus-visible { outline: none; }
@@ -193,13 +198,18 @@ export const kadaCompanionStyle = String.raw`
   .kada-companion-host[data-companion-state="error"] .kada-companion-dot { background: var(--error); }
 
   /* Empty-state welcome hero companion pod */
+  .kada-hero-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 0 auto 20px;
+  }
   .kada-hero-pod {
     position: relative;
-    width: 84px;
-    height: 84px;
-    margin: 0 auto 20px;
-    padding: 9px;
-    border-radius: 24px;
+    width: 88px;
+    height: 88px;
+    padding: 10px;
+    border-radius: 26px;
     border: 1px solid var(--line);
     background: radial-gradient(circle at 35% 22%, color-mix(in srgb, var(--brand) 16%, var(--panel)), var(--surface));
     box-shadow: var(--card-shadow);
@@ -208,6 +218,11 @@ export const kadaCompanionStyle = String.raw`
     cursor: pointer;
     user-select: none;
     transition: transform .2s cubic-bezier(.22,1,.36,1), border-color .22s ease, box-shadow .22s ease;
+  }
+  .kada-hero-stage .kada-companion-pill {
+    margin-top: -9px;
+    font-size: 11.5px;
+    padding: 2px 10px;
   }
   @media (hover: hover) {
     .kada-hero-pod:hover {
@@ -457,10 +472,11 @@ export const kadaCompanionScript = String.raw`
     function syncCompanion() {
       const header = byId('header-companion');
       if (!header) return;
-      const show = view === 'chat';
+      const inChat = view === 'chat';
+      const showHeader = inChat && Boolean(selected || sending || uploading);
       const toolbar = header.closest('.toolbar');
-      header.hidden = !show;
-      toolbar?.classList.toggle('has-companion', show);
+      header.hidden = !showHeader;
+      toolbar?.classList.toggle('has-companion', inChat);
       const snapshot = computeCompanionSnapshot();
       header.dataset.companionState = snapshot.state;
       header.setAttribute('aria-label', snapshot.name + ' · ' + snapshot.label + '（点击互动）');
@@ -469,20 +485,33 @@ export const kadaCompanionScript = String.raw`
       const hero = byId('hero-companion');
       if (hero) {
         hero.dataset.companionState = snapshot.state;
-        renderCompanionVisual(hero, snapshot.role);
+        renderCompanionVisual(byId('hero-companion-visual') || hero, snapshot.role);
+        const heroLabel = byId('hero-companion-label');
+        if (heroLabel) heroLabel.textContent = snapshot.label;
       }
     }
     function createHeroCompanion() {
-      const pod = element('button', '', 'kada-hero-pod kada-companion-host');
+      const wrap = element('div', '', 'kada-hero-stage kada-companion-host');
+      wrap.id = 'hero-companion';
+      wrap.dataset.companionState = 'idle';
+      const pod = element('button', '', 'kada-hero-pod');
       pod.type = 'button';
-      pod.id = 'hero-companion';
-      pod.dataset.companionState = 'idle';
+      pod.id = 'hero-companion-visual';
       pod.setAttribute('aria-label', '与 Kada 互动');
       pod.title = '点击戳一下 Kada';
       pod.addEventListener('click', pokeCompanion);
-      const role = resolveCompanionRole();
-      renderCompanionVisual(pod, role);
-      return pod;
+      const pill = element('span', '', 'kada-companion-pill');
+      const dot = element('span', '', 'kada-companion-dot');
+      dot.setAttribute('aria-hidden', 'true');
+      const label = element('span', '', 'kada-companion-pill-text');
+      label.id = 'hero-companion-label';
+      pill.append(dot, label);
+      wrap.append(pod, pill);
+      const snapshot = computeCompanionSnapshot();
+      wrap.dataset.companionState = snapshot.state;
+      label.textContent = snapshot.label;
+      renderCompanionVisual(pod, snapshot.role);
+      return wrap;
     }
     byId('header-companion')?.addEventListener('click', pokeCompanion);
     let companionGazeFrame = 0;
