@@ -1,8 +1,11 @@
 import { lightWorkspaceStyle } from './light-workspace-style.js';
+import { productThemeStyle, productRailStyle } from './product-ui-style.js';
 import { workspaceFeedbackStyle } from './workspace-feedback.js';
 
 export const workspaceSettingsStyle = String.raw`
   ${lightWorkspaceStyle}
+  ${productThemeStyle}
+  ${productRailStyle}
   ${workspaceFeedbackStyle}
   body.workspace-settings { min-height: 100dvh; overflow: auto; font-size: 14px; line-height: 1.6; font-variant-numeric: tabular-nums; }
   .workspace-settings .settings-window { width: 100%; min-height: 100dvh; margin: 0; border: 0; border-radius: 0; box-shadow: none; background: var(--surface); }
@@ -30,42 +33,80 @@ export const workspaceSettingsStyle = String.raw`
   .workspace-settings :is(input[type=checkbox],input[type=radio]) { accent-color: var(--brand); }
   .workspace-settings :is(.workspace-icon-button,.secondary) { background: var(--panel); }
   .workspace-settings :is(.kada-titlebar,.workspace-toolbar) .workspace-icon-button { background: transparent; }
-  .workspace-settings button.primary { background: var(--primary); border-color: var(--primary); color: var(--primary-fg, #fff); }
+  .workspace-settings button.primary, .settings-management #new.primary { background: var(--primary); border-color: var(--primary); color: var(--primary-fg); }
+  .settings-management #new { margin: 0; }
   .workspace-settings :is(button,a,input,select,textarea,summary):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
   .workspace-settings .error { color: var(--error); }
   .workspace-settings .available { color: var(--mint-ink); }
   .settings-management .settings-window { max-width: none; padding: 0; }
-  .settings-management .kada-titlebar { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
-  .settings-management .kada-titlebar p { margin: 0 0 0 auto; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
-  .settings-management .settings-content { width: min(100%,1120px); margin-inline: auto; padding: 28px; }
-  .settings-management .layout > :is(nav,section), .settings-management .settings-content > :is(.settings-card,article) { min-width: 0; padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
-  .settings-management .layout > nav { align-self: start; padding: 8px; background: var(--sidebar); backdrop-filter: blur(18px); }
-  .settings-management .layout > nav button { width: 100%; margin: 0; min-height: 36px; padding: 8px 10px; border-color: transparent; background: transparent; text-align: start; font-size: 13px; }
-  .settings-management .layout > nav button:is([aria-current],[aria-pressed=true],[aria-selected=true]) { background: var(--brand-soft); color: var(--brand-ink); }
+  .settings-management .kada-titlebar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .settings-management .kada-titlebar p { margin: 0 0 0 auto; min-width: 0; }
+  .settings-management .kada-titlebar p:not(:empty) { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--muted); font-size: 12px; }
+  .settings-management .settings-content { width: 100%; min-width: 0; margin-inline: auto; padding: 24px 28px 28px; }
+  .settings-page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+  .settings-page-head > div { min-width: 0; }
+  .settings-page-head h2 { margin: 0; font-size: 22px; line-height: 1.3; font-weight: 650; letter-spacing: -.02em; }
+  .settings-page-head .settings-subtitle { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+  .settings-help { margin: 0 0 18px; color: var(--muted); font-size: 13px; }
+  .settings-page-head .actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin: 0 0 0 auto; }
+  .settings-management .settings-content > :is(.settings-card,article) { min-width: 0; padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--card-shadow); }
+  .settings-management .layout { display: grid; grid-template-columns: minmax(240px,280px) minmax(0,1fr); gap: 0; min-height: calc(100dvh - 196px); border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: var(--card-shadow); overflow: hidden; }
+  .settings-management .layout > nav, .settings-management .layout > section:first-child { min-width: 0; min-height: 0; background: var(--sidebar); border: 0; border-right: 1px solid var(--line); border-radius: 0; padding: 14px 12px; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; align-self: stretch; }
+  .settings-management .layout > nav h2 { margin: 14px 10px 4px; color: var(--muted); font-size: 12px; font-weight: 600; }
+  .settings-management .layout > nav h2:first-child { margin-top: 0; }
+  .settings-management .layout > section:first-child > h2 { margin: 0 0 12px; font-size: 15px; font-weight: 600; }
+  .settings-management .layout > nav button { width: 100%; flex: none; margin: 0; min-height: 36px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); text-align: start; font-size: 13px; white-space: normal; overflow-wrap: anywhere; box-shadow: var(--card-shadow); }
+  .settings-management .layout > nav button:is([aria-current=true],[aria-pressed=true],[aria-selected=true]) { background: var(--brand-soft); border-color: var(--brand-border); color: var(--brand-ink); font-weight: 550; }
+  .settings-management .layout > section:last-child { min-width: 0; min-height: 0; border: 0; border-radius: 0; background: var(--surface); padding: 24px 28px; overflow-y: auto; }
+  .settings-management .layout > section > h2:first-child { margin-top: 0; }
+  .settings-empty { display: grid; place-content: center; justify-items: center; text-align: center; gap: 8px; min-height: 260px; padding: 32px 24px; color: var(--muted); }
+  .settings-empty-icon { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--muted); font-size: 22px; }
+  .settings-empty strong { color: var(--ink); font-size: 15px; font-weight: 600; }
+  .settings-empty p { max-width: 360px; margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+  .settings-list-empty { margin: 0; padding: 24px 12px; text-align: center; color: var(--muted); font-size: 13px; line-height: 1.6; }
   .settings-management .settings-content > section + section { margin-top: 20px; }
   .settings-management :is(.check,label:has(> input[type=checkbox])) { display: flex; align-items: start; gap: 8px; font-weight: 400; }
   .settings-management input[type=checkbox] { width: auto; flex: none; margin-top: 4px; }
-  .settings-management :is(#notice,#status) { color: var(--muted); font-size: 13px; }
-  .settings-management :is(#notice,#status).error { color: var(--error); }
+  .settings-management :is(#notice,#status):empty { display: none; }
+  .settings-management :is(#notice,#status):not(:empty) { margin: 0 0 18px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--muted); font-size: 13px; }
+  .settings-management :is(#notice,#status).error { background: var(--error-bg); color: var(--error); }
+  .settings-management #pending:not([hidden]) { margin: 0 0 18px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--amber-bg); color: var(--amber-ink); }
+  .settings-management #pending h2 { margin-top: 0; color: var(--amber-ink); font-size: 16px; }
+  .settings-management #invitations:empty { display: none; }
   @media (hover: hover) {
-    .workspace-settings button.primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .workspace-settings button.primary:hover:not(:disabled), .settings-management #new.primary:hover:not(:disabled) { background: var(--primary-hover); }
     .workspace-settings :is(.kada-titlebar,.workspace-toolbar) a:is(.model-back,.settings-back,[href="/workbench"],[href="/remote"],[href="/remote/"]):hover { background: var(--hover); color: var(--ink); }
-    .settings-management .layout > nav button:hover:not(:disabled) { background: var(--hover); }
+    .settings-management .layout > nav button:hover:not(:disabled):not([aria-current=true]):not([aria-pressed=true]):not([aria-selected=true]) { background: var(--hover); }
   }
   .workspace-model-options { display: grid; gap: 8px; min-width: 0; }
   .workspace-model-search { width: 100%; }
   .workspace-model-search::placeholder { color: var(--muted); opacity: 1; }
   .workspace-model-status { margin: 0; color: var(--muted); font-size: 12px; font-weight: 400; line-height: 1.7; }
   .workspace-model-status:empty { display: none; }
+  @media (min-width: 681px) {
+    body.settings-shell { display: grid; grid-template-columns: 58px minmax(0,1fr); height: 100dvh; overflow: hidden; }
+    .settings-shell > .product-rail { width: 58px; height: 100dvh; }
+    .settings-shell .settings-window { min-width: 0; min-height: 0; height: 100dvh; overflow-y: auto; background: var(--inspector-bg); }
+    .settings-shell .settings-window:not(.workspace-frame) { display: flex; flex-direction: column; }
+    .settings-shell .settings-content { flex: 1 0 auto; }
+    .settings-shell .workspace-frame.settings-window { overflow: hidden; height: 100dvh; }
+    .settings-shell .workspace-sidebar > .workspace-brand, .settings-shell .team-brand .kada-brand-mark { display: none; }
+  }
+  @media (max-width: 820px) {
+    .settings-management .layout { grid-template-columns: minmax(0,1fr); min-height: 0; }
+    .settings-management .layout > nav, .settings-management .layout > section:first-child { border-right: 0; border-bottom: 1px solid var(--line); }
+  }
   @media (max-width: 680px) {
+    body.settings-shell { display: block; height: auto; overflow: auto; }
+    .settings-shell > .product-rail { display: none; }
     .workspace-settings :is(.kada-titlebar,.workspace-toolbar) { min-height: calc(56px + env(safe-area-inset-top)); padding: max(8px,env(safe-area-inset-top)) 12px 8px; }
     .workspace-settings :is(input:not([type=checkbox]):not([type=radio]),select,textarea) { font-size: 16px; min-height: 44px; }
     .workspace-settings :is(button,.model-back,.settings-back,summary) { min-height: 44px; }
     .workspace-settings .kada-preference { grid-template-columns: minmax(0,1fr); }
     .settings-management .settings-content { padding: 20px 16px max(20px,env(safe-area-inset-bottom)); }
     .settings-management .kada-titlebar { gap: 8px; }
-    .settings-management .kada-titlebar p { flex-basis: 100%; margin: 0; }
-    .settings-management .layout > :is(nav,section) { padding: 12px; }
+    .settings-management .kada-titlebar p { margin-left: auto; }
+    .settings-management .layout > nav, .settings-management .layout > section { padding: 16px; }
     .settings-management .layout > nav button { min-height: 44px; }
   }
   @media (prefers-contrast: more) {

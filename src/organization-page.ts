@@ -1,17 +1,18 @@
 import { kadaWebTheme } from './web-theme.js';
 import { workspaceSettingsStyle } from './workspace-settings.js';
+import { settingsProductRailMarkup } from './workbench-product-shell.js';
 import { resourcePermissions } from './organizations.js';
 
 // Adapted from Rakazo OrganizationMembersSettings/OrganizationSettingsPanel; sources retained in ORGANIZATION-SOURCES.json.
 export function organizationDocument(owner: boolean, nonce: string) {
   return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>组织与权限 · Kada</title>
 <style>${kadaWebTheme}${workspaceSettingsStyle}
-.layout{display:grid;grid-template-columns:minmax(200px,244px) minmax(0,1fr);gap:20px}nav{display:grid;align-content:start;gap:3px}nav button{white-space:normal;overflow-wrap:anywhere}section,form,fieldset{min-width:0}label{display:grid;gap:6px;margin:12px 0}input:not([type=checkbox]),select,textarea{width:100%;box-sizing:border-box}textarea{min-height:6rem}fieldset,details{margin:12px 0}.actions,.pair{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.pair label{flex:1;min-width:140px}.muted{color:var(--muted)}pre,p,code,button,summary{overflow-wrap:anywhere}pre{white-space:pre-wrap}[hidden]{display:none!important}.card{padding:16px;margin:12px 0;border:1px solid var(--line);border-radius:12px;background:var(--surface)}@media(max-width:720px){.layout{grid-template-columns:minmax(0,1fr)}nav{max-height:240px;overflow:auto}}
+section,form,fieldset{min-width:0}label{display:grid;gap:6px;margin:12px 0}input:not([type=checkbox]),select,textarea{width:100%;box-sizing:border-box}textarea{min-height:6rem}fieldset,details{margin:12px 0}.actions,.pair{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.pair label{flex:1;min-width:140px}.muted{color:var(--muted)}pre,p,code,button,summary{overflow-wrap:anywhere}pre{white-space:pre-wrap}[hidden]{display:none!important}.card{padding:16px;margin:12px 0;border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:var(--card-shadow)}
 </style></head>
-<body class="kada-desktop kada-controls light-workspace workspace-settings settings-management"><main class="kada-window settings-window"><header class="kada-titlebar"><a class="settings-back" href="${owner ? '/workbench' : '/remote'}">← ${owner ? '返回工作台' : '返回会话'}</a><h1>组织、部门与权限</h1><p id="identity" class="muted"></p></header><div class="settings-content">
+<body class="kada-desktop kada-controls light-workspace workspace-settings settings-management ${owner ? 'product-ui settings-shell' : ''}">${owner ? settingsProductRailMarkup() : ''}<main class="kada-window settings-window"><header class="kada-titlebar"><a class="settings-back" href="${owner ? '/workbench?view=settings' : '/remote'}">← ${owner ? '返回设置' : '返回会话'}</a><h1>组织、部门与权限</h1><p id="identity" class="muted"></p></header><div class="settings-content">
+<header class="settings-page-head"><div><h2>组织与权限</h2><p class="settings-subtitle">管理组织成员、部门归属与共享资源的访问权限。</p></div><div class="actions"><button id="reload" type="button">刷新</button>${owner ? '<button id="create" class="primary" type="button">创建组织</button>' : ''}</div></header>
 <p id="notice" role="status" aria-live="polite"></p><section id="pending" aria-label="原操作结果" hidden></section>
-<div class="actions"><button id="reload" type="button">刷新</button>${owner ? '<button id="create" class="primary" type="button">创建组织</button>' : ''}</div>
-<section id="invitations" aria-label="我的组织邀请"></section><div class="layout"><nav id="directory" aria-label="组织目录"></nav><section id="detail"><p>选择组织查看成员、部门和资源权限。</p></section></div></div></main>
+<section id="invitations" aria-label="我的组织邀请"></section><div class="layout"><nav id="directory" aria-label="组织目录"></nav><section id="detail"><div class="settings-empty"><span class="settings-empty-icon" aria-hidden="true">◎</span><strong>查看组织与成员</strong><p>从左侧选择组织，查看成员、部门和资源权限。</p></div></section></div></div></main>
 <script nonce="${nonce}">const OWNER=${owner},PERMISSIONS=${JSON.stringify(resourcePermissions)};${organizationScript}</script></body></html>`;
 }
 
@@ -25,6 +26,7 @@ let token=sessionStorage.getItem(OWNER?'kada-organizations':'kada-device-token')
 function el(tag,text,parent){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(parent)parent.append(node);return node;}
 function notice(message,error=false){byId('notice').textContent=message;byId('notice').classList.toggle('error',error);}
 function button(parent,title,run){const control=el('button',title,parent);control.type='button';control.addEventListener('click',()=>Promise.resolve().then(run).catch(error=>notice(error.message,true)));return control;}
+function selectOrganization(id){for(const node of byId('directory').querySelectorAll('button'))node.setAttribute('aria-current',String(node.dataset.id===id));}
 function input(parent,title,value=''){const wrap=el('label',title,parent),control=el('input',undefined,wrap);control.value=value;return control;}
 function check(parent,title,checked=false){const wrap=el('label',undefined,parent);wrap.className='check';const control=el('input',undefined,wrap);control.type='checkbox';control.checked=checked;el('span',title,wrap);return control;}
 function select(parent,title,rows,value){const wrap=el('label',title,parent),control=el('select',undefined,wrap);for(const row of rows){const option=el('option',row.label,control);option.value=row.id;}if(value!==undefined)control.value=value;return control;}
@@ -87,7 +89,7 @@ function confirmChange(parent,org,title,description,value){
 }
 function accountsInput(parent,title,value=''){const control=input(parent,title,value);control.required=true;control.maxLength=80;control.pattern='[A-Za-z0-9][A-Za-z0-9_-]{0,79}';if(OWNER)control.setAttribute('list','paired-accounts');return control;}
 function createOrganization(){
-  if(busy||pending())return;sequence++;currentId=null;const panel=byId('detail');panel.replaceChildren();let name,owner;
+  if(busy||pending())return;sequence++;currentId=null;selectOrganization(null);const panel=byId('detail');panel.replaceChildren();let name,owner;
   const f=form(panel,'创建组织','创建组织',()=>send({organizationId:null,path:'/organizations',title:'创建组织 '+name.value.trim(),body:{name:name.value.trim(),ownerAccountId:owner.value.trim(),requestId:crypto.randomUUID()}}));
   fieldBefore(f,parent=>{name=input(parent,'组织名称');name.required=true;name.maxLength=80;owner=accountsInput(parent,'所有者账户 ID');el('p','使用现有配对账户的精确 ID。组织角色用于管理成员，资源访问由规则单独授予。',parent).className='muted';});lock();
 }
@@ -222,7 +224,7 @@ function renderProjects(org,parent){
 }
 async function openOrganization(id){
   if(busy)return;const version=++sequence;currentId=id;const org=await api('/organizations/'+id);if(version!==sequence)return;
-  const panel=byId('detail');panel.replaceChildren();el('h2',org.name+(org.archived?'（已归档）':''),panel);el('p','修订 '+org.revision+' · '+org.id,panel).className='muted';
+  selectOrganization(id);const panel=byId('detail');panel.replaceChildren();el('h2',org.name+(org.archived?'（已归档）':''),panel);el('p','修订 '+org.revision+' · '+org.id,panel).className='muted';
   if(OWNER||org.members.find(row=>row.accountId===identity?.accountId)?.role==='owner'){
     let name;const f=form(panel,'组织名称','保存名称',()=>change(org,{action:'rename',name:name.value.trim()},'修改组织名称'));fieldBefore(f,parent=>{name=input(parent,'名称',org.name);name.required=true;name.maxLength=80;});
     confirmChange(panel,org,org.archived?'恢复组织':'归档组织',org.archived?'按现有成员和规则恢复后续访问。':'撤回组织资源后续访问，保留配置、历史和已确认工作。',{action:'archive',archived:!org.archived});
@@ -231,15 +233,15 @@ async function openOrganization(id){
 }
 async function refresh(reopen=false){
   if(busy)return;const version=++sequence;
-  if(OWNER){state=await api('/state');byId('identity').textContent='本机组织管理 · 资源选择项目：'+state.workspace;}
+  if(OWNER){state=await api('/state');byId('identity').title=state.workspace;byId('identity').textContent=state.workspace.split(/[\\/]/).filter(Boolean).pop()||state.workspace;}
   else{identity=await api('/session');if(!identity.organizations)throw new Error('此宿主尚未提供组织管理。');const [organizations,invitations]=await Promise.all([api('/organizations'),api('/organization-invitations')]);state={organizations,invitations};byId('identity').textContent=identity.accountId+' / '+identity.deviceId;}
   if(version!==sequence)return;storageKey='kada-organization-intent:'+(OWNER?'owner:'+state.workspace:identity.pairingId);showPending();
   let datalist=byId('paired-accounts');if(OWNER){if(!datalist){datalist=el('datalist',undefined,document.body);datalist.id='paired-accounts';}datalist.replaceChildren();for(const account of state.accounts)el('option',account,datalist).value=account;}
-  const nav=byId('directory');nav.replaceChildren();for(const row of state.organizations)button(nav,row.name+(row.archived?'（已归档）':'')+' · '+row.memberCount+' 人'+(row.role?' · '+roles[row.role]:''),()=>openOrganization(row.id));if(!state.organizations.length)el('p','暂无组织。',nav);
+  const nav=byId('directory');nav.replaceChildren();for(const row of state.organizations)button(nav,row.name+(row.archived?'（已归档）':'')+' · '+row.memberCount+' 人'+(row.role?' · '+roles[row.role]:''),()=>openOrganization(row.id)).dataset.id=row.id;selectOrganization(currentId);if(!state.organizations.length)el('p','暂无组织。组织会显示在这里。',nav).className='settings-list-empty';
   const invites=byId('invitations');invites.replaceChildren();for(const invitation of state.invitations??[]){const box=el('div',undefined,invites);box.className='card';el('h2','邀请加入 '+invitation.organizationName,box);el('p','有效期至 '+new Date(invitation.expiresAt).toLocaleString()+(invitation.departments.length?' · '+invitation.departments.map(row=>row.name).join('、'):''),box);
     if(invitation.kind==='guest'){el('p','限定访客访问到期：'+new Date(invitation.accessExpiresAt).toLocaleString(),box);for(const resource of invitation.resources)el('p',resource.label+'：'+accessText(resource.access),box);el('p','接受不会授予整个组织、部门、项目管理或本机目录访问。',box).className='muted';}
     const f=form(box,'以当前账户加入','接受邀请',()=>send({organizationId:invitation.organizationId,path:'/organizations/'+invitation.organizationId+'/accept',title:'接受组织邀请',body:{invitationId:invitation.invitationId,requestId:crypto.randomUUID()}}));}
-  lock();if(reopen&&currentId){if(state.organizations.some(row=>row.id===currentId))await openOrganization(currentId);else{currentId=null;byId('detail').replaceChildren();el('p','此组织当前不可访问。',byId('detail'));}}
+  lock();if(reopen&&currentId){if(state.organizations.some(row=>row.id===currentId))await openOrganization(currentId);else{currentId=null;selectOrganization(null);byId('detail').replaceChildren();el('p','此组织当前不可访问。',byId('detail')).className='settings-list-empty';}}
 }
 byId('reload').addEventListener('click',()=>refresh(true).catch(error=>notice(error.message,true)));
 if(OWNER)byId('create').addEventListener('click',createOrganization);

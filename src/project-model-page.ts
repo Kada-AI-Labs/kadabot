@@ -3,6 +3,7 @@ import { kadaBrandMark, kadaBrandSymbol } from './kada-brand.js';
 import { workspaceConversationScript, workspaceIcons, workspaceShellStyle, workspaceToolbarActions } from './workspace-shell.js';
 import { workspaceSettingsScript, workspaceSettingsStyle } from './workspace-settings.js';
 import { workspaceFeedbackScript } from './workspace-feedback.js';
+import { settingsProductRailMarkup } from './workbench-product-shell.js';
 
 export const projectModelPage = String.raw`<!doctype html>
 <html lang="zh-CN">
@@ -15,6 +16,7 @@ export const projectModelPage = String.raw`<!doctype html>
     ${workspaceShellStyle}
     ${workspaceSettingsStyle}
     main { display: flex; flex-direction: column; }
+    .settings-shell .settings-window { min-width: 0; background: var(--inspector-bg); }
     .kada-titlebar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
     .kada-titlebar h1 { grid-column: 2; }
     .kada-titlebar .workspace-toolbar-actions { grid-column: 3; justify-self: end; }
@@ -40,6 +42,10 @@ export const projectModelPage = String.raw`<!doctype html>
     #save { min-width: 135px; }
     .model-rule { border-top: 1px solid var(--line); margin-top: 32px; }
     .kada-action-row { margin-top: auto; padding-top: 28px; }
+    @media(min-width:681px) {
+      .settings-shell .settings-window { min-height: 0; height: 100%; overflow: hidden; }
+      .kada-content { min-height: 0; overflow: auto; }
+    }
     @media(max-width:680px) {
       .kada-content { padding: 26px 20px; }
       .kada-preference { grid-template-columns: minmax(0,1fr); gap: 8px; }
@@ -51,11 +57,12 @@ export const projectModelPage = String.raw`<!doctype html>
     }
   </style>
 </head>
-<body class="kada-desktop kada-controls light-workspace workspace-settings">
+<body class="kada-desktop kada-controls light-workspace workspace-settings product-ui settings-shell">
 ${kadaBrandSymbol}
 ${workspaceIcons}
+${settingsProductRailMarkup({ includeBaseIcons: false, includeBrandSymbol: false })}
 <main class="kada-window settings-window">
-  <header class="kada-titlebar"><a href="/workbench" class="model-back">← 返回对话</a><h1>项目模型</h1>${workspaceToolbarActions()}</header>
+  <header class="kada-titlebar"><a id="model-back" href="/workbench?view=settings" class="model-back">← 返回设置</a><h1>项目模型</h1>${workspaceToolbarActions()}</header>
   <div class="kada-content">
     <div class="kada-title-identity">${kadaBrandMark}<p id="project"></p></div>
     <section id="settings" aria-label="模型设置" hidden>
@@ -90,8 +97,11 @@ const chosen = () => catalog.find(item => JSON.stringify(refOf(item)) === model.
 const refOf = item => ({ provider: item.provider, modelId: item.id });
 const modelSearch = workspaceSelectSearch(model, field('model-search'), field('model-search-status'));
 const unsaved = workspaceUnsaved(() => chosen() ? refOf(chosen()) : null);
-const leave = () => { if (!unsaved.allow()) return false; unsaved.discard(); return true; };
+const leave = () => { if (busy || !unsaved.allow()) return false; unsaved.discard(); return true; };
 document.querySelector('.model-back').addEventListener('click', event => { if (!leave()) event.preventDefault(); });
+document.querySelectorAll('.product-rail a[href]').forEach(link => {
+  link.addEventListener('click', event => { if (!leave()) event.preventDefault(); });
+});
 
 async function request(path, method = 'GET', value) {
   const response = await fetch('/project-model/' + path, { method, headers: {

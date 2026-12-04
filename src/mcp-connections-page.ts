@@ -3,6 +3,7 @@ import { kadaBrandMark, kadaBrandSymbol } from './kada-brand.js';
 import { workspaceConversationScript, workspaceIcon, workspaceIcons, workspaceShellStyle, workspaceToolbarActions } from './workspace-shell.js';
 import { workspaceSettingsScript, workspaceSettingsStyle } from './workspace-settings.js';
 import { workspaceFeedbackScript } from './workspace-feedback.js';
+import { settingsProductRailMarkup } from './workbench-product-shell.js';
 
 export const mcpConnectionsPage = String.raw`<!doctype html>
 <html lang="zh-CN">
@@ -14,15 +15,17 @@ export const mcpConnectionsPage = String.raw`<!doctype html>
     ${kadaWebTheme}
     ${workspaceShellStyle}
     ${workspaceSettingsStyle}
+    .settings-shell .connections-window { min-width: 0; background: var(--inspector-bg); }
     .connections-main { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
-    .workspace-toolbar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 23px; }
+    .workspace-toolbar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 0 23px; }
+    .workspace-toolbar .settings-back { justify-self: start; }
     .workspace-toolbar h1 { grid-column: 2; margin: 0; text-align: center; }
     .connections-toolbar-actions { display: flex; align-items: center; justify-self: end; gap: 4px; }
     #refresh { justify-self: end; }
     .workspace-brand .kada-brand-mark { width: clamp(30px, 3vw, 46px); height: clamp(30px, 3vw, 46px); }
     .workspace-nav a { display: flex; align-items: center; gap: .65em; min-height: var(--workspace-row); padding-inline: 11px;
       border-radius: var(--control-radius); background: var(--brand-soft); color: var(--brand-ink); font-size: 13px; text-decoration: none; }
-    .connections-main .kada-content { min-height: 0; overflow: auto; padding: 24px 28px; font-size: 14px; }
+    .connections-main .kada-content { flex: 1; min-height: 0; overflow: auto; padding: 24px 28px; font-size: 14px; }
     h2 { margin: 0 0 8px; font-size: 22px; line-height: 1.4; }
     #connection-intro { margin: 0 0 clamp(14px, 1.8vw, 27px); color: var(--muted); }
     label, legend { font-weight:550; }
@@ -66,6 +69,10 @@ export const mcpConnectionsPage = String.raw`<!doctype html>
       .connection-row { flex-wrap: wrap; gap: 0 8px; }
       #connection-actions { justify-content: start; margin: 3px 0 9px; }
     }
+    @media (min-width: 681px) {
+      .settings-shell .connections-window { min-height: 0; height: 100%; overflow: hidden; }
+      .connections-window > .workspace-sidebar { overflow: auto; }
+    }
     @media (max-width: 680px) {
       body { align-items: start; }
       .connections-window { height: auto; min-height: 100dvh; }
@@ -78,9 +85,10 @@ export const mcpConnectionsPage = String.raw`<!doctype html>
     @media (prefers-reduced-motion: reduce) { .connection-switch::before { transition: none; } }
   </style>
 </head>
-<body class="kada-desktop kada-controls light-workspace workspace-settings">
+<body class="kada-desktop kada-controls light-workspace workspace-settings product-ui settings-shell">
 ${kadaBrandSymbol}
 ${workspaceIcons}
+${settingsProductRailMarkup({ includeBaseIcons: false, includeBrandSymbol: false })}
 <template id="connection-icon">${workspaceIcon('sliders')}</template>
 <main class="kada-window workspace-frame settings-window connections-window">
   <aside class="workspace-sidebar" aria-label="连接设置">
@@ -89,7 +97,7 @@ ${workspaceIcons}
   </aside>
   <div class="connections-main">
   <header class="workspace-toolbar">
-    <button id="back" class="workspace-icon-button" type="button" aria-label="返回">${workspaceIcon('back')}</button>
+    <a id="back" class="workspace-icon-button settings-back" href="/workbench?view=settings">← 返回设置</a>
     <h1>MCP 连接</h1>
     <div class="connections-toolbar-actions">${workspaceToolbarActions()}<button id="refresh" class="workspace-icon-button" type="button" aria-label="刷新连接" title="刷新连接" hidden>${workspaceIcon('refresh')}</button></div>
   </header>
@@ -130,10 +138,10 @@ const approvedGuard = workspaceUnsaved(() => toolSelection('approved'));
 const toolGuards = [enabledGuard, approvedGuard];
 const confirmChanges = guards => !guards.some(guard => guard.dirty()) || confirm('工具选择尚未保存。放弃这些修改并继续？选择取消可保留编辑。');
 const leave = () => !busy && workspaceLeave([definitionGuard, ...toolGuards]);
-const back = field('back');
-back.disabled = history.length < 2;
-back.addEventListener('click', () => { if (leave()) history.back(); });
-document.addEventListener('click', event => { const link = event.target.closest('a[href]'); if (link && !link.getAttribute('href').startsWith('#') && !leave()) event.preventDefault(); });
+document.querySelectorAll('.product-rail a[href]').forEach(link => {
+  link.addEventListener('click', event => { if (!leave()) event.preventDefault(); });
+});
+document.addEventListener('click', event => { const link = event.target.closest('a[href]'); if (link && !link.closest('.product-rail') && !link.getAttribute('href').startsWith('#') && !leave()) event.preventDefault(); });
 
 async function request(path, method = 'GET', input) {
   const response = await fetch('/mcp-connections/' + path, { method, headers: {

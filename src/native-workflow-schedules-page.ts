@@ -7,16 +7,16 @@ export function nativeWorkflowSchedulesPage(nonce:string){return String.raw`<!do
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <title>流程自动运行 · Kada</title><style>${kadaWebTheme}${workspaceSettingsStyle}
-.settings-content{max-width:850px}label{display:block;margin-top:12px}
+.settings-management .settings-content{max-width:960px}label{display:block;margin-top:12px}
 input:not([type=checkbox]),textarea,select{box-sizing:border-box;display:block;width:100%;margin:6px 0 12px}textarea{min-height:5rem}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.muted{color:var(--muted);font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
-article,#pending{border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0;background:var(--surface)}#pending{background:var(--amber-bg)}#form-title{font-size:16px}pre{white-space:pre-wrap;overflow-wrap:anywhere}
+#rules{display:grid;gap:12px}article{border:1px solid var(--line);border-radius:12px;padding:20px;margin:0;background:var(--surface);box-shadow:var(--card-shadow)}article h2{margin:0 0 8px;font-size:16px}article p{margin:8px 0;color:var(--muted);font-size:13px}#history,#form{margin-top:20px}#history-rows{display:grid;gap:12px}.settings-management #pending:not([hidden]){border-color:color-mix(in srgb,var(--amber-ink) 24%,var(--line))}#pending-label{margin:0;color:var(--amber-ink);font-size:13px}#pending .actions{margin-bottom:0}#form-title{margin-top:0;font-size:16px}pre{white-space:pre-wrap;overflow-wrap:anywhere}
 #status{min-height:1.5em;white-space:pre-wrap}.error{color:var(--error)}
 </style></head><body class="kada-desktop kada-controls light-workspace workspace-settings settings-management"><main class="settings-window">
 <header class="kada-titlebar"><h1 id="heading">流程自动运行</h1><p id="team" class="muted"></p></header><div class="settings-content">
-<div class="actions"><button id="refresh" type="button">刷新规则</button><button id="create" class="primary" type="button">新建触发规则</button></div>
+<header class="settings-page-head"><div><h2>流程自动运行</h2><p class="settings-subtitle">管理已授权流程的触发时间、运行预算与发生记录。</p></div><div class="actions"><button id="refresh" type="button">刷新规则</button><button id="create" class="primary" type="button">新建触发规则</button></div></header>
 <section id="pending" hidden><p id="pending-label"></p><div class="actions"><button id="receipt" type="button">读取原操作回执</button><button id="resume" type="button">续办原操作</button><button id="dismiss" type="button">仅结束本机等待</button></div></section>
-<section id="rules"></section><section id="history" hidden><h2>原发生记录</h2><div id="history-rows"></div></section>
+<section id="rules"></section><section id="history" class="settings-card" hidden><h2>原发生记录</h2><div id="history-rows"></div></section>
 <form id="form" hidden><fieldset id="fields"><h2 id="form-title">新建触发规则</h2>
 <label>工作说明<textarea id="objective" required maxlength="8000"></textarea></label><label>原保存流程<select id="workflow" required></select></label><p id="scope" class="muted"></p>
 <label>何时运行<select id="kind"><option value="daily">每日</option><option value="weekly">每周</option><option value="once">单次</option><option value="interval">固定间隔</option><option value="cron">Cron</option><option value="webhook">已签名应用事件</option><option value="message">新用户消息</option></select></label>
@@ -53,7 +53,7 @@ async function load(){state=await native('state');el('heading').textContent=stat
     const actions=node('div');actions.className='actions';if(rule.status!=='cancelled')action(actions,'修改',()=>begin(rule));
     if(rule.status==='scheduled'){if(rule.schedule.kind!=='once')action(actions,'暂停',()=>control(rule,'pause'));action(actions,'现在运行',()=>control(rule,'run'));}
     if(rule.status==='paused')action(actions,'恢复',()=>control(rule,'resume'));if(rule.status!=='cancelled')action(actions,'取消规则',()=>control(rule,'cancel'));action(actions,'发生记录',()=>history(rule));card.append(actions);el('rules').append(card);
-  }if(!state.rules.length)el('rules').append(node('p','此授权范围还没有触发规则。'));
+  }if(!state.rules.length){const empty=node('div');empty.className='settings-empty';const icon=node('span','◷');icon.className='settings-empty-icon';icon.setAttribute('aria-hidden','true');empty.append(icon,node('strong','尚无触发规则'),node('p','此授权范围还没有触发规则。新建规则后，可在这里查看运行安排。'));el('rules').append(empty);}
 }
 function timing(){const kind=el('kind').value,recurring=['daily','weekly','cron'].includes(kind);
   for(const [name,shown]of [['time-field',['daily','weekly'].includes(kind)],['weekday-field',kind==='weekly'],['once-field',['once','interval'].includes(kind)],['interval-field',kind==='interval'],['cron-field',kind==='cron'],['zone-field',recurring],['webhook-fields',kind==='webhook'],['message-fields',kind==='message']])el(name).hidden=!shown;

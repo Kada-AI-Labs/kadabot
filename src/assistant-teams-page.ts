@@ -5,6 +5,7 @@ import { kadaWebTheme } from './web-theme.js';
 import { kadaBrandMark, kadaBrandSymbol } from './kada-brand.js';
 import { workspaceConversationScript, workspaceIcon, workspaceIcons, workspaceNavigation, workspaceShellStyle, workspaceToolbarActions, workspacePopoverScript } from './workspace-shell.js';
 import { workspaceSettingsStyle } from './workspace-settings.js';
+import { settingsProductRailMarkup } from './workbench-product-shell.js';
 
 export const assistantTeamsPage=String.raw`<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>项目团队 · Kada</title>
@@ -13,11 +14,12 @@ ${kadaWebTheme}
 ${workspaceShellStyle}
 ${workspaceSettingsStyle}
 .team-shell { --window-width: 1460px; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+.settings-shell .team-shell { min-width: 0; background: var(--inspector-bg); }
 .team-toolbar { display: grid; grid-template-columns: var(--workspace-sidebar-width) minmax(0, 1fr); align-items: stretch; gap: 0; padding: 0; }
 .team-brand { gap: 12px; padding: 0 28px; border-right: 1px solid var(--line); background: var(--sidebar); }
 .team-brand .kada-brand-mark { width: 31px; height: 31px; }
 .team-brand strong { font-size: 16px; font-weight: 650; }
-.team-title { display: flex; align-items: center; justify-content: space-between; min-width: 0; gap: 12px; padding: 0 22px 0 28px; }
+.team-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; min-width: 0; gap: 12px; padding: 0 22px 0 28px; }
 .team-title h1 { min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .team-title p { margin: 0 0 0 9px; }
 .team-title-copy { display: flex; align-items: center; min-width: 0; }
@@ -44,7 +46,7 @@ fieldset { border: 0; padding: 0; margin: 0; min-inline-size: 0; }
 .toolbar button .workspace-icon { width: 18px; height: 18px; }
 .toolbar-divider { height: 24px; border-left: 1px solid var(--line); margin-inline: 3px; }
 .actions { margin: 10px 0; }
-.layout { display: grid; grid-template-columns: var(--workspace-sidebar-width) minmax(0, 1fr); min-height: 0; }
+.layout { display: grid; grid-template-columns: var(--workspace-sidebar-width) minmax(0, 1fr); min-width: 0; min-height: 0; }
 .team-body { min-width: 0; min-height: 0; overflow: auto; position: relative; }
 .team-list { padding: 18px 15px; overflow: auto; border-radius: 0 0 0 var(--window-radius); }
 .team-workspace { display: none; margin-bottom: 14px; }
@@ -205,6 +207,7 @@ summary, .badge { color: var(--link); }
   .team-toolbar { grid-template-columns: auto minmax(0, 1fr); }
   .team-brand { padding-inline: 10px; }
   .team-brand strong, .team-title-copy p { display: none; }
+  .workspace-settings .team-toolbar .team-brand .settings-back { display: none; }
   .team-brand .kada-brand-mark { width: 33px; height: 33px; }
   .team-title { padding-inline: 10px; }
   .team-title .toolbar { flex-wrap: nowrap; }
@@ -241,6 +244,7 @@ ${workflowEditorStyle}
 .team-setup button { min-height: 40px; }
 .team-shell .primary.accent { background: var(--primary); border-color: var(--primary); }
 @media (hover: hover) { .team-shell .primary.accent:hover:not(:disabled) { background: var(--primary-hover); } }
+@media (min-width:681px) { .settings-shell .team-shell { min-height: 0; height: 100%; overflow: hidden; } }
 @media (max-width:680px) {
   .workspace-settings .team-brand .kada-brand-mark { width: 31px; height: 31px; }
   .team-title .workspace-toolbar-actions [data-workspace-view=search], .team-title .workspace-toolbar-actions [data-workspace-view=inbox] { display: none; }
@@ -248,8 +252,9 @@ ${workflowEditorStyle}
   .team-setup { padding: 20px; }
   .team-setup button { min-height: 44px; }
 }
-</style></head><body class="kada-desktop kada-controls light-workspace workspace-settings">
+</style></head><body class="kada-desktop kada-controls light-workspace workspace-settings product-ui settings-shell">
 ${kadaBrandSymbol}${workspaceIcons}
+${settingsProductRailMarkup({ includeBaseIcons: false, includeBrandSymbol: false })}
 <svg hidden aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
   <symbol id="i-team-members" viewBox="0 0 24 24"><circle cx="9" cy="7" r="3"/><path d="M2 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2H2zM16 4a3 3 0 0 1 0 6m2 3a5 5 0 0 1 4 5v2h-4"/></symbol>
   <symbol id="i-team-flow" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="12" r="2"/><path d="M8 5h5v7m-5 7h5v-7h3"/></symbol>
@@ -260,7 +265,7 @@ ${kadaBrandSymbol}${workspaceIcons}
 </svg>
 <main class="kada-window workspace-frame settings-window team-shell">
 <header class="kada-titlebar workspace-toolbar team-toolbar">
-  <div class="kada-title-identity team-brand">${kadaBrandMark}<strong>Kada</strong></div>
+  <div class="kada-title-identity team-brand">${kadaBrandMark}<a class="settings-back" href="/workbench?view=settings">← 返回设置</a></div>
   <div class="team-title" id="team-toolbar">
     <div class="team-title-copy"><h1>项目团队</h1><p id="workspace"></p></div>
     <div class="toolbar"><button id="create" type="button" disabled>${workspaceIcon('add')}新建团队</button>${workspaceToolbarActions()}<span class="toolbar-divider" aria-hidden="true"></span><button id="team-more" type="button" class="workspace-icon-button" aria-label="更多团队操作" title="更多团队操作" popovertarget="team-menu">${workspaceIcon('more')}</button></div>
@@ -354,6 +359,10 @@ const el=id=>document.getElementById(id),key='kada-assistant-teams-session';
 for (const id of ['team-menu','routine-menu']) workspacePopover(el(id));
 let token,state,current,editing,pending,workPending,selectedId='',busy=false,refreshing=false,viewVersion=0,decisionSignature='',historyRows=[],runRows=new Map(),cursor;
 let teamView='workflow', teamListSignature='';
+const leave=()=>{if(busy)return false;if(editing||workflowEditing||routineEditing){report('先保存或取消当前编辑。',true);return false;}return true;};
+document.querySelectorAll('.product-rail a[href], .team-brand .settings-back').forEach(link=>{
+  link.addEventListener('click',event=>{if(!leave())event.preventDefault();});
+});
 const labels={idle:'尚无工作',active:'可用',paused:'已暂停',cancelled:'已取消',budget_limited:'预算已到限',pending:'待处理',queued:'排队中',running:'执行中',waiting_user:'等待你处理',answered:'已答复',unanswered:'未完成',interrupted:'已中断',failed:'失败',approved:'已批准',rejected:'已拒绝',completed:'已完成',expired:'已过期',stale:'已失效',uncertain:'效果待核实',allowed:'已批准',denied:'已拒绝',dispatching:'执行中'};
 function node(tag,text,cls){const item=document.createElement(tag);if(text!==undefined)item.textContent=text;if(cls)item.className=cls;return item;}
 function teamIcon(name){
@@ -662,7 +671,7 @@ async function open() {
   void loadWorkbenchNavigation().catch(() => {
     // The team page has its own session and can open independently of the workbench.
   });
-  void showWorkspaceConversations({ workspace: state.workspace }).catch(() => {});
+  void showWorkspaceConversations({ workspace: state.workspace }, leave).catch(() => {});
 }
 ${workflowEditorScript}
 ${teamRoutinesScript}

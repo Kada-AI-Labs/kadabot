@@ -1,5 +1,6 @@
 import { kadaWebTheme } from "./web-theme.js";
 import { workspaceSettingsStyle } from "./workspace-settings.js";
+import { settingsProductRailMarkup } from "./workbench-product-shell.js";
 
 export function modelLoginPage(nonce: string) {
   return String.raw`<!doctype html>
@@ -11,7 +12,6 @@ export function modelLoginPage(nonce: string) {
     <style>
       ${kadaWebTheme}
       ${workspaceSettingsStyle}
-      .settings-content { max-width: 700px; }
       #panel { margin-top: 20px; }
       label { display: grid; gap: 6px; margin: 14px 0; }
       input:not([type=checkbox]), select { width: 100%; box-sizing: border-box; }
@@ -23,12 +23,13 @@ export function modelLoginPage(nonce: string) {
       .error { color: var(--error); }
     </style>
   </head>
-  <body class="kada-desktop kada-controls light-workspace workspace-settings settings-management">
+  <body class="kada-desktop kada-controls light-workspace workspace-settings settings-management product-ui settings-shell">
+    ${settingsProductRailMarkup()}
     <main class="settings-window">
-      <header class="kada-titlebar"><a class="settings-back" href="/workbench">← 返回工作台</a><h1>模型账号登录</h1></header>
+      <header class="kada-titlebar"><a class="settings-back" href="/workbench?view=settings">← 返回设置</a><h1>模型账号登录</h1></header>
       <div class="settings-content">
-      <p>登录由原电脑的 Pi 完成，影响这台电脑上使用此 provider 的助手。密钥与验证码不进入聊天。</p>
-      <button id="begin" class="primary" type="button">接回原登录链接</button>
+      <header class="settings-page-head"><div><h2>模型账号登录</h2><p class="settings-subtitle">通过这台电脑的 Pi 连接模型账号。</p></div><div class="actions"><button id="begin" class="primary" type="button">接回原登录链接</button></div></header>
+      <p class="settings-help">登录由原电脑的 Pi 完成，影响这台电脑上使用此 provider 的助手。密钥与验证码不进入聊天。</p>
       <section id="panel" class="settings-card" hidden>
         <label>Provider<select id="provider"></select></label>
         <label>登录方式<select id="way"></select></label>

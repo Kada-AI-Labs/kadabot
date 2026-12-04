@@ -1,17 +1,18 @@
 import { kadaWebTheme } from './web-theme.js';
 import { workspaceSettingsStyle } from './workspace-settings.js';
+import { settingsProductRailMarkup } from './workbench-product-shell.js';
 
 // App/event/account/config editor and explicit lifecycle actions adapted from fixed OpenMausBot sources.
 // Provenance: third_party/OpenMausBot/SUBSCRIPTION-SOURCES.json; execution remains native LocalRoutines.
 export function subscriptionDocument(nonce: string) {
   return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>应用事件订阅 · Kada</title>
 <style>${kadaWebTheme}${workspaceSettingsStyle}
-.layout{display:grid;grid-template-columns:minmax(190px,244px) minmax(0,1fr);gap:20px}nav{display:grid;align-content:start;gap:3px}nav button{white-space:normal;overflow-wrap:anywhere}section,form,fieldset{min-width:0}label{display:grid;gap:6px;margin:12px 0}input:not([type=checkbox]),select,textarea{width:100%;box-sizing:border-box}textarea{min-height:6rem}fieldset,details{margin:12px 0}.actions,.pair{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.pair label{flex:1;min-width:140px}.muted{color:var(--muted)}pre,p,code,button,summary{overflow-wrap:anywhere}pre{white-space:pre-wrap}[hidden]{display:none!important}@media(max-width:720px){.layout{grid-template-columns:minmax(0,1fr)}nav{max-height:230px;overflow:auto}}
+section,form,fieldset{min-width:0}label{display:grid;gap:6px;margin:12px 0}input:not([type=checkbox]),select,textarea{width:100%;box-sizing:border-box}textarea{min-height:6rem}fieldset,details{margin:12px 0}.actions,.pair{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.pair label{flex:1;min-width:140px}.muted{color:var(--muted)}pre,p,code,button,summary{overflow-wrap:anywhere}pre{white-space:pre-wrap}[hidden]{display:none!important}
 </style></head>
-<body class="kada-desktop kada-controls light-workspace workspace-settings settings-management"><main class="kada-window settings-window"><header class="kada-titlebar"><a class="settings-back" href="/workbench">← 返回工作台</a><h1>应用事件订阅</h1><p id="project" class="muted"></p></header><div class="settings-content"><p id="provider" class="muted"></p><p id="notice" role="status" aria-live="polite"></p>
-<section id="pending" aria-label="原请求结果" hidden></section><div class="actions"><button id="reload" type="button">刷新本机状态</button><button id="new" class="primary" type="button">新增订阅</button><button id="rule" type="button">创建事件任务</button><button id="inventory" type="button">读取远端清单</button></div>
+<body class="kada-desktop kada-controls light-workspace workspace-settings settings-management product-ui settings-shell">${settingsProductRailMarkup()}<main class="kada-window settings-window"><header class="kada-titlebar"><a class="settings-back" href="/workbench?view=settings">← 返回设置</a><h1>应用事件订阅</h1><p id="project" class="muted"></p></header><div class="settings-content"><header class="settings-page-head"><div><h2>应用事件订阅</h2><p class="settings-subtitle">将已连接应用的事件交给已安排的任务处理。</p></div><div class="actions"><button id="reload" type="button">刷新本机状态</button><button id="rule" type="button">创建事件任务</button><button id="inventory" type="button">读取远端清单</button><button id="new" class="primary" type="button">新增订阅</button></div></header><p id="provider" class="muted"></p><p id="notice" role="status" aria-live="polite"></p>
+<section id="pending" aria-label="原请求结果" hidden></section>
 <details><summary>同步本机全部订阅</summary><form id="sync"><label class="check"><input id="sync-confirm" type="checkbox" required><span>使用当前已配置的服务与账户，维护订阅并向已批准的任务投递事件</span></label><button type="submit">确认同步</button></form></details>
-<div class="layout"><nav id="subscriptions" aria-label="订阅目录"></nav><section id="detail"><p>选择订阅，或先创建一个事件任务。</p></section></div></div></main>
+<div class="layout"><nav id="subscriptions" aria-label="订阅目录"></nav><section id="detail"><div class="settings-empty"><span class="settings-empty-icon" aria-hidden="true">◈</span><strong>查看应用订阅</strong><p>从左侧选择订阅，或先创建一个事件任务。</p></div></section></div></div></main>
 <script nonce="${nonce}">${subscriptionScript}</script></body></html>`;
 }
 
@@ -22,6 +23,7 @@ let token=sessionStorage.getItem('kada-subscriptions')||'',state,storageKey,curr
 function el(tag,text,parent){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(parent)parent.append(node);return node;}
 function notice(message,error=false){byId('notice').textContent=message;byId('notice').classList.toggle('error',error);}
 function button(parent,title,run){const control=el('button',title,parent);control.type='button';control.addEventListener('click',()=>Promise.resolve().then(run).catch(error=>notice(error.message,true)));return control;}
+function selectSubscription(id){for(const node of byId('subscriptions').querySelectorAll('button'))node.setAttribute('aria-current',String(node.dataset.id===id));}
 function input(parent,title,value='',textarea=false){const wrap=el('label',title,parent),control=el(textarea?'textarea':'input',undefined,wrap);control.value=value;return control;}
 function check(parent,title,checked=false){const wrap=el('label',undefined,parent);wrap.className='check';const control=el('input',undefined,wrap);control.type='checkbox';control.checked=checked;el('span',title,wrap);return control;}
 function select(parent,title,rows,value){const control=el('select',undefined,el('label',title,parent));for(const row of rows){const option=el('option',row.label,control);option.value=row.id;}if(value!==undefined)control.value=value;return control;}
@@ -58,7 +60,7 @@ function buildSettings(parent,type){
 }
 function ruleSummary(rule,parent){parent.replaceChildren();if(!rule){el('p','选择当前项目的已安排事件任务。',parent);return;}el('p',rule.objective,parent);el('p','修订 '+rule.revision+' · '+rule.status+' · '+rule.action,parent).className='muted';if(rule.budget)el('p','每次预算 $'+rule.budget.maxEstimatedCostUsd+' · '+Math.round(rule.budget.maxDurationMs/60000)+' 分钟',parent);if(rule.assistant){const assistant=state.assistants.find(row=>row.id===rule.assistant.id);el('p','助手：'+(assistant?.name??rule.assistant.id)+' · 固定修订 '+rule.assistant.revision,parent);}}
 function editSubscription(row,initialRule){
-  if(busy||pending())return;sequence++;currentId=row?.id??null;const panel=byId('detail');panel.replaceChildren();let name,enabled,rule,toolkit,account,event,chosen,readConfig,readFields,readFilter;
+  if(busy||pending())return;sequence++;currentId=row?.id??null;selectSubscription(currentId);const panel=byId('detail');panel.replaceChildren();let name,enabled,rule,toolkit,account,event,chosen,readConfig,readFields,readFilter;
   const f=form(panel,row?'编辑原订阅':'新增应用事件订阅','保存订阅',()=>{
     const target=state.rules.find(item=>item.id===rule.value);if(!target||target.status!=='scheduled')throw new Error('选择当前已安排的 webhook 事件任务。');
     if(!row&&!chosen)throw new Error('先读取应用目录并选择事件。');
@@ -87,7 +89,7 @@ function editSubscription(row,initialRule){
   readFields=pairs(f.content,'交给任务的字段',row?.spec.fields,32,'fields');readFilter=pairs(f.content,'接收过滤条件',row?.spec.payloadFilter,10,'filters');lock();
 }
 function createRule(){
-  if(busy||pending())return;sequence++;currentId=null;const panel=byId('detail');panel.replaceChildren();let action,assistant,objective,cost,minutes,equals;
+  if(busy||pending())return;sequence++;currentId=null;selectSubscription(null);const panel=byId('detail');panel.replaceChildren();let action,assistant,objective,cost,minutes,equals;
   const f=form(panel,'创建原生事件任务','保存事件任务',()=>{const body={requestId:crypto.randomUUID(),action:action.value,objective:objective.value.trim(),equals:JSON.parse(equals.value)};if(body.action==='task'){body.budget={maxEstimatedCostUsd:Number(cost.value),maxDurationMs:Number(minutes.value)*60000};if(assistant.value){const row=state.assistants.find(row=>row.id===assistant.value);body.assistant={id:row.id,revision:row.revision};}}return send({kind:'rule',path:'/rules',body,title:'创建事件任务'});});
   action=select(f.content,'事件到达后',[{id:'task',label:'交给助手完成任务'},{id:'notify',label:'只发通知'}]);objective=input(f.content,'任务要求或通知内容','',true);objective.required=true;objective.maxLength=16000;
   equals=input(f.content,'精确匹配的交付字段（JSON 对象，至少一项）','',true);equals.required=true;equals.placeholder='{"objectId":"所选对象"}';el('p','随后在订阅的“交给任务的字段”中映射这些名称。只接收来源与这些字段都匹配的事件。',f.content).className='muted';
@@ -111,7 +113,7 @@ async function inspectInventory(row,parent){
   }finally{busy=false;lock();}}
 async function openSubscription(id){
   if(busy)return;const version=++sequence;currentId=id;const row=await api('/subscriptions/'+id);if(version!==sequence)return;
-  const panel=byId('detail');panel.replaceChildren();el('h2',row.name,panel);el('p',statuses[row.state]+' · 修订 '+row.revision,panel);el('p','接收 '+row.received+' · 过滤 '+row.filtered+(row.lastEventAt?' · 最近事件 '+new Date(row.lastEventAt).toLocaleString():''),panel).className='muted';
+  selectSubscription(id);const panel=byId('detail');panel.replaceChildren();el('h2',row.name,panel);el('p',statuses[row.state]+' · 修订 '+row.revision,panel);el('p','接收 '+row.received+' · 过滤 '+row.filtered+(row.lastEventAt?' · 最近事件 '+new Date(row.lastEventAt).toLocaleString():''),panel).className='muted';
   el('p','本地任务 '+row.spec.routineId+' · 固定修订 '+row.spec.routineRevision,panel);el('p',row.spec.toolkit+' / '+row.spec.slug+' / '+row.spec.connectedAccountId,panel);if(row.problem)el('p',row.problem,panel).className='error';
   const rule=state.rules.find(item=>item.id===row.spec.routineId);if(rule){ruleSummary(rule,el('div',undefined,panel));if(rule.lastOccurrence)el('pre',JSON.stringify(rule.lastOccurrence,null,2),details(panel,'原生任务最近记录'));}
   if(!row.currentBroker){el('p','此订阅属于原服务配置。恢复原连接后再管理，不向另一服务发送旧身份。',panel);return;}
@@ -123,10 +125,10 @@ async function openSubscription(id){
   const removal=details(panel,'撤销订阅');let acknowledged;const remove=form(removal,'撤销当前绑定','确认撤销',()=>{if(!acknowledged.checked)return;return mutate('/subscriptions/'+row.id+'/remove',{revision:row.revision},'撤销订阅');});acknowledged=check(remove.content,'停止后续接收并撤销此绑定，保留任务和历史');acknowledged.required=true;
   lock();
 }
-async function refresh(reopen=false){if(busy)return;const version=++sequence,next=await api('/state');if(version!==sequence)return;state=next;storageKey='kada-subscription-intent:'+state.workspace;byId('project').textContent='本机事件管理 · 任务选择项目：'+state.workspace+(state.configured?'':' · 尚未配置应用事件服务');byId('provider').textContent=state.source==='composio-direct'?'Composio 直连 · 项目回调地址：'+state.callbackUrl+'。需在自己的 Composio 项目中配置此地址和对应签名密钥。':state.source==='broker'?'使用已配置的应用事件服务。':'';if(state.problem)notice(state.problem,true);showPending();
-  const nav=byId('subscriptions');nav.replaceChildren();for(const row of state.subscriptions)button(nav,row.name+' · '+(statuses[row.state]??row.state),()=>openSubscription(row.id));if(!state.subscriptions.length)el('p','暂无订阅。',nav);if(reopen&&currentId)await openSubscription(currentId);}
+async function refresh(reopen=false){if(busy)return;const version=++sequence,next=await api('/state');if(version!==sequence)return;state=next;storageKey='kada-subscription-intent:'+state.workspace;byId('project').title=state.workspace;byId('project').textContent=state.workspace.split(/[\\/]/).filter(Boolean).pop()||state.workspace;byId('provider').textContent=state.source==='composio-direct'?'Composio 直连 · 项目回调地址：'+state.callbackUrl+'。需在自己的 Composio 项目中配置此地址和对应签名密钥。':state.source==='broker'?'使用已配置的应用事件服务。':state.configured?'':'尚未配置应用事件服务。';if(state.problem)notice(state.problem,true);showPending();
+  const nav=byId('subscriptions');nav.replaceChildren();for(const row of state.subscriptions)button(nav,row.name+' · '+(statuses[row.state]??row.state),()=>openSubscription(row.id)).dataset.id=row.id;selectSubscription(currentId);if(!state.subscriptions.length)el('p','暂无订阅。新增订阅后会显示在这里。',nav).className='settings-list-empty';if(reopen&&currentId)await openSubscription(currentId);}
 byId('reload').addEventListener('click',()=>refresh(true).catch(error=>notice(error.message,true)));byId('new').addEventListener('click',()=>editSubscription());byId('rule').addEventListener('click',createRule);
-byId('inventory').addEventListener('click',()=>{if(busy||pending())return;sequence++;currentId=null;const panel=byId('detail');panel.replaceChildren();el('h2','当前服务远端清单',panel);inspectInventory(undefined,panel).catch(error=>notice(error.message,true));});
+byId('inventory').addEventListener('click',()=>{if(busy||pending())return;sequence++;currentId=null;selectSubscription(null);const panel=byId('detail');panel.replaceChildren();el('h2','当前服务远端清单',panel);inspectInventory(undefined,panel).catch(error=>notice(error.message,true));});
 byId('sync').addEventListener('submit',async event=>{event.preventDefault();if(busy||pending()||!byId('sync-confirm').checked)return;busy=true;lock();notice('正在维护当前服务订阅并接收事件…');try{await api('/sync',{});notice('本轮同步已返回；各订阅状态以原维护记录为准。');}catch(error){notice(error.message,true);}finally{busy=false;byId('sync-confirm').checked=false;await refresh(true).catch(error=>notice(error.message,true));lock();}});
 (async()=>{if(location.hash){const ticket=location.hash.slice(1);history.replaceState(null,'',location.pathname);const session=await api('/session',{ticket});token=session.token;sessionStorage.setItem('kada-subscriptions',token);}if(!token)throw new Error('请从原工作台重新打开应用事件订阅。');await refresh();})().catch(error=>notice(error.message,true));
 `;

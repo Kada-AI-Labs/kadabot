@@ -1,15 +1,16 @@
 import { kadaWebTheme } from './web-theme.js';
 import { workspaceSettingsStyle } from './workspace-settings.js';
+import { settingsProductRailMarkup } from './workbench-product-shell.js';
 import { assistantAppearanceUi,assistantAppearanceCss } from './assistant-appearance-ui.js';
 
 export function templateInstallDocument(owner: boolean, nonce: string) {
   return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>模板安装 · Kada</title><style>${assistantAppearanceCss}</style>
 <style>${kadaWebTheme}${workspaceSettingsStyle}
-.layout{display:grid;grid-template-columns:minmax(210px,244px) minmax(0,1fr);gap:20px}nav{display:grid;align-content:start;gap:3px}nav button{white-space:normal;overflow-wrap:anywhere}section,form,fieldset{min-width:0}label{display:grid;gap:6px;margin:12px 0}input:not([type=checkbox]),select,textarea{width:100%;box-sizing:border-box}textarea{min-height:6rem}fieldset,details{margin:12px 0}.actions,.pair{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.pair label{flex:1;min-width:140px}.muted{color:var(--muted)}pre,p,code,button,summary{overflow-wrap:anywhere}pre{white-space:pre-wrap}[hidden]{display:none!important}.settings-content{max-width:1080px}textarea{min-height:8rem}@media(max-width:720px){.layout{grid-template-columns:minmax(0,1fr)}nav{max-height:220px;overflow:auto}}
+section,form,fieldset{min-width:0}label{display:grid;gap:6px;margin:12px 0}input:not([type=checkbox]),select,textarea{width:100%;box-sizing:border-box}textarea{min-height:8rem}fieldset,details{margin:12px 0}.actions,.pair{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.pair label{flex:1;min-width:140px}.muted{color:var(--muted)}pre,p,code,button,summary{overflow-wrap:anywhere}pre{white-space:pre-wrap}[hidden]{display:none!important}
 </style></head>
-<body class="kada-desktop kada-controls light-workspace workspace-settings settings-management"><main class="kada-window settings-window"><header class="kada-titlebar"><a class="settings-back" href="${owner ? '/workbench' : '/remote'}">← ${owner ? '返回工作台' : '返回会话'}</a><h1>${owner ? '模板安装与版本' : '共享模板与安装请求'}</h1><p id="project" class="muted"></p></header><div class="settings-content">
-<p id="notice" role="status" aria-live="polite"></p><div class="actions"><button id="reload" type="button">刷新列表</button>${owner ? '' : ''}</div>
-<div class="layout"><nav id="catalog" aria-label="模板与安装请求"></nav><section id="detail"><p class="muted">${owner ? '选择请求后，确认当前项目、助手工具和每次任务预算。' : '选择一个共享模板申请安装，或查看原请求结果。'}</p></section></div></div></main>
+<body class="kada-desktop kada-controls light-workspace workspace-settings settings-management ${owner ? 'product-ui settings-shell' : ''}">${owner ? settingsProductRailMarkup() : ''}<main class="kada-window settings-window"><header class="kada-titlebar"><a class="settings-back" href="${owner ? '/workbench?view=settings' : '/remote'}">← ${owner ? '返回设置' : '返回会话'}</a><h1>${owner ? '模板安装与版本' : '共享模板与安装请求'}</h1><p id="project" class="muted"></p></header><div class="settings-content">
+<header class="settings-page-head"><div><h2>${owner ? '模板安装与版本' : '共享模板与安装请求'}</h2><p class="settings-subtitle">${owner ? '审阅安装请求，管理当前项目的模板与版本。' : '浏览共享模板，申请安装并查看请求进度。'}</p></div><div class="actions"><button id="reload" type="button">刷新列表</button></div></header><p id="notice" role="status" aria-live="polite"></p>
+<div class="layout"><nav id="catalog" aria-label="模板与安装请求"></nav><section id="detail"><div class="settings-empty"><span class="settings-empty-icon" aria-hidden="true">▦</span><strong>${owner ? '查看模板安装' : '选择共享模板'}</strong><p>${owner ? '选择请求后，确认当前项目、助手工具和每次任务预算。' : '选择一个共享模板申请安装，或查看原请求结果。'}</p></div></section></div></div></main>
 <script nonce="${nonce}">const OWNER=${owner};${assistantAppearanceUi}\n${templateInstallScript}</script></body></html>`;
 }
 
@@ -17,10 +18,12 @@ const templateInstallScript = String.raw`
 'use strict';
 const byId=id=>document.getElementById(id), labels={agents:'助手',skills:'Skills',playbooks:'作业说明',rooms:'团队',routines:'定时任务',connections:'连接槽',presets:'Preset'};
 const sessionKey='kada-template-installs', prefix=OWNER?'/template-installs':'/remote/api';
-let token=sessionStorage.getItem(OWNER?sessionKey:'kada-device-token')||'', state, identity, openVersion=0, busy=false;
+let token=sessionStorage.getItem(OWNER?sessionKey:'kada-device-token')||'', state, identity, openVersion=0, busy=false, currentItem='';
 function el(tag,text,parent){const item=document.createElement(tag);if(text!==undefined)item.textContent=text;if(parent)parent.append(item);return item;}
 function notice(text,error=false){byId('notice').textContent=text;byId('notice').classList.toggle('error',error);}
 function button(parent,text,run){const item=el('button',text,parent);item.type='button';item.addEventListener('click',()=>Promise.resolve().then(run).catch(error=>notice(error.message,true)));return item;}
+function catalogButton(key,text,run){const item=button(byId('catalog'),text,run);item.dataset.key=key;item.setAttribute('aria-current',String(key===currentItem));}
+function selectCatalog(key){currentItem=key;for(const item of byId('catalog').querySelectorAll('button'))item.setAttribute('aria-current',String(item.dataset.key===key));}
 function input(parent,label,value,type='text'){const wrap=el('label',label,parent),item=el(type==='textarea'?'textarea':'input',undefined,wrap);if(type!=='textarea')item.type=type;item.value=value??'';return item;}
 function check(parent,label,checked=false){const wrap=el('label',undefined,parent);wrap.className='check';const item=el('input',undefined,wrap);item.type='checkbox';item.checked=checked;el('span',label,wrap);return item;}
 function group(parent,title){const box=el('fieldset',undefined,parent);el('legend',title,box);return box;}
@@ -38,19 +41,19 @@ function showResult(row,parent){
 }
 async function refresh(){
   if(busy)return;
-  if(OWNER){state=await api('/state');byId('project').textContent='安装到当前项目：'+state.workspace;}
+  if(OWNER){state=await api('/state');byId('project').title=state.workspace;byId('project').textContent=state.workspace.split(/[\\/]/).filter(Boolean).pop()||state.workspace;}
   else{identity=await api('/session');if(!identity.templateInstalls)throw new Error('此宿主尚未提供模板安装请求。');const [templates,requests]=await Promise.all([api('/shared-templates'),api('/template-install-requests')]);state={templates,requests};byId('project').textContent=identity.accountId+' / '+identity.deviceId;}
   const nav=byId('catalog');nav.replaceChildren();
-  if(!OWNER){el('h2','可申请的模板',nav);for(const row of state.templates)button(nav,row.name+' · '+row.release,()=>openTemplate(row.slug));if(!state.templates.length)el('p','尚未共享模板。',nav);}
-  el('h2',OWNER?'安装请求':'我的安装请求',nav);for(const row of state.requests)button(nav,row.name+' · '+status(row),()=>openRequest(row.id));
-  if(!state.requests.length)el('p','暂无安装请求。',nav);
-  if(OWNER){el('h2','已安装模板版本',nav);for(const row of state.installed??[])if(row.status==='complete')button(nav,row.slug+' · '+row.requestId,()=>openVersions(row.requestId));if(!(state.installed??[]).some(row=>row.status==='complete'))el('p','当前项目暂无已完成的模板安装。',nav);}
-  if(OWNER){el('h2','其他电脑的模板',nav);for(const source of state.remoteSources??[])button(nav,source.name+' · '+source.origin,()=>openRemoteCatalog(source.computerId));if(!(state.remoteSources??[]).length)el('p','先配置原电脑的具名助手配对；不会自动发现或共享模板。',nav);const pending=draft(remoteImportKey());if(pending)button(nav,'原模板导入待确认',()=>showRemoteImport(pending));}
+  if(!OWNER){el('h2','可申请的模板',nav);for(const row of state.templates)catalogButton('template:'+row.slug,row.name+' · '+row.release,()=>openTemplate(row.slug));if(!state.templates.length)el('p','尚未共享模板。',nav).className='settings-list-empty';}
+  el('h2',OWNER?'安装请求':'我的安装请求',nav);for(const row of state.requests)catalogButton('request:'+row.id,row.name+' · '+status(row),()=>openRequest(row.id));
+  if(!state.requests.length)el('p','暂无安装请求。',nav).className='settings-list-empty';
+  if(OWNER){el('h2','已安装模板版本',nav);for(const row of state.installed??[])if(row.status==='complete')catalogButton('version:'+row.requestId,row.slug+' · '+row.requestId,()=>openVersions(row.requestId));if(!(state.installed??[]).some(row=>row.status==='complete'))el('p','当前项目暂无已完成的模板安装。',nav).className='settings-list-empty';}
+  if(OWNER){el('h2','其他电脑的模板',nav);for(const source of state.remoteSources??[])catalogButton('remote:'+source.computerId,source.name+' · '+source.origin,()=>openRemoteCatalog(source.computerId));if(!(state.remoteSources??[]).length)el('p','先配置原电脑的具名助手配对；不会自动发现或共享模板。',nav).className='settings-list-empty';const pending=draft(remoteImportKey());if(pending)catalogButton('import','原模板导入待确认',()=>showRemoteImport(pending));}
 }
 function remoteImportKey(){return 'kada-template-import:'+state.workspace;}
 function remoteImportMatches(row,pending){return row&&row.requestId===pending.requestId&&row.computerId===pending.computerId&&row.sourceSlug===pending.slug&&row.targetSlug===pending.targetSlug&&row.digest===pending.digest;}
 function showRemoteImport(pending){
-  if(!OWNER)return;const panel=byId('detail');panel.replaceChildren();el('h2','原模板导入待确认',panel);el('p',pending.slug+' → '+pending.targetSlug,panel);el('p','来源摘要 '+pending.digest,panel).className='muted';el('p','请求 '+pending.requestId,panel).className='muted';el('p','此请求只导入本机模板目录，不安装助手、启用工具或运行任务。',panel);
+  if(!OWNER)return;selectCatalog('import');const panel=byId('detail');panel.replaceChildren();el('h2','原模板导入待确认',panel);el('p',pending.slug+' → '+pending.targetSlug,panel);el('p','来源摘要 '+pending.digest,panel).className='muted';el('p','请求 '+pending.requestId,panel).className='muted';el('p','此请求只导入本机模板目录，不安装助手、启用工具或运行任务。',panel);
   const actions=el('div',undefined,panel);actions.className='actions';
   async function performImport(readOnly){if(busy)return;busy=true;for(const control of actions.querySelectorAll('button'))control.disabled=true;
     try{const row=await api('/remote-imports'+(readOnly?'/'+encodeURIComponent(pending.requestId):''),readOnly?undefined:pending);
@@ -67,7 +70,7 @@ function showRemoteImport(pending){
 async function openRemoteCatalog(computerId){
   if(!OWNER||busy)return;const version=++openVersion;busy=true;let catalog;
   try{catalog=await api('/remote-catalogs/'+computerId);}finally{busy=false;}
-  if(version!==openVersion)return;const panel=byId('detail');panel.replaceChildren();el('h2',catalog.name+' 的共享模板',panel);el('p',catalog.origin,panel).className='muted';el('p','只读取此原配对当前可见的模板。导入为本机目录条目，安装另外确认。',panel);
+  if(version!==openVersion)return;selectCatalog('remote:'+computerId);const panel=byId('detail');panel.replaceChildren();el('h2',catalog.name+' 的共享模板',panel);el('p',catalog.origin,panel).className='muted';el('p','只读取此原配对当前可见的模板。导入为本机目录条目，安装另外确认。',panel);
   const pending=draft(remoteImportKey());if(pending){button(panel,'处理原待确认导入',()=>showRemoteImport(pending));el('p','先处理原导入结果后再创建新导入请求。',panel);}
   for(const source of catalog.templates){const box=group(panel,source.name+' · '+source.release);el('p',source.summary||source.tagline||'',box);el('p','许可证 '+source.license+' · 摘要 '+source.digest,box).className='muted';
     if(!source.canRequestInstall){el('p','当前仅有目录查看权限，不能取得原包。',box);continue;}
@@ -85,7 +88,7 @@ async function openRemoteCatalog(computerId){
 }
 async function openTemplate(slug){
   if(busy)return;const version=++openVersion,source=await api('/shared-templates/'+encodeURIComponent(slug));if(version!==openVersion)return;
-  const panel=byId('detail');panel.replaceChildren();el('h2',source.name+' · '+source.release,panel);el('p',source.summary,panel);
+  selectCatalog('template:'+slug);const panel=byId('detail');panel.replaceChildren();el('h2',source.name+' · '+source.release,panel);el('p',source.summary,panel);
   if(!source.canRequestInstall){el('p','此模板仅授予目录查看权限；申请安装还需当前模板文件权限。',panel);return;}
   const pkg=source.document.package,form=el('form',undefined,panel),fields=el('fieldset',undefined,form),choices={};
   const key='kada-template-request:'+identity.pairingId+':'+slug+':'+source.digest,saved=draft(key);
@@ -178,7 +181,7 @@ async function decide(view,body,fields,control){
 }
 async function openRequest(id){
   if(busy)return;const version=++openVersion,view=await api(OWNER?'/requests/'+id:'/template-install-requests/'+id);if(version!==openVersion)return;
-  const row=OWNER?view.request:view,panel=byId('detail');panel.replaceChildren();showResult(row,panel);
+  selectCatalog('request:'+id);const row=OWNER?view.request:view,panel=byId('detail');panel.replaceChildren();showResult(row,panel);
   if(!OWNER){if(row.status==='pending'){let pending;button(panel,'取消此待批准请求',async()=>{if(busy)return;pending??={revision:row.revision,requestId:crypto.randomUUID()};busy=true;
       try{const result=await api('/template-install-requests/'+id+'/cancel',pending);panel.replaceChildren();showResult(result,panel);notice('请求已取消。');}finally{busy=false;await refresh();}});}return;}
   el('p','申请人：'+row.peer.accountId+' / '+row.peer.deviceId,panel);
@@ -233,7 +236,7 @@ function renderVersionChanges(preview,parent,force,onChange){
 }
 async function openVersions(installation){
   if(!OWNER||busy)return;const version=++openVersion,history=await api('/versions/'+encodeURIComponent(installation));if(version!==openVersion)return;
-  const panel=byId('detail');panel.replaceChildren();el('h2','已安装模板版本',panel);el('p',history.source.slug+' · '+history.source.release,panel);el('p','原安装：'+installation,panel).className='muted';
+  selectCatalog('version:'+installation);const panel=byId('detail');panel.replaceChildren();el('h2','已安装模板版本',panel);el('p',history.source.slug+' · '+history.source.release,panel);el('p','原安装：'+installation,panel).className='muted';
   const key=versionKey(installation),saved=draft(key),known=saved?history.operations.find(row=>row.requestId===saved.requestId):null;
   if(known&&known.status!=='pending')sessionStorage.removeItem(key);
   const log=el('details',undefined,panel);el('summary','版次历史（'+history.operations.length+'）',log);for(const operation of [...history.operations].reverse()){

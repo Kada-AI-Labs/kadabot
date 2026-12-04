@@ -1,5 +1,6 @@
 import { kadaWebTheme } from "./web-theme.js";
 import { workspaceSettingsStyle } from "./workspace-settings.js";
+import { settingsProductRailMarkup } from "./workbench-product-shell.js";
 
 export function teachingPage(nonce: string) {
   return String.raw`<!doctype html>
@@ -11,7 +12,6 @@ export function teachingPage(nonce: string) {
     <style>
       ${kadaWebTheme}
       ${workspaceSettingsStyle}
-      .settings-content { max-width: 1000px; }
       label { display: grid; gap: 6px; margin: 12px 0; }
       input, textarea, select { max-width: 100%; box-sizing: border-box; }
       input:not([type=checkbox]), select { width: 100%; }
@@ -25,11 +25,13 @@ export function teachingPage(nonce: string) {
       #status { white-space: pre-wrap; }
     </style>
   </head>
-  <body class="kada-desktop kada-controls light-workspace workspace-settings settings-management">
+  <body class="kada-desktop kada-controls light-workspace workspace-settings settings-management product-ui settings-shell">
+    ${settingsProductRailMarkup()}
     <main class="settings-window">
-      <header class="kada-titlebar"><a class="settings-back" href="/workbench">← 返回工作台</a><h1>示范教助手</h1></header>
+      <header class="kada-titlebar"><a class="settings-back" href="/workbench?view=settings">← 返回设置</a><h1>示范教助手</h1></header>
       <div class="settings-content">
-      <p>选择原电脑，接管后在下面的画面中演示。10 分钟后结束录制。每次输入只发送一次，未知结果先观察。停止后审阅 Skill 草稿，再明确保存；录制不是已验证的自动化。</p>
+      <header class="settings-page-head"><div><h2>示范教助手</h2><p class="settings-subtitle">演示桌面操作，审阅后保存为当前项目的 Skill。</p></div></header>
+      <p class="settings-help">选择原电脑，接管后在下面的画面中演示。10 分钟后结束录制。每次输入只发送一次，未知结果先观察。停止后审阅 Skill 草稿，再明确保存；录制不是已验证的自动化。</p>
       <form id="create" class="settings-card">
         <label>Skill 名称（小写短横线）<input id="name" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" maxlength="64"></label>
         <label>示范目标<textarea id="goal" required maxlength="300"></textarea></label>
@@ -126,11 +128,17 @@ export function teachingPage(nonce: string) {
         el("recording").hidden = !current;
         el("recording-name").textContent = current ? current.name : "";
         el("drafts").replaceChildren();
-        if (!state.profiles.length) {
-          el("drafts").append(node(
-            "p",
-            "当前没有可用的已授权人类输入桌面。请在原电脑选择现成驱动；此入口不会安装或启用驱动。",
-          ));
+        if (!state.profiles.length || !state.items.length) {
+          const empty = node("div");
+          empty.className = "settings-empty";
+          const icon = node("span", "⌘");
+          icon.className = "settings-empty-icon";
+          icon.setAttribute("aria-hidden", "true");
+          empty.append(icon,
+            node("strong", state.profiles.length ? "尚无示范记录" : "暂无可用桌面"),
+            node("p", state.profiles.length ? "填写示范目标，接管已有桌面后开始演示。" : "当前没有可用的已授权人类输入桌面。请在原电脑选择现成驱动；此入口不会安装或启用驱动。"),
+          );
+          el("drafts").append(empty);
         }
 
         for (const item of state.items.filter(row => row.status !== "recording")) {

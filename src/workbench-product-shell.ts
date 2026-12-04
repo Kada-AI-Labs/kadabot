@@ -1,9 +1,12 @@
 import { kadaBrandMark, kadaBrandSymbol } from './kada-brand.js';
-import { workspaceIcon } from './workspace-shell.js';
+import { workspaceIcon, workspaceIcons } from './workspace-shell.js';
 
 // Adapted from Amuse AppShell at a71da98873f0 (Apache-2.0); see third_party/Amuse/FRONTEND-SOURCES.json.
 const navigation = (id: string, name: string, icon: string, extra = '') =>
   `<button type="button" class="product-nav-button" id="${id}" aria-label="${name}" title="${name}" ${extra}>${workspaceIcon(icon)}<span class="product-nav-label">${name}</span></button>`;
+
+const railLink = (href: string, name: string, icon: string, extra = '') =>
+  `<a class="product-nav-button" href="${href}" aria-label="${name}" title="${name}" ${extra}>${workspaceIcon(icon)}<span class="product-nav-label">${name}</span></a>`;
 
 const productRailSymbols = String.raw`
 <svg hidden aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -32,6 +35,29 @@ ${productRailSymbols}
   </div>
   <div class="product-rail-bottom">${navigation('rail-settings', '设置', 'settings', 'data-rail-link="/workbench?view=settings"')}</div>
 </nav>`;
+
+export function settingsProductRailMarkup(options: { includeBaseIcons?: boolean; includeBrandSymbol?: boolean; active?: 'settings' | 'assistants' } = {}) {
+  const baseIcons = options.includeBaseIcons !== false ? workspaceIcons : '';
+  const brandSymbol = options.includeBrandSymbol !== false ? kadaBrandSymbol : '';
+  const active = options.active ?? 'settings';
+  return `${brandSymbol}${baseIcons}${productRailSymbols}
+<nav class="product-rail" aria-label="Kada 导航">
+  <a class="product-profile" href="/workbench?view=settings&amp;panel=assistants" aria-label="我的助手" title="我的助手"${active === 'assistants' ? ' aria-current="page"' : ''}>${kadaBrandMark}</a>
+  <div class="product-rail-main">
+    ${railLink('/workbench', '聊天', 'chat')}
+    ${railLink('/workbench?view=search', '搜索', 'search')}
+    ${railLink('/workbench?view=inbox', '动态', 'product-feed')}
+    ${railLink('/workbench?view=ideas', '点子', 'product-idea')}
+    ${railLink('/workbench?view=tasks', '任务', 'product-tasks')}
+    ${railLink('/workbench?view=library', '资源库', 'product-library')}
+    <span class="product-rail-separator" aria-hidden="true"></span>
+    ${railLink('/workbench?view=dashboard', '工作面板', 'pane')}
+    ${railLink('/workbench?view=followups', '跟进', 'calendar')}
+    ${railLink('/workbench?view=new', '新对话', 'new')}
+  </div>
+  <div class="product-rail-bottom">${railLink('/workbench?view=settings', '设置', 'settings', active === 'settings' ? 'aria-current="page"' : '')}</div>
+</nav>`;
+}
 
 export const productShellMarkup = String.raw`
 ${kadaBrandSymbol}

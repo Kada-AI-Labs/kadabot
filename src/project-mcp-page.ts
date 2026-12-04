@@ -3,6 +3,7 @@ import { kadaBrandMark, kadaBrandSymbol } from './kada-brand.js';
 import { workspaceConversationScript, workspaceIcon, workspaceIcons, workspaceNavigation, workspaceShellStyle, workspaceToolbarActions } from './workspace-shell.js';
 import { workspaceSettingsScript, workspaceSettingsStyle } from './workspace-settings.js';
 import { workspaceFeedbackScript } from './workspace-feedback.js';
+import { settingsProductRailMarkup } from './workbench-product-shell.js';
 
 const connectionGuide = '<details class="binding-guide"><summary>连接配置指引</summary><p>在 Kada 终端运行 <code>npm run harness -- mcp connections</code>，登记并测试连接，再选择需要的只读工具。将这些工具加入当前项目范围并保存后，返回这里重新打开页面。</p><p>需要每次批准的工具不能用作后台只读来源；此页面不会替你启用连接或授予访问权限。</p></details>';
 
@@ -16,8 +17,10 @@ export const projectMcpPage = String.raw`<!doctype html>
     ${kadaWebTheme}
     ${workspaceShellStyle}
     ${workspaceSettingsStyle}
+    .settings-shell .mcp-window { min-width: 0; background: var(--inspector-bg); }
     .settings-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-    .workspace-toolbar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 23px; }
+    .workspace-toolbar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 0 23px; }
+    .workspace-toolbar .settings-back { justify-self: start; }
     .workspace-toolbar h1 { grid-column: 2; text-align: center; margin: 0; }
     .settings-main .kada-content { flex: 1; display: flex; flex-direction: column; min-height: 0; overflow: auto;
       padding: clamp(18px, 2.55vw, 39px); padding-block: clamp(18px, 1.65vw, 25px) clamp(18px, 1.45vw, 22px);
@@ -75,6 +78,10 @@ export const projectMcpPage = String.raw`<!doctype html>
     .kada-action-row, .binding-action { margin-top:12px; }
     .scope-actions { margin-top: auto; padding-top: 18px; border-top: 1px solid var(--line); }
     .scope-actions button { min-height: 36px; min-width: min(100%, 160px); padding-inline: 1.2em; }
+    @media (min-width: 681px) {
+      .settings-shell .mcp-window { min-height: 0; height: 100%; overflow: hidden; }
+      .mcp-window > .workspace-sidebar { overflow: auto; }
+    }
     @media (max-width: 680px) {
       .mcp-window { height: auto; min-height: 100dvh; }
       .mcp-window .workspace-sidebar { display: none; }
@@ -88,9 +95,10 @@ export const projectMcpPage = String.raw`<!doctype html>
     }
   </style>
 </head>
-<body class="kada-desktop kada-controls light-workspace workspace-settings">
+<body class="kada-desktop kada-controls light-workspace workspace-settings product-ui settings-shell">
 ${kadaBrandSymbol}
 ${workspaceIcons}
+${settingsProductRailMarkup({ includeBaseIcons: false, includeBrandSymbol: false })}
 <template id="tool-icon">${workspaceIcon('file')}</template>
 <main class="kada-window workspace-frame settings-window mcp-window">
   <aside class="workspace-sidebar" aria-label="项目工具设置">
@@ -108,7 +116,7 @@ ${workspaceIcons}
   </aside>
   <div class="settings-main">
   <header class="workspace-toolbar">
-    <button id="back" class="workspace-icon-button" type="button" aria-label="返回">${workspaceIcon('back')}</button>
+    <a id="back" class="workspace-icon-button settings-back" href="/workbench?view=settings">← 返回设置</a>
     <h1>项目 MCP 工具</h1>
     ${workspaceToolbarActions()}
   </header>
@@ -175,10 +183,10 @@ let token, entries = [], busy = false;
 const scopeGuard = workspaceUnsaved(() => ({ inherit: inherit.checked, tools: entries.filter(item => item.input.checked).map(({ id, tool }) => [id, tool]) }));
 const guards = [scopeGuard];
 const leave = () => !busy && !gmail.pending() && !calendar.pending() && workspaceLeave(guards);
-const back = field('back');
-back.disabled = history.length < 2;
-back.addEventListener('click', () => { if (leave()) history.back(); });
-document.addEventListener('click', event => { const link = event.target.closest('a[href]'); if (link && !link.getAttribute('href').startsWith('#') && !leave()) event.preventDefault(); });
+document.querySelectorAll('.product-rail a[href]').forEach(link => {
+  link.addEventListener('click', event => { if (!leave()) event.preventDefault(); });
+});
+document.addEventListener('click', event => { const link = event.target.closest('a[href]'); if (link && !link.closest('.product-rail') && !link.getAttribute('href').startsWith('#') && !leave()) event.preventDefault(); });
 function markSection() {
   const link = field(location.hash === '#app-bindings' ? 'bindings-link' : 'scope-link');
   document.querySelector('.scope-nav [aria-current]')?.removeAttribute('aria-current');

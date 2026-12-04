@@ -1,6 +1,7 @@
 import { kadaWebTheme } from './web-theme.js';
 import { workspaceSettingsScript, workspaceSettingsStyle } from './workspace-settings.js';
 import { workspaceFeedbackScript } from './workspace-feedback.js';
+import { settingsProductRailMarkup } from './workbench-product-shell.js';
 
 export const budgetSummaryScript = String.raw`
 function budgetSummary(state) {
@@ -21,8 +22,10 @@ ${budgetSummaryScript}
 const el = id => document.getElementById(id);
 let token = sessionStorage.getItem('kada-daily-budget'), busy = false, zoneReady = false;
 const guard = workspaceUnsaved(() => ({ limit: el('limit').value, zone: el('zone').value }));
-document.getElementById('budget-back').addEventListener('click', event => {
-  if (busy || !guard.allow()) event.preventDefault(); else guard.discard();
+document.querySelectorAll('#budget-back, .product-rail a[href]').forEach(link => {
+  link.addEventListener('click', event => {
+    if (busy || !guard.allow()) event.preventDefault(); else guard.discard();
+  });
 });
 async function api(path, input) {
   const response = await fetch('/daily-budget/' + path, {
@@ -68,9 +71,11 @@ el('form').addEventListener('submit', async event => {
 export const dailyBudgetPage = `<!doctype html><html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>每日总预算 · Kada</title>
 <style>${kadaWebTheme}${workspaceSettingsStyle}
+  .settings-shell .settings-window { display:flex; flex-direction:column; min-width:0; background:var(--inspector-bg); }
   .budget-header { display:flex; align-items:center; gap:20px; }
   .budget-header a { display:inline-flex; align-items:center; color:var(--muted); font-size:13px; text-decoration:none; }
-  .budget-content { width:min(100%,860px); margin:auto; padding:28px; }
+  .budget-content { flex:1; min-height:0; width:min(100%,860px); margin:0 auto; padding:28px; overflow:auto; }
+  .budget-overview,#budget-fields { background:var(--surface); box-shadow:var(--card-shadow); }
   .budget-overview { padding:22px; }
   #budget-state { margin:0 0 16px; }
   #budget-progress { appearance:none; width:100%; height:7px; margin:0 0 20px; border:0; border-radius:999px; overflow:hidden; background:var(--panel); accent-color:var(--brand); }
@@ -92,12 +97,13 @@ export const dailyBudgetPage = `<!doctype html><html lang="zh-CN"><head>
   #budget-fields label { display:grid;gap:8px;font-weight:500; }
   #budget-fields input { width:100%; } #budget-save { min-height:40px; }
   #status { min-height:22px;margin-top:16px; } .budget-actions { display:flex;justify-content:end;margin-top:24px; }
+  @media(min-width:681px) { .settings-shell .settings-window { min-height:0; height:100%; overflow:hidden; } }
   @media(max-width:680px) { .budget-content { padding:20px 16px; } .budget-overview,#budget-fields { padding:16px; } .budget-summary { grid-template-columns:minmax(0,1fr);gap:14px; } .budget-summary div { display:flex;align-items:center;justify-content:space-between;gap:12px; } .budget-summary div + div { padding-left:0; border-left:0; } .budget-summary dd { margin:0;font-size:20px; } #budget-save { min-height:44px;width:100%; } }
-</style></head><body class="kada-controls light-workspace workspace-settings"><main class="settings-window">
-<header class="kada-titlebar budget-header"><a id="budget-back" href="/workbench">← 返回工作台</a><h1>每日总预算</h1></header>
+</style></head><body class="kada-controls light-workspace workspace-settings product-ui settings-shell">${settingsProductRailMarkup()}<main class="settings-window">
+<header class="kada-titlebar budget-header"><a id="budget-back" class="settings-back" href="/workbench?view=settings">← 返回设置</a><h1>每日总预算</h1></header>
 <div class="budget-content"><section id="budget-content" hidden aria-label="本机每日使用量">
 <div class="settings-card budget-overview"><p id="budget-state" role="status"></p><progress id="budget-progress" max="1" value="0" aria-label="每日预算使用进度" hidden></progress><dl class="budget-summary">
 <div><dt>今日已用（USD）</dt><dd id="budget-used"></dd></div><div><dt>今日剩余（USD）</dt><dd id="budget-remaining"></dd></div><div><dt>每日上限（USD）</dt><dd id="budget-limit"></dd></div></dl>
 <p class="budget-meta">已计量 Token：<span id="budget-tokens"></span></p><p class="budget-meta">下次重置：<span id="budget-reset"></span></p><p id="budget-pricing" class="budget-meta"></p></div>
-<form id="form"><fieldset id="budget-fields"><label>每日 USD 上限（空白表示关闭）<input id="limit" type="number" min="0.000001" step="any"></label><label>时区<input id="zone" required></label></fieldset><div class="budget-actions"><button id="budget-save" class="primary" type="submit">保存本机总预算</button></div></form></section><p id="status" role="status"></p></div></main>
+<form id="form"><fieldset id="budget-fields" class="settings-card"><label>每日 USD 上限（空白表示关闭）<input id="limit" type="number" min="0.000001" step="any"></label><label>时区<input id="zone" required></label></fieldset><div class="budget-actions"><button id="budget-save" class="primary" type="submit">保存本机总预算</button></div></form></section><p id="status" role="status"></p></div></main>
 <script nonce="__BUDGET_NONCE__">${workspaceSettingsScript}${workspaceFeedbackScript}${dailyBudgetScript}</script></body></html>`;

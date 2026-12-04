@@ -4,6 +4,7 @@ import { kadaBrandMark, kadaBrandSymbol } from './kada-brand.js';
 import { workspaceConversationScript, workspaceIcon, workspaceIcons, workspaceShellStyle, workspaceToolbarActions } from './workspace-shell.js';
 import { workspaceSettingsScript, workspaceSettingsStyle } from './workspace-settings.js';
 import { workspaceFeedbackScript } from './workspace-feedback.js';
+import { settingsProductRailMarkup } from './workbench-product-shell.js';
 
 function assistantsPage(shared: boolean) {
   const actions = '<div class="kada-action-row"><label id="archive" hidden><input id="archived" type="checkbox"> 归档此助手</label>' +
@@ -20,6 +21,7 @@ function assistantsPage(shared: boolean) {
     ${assistantAppearanceCss}
     ${workspaceShellStyle}
     ${workspaceSettingsStyle}
+    .settings-shell .settings-window { min-width: 0; background: var(--inspector-bg); }
     .assistant-window { grid-template-rows: auto minmax(0, 1fr) auto; }
     .assistant-window .kada-titlebar { display: grid; grid-column: 2; grid-row: 1; grid-template-columns: 1fr auto 1fr;
       align-items: center; border-radius: 0; }
@@ -28,7 +30,7 @@ function assistantsPage(shared: boolean) {
     .assistant-toolbar-leading { grid-column: 1; }
     .assistant-toolbar-trailing { grid-column: 3; justify-self: end; }
     .assistant-window #settings { display: contents; }
-    .assistant-window .kada-source-list { grid-column: 1; grid-row: 1 / -1; overflow: auto;
+    .assistant-window .kada-source-list { grid-column: 1; grid-row: 1 / -1; min-height: 0; overflow: auto;
       padding: calc(var(--workspace-header-height) + 16px) 12px 24px; background: var(--sidebar); }
     .assistant-window .assistant-list-actions { display: flex; align-items: center; gap: 6px; }
     .assistant-window .assistant-list-actions #new-role { flex: 1; min-width: 0; width: auto; }
@@ -46,7 +48,7 @@ function assistantsPage(shared: boolean) {
     .assistant-window.assistant-list-hidden { grid-template-columns: minmax(0, 1fr); }
     .assistant-window.assistant-list-hidden :is(.kada-titlebar, #assistant-details, #status) { grid-column: 1; }
     .assistant-window.assistant-list-hidden .kada-source-list { display: none; }
-    .assistant-window #assistant-details { grid-column: 2; grid-row: 2; overflow: auto;
+    .assistant-window #assistant-details { grid-column: 2; grid-row: 2; min-height: 0; overflow: auto;
       padding: 24px 32px 32px; font-size: 14px; }
     .assistant-window #status { grid-column: 2; grid-row: 3; }
     .assistant-window #fields { display: flex; flex-direction: column; padding: 16px 20px; }
@@ -83,6 +85,14 @@ function assistantsPage(shared: boolean) {
     #copy { flex: none; }
     #status { margin: 0; min-height: 38px; padding: 8px 32px; color: var(--muted); overflow-wrap: anywhere; font-size: 13px; }
     #status.error { color: var(--error); }
+    @media (min-width: 681px) {
+      .settings-shell .settings-window { min-height: 0; height: 100%; overflow: auto; }
+      .settings-shell .assistant-window { overflow: hidden; }
+    }
+    @media (min-width: 681px) and (max-width: 1000px) {
+      .assistant-window .kada-titlebar { display: flex; flex-wrap: wrap; gap: 8px; }
+      .assistant-toolbar-trailing { margin-left: auto; }
+    }
     @media (max-width: 680px) {
       body { align-items: start; }
       .assistant-window { height: auto; min-height: 100dvh; grid-template-rows: auto 1fr auto; }
@@ -102,14 +112,15 @@ function assistantsPage(shared: boolean) {
     }
   </style>
 </head>
-<body class="kada-desktop kada-controls light-workspace workspace-settings">
+<body class="kada-desktop kada-controls light-workspace workspace-settings product-ui${shared ? '' : ' settings-shell'}">
 ${kadaBrandSymbol}
 ${workspaceIcons}
+${shared ? '' : settingsProductRailMarkup({ includeBaseIcons: false, includeBrandSymbol: false, active: 'assistants' })}
 <template id="assistant-avatar">${kadaBrandMark}</template>
 <main class="kada-window settings-window${shared ? '' : ' workspace-frame assistant-window'}">
   <header class="kada-titlebar kada-titlebar-actions${shared ? '' : ' workspace-toolbar'}">
     ${shared ? '<div class="kada-title-identity">' + kadaBrandMark + '<div><h1>项目助手</h1><p id="project"></p></div></div>' :
-      '<div class="assistant-toolbar-leading"><button id="back" class="workspace-icon-button" type="button" aria-label="返回">' + workspaceIcon('back') + '</button>' +
+      '<div class="assistant-toolbar-leading"><a id="back" class="workspace-icon-button settings-back" href="/workbench?view=settings">← 返回设置</a>' +
         '<button id="forward" class="workspace-icon-button" type="button" aria-label="前进">' + workspaceIcon('forward') + '</button>' +
         '<button id="toggle-assistant-list" class="workspace-icon-button" type="button" aria-label="切换助手列表" aria-expanded="true">' + workspaceIcon('pane') + '</button></div><h1>项目助手</h1>'}
     ${shared ? '<div class="kada-action-row"><a id="portal" href="/remote/">返回手机入口</a><button id="refresh" type="button" hidden>重新读取</button></div>' :
@@ -190,10 +201,11 @@ const unsaved = workspaceUnsaved(() => ({ fields: [...field('editor').querySelec
   .filter(control => !['model-search','command','appearance-file'].includes(control.id))
   .map(control => [control.id, control.type === 'checkbox' ? control.checked : control.multiple ? [...control.selectedOptions].map(option => option.value) : control.value]), avatar: currentAvatar }));
 const leave = () => { if (busy || !unsaved.allow()) return false; unsaved.discard(); return true; };
-document.addEventListener('click', event => { if (event.target.closest('a[href]') && !leave()) event.preventDefault(); });
+document.querySelectorAll('.product-rail a[href]').forEach(link => {
+  link.addEventListener('click', event => { if (!leave()) event.preventDefault(); });
+});
+document.addEventListener('click', event => { const link = event.target.closest('a[href]'); if (link && !link.closest('.product-rail') && !leave()) event.preventDefault(); });
 if (!shared) {
-  field('back').disabled = history.length < 2;
-  field('back').addEventListener('click', () => { if (leave()) history.back(); });
   field('forward').addEventListener('click', () => { if (leave()) history.forward(); });
   field('toggle-assistant-list').addEventListener('click', event => {
     const collapsed = document.querySelector('.assistant-window').classList.toggle('assistant-list-hidden');
