@@ -21,6 +21,7 @@ import { documentInputExtension } from "./document-input.js";
 import { DailyBudget, DailyBudgetError, dailyBudgetModels, usageDay, DailyUsageDoc } from "./daily-budget.js";
 import { DailyBrief, type BriefRow } from "./daily-brief.js";
 import { WorkbenchFeedStore, sanitizeFeedSummary, sanitizeFeedTitle } from './workbench-feed-store.js';
+import { synthesizeProactiveFeedBriefing } from './workbench-feed-briefing.js';
 import { workbenchOverview } from './workbench-overview.js';
 import { Teaching } from "./teaching.js";
 import { ToolResults,toolResultsExtension,toolResultReader } from './tool-results.js';
@@ -1166,31 +1167,55 @@ export class LocalRuntime {
         const activeRoutines = routines.filter(rule => rule.status === 'scheduled').sort((a, b) => a.id.localeCompare(b.id));
         const openItems = (await this.workItems.list(workspace)).filter(item => !item.archived && item.status === 'open')
           .sort((a, b) => a.id.localeCompare(b.id));
-        const snapshot = {
-          instructions: settings.instructions,
-          routines: activeRoutines.map(({ id, objective, schedule, nextTiming, nextRunAt }) => ({ id, objective, schedule, nextTiming, nextRunAt })),
-          deliveries: overview.delivered.slice(0, 10).map(({ id, title, summary, completedAt }) => ({ id, title, summary, completedAt })),
-          workItems: openItems.map(({ id, title, revision, priority, dueAt, dueDate }) => ({ id, title, revision, priority, dueAt, dueDate })),
-        };
-        const sections: string[] = [];
-        if (settings.instructions.trim()) sections.push('今日关注：' + sanitizeFeedSummary(settings.instructions));
-        if (activeRoutines.length) sections.push('定时安排：' + activeRoutines.slice(0, 3).map(rule => {
-          const timing = rule.nextTiming ? `（${rule.nextTiming.localDate} ${rule.nextTiming.localTime}，${rule.nextTiming.timeZone}）`
-            : rule.schedule.kind === 'event' ? '（按事件触发）' : '';
-          return sanitizeFeedTitle(rule.objective) + timing;
-        }).join('；') + '。');
-        if (overview.delivered.length) sections.push('最近完成：' + overview.delivered.slice(0, 3).map(item => sanitizeFeedTitle(item.title)).join('、') + '。');
-        if (openItems.length) sections.push('待办重点：' + openItems.slice(0, 3).map(item => sanitizeFeedTitle(item.title)).join('、') + '。');
-        if (!sections.length) sections.push('今天还没有新的定时产出或交付。可以告诉我想关注的主题，或安排一个定时任务。');
         const now = Date.now(), day = usageDay(new Date(now), settings.timeZone);
-        // A deterministic snapshot is the synthesis boundary; no model call or sidebar thread is needed.
-        const hash = createHash('sha256').update(JSON.stringify(snapshot)).digest('hex').slice(0, 24);
-        const result = await this.feed.publish(workspace, {
-          kind: 'brief', emoji: '📰', title: '今日动态速览', summary: sections.join('\n\n'),
-          sourceLabel: '每日速览', actionLabel: '立即开始', prompt: '请根据今日动态，帮我整理接下来最值得关注的事项。',
-          createdAt: now, dedupeKey: 'digest:' + day + ':' + hash,
-        });
-        if (result.created) generatedCount++;
+        let aiPosts: Awaited<ReturnType<typeof synthesizeProactiveFeedBriefing>> = [];
+        try {
+          const modelRef = await this.providers.selected(this.config.model, workspace);
+          const memorySummary = this.config.discovery === true ? (await this.localMemory(workspace)).facts
+            .filter(fact => fact.state === 'active').slice(0, 12).map(fact => fact.text).join('\n') : undefined;
+          aiPosts = await synthesizeProactiveFeedBriefing({
+            models: this.options.models, modelRef, dailyBudget: this.dailyBudget, workspace, settings, memorySummary,
+            activeRoutines: activeRoutines.map(rule => ({ objective: rule.objective, nextTiming: rule.nextTiming
+              ? `${rule.nextTiming.localDate} ${rule.nextTiming.localTime} (${rule.nextTiming.timeZone})`
+              : rule.schedule.kind === 'event' ? '按事件触发' : undefined })),
+            recentDeliveries: overview.delivered.slice(0, 10).map(item => ({ title: item.title, summary: item.summary ?? undefined })),
+            openWorkItems: openItems.map(item => ({ title: item.title, priority: item.priority, due: item.dueAt ?? item.dueDate ?? undefined })),
+            webEnabled: this.config.web === true, now,
+          });
+        } catch { /* Optional model/context lookup must not prevent the local digest. */ }
+        for (const post of aiPosts) {
+          const hash = createHash('sha256').update(post.title + (post.sourceUrl ?? '')).digest('hex').slice(0, 24);
+          const result = await this.feed.publish(workspace, { ...post, kind: 'brief', emoji: post.emoji ?? '📰',
+            sourceLabel: post.sourceLabel ?? '每日简报', actionLabel: post.actionLabel ?? '讨论',
+            prompt: post.prompt ?? `请根据「${post.title}」的简报内容，帮我梳理值得关注的下一步。`,
+            createdAt: now, dedupeKey: 'ai-brief:' + day + ':' + hash });
+          if (result.created) generatedCount++;
+        }
+        if (aiPosts.length === 0) {
+          const snapshot = {
+            instructions: settings.instructions,
+            routines: activeRoutines.map(({ id, objective, schedule, nextTiming, nextRunAt }) => ({ id, objective, schedule, nextTiming, nextRunAt })),
+            deliveries: overview.delivered.slice(0, 10).map(({ id, title, summary, completedAt }) => ({ id, title, summary, completedAt })),
+            workItems: openItems.map(({ id, title, revision, priority, dueAt, dueDate }) => ({ id, title, revision, priority, dueAt, dueDate })),
+          };
+          const sections: string[] = [];
+          if (settings.instructions.trim()) sections.push('今日关注：' + sanitizeFeedSummary(settings.instructions));
+          if (activeRoutines.length) sections.push('定时安排：' + activeRoutines.slice(0, 3).map(rule => {
+            const timing = rule.nextTiming ? `（${rule.nextTiming.localDate} ${rule.nextTiming.localTime}，${rule.nextTiming.timeZone}）`
+              : rule.schedule.kind === 'event' ? '（按事件触发）' : '';
+            return sanitizeFeedTitle(rule.objective) + timing;
+          }).join('；') + '。');
+          if (overview.delivered.length) sections.push('最近完成：' + overview.delivered.slice(0, 3).map(item => sanitizeFeedTitle(item.title)).join('、') + '。');
+          if (openItems.length) sections.push('待办重点：' + openItems.slice(0, 3).map(item => sanitizeFeedTitle(item.title)).join('、') + '。');
+          if (!sections.length) sections.push('今天还没有新的定时产出或交付。可以告诉我想关注的主题，或安排一个定时任务。');
+          const hash = createHash('sha256').update(JSON.stringify(snapshot)).digest('hex').slice(0, 24);
+          const result = await this.feed.publish(workspace, {
+            kind: 'brief', emoji: '📰', title: '今日动态速览', summary: sections.join('\n\n'),
+            sourceLabel: '每日速览', actionLabel: '立即开始', prompt: '请根据今日动态，帮我整理接下来最值得关注的事项。',
+            createdAt: now, dedupeKey: 'digest:' + day + ':' + hash,
+          });
+          if (result.created) generatedCount++;
+        }
       }
       await this.feed.markGenerated(workspace);
       return { ...await this.feed.list(workspace), generatedCount };

@@ -20,6 +20,9 @@ const productRailSymbols = String.raw`
   <symbol id="i-product-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="5"/><path d="m12 11 8-8m-3 3 3 3m-6 0 3 3"/></symbol>
   <symbol id="i-product-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
   <symbol id="i-product-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-product-memory" viewBox="0 0 24 24"><path d="M12 8c-3-2-6-2-9-1v13c3-1 6-1 9 1 3-2 6-2 9-1V7c-1-.3-2-.5-3-.5M12 8v13M16 2l1 3 3 1-3 1-1 3-1-3-3-1 3-1Z"/></symbol>
+  <symbol id="i-product-skills" viewBox="0 0 24 24"><path d="m4 18 10-10 3 3L7 21ZM12 10l3 3M6 3v4M4 5h4M18 3v4M16 5h4M20 17v4M18 19h4"/></symbol>
+  <symbol id="i-product-channels" viewBox="0 0 24 24"><path d="M14 4H5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h3l4 3v-3h7a2 2 0 0 0 2-2v-5M16 3a6 6 0 0 1 6 6M16 7a2 2 0 0 1 2 2M7 11h5M7 15h9"/></symbol>
 </svg>`;
 
 export const workboardProductRailMarkup = String.raw`
@@ -107,6 +110,7 @@ export const productSettingsMarkup = String.raw`
   <div class="product-setting-groups">
     <section><h3>助手与工作</h3><div class="product-setting-card">
       <button type="button" data-link="assistants">${workspaceIcon('chat')}我的助手${workspaceIcon('forward')}</button>
+      <button type="button" data-link="memory">${workspaceIcon('product-memory')}长期记忆${workspaceIcon('forward')}</button>
       <button type="button" data-link="teams">${workspaceIcon('product-team')}团队${workspaceIcon('forward')}</button>
       <button type="button" data-link="model">${workspaceIcon('sliders')}模型${workspaceIcon('forward')}</button>
       <button type="button" data-link="modelLogin">${workspaceIcon('product-key')}模型账号登录${workspaceIcon('forward')}</button>
@@ -114,11 +118,13 @@ export const productSettingsMarkup = String.raw`
     </div></section>
     <section><h3>应用与资料</h3><div class="product-setting-card">
       <button type="button" data-link="mcp">${workspaceIcon('globe')}应用与工具${workspaceIcon('forward')}</button>
+      <button type="button" data-link="skills">${workspaceIcon('product-skills')}技能目录${workspaceIcon('forward')}</button>
       <button type="button" data-link="logins">${workspaceIcon('verified')}网页登录资料${workspaceIcon('forward')}</button>
       <button type="button" data-link="templates">${workspaceIcon('file')}模板与方法${workspaceIcon('forward')}</button>
       <button type="button" data-link="pages">${workspaceIcon('product-pages')}保存的页面${workspaceIcon('forward')}</button>
     </div></section>
     <section><h3>设备与连接</h3><div class="product-setting-card">
+      <button type="button" data-link="channels">${workspaceIcon('product-channels')}消息渠道与设备${workspaceIcon('forward')}</button>
       <button type="button" data-link="computers">${workspaceIcon('pane')}电脑与云电脑${workspaceIcon('forward')}</button>
       <button type="button" data-link="organizations">${workspaceIcon('product-shield')}组织与权限${workspaceIcon('forward')}</button>
       <button type="button" data-link="subscriptions">${workspaceIcon('bell')}应用事件${workspaceIcon('forward')}</button>

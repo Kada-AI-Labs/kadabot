@@ -442,6 +442,20 @@ export const workbenchPage = String.raw`<!doctype html>
     ${kadaCompanionStyle}
     ${feedViewStyle}
     #app .toolbar-end { min-width: 0; }
+    #app .composer { grid-template-columns: 36px minmax(0, 1fr) 36px 36px; }
+    #app .composer #voice-input { grid-column: 3; grid-row: 1; display: grid; place-items: center; width: 36px; height: 36px; padding: 8px; border-radius: var(--control-radius); color: var(--muted); background: color-mix(in srgb, var(--panel) 68%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+    #app .composer .send { grid-column: 4; }
+    #app #voice-input[data-recording="true"] { color: var(--brand-ink); background: color-mix(in srgb, #f28a80 20%, var(--surface)); animation: voice-recording-pulse 1.8s ease-in-out infinite; }
+    @keyframes voice-recording-pulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand) 18%, transparent); } 50% { box-shadow: 0 0 0 5px color-mix(in srgb, #f28a80 8%, transparent); } }
+    #app .onboarding-setup { width: min(100%, 460px); margin: 26px auto 0; padding: 12px 14px; text-align: start; border: 1px solid var(--line); border-radius: 16px; background: color-mix(in srgb, var(--surface) 82%, transparent); box-shadow: var(--card-shadow); backdrop-filter: blur(20px) saturate(135%); -webkit-backdrop-filter: blur(20px) saturate(135%); }
+    .onboarding-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 9px; }
+    .onboarding-head h3 { margin: 0; font-size: 12px; font-weight: 550; color: var(--muted); }
+    .onboarding-dismiss { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border-radius: 50%; color: var(--muted); font-size: 18px; line-height: 1; }
+    .onboarding-shortcuts { display: flex; flex-wrap: wrap; gap: 7px; }
+    .onboarding-shortcut { min-height: 34px; padding: 6px 11px; border: 1px solid var(--line); border-radius: 999px; background: color-mix(in srgb, var(--panel) 76%, transparent); font-size: 12px; font-weight: 500; }
+    @media (hover: hover) { #app .composer #voice-input:hover:not(:disabled), .onboarding-dismiss:hover, .onboarding-shortcut:hover { background: var(--hover); color: var(--ink); } }
+    @media (prefers-color-scheme: dark) { #app #voice-input[data-recording="true"] { background: color-mix(in srgb, var(--brand) 22%, var(--surface)); } }
+    @media (prefers-reduced-motion: reduce) { #app #voice-input[data-recording="true"] { animation: none; } }
     #app[data-view=inbox] #title { visibility: hidden; }
     #execution-mode-toggle { display: inline-flex; align-items: center; justify-content: center; flex: none; gap: 5px; min-height: 32px; padding: 6px 11px; border: 1px solid var(--line); border-radius: 999px; background: color-mix(in srgb, var(--panel) 82%, transparent); color: var(--muted); font-size: 12px; font-weight: 500; line-height: 1.4; white-space: nowrap; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
     #execution-mode-toggle svg { width: 14px; height: 14px; }
@@ -456,6 +470,14 @@ export const workbenchPage = String.raw`<!doctype html>
       #app:is([data-view=new], [data-view=thread]) .toolbar-end { grid-column: 2; }
       #app #execution-mode-toggle { min-height: 44px; padding-inline: 8px; }
       #app #assistant-select-label select { max-width: 96px; height: 44px; min-height: 44px; }
+      #app .composer { grid-template-columns: 44px minmax(0, 1fr) 44px 44px; }
+      #app .composer #voice-input { width: 44px; height: 44px; }
+      #app .toolbar-end { gap: 2px; }
+      #app .toolbar-end #assistant-select-label { min-width: 0; }
+      #app .toolbar-end #chat-assistant { max-width: 88px; }
+      #app .onboarding-setup { padding: 10px 12px; }
+      .onboarding-dismiss { width: 44px; height: 44px; margin-block: -8px; margin-inline-end: -8px; }
+      .onboarding-shortcut { min-height: 44px; padding-inline: 10px; }
     }
   </style>
 </head>
@@ -464,6 +486,8 @@ export const workbenchPage = String.raw`<!doctype html>
   <svg hidden aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <symbol id="i-clip" viewBox="0 0 24 24"><path d="M20 10l-8.8 8.8a4 4 0 0 1-5.7-5.6l8.8-8.9a2.6 2.6 0 1 1 3.7 3.7l-8.8 8.8a1.1 1.1 0 0 1-1.6-1.6l7.2-7.2"/></symbol>
     <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="m5 3 4 4-2 3a14 14 0 0 0 7 7l3-2 4 4-2 2C10 21 3 14 3 5ZM15 3a6 6 0 0 1 6 6M15 7a2 2 0 0 1 2 2"/></symbol>
   </svg>
   <template id="file-icon"><svg aria-hidden="true"><use href="#i-file"/></svg></template>
   <template id="execution-direct-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13 2-9 12h7l-1 8 10-12h-7l1-8Z"/></svg></template>
@@ -502,6 +526,7 @@ export const workbenchPage = String.raw`<!doctype html>
         <div class="toolbar-end">
           <label class="assistant-select" id="assistant-select-label"><span class="sr-only">本次会话助手</span><select id="chat-assistant" aria-label="本次会话助手"><option value="">通用助手</option></select></label>
           <button type="button" id="execution-mode-toggle" aria-label="切换执行模式" hidden></button>
+          <button type="button" class="workspace-icon-button" id="voice-call-btn" aria-label="发起实时语音通话" title="实时语音通话" hidden>${workspaceIcon('phone')}</button>
           <button type="button" class="workspace-icon-button" id="refresh" aria-label="刷新">${workspaceIcon('refresh')}</button>
           <button type="button" class="subtle" id="report-export" popovertarget="report-export-menu" hidden>${workspaceIcon('external')}导出</button>
           <button type="button" class="workspace-icon-button" id="search" aria-label="搜索会话" aria-haspopup="dialog">${workspaceIcon('search')}</button>
@@ -527,6 +552,7 @@ export const workbenchPage = String.raw`<!doctype html>
             <textarea id="message" rows="1" maxlength="32000" placeholder="给 Kada 发消息…" required></textarea>
             <div class="composer-controls">
               <button type="button" class="attach-file" id="attach" aria-label="添加文件" title="添加文件" popovertarget="attachment-menu">${workspaceIcon('add')}</button>
+              <button type="button" class="workspace-icon-button" id="voice-input" aria-label="语音输入" title="语音输入" aria-pressed="false" data-recording="false">${workspaceIcon('mic')}</button>
               <button type="submit" class="send" id="send" aria-label="发送">${workspaceIcon('send')}</button>
             </div>
           </form>
@@ -677,6 +703,7 @@ export const workbenchPage = String.raw`<!doctype html>
     };
     const live = new Set(['initializing', 'queued', 'running', 'verifying']);
     let token = sessionStorage.getItem(key);
+    let onboardingDismissed = sessionStorage.getItem('kada.onboarding.dismissed') === 'true';
     let directory;
     let view = 'chat';
     const initial = new URLSearchParams(location.search);
@@ -699,6 +726,8 @@ export const workbenchPage = String.raw`<!doctype html>
     let loading = false;
     let selectionVersion = 0;
     let taskReadVersion = 0;
+    let voiceInput;
+    let voiceHintTimer;
     let preview;
     const deliveryDate = new Intl.DateTimeFormat('zh-CN', {
       month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
@@ -742,17 +771,20 @@ export const workbenchPage = String.raw`<!doctype html>
       node.textContent = message;
       node.hidden = !message;
     }
-    async function api(path, payload) {
+    async function api(path, payload, contentType = 'application/json') {
       const headers = token ? { Authorization: 'Bearer ' + token } : {};
-      if (payload !== undefined) headers['Content-Type'] = 'application/json';
+      if (payload !== undefined) headers['Content-Type'] = contentType;
       const response = await fetch(route + path, {
         method: payload === undefined ? 'GET' : 'POST', headers,
-        body: payload === undefined ? undefined : JSON.stringify(payload), signal: AbortSignal.timeout(25000)
+        body: payload === undefined ? undefined : contentType === 'application/json' ? JSON.stringify(payload) : payload,
+        signal: AbortSignal.timeout(contentType === 'audio/wav' ? 45000 : 25000)
       });
       const data = await response.json();
       if (response.status === 401) {
         sessionStorage.removeItem(key);
         token = null;
+        stopVoiceInput(true);
+        byId('voice-call-btn').hidden = true;
         connectionError = data.error || '工作台连接已失效，请从 Kada 重新打开。';
         app.dataset.disconnected = 'true';
         byId('compose').hidden = true;
@@ -761,6 +793,174 @@ export const workbenchPage = String.raw`<!doctype html>
       return data;
     }
     const taskPath = id => '/threads/' + encodeURIComponent(id);
+    function voiceHint(message, duration = 5000) {
+      clearTimeout(voiceHintTimer);
+      const notice = byId('upload-state');
+      notice.textContent = message;
+      notice.hidden = false;
+      if (duration) voiceHintTimer = setTimeout(() => {
+        if (notice.textContent === message) notice.hidden = true;
+      }, duration);
+    }
+    function syncVoiceInput() {
+      const control = byId('voice-input');
+      const phase = voiceInput?.phase;
+      const blocked = !token || view !== 'chat' || field.disabled || sending || uploading || feedDiscussionBusy || executionModeSaving;
+      control.dataset.recording = String(phase === 'recording');
+      control.setAttribute('aria-pressed', String(phase === 'recording'));
+      control.setAttribute('aria-busy', String(phase === 'starting' || phase === 'transcribing'));
+      const label = phase === 'recording' ? '停止听写' : phase === 'starting' ? '取消麦克风请求' : phase === 'transcribing' ? '正在转写录音' : '语音输入';
+      control.setAttribute('aria-label', label);
+      control.title = label;
+      control.disabled = phase === 'transcribing' || phase === 'stopping' || !voiceInput && blocked;
+      byId('send').disabled = blocked || Boolean(voiceInput);
+      byId('attach').disabled = field.disabled || sending || uploading || Boolean(voiceInput);
+    }
+    function currentVoiceInput(session) {
+      return voiceInput === session && !session.cancelled && session.selection === selectionVersion && session.token === token && view === 'chat';
+    }
+    function finishVoiceInput(session) {
+      clearTimeout(session.timer);
+      if (voiceInput !== session) return;
+      voiceInput = undefined;
+      syncVoiceInput();
+    }
+    function stopVoiceInput(cancel = false) {
+      const session = voiceInput;
+      if (!session || session.phase === 'stopping' && !cancel) return;
+      session.cancelled ||= cancel;
+      session.phase = 'stopping';
+      try { session.stop(); }
+      catch (failure) {
+        if (!cancel) voiceHint(failure.message || '听写已停止，请重试。');
+        finishVoiceInput(session);
+      }
+      if (cancel) finishVoiceInput(session);
+      syncVoiceInput();
+    }
+    function insertVoiceText(session, text) {
+      if (!currentVoiceInput(session)) return;
+      if (field.value.slice(session.offset, session.offset + session.inserted.length) !== session.inserted) {
+        throw new Error('输入内容已变化，请停止听写后重试。');
+      }
+      const inserted = session.space + text.trim();
+      const value = field.value.slice(0, session.offset) + inserted + field.value.slice(session.offset + session.inserted.length);
+      if (value.length > field.maxLength) throw new Error('消息已达到 32000 字符，请先发送或缩短内容。');
+      field.value = value;
+      session.inserted = inserted;
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    function encodeVoiceWav(chunks, samples, sampleRate) {
+      const data = new DataView(new ArrayBuffer(44 + samples * 2));
+      const write = (offset, text) => {
+        for (let index = 0; index < text.length; index++) data.setUint8(offset + index, text.charCodeAt(index));
+      };
+      write(0, 'RIFF'); data.setUint32(4, 36 + samples * 2, true); write(8, 'WAVE');
+      write(12, 'fmt '); data.setUint32(16, 16, true); data.setUint16(20, 1, true);
+      data.setUint16(22, 1, true); data.setUint32(24, sampleRate, true);
+      data.setUint32(28, sampleRate * 2, true); data.setUint16(32, 2, true); data.setUint16(34, 16, true);
+      write(36, 'data'); data.setUint32(40, samples * 2, true);
+      let offset = 44;
+      for (const chunk of chunks) for (const value of chunk) {
+        const sample = Math.max(-1, Math.min(1, value));
+        data.setInt16(offset, Math.round(sample * (sample < 0 ? 0x8000 : 0x7fff)), true);
+        offset += 2;
+      }
+      return new Blob([data.buffer], { type: 'audio/wav' });
+    }
+    async function recordVoiceClip(session, AudioContext) {
+      const context = new AudioContext({ sampleRate: 16000 });
+      let stream, source, processor, muted;
+      const chunks = [];
+      let samples = 0;
+      try {
+        await context.resume();
+        if (!currentVoiceInput(session)) return;
+        stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 }, video: false });
+        if (!currentVoiceInput(session)) return;
+        source = context.createMediaStreamSource(stream);
+        processor = context.createScriptProcessor(4096, 1, 1);
+        muted = context.createGain();
+        muted.gain.value = 0;
+        const limit = Math.min(context.sampleRate * 60, Math.floor((5 * 1024 * 1024 - 44) / 2));
+        const stopped = new Promise(resolve => { session.stop = resolve; });
+        processor.onaudioprocess = event => {
+          if (session.phase !== 'recording') return;
+          const chunk = event.inputBuffer.getChannelData(0).slice(0, limit - samples);
+          chunks.push(chunk);
+          samples += chunk.length;
+          if (samples >= limit) stopVoiceInput();
+        };
+        source.connect(processor); processor.connect(muted); muted.connect(context.destination);
+        session.phase = 'recording';
+        session.timer = setTimeout(() => stopVoiceInput(), 60000);
+        syncVoiceInput();
+        voiceHint('正在录音，点击麦克风结束；最长 60 秒。');
+        await stopped;
+        if (!currentVoiceInput(session)) return;
+        if (!samples) throw new Error('录音太短，请再试一次。');
+        return encodeVoiceWav(chunks, samples, context.sampleRate);
+      } finally {
+        clearTimeout(session.timer);
+        if (processor) { processor.onaudioprocess = null; processor.disconnect(); }
+        source?.disconnect(); muted?.disconnect();
+        stream?.getTracks().forEach(track => track.stop());
+        if (context.state !== 'closed') await context.close();
+      }
+    }
+    async function startVoiceInput() {
+      if (voiceInput) { stopVoiceInput(); return; }
+      if (!token || view !== 'chat' || field.disabled || sending || uploading || feedDiscussionBusy || executionModeSaving) return;
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!SpeechRecognition && !(directory?.voiceNoteAvailable && navigator.mediaDevices?.getUserMedia && AudioContext)) {
+        voiceHint('当前环境未启用本地听写；可在配置中添加 SILICONFLOW_API_KEY 或 realtimeVoice 启用语音能力。');
+        return;
+      }
+      const session = { selection: selectionVersion, token, phase: 'starting', cancelled: false,
+        offset: field.value.length, inserted: '', space: field.value && !/\s$/.test(field.value) ? ' ' : '' };
+      session.stop = () => finishVoiceInput(session);
+      voiceInput = session;
+      syncVoiceInput();
+      if (SpeechRecognition) {
+        try {
+          const recognition = new SpeechRecognition();
+          recognition.lang = 'zh-CN'; recognition.interimResults = true; recognition.continuous = false;
+          session.stop = () => session.cancelled ? recognition.abort() : recognition.stop();
+          recognition.onresult = event => {
+            try { insertVoiceText(session, Array.from(event.results, result => result[0].transcript).join('')); }
+            catch (failure) { voiceHint(failure.message); stopVoiceInput(true); }
+          };
+          recognition.onerror = event => {
+            if (currentVoiceInput(session)) voiceHint(event.error === 'not-allowed' || event.error === 'service-not-allowed'
+              ? '无法使用麦克风，请允许浏览器访问后重试。' : event.error === 'no-speech' ? '没有听到清晰语音，可以再试一次。' : '本次听写未完成，请重试。');
+            finishVoiceInput(session);
+          };
+          recognition.onend = () => finishVoiceInput(session);
+          recognition.start();
+          session.phase = 'recording';
+          session.timer = setTimeout(() => stopVoiceInput(), 60000);
+          syncVoiceInput();
+        } catch (failure) { voiceHint(failure.message || '无法开始听写，请稍后重试。'); finishVoiceInput(session); }
+        return;
+      }
+      try {
+        const clip = await recordVoiceClip(session, AudioContext);
+        if (!clip || !currentVoiceInput(session)) return;
+        session.phase = 'transcribing';
+        session.stop = () => finishVoiceInput(session);
+        syncVoiceInput();
+        voiceHint('正在转写录音…', 0);
+        const result = await api('/voice-transcribe', clip, 'audio/wav');
+        if (!currentVoiceInput(session)) return;
+        insertVoiceText(session, result.text);
+        field.focus();
+        voiceHint('已将语音加入输入框。');
+      } catch (failure) {
+        if (currentVoiceInput(session)) voiceHint(failure.name === 'NotAllowedError' || failure.name === 'SecurityError'
+          ? '无法使用麦克风，请允许浏览器访问后重试。' : failure.message || '语音转写未完成，请重试。');
+      } finally { finishVoiceInput(session); }
+    }
     ${workbenchFollowupScript}
     ${followupsViewScript}
     ${reportViewScript}
@@ -850,10 +1050,12 @@ export const workbenchPage = String.raw`<!doctype html>
       if (!executionModeSaving) executionMode = directory.preferences?.executionMode || 'direct';
       renderSidebar();
       renderAssistantChoice();
+      if (view === 'chat' && !selected) byId('column').replaceChildren(empty());
       if (view === 'inbox') renderInbox();
       if (searchDialog.open) renderSearch();
     }
     function changeView(name) {
+      if (name !== 'chat') stopVoiceInput(true);
       closeFeedMenu();
       if (name !== 'inbox' && feedSettingsDialog.open) feedSettingsDialog.close();
       view = name;
@@ -893,6 +1095,7 @@ export const workbenchPage = String.raw`<!doctype html>
       control.disabled = Boolean(selected) || sending || uploading;
       control.title = selected ? '当前会话保留原助手；新对话可重新选择。' : '选择本次新对话的助手';
       byId('assistant-select-label').hidden = !token || view !== 'chat';
+      byId('voice-call-btn').hidden = !(token && view === 'chat' && selected && directory?.voiceCallAvailable);
       const modeControl = byId('execution-mode-toggle');
       const mode = selected ? current?.executionMode || executionMode : executionMode;
       const direct = mode === 'direct';
@@ -1041,6 +1244,24 @@ export const workbenchPage = String.raw`<!doctype html>
       const node = element('div', '', 'empty');
       node.append(createHeroCompanion(), element('h2', '今天，想做成什么？'));
       node.append(element('p', '直接提问，或添加文件，让我帮你处理一件事。'));
+      if (!selected && directory && !directory.model && !onboardingDismissed) {
+        const setup = element('section', '', 'onboarding-setup');
+        setup.setAttribute('aria-label', '首次使用快速配置');
+        const head = element('div', '', 'onboarding-head');
+        const dismiss = button('×', () => {
+          onboardingDismissed = true;
+          sessionStorage.setItem('kada.onboarding.dismissed', 'true');
+          setup.remove();
+        }, 'onboarding-dismiss');
+        dismiss.setAttribute('aria-label', '关闭首次使用快速配置');
+        head.append(element('h3', '首次使用快速配置'), dismiss);
+        const shortcuts = element('div', '', 'onboarding-shortcuts');
+        shortcuts.append(button('配置模型', () => openLink('model'), 'onboarding-shortcut'),
+          button('设置动态偏好', () => openInbox(), 'onboarding-shortcut'),
+          button('查看长期记忆', () => openLink('memory'), 'onboarding-shortcut'));
+        setup.append(head, shortcuts);
+        node.append(setup);
+      }
       return node;
     }
     function messageRow(message) {
@@ -1593,6 +1814,8 @@ export const workbenchPage = String.raw`<!doctype html>
       byId('attach').disabled = blocked || sending || uploading;
       byId('reference-existing').disabled = blocked || sending || uploading;
       byId('reference-remove').disabled = sending || uploading;
+      if (blocked) stopVoiceInput(true);
+      syncVoiceInput();
       field.placeholder = current?.userQuestion ? '答复 Kada…' : current ? '继续交代…' : '给 Kada 发消息…';
       syncQuestionChoices();
       syncDockedPreview();
@@ -1609,6 +1832,7 @@ export const workbenchPage = String.raw`<!doctype html>
       label.hidden = !value;
     }
     async function select(id, remember = true) {
+      stopVoiceInput(true);
       chatDrafts.set(selected || 'new',{message:field.value,reference,referenceName,draft,fileUpload});
       reportView=undefined;
       if (followupDialog.open) followupDialog.close();
@@ -1703,7 +1927,7 @@ export const workbenchPage = String.raw`<!doctype html>
     }
     async function send(event) {
       event.preventDefault();
-      if (sending || uploading || feedDiscussionBusy || executionModeSaving || !field.value.trim()) return;
+      if (sending || uploading || voiceInput || feedDiscussionBusy || executionModeSaving || !field.value.trim()) return;
       const message = field.value.trim();
       const id = selected;
       const version = selectionVersion;
@@ -1722,6 +1946,7 @@ export const workbenchPage = String.raw`<!doctype html>
       byId('send').disabled = true;
       field.readOnly = true;
       byId('attach').disabled = true;
+      syncVoiceInput();
       syncQuestionChoices();
       error();
       try {
@@ -1909,6 +2134,20 @@ export const workbenchPage = String.raw`<!doctype html>
       } catch (failure) { error(failure.message); }
       finally { executionModeSaving = false; renderChat(); }
     });
+    byId('voice-input').addEventListener('click', () => void startVoiceInput());
+    byId('voice-call-btn').addEventListener('click', async () => {
+      if (!token || view !== 'chat' || !selected || !directory?.voiceCallAvailable) return;
+      const control = byId('voice-call-btn'), id = selected, version = selectionVersion;
+      stopVoiceInput(true);
+      control.disabled = true;
+      error();
+      try {
+        const result = await api(taskPath(id) + '/voice-call', {});
+        if (selected === id && version === selectionVersion && view === 'chat') window.open(result.url, '_blank', 'noopener');
+      } catch (failure) { if (selected === id && version === selectionVersion && view === 'chat') error(failure.message); }
+      finally { control.disabled = false; }
+    });
+    window.addEventListener('pagehide', () => stopVoiceInput(true));
     byId('open-workboard').addEventListener('click',()=>openLink('workboard'));
     workspacePopover(byId('settings-popover'));
     workspacePopover(byId('attachment-menu'));
@@ -1919,7 +2158,7 @@ export const workbenchPage = String.raw`<!doctype html>
     });
     byId('attachment-file').addEventListener('change', async event => {
       const file = event.target.files?.[0];
-      if (!file || sending || uploading) return;
+      if (!file || sending || uploading || voiceInput) return;
       if (file.size > 5 * 1024 * 1024) { error('每个文件最多 5 MiB，请选择较小的文件。'); return; }
       if (!fileUpload || fileUpload.file.name !== file.name || fileUpload.file.size !== file.size || fileUpload.file.lastModified !== file.lastModified) fileUpload = { file, id: crypto.randomUUID() };
       const attempt = fileUpload, version = selectionVersion;

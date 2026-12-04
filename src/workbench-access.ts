@@ -20,6 +20,8 @@ import { importWorkbenchFile, workbenchFileMaxBytes, WorkbenchFileError } from '
 import { workbenchMarkdown } from './workbench-markdown.js';
 import { workbenchOverview } from './workbench-overview.js';
 import { WorkbenchFeedError } from './workbench-feed-store.js';
+import { VoiceCallError } from './voice-calls.js';
+import { validateVoiceClip, siliconFlowVoiceTranscriber, voiceClipLimit, VoiceNoteError } from './voice-notes.js';
 
 const prefix = '/workbench';
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
@@ -47,7 +49,8 @@ async function taskMessage(input: Record<string, unknown>, project: string) {
 
 export function createWorkbenchAccess(runtime: LocalRuntime, origin: string,
   readBody: (req: IncomingMessage) => Promise<Record<string, unknown>>, links: Readonly<Record<string, Link>>,
-  issuePage: ReturnType<typeof createPagePreviews>['issue']) {
+  issuePage: ReturnType<typeof createPagePreviews>['issue'],
+  options?: { voiceCallLink?: (taskId: string) => Promise<{ url: string }> }) {
   const host = new URL(origin).host;
   const sessions = createLocalBrowserSessions();
   const reportDownloads = new Map<string, { name: string; bytes: Buffer; expiresAt: number }>();
@@ -74,6 +77,7 @@ export function createWorkbenchAccess(runtime: LocalRuntime, origin: string,
     if (path === prefix && req.method === 'GET') {
       const nonce = randomBytes(18).toString('base64url');
       res.writeHead(200, { ...viewHeaders, 'Content-Type': 'text/html; charset=utf-8',
+        'Permissions-Policy': 'microphone=(self), camera=(), geolocation=()',
         'Content-Security-Policy': `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; img-src 'self' data:; media-src 'self'; connect-src 'self'; frame-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'` });
       res.end(workbenchPage.replace('__WORKBENCH_NONCE__', nonce));
       return true;
@@ -140,6 +144,28 @@ export function createWorkbenchAccess(runtime: LocalRuntime, origin: string,
     const project = sessions.scope(req.headers.authorization);
     if (!project) return send(401, { error: '请从 Kada 打开工作台。' });
     if ((await Workspace.open(project, { create: false })).root !== project) return send(409, { error: '工作区位置已变化，请重新打开。' });
+    if (path === prefix + '/voice-transcribe' && req.method === 'POST') {
+      if (req.headers['content-type']?.split(';')[0]?.trim().toLowerCase() !== 'audio/wav') {
+        return send(415, { error: '请发送 audio/wav 格式的录音。' });
+      }
+      if (Number(req.headers['content-length']) > voiceClipLimit) return send(413, { error: '每段录音最多 5 MiB。' });
+      const chunks: Buffer[] = [];
+      let bytes = 0;
+      for await (const chunk of req) {
+        bytes += chunk.length;
+        if (bytes > voiceClipLimit) return send(413, { error: '每段录音最多 5 MiB。' });
+        chunks.push(Buffer.from(chunk));
+      }
+      try {
+        const buffer = Buffer.concat(chunks);
+        validateVoiceClip(buffer);
+        const text = await siliconFlowVoiceTranscriber()(buffer);
+        return send(200, { text });
+      } catch (error) {
+        if (error instanceof VoiceNoteError) return send(error.status, { error: error.message });
+        throw error;
+      }
+    }
     const upload = /^\/workbench\/files\/([a-f0-9-]{36})$/.exec(path);
     if (upload && req.method === 'PUT') {
       try {
@@ -218,6 +244,8 @@ export function createWorkbenchAccess(runtime: LocalRuntime, origin: string,
         inbox: await runtime.notifications(project),
         brief: await runtime.dailyBrief.refresh(project),
         model: await runtime.providers.selected(runtime.config.model, project) ?? null,
+        voiceCallAvailable: Boolean(runtime.config.realtimeVoice && options?.voiceCallLink),
+        voiceNoteAvailable: Boolean(process.env.SILICONFLOW_API_KEY?.trim()),
         assistants: (await runtime.assistants.list(project)).filter(item => !item.archived)
           .map(({ id, revision, name, description }) => ({ id, revision, name, description })),
       });
@@ -258,7 +286,7 @@ export function createWorkbenchAccess(runtime: LocalRuntime, origin: string,
       }
     }
 
-    const route = /^\/workbench\/threads\/([a-f0-9-]{36})(?:\/(messages|confirm|read|pause|resume|cancel|queue\/(?:initial|work-\d+)\/(?:cancel|retry|edit|up|down|stop)|approvals\/(?:[a-f0-9-]{36}:)?\d+\/(?:allow|deny)|files\/(\d+)\/(preview|open)))?$/.exec(path);
+    const route = /^\/workbench\/threads\/([a-f0-9-]{36})(?:\/(messages|voice-call|confirm|read|pause|resume|cancel|queue\/(?:initial|work-\d+)\/(?:cancel|retry|edit|up|down|stop)|approvals\/(?:[a-f0-9-]{36}:)?\d+\/(?:allow|deny)|files\/(\d+)\/(preview|open)))?$/.exec(path);
     if (!route || !uuid.test(route[1]!)) return send(404, { error: '当前工作台没有该入口。' });
     const [, id, action, index, fileAction] = route;
     const meta = await findTask(id!);
@@ -300,6 +328,16 @@ export function createWorkbenchAccess(runtime: LocalRuntime, origin: string,
         files, before: history.before, messages, archived: Boolean(meta.thread?.archivedAt), followUp: await workbenchFollowUp(runtime, meta) });
     }
     if (req.method !== 'POST' || !action) return send(405, { error: '当前请求不支持该操作。' });
+    if (action === 'voice-call') {
+      if (!runtime.config.realtimeVoice || !options?.voiceCallLink) {
+        return send(409, { error: '请先在 config.json 配置 realtimeVoice 后再发起实时通话。' });
+      }
+      try { return send(200, await options.voiceCallLink(meta.id)); }
+      catch (error) {
+        if (error instanceof VoiceCallError) return send(error.status, { error: error.message });
+        throw error;
+      }
+    }
     const input = await readBody(req);
     const queue=/^queue\/(initial|work-\d+)\/(cancel|retry|edit|up|down|stop)$/.exec(action);
     if(queue){

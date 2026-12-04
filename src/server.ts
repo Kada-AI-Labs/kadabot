@@ -25,6 +25,9 @@ import { persistentCloudModels } from "./models.js";
 import { createModelLoginAccess } from "./model-login.js";
 import { createDailyBudgetAccess } from "./daily-budget-access.js";
 import { createTeachingAccess } from "./teaching-access.js";
+import { createMemoryManagementAccess } from './memory-management-access.js';
+import { createSkillsCatalogAccess } from './skills-catalog-access.js';
+import { createChannelsHubAccess } from './channels-hub-access.js';
 import { errorText } from "./util.js";
 import { taskView } from "./task-view.js";
 import { MemoryMutationError } from "./user-memory.js";
@@ -147,6 +150,9 @@ export async function serve(config: Config, options?: RuntimeOptions) {
   let modelLogins: ReturnType<typeof createModelLoginAccess>;
   let dailyBudgetBrowser: ReturnType<typeof createDailyBudgetAccess>;
   let teachingBrowser: ReturnType<typeof createTeachingAccess>;
+  let memoryBrowser: ReturnType<typeof createMemoryManagementAccess>;
+  let skillsBrowser: ReturnType<typeof createSkillsCatalogAccess>;
+  let channelsBrowser: ReturnType<typeof createChannelsHubAccess>;
   let pushRun: Promise<void> | undefined;
   let pushTimer: NodeJS.Timeout | undefined;
   const githubAbort = new AbortController();
@@ -201,6 +207,9 @@ export async function serve(config: Config, options?: RuntimeOptions) {
       if (modelLogins && await modelLogins.handle(req, res, url)) return;
       if (dailyBudgetBrowser && await dailyBudgetBrowser.handle(req, res, url)) return;
       if (teachingBrowser && await teachingBrowser.handle(req, res, url)) return;
+      if (memoryBrowser && await memoryBrowser.handle(req, res, url)) return;
+      if (skillsBrowser && await skillsBrowser.handle(req, res, url)) return;
+      if (channelsBrowser && await channelsBrowser.handle(req, res, url)) return;
       if (await remote(req,res)) return;
       if (await workbench.handle(req, res, url)) return;
       if (await workboard.handle(req, res, url)) return;
@@ -1217,6 +1226,9 @@ export async function serve(config: Config, options?: RuntimeOptions) {
       workspace => runtime!.providers.selected(config.model, workspace));
     assistantTeams=createAssistantTeamsAccess(runtime,`http://127.0.0.1:${config.port}`,body,projectAssistants.link);
     voiceCalls=createVoiceCallAccess(runtime,`http://127.0.0.1:${config.port}`,body);
+    memoryBrowser = createMemoryManagementAccess(runtime, `http://127.0.0.1:${config.port}`, body);
+    skillsBrowser = createSkillsCatalogAccess(runtime, `http://127.0.0.1:${config.port}`, body);
+    channelsBrowser = createChannelsHubAccess(runtime, devices, `http://127.0.0.1:${config.port}`, body);
     pagesBrowser=createSavedPagesAccess(savedPages,runtime,pagePreviews,`http://127.0.0.1:${config.port}`,req=>body(req,820000),organizations);
     const templateAccess: TemplateRequestAccess = async (peer, slug, expected, work) => {
       const admitted = await devices.withPairedDevice(peer.tokenHash, async device => {
@@ -1256,6 +1268,9 @@ export async function serve(config: Config, options?: RuntimeOptions) {
       modelLogin: async () => modelLogins.create(),
       dailyBudget: async () => dailyBudgetBrowser.link(),
       teaching: teachingBrowser.link,
+      memory: memoryBrowser.link,
+      skills: skillsBrowser.link,
+      channels: channelsBrowser.link,
       assistants: projectAssistants.link,
       teams: assistantTeams.link,
       mcp: projectMcp.link,
@@ -1267,7 +1282,7 @@ export async function serve(config: Config, options?: RuntimeOptions) {
       gmailWatches: gmailWatchBrowser.link,
       calendarWatches: calendarWatchBrowser.link,
       logins: browserLoginBrowser.link,
-    }, pagePreviews.issue);
+    }, pagePreviews.issue, { voiceCallLink: voiceCalls.link });
     remote = createRemoteHandler(runtime,{directory:join(config.dataDir,'remote'),origin:config.remoteOrigin ?? `http://127.0.0.1:${config.port}`,
       computers:config.remoteComputers,devices:()=>devices.credentials(),sharedDevices:devices,nativeClients:nativeMobile,assistantSettings:projectAssistants.settings,organizations,templates,templateRequests,pages:savedPages,cloudDesktops:sharedCloudDesktops,cloudManagement:sharedCloudManagement,systemDesktops:sharedSystemDesktops,...(config.nativeMobile?.pushRelayOrigin?{nativePush:{relayOrigin:config.nativeMobile.pushRelayOrigin,computerId:String((await nativeMobile.status()).id)}}:{}),push:config.remotePush && Boolean(config.remoteOrigin)});
     cloudDesktopViewer.attach(server);

@@ -119,12 +119,10 @@ export class WorkbenchFeedStore {
       return settings;
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-      const settings: WorkbenchFeedSettings = {
+      return {
         enabled: true, scheduleTime: '08:00',
         timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC', instructions: '',
       };
-      await this.saveSettings(workspace, settings);
-      return settings;
     }
   }
   private saveSettings(workspace: string, settings: WorkbenchFeedSettings): Promise<void> {
