@@ -16,12 +16,14 @@ export function chartPage(nonce: string, chart: unknown) {
   main { display: flex; flex-direction: column; min-height: min(860px, calc(100dvh - 2 * var(--window-block-gutter)));
     max-height: calc(100dvh - 2 * var(--window-gutter)); overflow: hidden; margin-block-end: 12px; }
   .kada-titlebar { display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, 2fr) minmax(max-content, 1fr);
-    align-items: center; gap: 12px; min-height: clamp(54px, 5.2vw, 79px);
-    padding-inline: clamp(15px, 2vw, 30px); font-size: clamp(15px, 1.3vw, 20px); }
-  .kada-titlebar h1 { text-align: center; font-size: 1.14em; }
-  .kada-title-identity { font-weight: 650; width: max-content; border-right: 1px solid var(--line); padding-right: 20px; }
-  .kada-brand-mark { width: clamp(28px, 3vw, 46px); height: clamp(28px, 3vw, 46px); }
-  .kada-action-row button { padding-inline: .85em; min-height: clamp(36px, 3.1vw, 48px); }
+    align-items: center; gap: 12px; min-height: 54px; padding: 8px 18px; font-size: 13px;
+    background: var(--toolbar); border-bottom: 1px solid var(--line);
+    -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3); }
+  .kada-titlebar h1 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    text-align: center; font-size: 14px; font-weight: 600; }
+  .kada-title-identity { font-weight: 650; width: max-content; border-right: 1px solid var(--line); padding-right: 16px; }
+  .kada-brand-mark { width: 28px; height: 28px; }
+  .kada-action-row button { padding-inline: 10px; min-height: 36px; font-size: 13px; }
   #download { display: inline-flex; align-items: center; gap: .55em; }
   #download .workspace-icon { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor;
     stroke-width: 1.55; stroke-linecap: round; stroke-linejoin: round; }
@@ -30,28 +32,32 @@ export function chartPage(nonce: string, chart: unknown) {
   #show-data::after { content: ''; display: inline-block; width: .45em; height: .45em; margin-left: .65em;
     border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-.13em) rotate(45deg); }
   #show-data[aria-expanded=true]::after { transform: rotate(225deg); }
-  .kada-content { min-height: 0; overflow: auto; padding: clamp(24px, 4.8vw, 74px) clamp(18px, 8.4vw, 129px) 38px; }
-  #chart-title { margin: 0; font-size: clamp(24px, 3vw, 46px); font-weight: 550;
-    line-height: 1.2; letter-spacing: -.025em; overflow-wrap: anywhere; }
-  .chart-summary { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 3px 20px;
-    margin-top: clamp(12px, 1.85vw, 28px); color: var(--muted); }
-  #chart-subtitle { min-width: 0; margin: 0 auto 0 0; font-size: clamp(15px, 1.65vw, 25px); overflow-wrap: anywhere; }
-  #legend { display: flex; justify-content: flex-end; flex-wrap: wrap; min-width: 0; gap: 3px 20px;
-    font-size: clamp(14px, 1.4vw, 21px); }
-  #legend label { display: flex; min-height: 42px; align-items: center; gap: .65em; padding: 3px 5px;
-    max-width: 100%; border-radius: var(--control-radius); cursor: pointer; overflow-wrap: anywhere; }
-  #legend label:has(input:focus-visible) { outline: 2px solid var(--focus); }
-  #legend label:has(input:not(:checked)) { text-decoration: line-through; }
+  .kada-content { min-height: 0; overflow: auto; padding: 24px clamp(18px, 3vw, 36px) 28px; }
+  #chart-title { margin: 0; font-size: 24px; font-weight: 650;
+    line-height: 1.3; letter-spacing: -.02em; overflow-wrap: anywhere; }
+  .chart-summary { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 12px 20px;
+    margin-top: 16px; color: var(--muted); }
+  #chart-subtitle { min-width: 0; margin: 0 auto 0 0; font-size: 14px; overflow-wrap: anywhere; }
+  #legend { display: flex; justify-content: flex-end; flex-wrap: wrap; min-width: 0; gap: 6px;
+    font-size: 13px; }
+  #legend label { display: flex; min-height: 36px; align-items: center; gap: 8px; padding: 5px 9px;
+    max-width: 100%; border: 1px solid var(--line); border-radius: var(--control-radius);
+    background: var(--panel); color: var(--ink); cursor: pointer; overflow-wrap: anywhere; }
+  #legend label:hover { background: var(--hover); }
+  #legend label:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+  #legend label:has(input:not(:checked)) { color: var(--muted); text-decoration: line-through; background: transparent; }
   #legend input { position: absolute; width: 1px; height: 1px; margin: 0; clip-path: inset(50%); }
   .swatch { display: grid; place-items: center; width: 1.6em; height: 1em;
     background: linear-gradient(var(--series), var(--series)) center / 100% 2px no-repeat; flex: none; }
-  .swatch::after { content: ''; width: .55em; aspect-ratio: 1; border: 2px solid var(--series); border-radius: 50%; background: white; }
-  .plot { overflow: auto; }
-  canvas { display: block; width: 100%; min-width: 500px; height: auto; background: white; }
+  .swatch::after { content: ''; width: .55em; aspect-ratio: 1; border: 2px solid var(--series); border-radius: 50%; background: var(--surface); }
+  .plot { min-width: 0; overflow: auto; margin-top: 12px; }
+  canvas { display: block; width: 100%; min-width: 500px; height: auto; background: var(--surface); }
   .data { overflow-x: auto; border-top: 1px solid var(--line); margin-top: 14px; }
-  table { border-collapse: collapse; margin-top: 10px; width: 100%; font-variant-numeric: tabular-nums; }
-  th, td { padding: 7px 10px; border-bottom: 1px solid var(--line); text-align: start; }
-  th { overflow-wrap: anywhere; }
+  table { border-collapse: collapse; margin-top: 10px; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: start; }
+  th { font-weight: 600; overflow-wrap: anywhere; }
+  thead th { background: var(--panel); color: var(--muted); }
+  td, th:not(:first-child) { text-align: end; }
   @media (max-width: 680px) {
     body { align-items: start; }
     main { min-height: 100dvh; max-height: none; margin-block-end: 0; }
@@ -60,6 +66,7 @@ export function chartPage(nonce: string, chart: unknown) {
     .kada-title-identity { padding-right: 12px; }
     .kada-action-row { grid-column: 1 / -1; }
     .kada-action-row button { min-height: 44px; }
+    #legend label { min-height: 44px; }
   }
 </style>
 </head>
@@ -92,8 +99,7 @@ ${workspaceIcons}
 const chart = JSON.parse(document.querySelector('#chart').textContent);
 const canvas = document.querySelector('#plot');
 const context = canvas.getContext('2d');
-const colors = ['#4b87bf', '#8b67bb', '#176b56', '#a04c24', '#656316', '#a23c5a'];
-const theme = getComputedStyle(document.documentElement);
+const colors = ['#7040bf', '#0f764b', '#2563eb', '#d97706', '#db2777', '#475569'];
 const visible = chart.series.map(() => true);
 const active = document.querySelector('#legend');
 document.querySelector('#heading').textContent = chart.title;
@@ -129,7 +135,7 @@ chart.labels.forEach((name, index) => {
 chart.series.forEach((series, index) => {
   const label = document.createElement('label'), control = document.createElement('input');
   const swatch = document.createElement('span');
-  swatch.className = 'swatch'; swatch.style.setProperty('--series', colors[index]); swatch.setAttribute('aria-hidden', 'true');
+  swatch.className = 'swatch'; swatch.style.setProperty('--series', index === 0 ? 'var(--brand)' : colors[index]); swatch.setAttribute('aria-hidden', 'true');
   control.type = 'checkbox'; control.checked = true;
   control.addEventListener('change', () => { visible[index] = control.checked; draw(); });
   label.append(control, swatch, series.name); active.append(label);
@@ -150,7 +156,10 @@ const tickCount = Math.round((upper - lower) / tick);
 const tickLabel = new Intl.NumberFormat('zh-CN', { maximumSignificantDigits: 6 });
 
 function draw() {
-  const series = chart.series.map((value, index) => ({ ...value, color: colors[index] })).filter((_, index) => visible[index]);
+  const theme = getComputedStyle(document.documentElement);
+  const surface = theme.getPropertyValue('--surface').trim();
+  const series = chart.series.map((value, index) => ({ ...value,
+    color: index === 0 ? theme.getPropertyValue('--brand').trim() : colors[index] })).filter((_, index) => visible[index]);
   const left = 92, right = 1194, top = 63, bottom = 433;
   const gap = (right - left) / chart.labels.length;
   const lineInset = (right - left) * .085;
@@ -160,7 +169,8 @@ function draw() {
   };
   const height = value => bottom - (value - lower) * (bottom - top) / (upper - lower);
   context.clearRect(0, 0, canvas.width, canvas.height);
-  context.font = '25px ' + theme.getPropertyValue('--ui-font').trim();
+  context.fillStyle = surface; context.fillRect(0, 0, canvas.width, canvas.height);
+  context.font = '22px ' + theme.getPropertyValue('--ui-font').trim();
   context.lineWidth = 1; context.strokeStyle = theme.getPropertyValue('--line').trim(); context.beginPath();
   context.fillStyle = theme.getPropertyValue('--muted').trim(); context.textAlign = 'right';
   for (let i = 0; i <= tickCount; i++) {
@@ -176,6 +186,7 @@ function draw() {
   if (chart.type === 'bar') { context.moveTo(left, height(0)); context.lineTo(right, height(0)); }
   context.stroke();
   context.textAlign = 'center';
+  context.fillStyle = theme.getPropertyValue('--ink').trim();
   const step = Math.ceil(chart.labels.length / 8);
   chart.labels.forEach((label, index) => {
     if (index % step === 0) context.fillText(label, point(index), bottom + 37, Math.min(160, gap * step - 6));
@@ -199,11 +210,12 @@ function draw() {
     context.stroke();
     row.values.forEach((value, index) => {
       context.beginPath(); context.arc(point(index), height(value), 6, 0, 2 * Math.PI);
-      context.fillStyle = '#fff'; context.fill(); context.stroke();
+      context.fillStyle = surface; context.fill(); context.stroke();
     });
   });
 }
 draw();
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
 </script>
 </body>
 </html>`;

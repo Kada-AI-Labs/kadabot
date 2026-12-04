@@ -1,51 +1,96 @@
 export const followupsViewStyle = String.raw`
-  .followups-view { min-height: 0; overflow: auto; padding: 28px 27px; }
-  .followups-layout { display: grid; grid-template-columns: minmax(420px, 1.45fr) minmax(300px, 1fr); min-height: 100%; gap: 25px; }
-  .followups-main { min-width: 0; }
-  .followups-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
-  .followups-heading h2 { font-size: 32px; font-weight: 600; }
-  .followups-heading button { min-height: 42px; padding-inline: 20px; font-size: 18px; }
-  .followups-tabs { display: flex; border: 1px solid var(--line); border-radius: 16px; padding: 5px; gap: 4px; }
-  .followups-tabs button { position: relative; flex: 1; padding: 7px 9px; border-radius: 12px; font-size: 17px; color: var(--muted); white-space: nowrap; }
-  .followups-tabs button + button::before { content: ""; position: absolute; inset-block: 7px; inset-inline-start: -3px; width: 1px; background: var(--line); }
-  .followups-tabs button[aria-pressed=true] { background: var(--brand-selection); color: var(--ink); }
-  .followups-search { display: flex; align-items: center; gap: 12px; border: 1px solid var(--line); border-radius: 13px; padding: 7px 15px; margin: 15px 0 25px; }
-  .followups-search input { flex: 1; min-width: 0; border: 0; background: transparent; outline: 0; font-size: 18px; }
-  .followups-search input::placeholder { color: var(--muted); opacity: 1; }
-  .followups-row { display: grid; grid-template-columns: 32px minmax(130px,1fr) auto minmax(130px,.7fr) 18px; gap: 14px; align-items: center;
-    width: 100%; text-align: start; padding: 13px 12px; border-bottom: 1px solid var(--line); border-radius: 0; }
-  .followups-row[aria-current=true] { background: var(--selected); border-radius: 13px; border-color: transparent; }
-  @media (hover: hover) { .followups-row:hover { background: var(--hover); } }
-  .followups-row > span { min-width: 0; }
-  .followups-row strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 20px; font-weight: 550; overflow-wrap: anywhere; }
-  .followups-row small { display: block; color: var(--muted); font-size: 15px; margin-top: 3px; }
-  .followups-state { display: inline-block; padding: 3px 13px; border-radius: 18px; font-size: 16px; font-weight: 450; background: #e3f5ed; color: #285c49; }
-  .followups-state[data-status=paused] { background: #eee9fa; color: #71608d; }
-  .followups-state[data-status=cancelled] { background: var(--panel); color: var(--muted); }
-  .followups-tabs button,.followups-inspector .actions button{font-weight:450;color:var(--ink);}
-  .followups-inspector .actions button.primary{color:white;}
-  .followups-next { font-size: 16px; border-left: 1px solid var(--line); padding-left: 14px; }
-  .followups-inspector { border-left: 1px solid var(--line); padding-left: 23px; min-width: 0; }
-  .followups-inspector h2 { font-size: 29px; font-weight: 600; line-height: 1.3; margin: 7px 0 12px; overflow-wrap: anywhere; }
-  .followups-inspector > p { font-size: 18px; color: var(--muted); }
-  .followups-inspector .actions { display: flex; gap: 12px; margin-block: 24px; }
-  .followups-inspector .actions button { flex: 1; min-height: 44px; font-size: 18px; border: 1px solid var(--control-line); }
-  .followups-facts { margin: 0; padding: 0; list-style: none; }
-  .followups-facts li { display: flex; gap: 17px; align-items: center; font-size: 19px; padding: 10px 0; overflow-wrap: anywhere; }
-  .followups-highlight { margin-top: 20px; padding: 13px 18px; display: flex; align-items: center; gap: 16px; background: #e6f7ef; border-radius: 13px; }
-  .followups-highlight strong { display: block; font-size: 24px; font-weight: 550; }
-  .followups-highlight small { display: block; color: var(--muted); font-size: 16px; }
-  .followups-recent { margin-top: 22px; }
-  .followups-recent h3 { font-size: 20px; font-weight: 550; margin: 0 0 12px; }
-  .followups-run { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 17px; }
-  .followups-run span { flex: 1; }
-  .followups-run button { color: var(--link); white-space: nowrap; }
-  .followups-empty { padding: 22px 10px; color: var(--muted); font-size: 17px; }
-  #followups-error { color: var(--error); margin-bottom: 12px; }
-  #new-followup-dialog label { display: block; margin-block: 14px 8px; }
-  #new-followup-source { width: 100%; font: inherit; min-height: 44px; }
-  @media(max-width:1100px) { .followups-layout { grid-template-columns: minmax(0,1fr); } .followups-inspector { border-left: 0; padding: 20px 0; border-top: 1px solid var(--line); } }
-  @media(max-width:680px) { .followups-view { padding: 20px 15px; } .followups-heading h2 { font-size: 25px; } .followups-row { grid-template-columns: 24px minmax(0,1fr) auto; gap: 9px; } .followups-row > .followups-next { grid-column: 2/-1; border: 0; padding: 0; } .followups-row > svg:last-child { display:none; } .followups-tabs { overflow-x:auto; } .followups-tabs button { font-size:14px; } }
+  #followups-view { min-height: 0; overflow: auto; padding: 24px; color: var(--ink, CanvasText); }
+  #followups-view .followups-layout { display: grid; grid-template-columns: minmax(0,1fr) minmax(280px,340px); align-items: start; min-height: 100%; gap: 20px; }
+  #followups-view .followups-main, #followups-inspector { min-width: 0; border: 1px solid var(--line, GrayText); border-radius: var(--panel-radius, 12px); padding: 20px; background: var(--surface, Canvas); }
+  #followups-view .followups-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+  #followups-view .followups-heading h2 { margin: 0; font-size: 22px; font-weight: 650; line-height: 1.3; letter-spacing: -.02em; }
+  #followups-view .followups-heading button { flex: none; min-height: 34px; padding: 6px 13px; font-size: 13px; }
+  #followups-view button.primary, #new-followup-dialog button.primary { background: var(--primary, CanvasText); color: var(--primary-fg, Canvas); border-color: var(--primary, CanvasText); }
+  #followups-view .followups-tabs { display: flex; gap: 3px; padding: 3px; border: 1px solid var(--line, GrayText); border-radius: var(--control-radius, 8px); background: var(--panel, Canvas); }
+  #followups-view .followups-tabs button { flex: 1; min-width: 0; min-height: 30px; padding: 5px 8px; border: 1px solid transparent; border-radius: 6px; background: transparent; font-size: 13px; font-weight: 500; color: var(--muted, GrayText); white-space: nowrap; }
+  #followups-view .followups-tabs button[aria-pressed=true] { background: var(--surface, Canvas); border-color: var(--line, GrayText); color: var(--ink, CanvasText); box-shadow: 0 1px 3px color-mix(in srgb, var(--ink, CanvasText) 10%, transparent); }
+  #followups-view .followups-tab-count { margin-inline-start: 4px; font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; }
+  #followups-view .followups-search { display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 6px 10px; margin: 14px 0 12px; border: 1px solid var(--control-line, GrayText); border-radius: var(--control-radius, 8px); background: var(--panel, Canvas); box-shadow: inset 0 1px 2px color-mix(in srgb, var(--ink, CanvasText) 4%, transparent); }
+  #followups-search-icon { display: flex; color: var(--muted, GrayText); }
+  #followups-view .followups-search input { flex: 1; min-width: 0; padding: 0; border: 0; background: transparent; font-size: 13px; line-height: 1.5; color: var(--ink, CanvasText); }
+  #followups-view .followups-search input::placeholder { color: var(--muted, GrayText); opacity: 1; }
+  #followups-view .followups-search:focus-within { outline: 2px solid var(--focus, Highlight); outline-offset: 2px; }
+  #followups-view .followups-search input:focus-visible { outline: none; }
+  #followups-view .followups-row { display: grid; grid-template-columns: 18px minmax(0,1fr) auto 14px; gap: 5px 10px; align-items: start; width: 100%; min-height: 80px; text-align: start; padding: 12px 10px; border: 1px solid transparent; border-bottom-color: var(--line, GrayText); border-radius: 0; background: transparent; color: var(--ink, CanvasText); }
+  #followups-view .followups-row[aria-current=true] { background: var(--brand-soft, var(--selected, Canvas)); border-color: var(--brand-border, var(--control-line, GrayText)); border-radius: var(--control-radius, 8px); }
+  #followups-view .followups-row > svg:first-child { grid-row: 1 / span 2; margin-top: 3px; color: var(--muted, GrayText); }
+  #followups-view .followups-row > svg:last-child { grid-column: 4; grid-row: 1 / span 2; align-self: center; width: 14px; color: var(--muted, GrayText); }
+  #followups-view .followups-copy { grid-column: 2; min-width: 0; }
+  #followups-view .followups-row strong { display: block; font-size: 14px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
+  #followups-view .followups-row small { display: block; margin-top: 3px; color: var(--muted, GrayText); font-size: 12.5px; line-height: 1.6; overflow-wrap: anywhere; }
+  #followups-view .followups-state { display: inline-flex; align-items: center; justify-self: start; padding: 2px 8px; border: 1px solid transparent; border-radius: 999px; font-size: 11px; font-weight: 500; line-height: 1.5; white-space: nowrap; background: var(--mint-bg, var(--panel, Canvas)); color: var(--mint-ink, var(--ink, CanvasText)); }
+  #followups-view .followups-state[data-status=paused] { background: var(--panel, Canvas); color: var(--muted, GrayText); }
+  #followups-view .followups-state:is([data-status=cancelled],[data-status=completed]) { background: transparent; border-color: var(--control-line, GrayText); color: var(--muted, GrayText); }
+  #followups-view .followups-next { display: block; grid-column: 2 / 4; padding: 0; border: 0; font-size: 12px; line-height: 1.5; font-variant-numeric: tabular-nums; color: var(--muted, GrayText); overflow-wrap: anywhere; }
+  #followups-inspector { background: var(--inspector-bg, var(--surface, Canvas)); }
+  #followups-view .followups-detail-heading { display: flex; align-items: start; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  #followups-view .followups-inspector h2 { flex: 1; min-width: 0; margin: 0; font-size: 18px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
+  #followups-view .followups-inspector > p { margin: 0; font-size: 13px; line-height: 1.65; color: var(--muted, GrayText); overflow-wrap: anywhere; }
+  #followups-view .followups-inspector .actions { display: flex; gap: 8px; margin-block: 18px; }
+  #followups-view .followups-inspector .actions:empty { display: none; }
+  #followups-view .followups-inspector .actions button { flex: 1; min-height: 34px; padding: 6px 10px; font-size: 13px; font-weight: 500; border: 1px solid var(--control-line, GrayText); border-radius: var(--control-radius, 8px); background: var(--surface, Canvas); color: var(--ink, CanvasText); }
+  #followups-view .followups-inspector .actions button.primary { background: var(--primary, CanvasText); border-color: var(--primary, CanvasText); color: var(--primary-fg, Canvas); }
+  #followups-view .followups-facts { margin: 0; padding: 0; border-top: 1px solid var(--line, GrayText); font-size: 13px; font-variant-numeric: tabular-nums; }
+  #followups-view .followups-facts > div { display: grid; grid-template-columns: 68px minmax(0,1fr); gap: 12px; border-bottom: 1px solid var(--line, GrayText); }
+  #followups-view .followups-facts dt { padding-block: 10px; color: var(--muted, GrayText); }
+  #followups-view .followups-facts dd { margin: 0; padding: 10px 0 10px 12px; border-left: 1px solid var(--line, GrayText); overflow-wrap: anywhere; }
+  #followups-view .followups-highlight { display: flex; align-items: start; gap: 9px; margin-top: 16px; padding: 12px; border-radius: var(--control-radius, 8px); background: var(--mint-bg, var(--panel, Canvas)); color: var(--mint-ink, var(--ink, CanvasText)); font-variant-numeric: tabular-nums; }
+  #followups-view .followups-highlight > svg { margin-top: 2px; }
+  #followups-view .followups-highlight strong { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
+  #followups-view .followups-highlight small { display: block; font-size: 12px; color: inherit; }
+  #followups-view .followups-recent { margin-top: 20px; }
+  #followups-view .followups-recent h3 { margin: 0 0 8px; font-size: 15px; font-weight: 600; }
+  #followups-view .followups-recent > p { margin: 0; font-size: 13px; line-height: 1.65; overflow-wrap: anywhere; }
+  #followups-view .followups-run { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line, GrayText); font-size: 12px; font-variant-numeric: tabular-nums; }
+  #followups-view .followups-run > svg { color: var(--muted, GrayText); }
+  #followups-view .followups-run-copy { display: grid; flex: 1; min-width: 0; gap: 3px; overflow-wrap: anywhere; }
+  #followups-view .followups-run small { font-size: 12px; color: var(--muted, GrayText); }
+  #followups-view .followups-run[data-status=completed] small { color: var(--mint-ink, var(--ink, CanvasText)); }
+  #followups-view .followups-report-link { min-height: 30px; padding: 4px 0 4px 8px; border: 0; background: transparent; color: var(--link, LinkText); font-size: 12px; white-space: nowrap; }
+  #followups-view .followups-empty { padding: 24px 10px; color: var(--muted, GrayText); font-size: 13px; line-height: 1.65; }
+  #followups-view .followups-mobile-back { display: none; }
+  #followups-error { color: var(--error, CanvasText); margin-bottom: 12px; font-size: 13px; }
+  #new-followup-dialog { background: var(--surface, Canvas); color: var(--ink, CanvasText); }
+  #new-followup-title { font-size: 18px; font-weight: 600; }
+  #new-followup-dialog label { display: block; margin-block: 14px 8px; font-size: 13px; }
+  #new-followup-source { width: 100%; min-height: 34px; font-size: 13px; }
+  #new-followup-error { color: var(--error, CanvasText); font-size: 13px; }
+  @media (hover: hover) {
+    #followups-view .followups-row:hover:not([aria-current=true]) { background: var(--hover, var(--panel, Canvas)); }
+    #followups-view .followups-inspector .actions button:not(.primary):hover { background: var(--hover, var(--panel, Canvas)); }
+    #followups-view button.primary:hover, #new-followup-dialog button.primary:hover { background: var(--primary-hover, var(--primary, CanvasText)); }
+    #followups-view .followups-report-link:hover { text-decoration: underline; }
+  }
+  @media (max-width: 1100px) { #followups-view .followups-layout { grid-template-columns: minmax(0,1fr); } }
+  @media (max-width: 680px) {
+    #followups-view { padding: 16px; }
+    #followups-view .followups-layout { min-height: 0; gap: 0; }
+    #followups-view .followups-main, #followups-inspector { padding: 16px; }
+    #followups-view .followups-heading { gap: 8px; margin-bottom: 14px; }
+    #followups-view .followups-heading h2 { font-size: 22px; }
+    #followups-view button, #new-followup-dialog button { min-height: 44px; }
+    #followups-view .followups-heading button, #followups-view .followups-tabs button, #followups-view .followups-report-link { min-height: 44px; }
+    #followups-view .followups-tabs { overflow-x: auto; }
+    #followups-view .followups-tabs button { flex: 1 0 auto; padding-inline: 7px; font-size: 13px; }
+    #followups-view .followups-search { min-height: 44px; margin-block: 12px; }
+    #followups-view .followups-search input, #new-followup-source { font-size: 16px; min-height: 30px; }
+    #new-followup-source { min-height: 44px; }
+    #followups-view .followups-row { grid-template-columns: 18px minmax(0,1fr) auto; gap: 5px 8px; padding-inline: 4px; }
+    #followups-view .followups-row small { display: block; overflow: visible; -webkit-line-clamp: unset; }
+    #followups-view .followups-row > svg:last-child { display: none; }
+    #followups-view .followups-inspector { display: none; }
+    #followups-view[data-detail] .followups-main { display: none; }
+    #followups-view[data-detail] .followups-inspector { display: block; padding: 16px; border: 1px solid var(--line, GrayText); }
+    #followups-view .followups-mobile-back { display: inline-flex; align-items: center; padding: 0; margin-bottom: 12px; color: var(--link, LinkText); font-size: 13px; }
+    #followups-view .followups-inspector .actions { margin-block: 16px; }
+    #followups-view .followups-inspector .actions button { min-height: 44px; }
+    #followups-view .followups-run { flex-wrap: wrap; }
+  }
 `;
 
 export const followupsViewMarkup = String.raw`
@@ -69,6 +114,7 @@ export const followupsViewMarkup = String.raw`
 export const followupsViewScript = String.raw`
     let projectRoutines = [], selectedRoutine, routineFilter = 'all', routineViewRead = 0, routineDetailRead = 0, routinesLoaded = false;
     const routineGroup = rule => rule.status === 'scheduled' ? 'active' : rule.status === 'paused' ? 'paused' : 'ended';
+    const routineGroupLabel = rule => ({ active: '进行中', paused: '已暂停', ended: '已结束' }[routineGroup(rule)]);
     async function openFollowups(remember = true) {
       closePreview(); closeReport();
       if (followupDialog.open) followupDialog.close();
@@ -96,7 +142,8 @@ export const followupsViewScript = String.raw`
       const tabs = byId('followups-tabs'); tabs.replaceChildren();
       for (const [value, label] of [['all','全部'],['active','进行中'],['paused','已暂停'],['ended','已结束']]) {
         const count = projectRoutines.filter(rule => value === 'all' || routineGroup(rule) === value).length;
-        const tab = button(label + ' ' + count, () => { routineFilter = value; renderFollowups(); void loadRoutineInspector(); }); tab.setAttribute('aria-pressed', String(routineFilter === value)); tabs.append(tab);
+        const tab = button(label, () => { routineFilter = value; renderFollowups(); void loadRoutineInspector(); });
+        tab.append(element('span', ' ' + count, 'followups-tab-count')); tab.setAttribute('aria-pressed', String(routineFilter === value)); tabs.append(tab);
       }
       const query = byId('followups-search').value.trim().toLocaleLowerCase();
       const rows = projectRoutines.filter(rule => (routineFilter === 'all' || routineGroup(rule) === routineFilter) && (rule.objective + ' ' + rule.sourceTitle).toLocaleLowerCase().includes(query));
@@ -109,9 +156,9 @@ export const followupsViewScript = String.raw`
           renderFollowups(); void loadRoutineInspector();
         }, 'followups-row');
         row.setAttribute('aria-current', String(rule.id === selectedRoutine));
-        const name = element('span'), title = element('strong', rule.sourceTitle);
+        const name = element('span', '', 'followups-copy'), title = element('strong', rule.sourceTitle);
         title.title = rule.sourceTitle; name.append(title, element('small', rule.objective));
-        const state = element('span', routineStatus(rule), 'followups-state'); state.dataset.status = rule.status;
+        const state = element('span', routineGroupLabel(rule), 'followups-state'); state.dataset.status = rule.status;
         const next = element('span', rule.status === 'scheduled' && rule.nextRunAt ? routineDate(rule.nextRunAt, rule.schedule.timeZone) : rule.status === 'paused' ? '已有报告保留' : '查看历史记录', 'followups-next');
         row.append(icon('calendar'), name, state, next, icon('forward')); list.append(row);
       }
@@ -151,7 +198,10 @@ export const followupsViewScript = String.raw`
         delete byId('followups-view').dataset.detail;
         for (const row of byId('followups-list').querySelectorAll('.followups-row')) if (row.getAttribute('aria-current') === 'true') row.focus({ preventScroll: true });
       }, 'followups-mobile-back');
-      panel.replaceChildren(back, element('h2', rule.sourceTitle), element('p', rule.objective));
+      const heading = element('div', '', 'followups-detail-heading'), state = element('span', routineGroupLabel(rule), 'followups-state');
+      state.dataset.status = rule.status;
+      heading.append(element('h2', rule.sourceTitle), state);
+      panel.replaceChildren(back, heading, element('p', rule.objective));
       const actions = element('div', '', 'actions');
       if (rule.canEdit) actions.append(button('编辑日程', async () => { await openFollowup(routineTask(rule), rule); if(followup.command)return; ++followup.read; followup.mode = 'edit'; fillFollowup(rule); paintFollowup(); }, 'primary'));
       if (['scheduled','paused'].includes(rule.status)) actions.append(button(rule.status === 'paused' ? '恢复定时' : '暂停定时', async () => {
@@ -161,13 +211,20 @@ export const followupsViewScript = String.raw`
         followup.command = { path: routinePath(rule.sourceId, rule.id) + '/' + action, body: { requestId: crypto.randomUUID(), expectedRevision: rule.revision }, action, rule, title: rule.sourceTitle };
         void submitFollowup();
       })); panel.append(actions);
-      const facts = element('ul', '', 'followups-facts');
-      for (const [symbol, value] of [['calendar',scheduleLabel(rule.schedule).split(' · ')[0]],['globe',rule.schedule.timeZone||'按触发条件'],['clock','每次上限 US$' + rule.budget.maxEstimatedCostUsd + ' · ' + rule.budget.maxDurationMs / 60000 + ' 分钟'],['folder','结果回到 ' + rule.sourceTitle]]) { const row = element('li'); row.append(icon(symbol), element('span', value)); facts.append(row); } panel.append(facts);
+      const facts = element('dl', '', 'followups-facts');
+      for (const [label, value] of [['频率',scheduleLabel(rule.schedule).split(' · ')[0]],['时区',rule.schedule.timeZone||'按触发条件'],['每次上限','US$' + rule.budget.maxEstimatedCostUsd + ' · ' + rule.budget.maxDurationMs / 60000 + ' 分钟'],['归属会话',rule.sourceTitle]]) { const row = element('div'); row.append(element('dt', label), element('dd', value)); facts.append(row); } panel.append(facts);
       if (rule.status === 'scheduled' && rule.nextRunAt) { const next = element('div', '', 'followups-highlight'), text = element('span'); text.append(element('small','下次运行'), element('strong', routineDate(rule.nextRunAt, rule.schedule.timeZone))); next.append(icon('calendar'),text); panel.append(next); }
       const recent = element('section', '', 'followups-recent'); recent.append(element('h3','最近运行'));
       if (!rule.history) recent.append(element('p','正在读取…','status-text'));
       else if (!rule.history.length) recent.append(element('p','尚无运行记录。','status-text'));
-      else for (const run of rule.history) { const row = element('div','','followups-run'); row.append(icon('calendar'),element('span',routineDate(run.scheduledAt, rule.schedule.timeZone)),element('small',routineHistoryStatus(run))); if (run.taskStatus === 'completed') row.append(button('查看报告',()=>select(run.taskId))); recent.append(row); }
+      else for (const run of rule.history) {
+        const row = element('div','','followups-run'), copy = element('div','','followups-run-copy');
+        row.dataset.status = run.taskStatus || run.status;
+        copy.append(element('span',routineDate(run.scheduledAt, rule.schedule.timeZone)),element('small',routineHistoryStatus(run)));
+        row.append(icon('calendar'),copy);
+        if (run.taskStatus === 'completed') row.append(button('查看报告',()=>select(run.taskId),'followups-report-link'));
+        recent.append(row);
+      }
       if (rule.history?.find(run=>run.taskSummary)) { const summary = rule.history.find(run=>run.taskSummary); recent.append(element('h3','最新简报'),element('p',summary.taskSummary)); } panel.append(recent);
     }
     byId('followups-search-icon').append(icon('search'));

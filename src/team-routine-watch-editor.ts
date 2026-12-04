@@ -1,4 +1,5 @@
 export const routineWatchMarkup=String.raw`
+<section class="settings-card routine-watch-settings" aria-label="执行条件设置">
 <label for="r-watch">执行条件</label><select id="r-watch"><option value="none">无观察条件</option><option value="keep">保留原执行条件</option><option value="files">文件或目录变化</option><option value="gmail">Gmail 新匹配</option><option value="calendar">日历开始前</option><option value="tool">已连接应用数据变化</option><option value="http">公开 HTTPS 数据变化</option></select>
 <p id="r-watch-original" class="muted" hidden></p><p id="r-watch-help" class="muted"></p><p id="r-watch-source" class="muted" hidden></p><button id="r-sources-refresh" type="button" hidden>重新读取来源</button>
 <label id="r-files-label" for="r-files" hidden>观察的项目相对路径（每行一个，最多 16 个）<textarea id="r-files" maxlength="32768" placeholder="input/&#10;data.csv"></textarea></label>
@@ -6,7 +7,7 @@ export const routineWatchMarkup=String.raw`
 <label id="r-calendar-label" for="r-calendar-lead" hidden>日程开始前的时间窗（分钟）<input id="r-calendar-lead" type="number" min="1" max="1440" step="1"></label>
 <div id="r-tool-panel" hidden><label for="r-watch-tool">原项目只读查询</label><select id="r-watch-tool"></select><button id="r-tools-refresh" type="button">刷新可选查询</button><p id="r-tool-description" class="muted"></p><details><summary>所选查询参数格式</summary><pre id="r-tool-schema"></pre></details><label for="r-tool-arguments">查询参数（JSON 对象）</label><textarea id="r-tool-arguments"></textarea><label for="r-tool-track">比较字段（可选，每行一个，首项为条目 ID 字段）</label><textarea id="r-tool-track" placeholder="id&#10;status"></textarea></div>
 <div id="r-http-panel" hidden><label for="r-http-url">公开 HTTPS 地址<input id="r-http-url" type="url" maxlength="2048" placeholder="https://example.com/status"></label><label for="r-http-track">比较字段（可选，每行一个，首项为条目 ID 字段）</label><textarea id="r-http-track" placeholder="id&#10;updated"></textarea></div>
-<p id="r-watch-status" class="muted" role="status" aria-live="polite"></p>`;
+<p id="r-watch-status" class="muted" role="status" aria-live="polite"></p></section>`;
 
 export const routineWatchScript=String.raw`
 function routineWatchText(check){if(!check)return '无观察条件';if(check.files)return '文件变化：'+check.files.paths.join('、');if(check.gmail)return 'Gmail 新匹配：'+check.gmail.query;if(check.calendar)return '日历开始前 '+check.calendar.withinMinutes+' 分钟';if(check.tool)return '应用变化：'+check.tool.id+' / '+check.tool.tool;if(check.http)return 'HTTPS 变化：'+check.http.url;return '原有执行检查（保持）';}

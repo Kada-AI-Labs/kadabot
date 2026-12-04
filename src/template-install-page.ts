@@ -1,12 +1,15 @@
 import { kadaWebTheme } from './web-theme.js';
+import { workspaceSettingsStyle } from './workspace-settings.js';
 import { assistantAppearanceUi,assistantAppearanceCss } from './assistant-appearance-ui.js';
 
 export function templateInstallDocument(owner: boolean, nonce: string) {
   return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>模板安装 · Kada</title><style>${assistantAppearanceCss}</style>
-<style>${kadaWebTheme}main{max-width:1080px;margin:auto;padding:20px}h1{font-size:1.4rem}h2{font-size:1.15rem}.layout{display:grid;grid-template-columns:minmax(210px,300px) minmax(0,1fr);gap:20px}nav{display:grid;align-content:start;gap:8px}nav button{text-align:left;white-space:normal;overflow-wrap:anywhere}section,form{min-width:0}label{display:grid;gap:6px;margin:10px 0}input:not([type=checkbox]),textarea{width:100%;box-sizing:border-box}textarea{min-height:8rem}fieldset,details{min-width:0;border:1px solid var(--line);border-radius:var(--control-radius);padding:12px;margin:12px 0}legend{padding:0 5px}.actions{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}.check{display:flex;gap:8px;align-items:start}.muted{color:var(--muted)}pre{white-space:pre-wrap;overflow-wrap:anywhere}.error{color:#a2342d}[hidden]{display:none!important}button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}@media(max-width:720px){main{padding:14px}.layout{grid-template-columns:minmax(0,1fr)}nav{max-height:220px;overflow:auto}input,textarea{font-size:16px}}</style></head>
-<body class="kada-desktop"><main class="kada-window"><header class="kada-titlebar"><h1>${owner ? '模板安装与版本' : '共享模板与安装请求'}</h1><p id="project" class="muted"></p></header>
-<p id="notice" role="status" aria-live="polite"></p><div class="actions"><button id="reload" type="button">刷新列表</button>${owner ? '' : '<a href="/remote">返回会话</a>'}</div>
-<div class="layout"><nav id="catalog" aria-label="模板与安装请求"></nav><section id="detail"><p class="muted">${owner ? '选择请求后，确认当前项目、助手工具和每次任务预算。' : '选择一个共享模板申请安装，或查看原请求结果。'}</p></section></div></main>
+<style>${kadaWebTheme}${workspaceSettingsStyle}
+.layout{display:grid;grid-template-columns:minmax(210px,244px) minmax(0,1fr);gap:20px}nav{display:grid;align-content:start;gap:3px}nav button{white-space:normal;overflow-wrap:anywhere}section,form,fieldset{min-width:0}label{display:grid;gap:6px;margin:12px 0}input:not([type=checkbox]),select,textarea{width:100%;box-sizing:border-box}textarea{min-height:6rem}fieldset,details{margin:12px 0}.actions,.pair{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.pair label{flex:1;min-width:140px}.muted{color:var(--muted)}pre,p,code,button,summary{overflow-wrap:anywhere}pre{white-space:pre-wrap}[hidden]{display:none!important}.settings-content{max-width:1080px}textarea{min-height:8rem}@media(max-width:720px){.layout{grid-template-columns:minmax(0,1fr)}nav{max-height:220px;overflow:auto}}
+</style></head>
+<body class="kada-desktop kada-controls light-workspace workspace-settings settings-management"><main class="kada-window settings-window"><header class="kada-titlebar"><a class="settings-back" href="${owner ? '/workbench' : '/remote'}">← ${owner ? '返回工作台' : '返回会话'}</a><h1>${owner ? '模板安装与版本' : '共享模板与安装请求'}</h1><p id="project" class="muted"></p></header><div class="settings-content">
+<p id="notice" role="status" aria-live="polite"></p><div class="actions"><button id="reload" type="button">刷新列表</button>${owner ? '' : ''}</div>
+<div class="layout"><nav id="catalog" aria-label="模板与安装请求"></nav><section id="detail"><p class="muted">${owner ? '选择请求后，确认当前项目、助手工具和每次任务预算。' : '选择一个共享模板申请安装，或查看原请求结果。'}</p></section></div></div></main>
 <script nonce="${nonce}">const OWNER=${owner};${assistantAppearanceUi}\n${templateInstallScript}</script></body></html>`;
 }
 

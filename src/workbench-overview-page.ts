@@ -1,39 +1,41 @@
 export const overviewStyle = String.raw`
-  .overview-view { min-height: 0; overflow: auto; padding: 28px 30px 35px; }
+  .overview-view { min-width: 0; min-height: 0; overflow: auto; padding: 28px 30px 35px; background: var(--surface); font-size: 14px; font-variant-numeric: tabular-nums; scrollbar-gutter: stable; }
   .overview-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 28px; }
   .overview-heading h2 { font-size: 22px; font-weight: 650; letter-spacing: -.025em; }
   .overview-heading p { margin-top: 7px; color: var(--muted); font-size: 12px; }
-  .overview-view button { font-size: 12px; min-height: 34px; }
-  .overview-layout { display: grid; grid-template-columns: minmax(0,1fr) 292px; gap: 38px; }
+  .overview-view button { font-size: 13px; min-height: 34px; }
+  .overview-layout { display: grid; grid-template-columns: minmax(0,1fr) 292px; gap: 28px; }
   .overview-main, .overview-aside { min-width: 0; }
   .overview-section + .overview-section { margin-top: 29px; }
   .overview-section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
-  .overview-section h3 { margin: 0; font-size: 17px; font-weight: 600; }
+  .overview-section h3 { margin: 0; font-size: 15px; font-weight: 600; }
   .overview-section h3 span { margin-left: 10px; color: var(--muted); font-size: 12px; font-weight: 400; }
-  .overview-row { display: flex; align-items: center; gap: 14px; padding: 19px 0; border-bottom: 1px solid var(--line); }
-  .overview-view .overview-row > .workspace-icon { flex: none; width: 32px; height: 32px; padding: 8px; border-radius: 9px; background: var(--tint); color: var(--link); }
-  .overview-row[data-kind=pending] > .workspace-icon { background: #f7efe1; color: var(--warning); }
+  .overview-row { display: flex; align-items: center; gap: 14px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+  .overview-view .overview-row > svg { flex: none; width: 32px; height: 32px; padding: 7px; border-radius: 9px; background: var(--panel); color: var(--muted); }
+  .overview-view .overview-row[data-kind=pending] > svg { background: var(--amber-bg, var(--panel)); color: var(--amber-ink, var(--warning)); }
+  .overview-view .overview-row[data-kind=running] > svg { background: var(--brand-soft, var(--selected)); color: var(--brand-ink, var(--link)); }
+  .overview-view .overview-row[data-kind=delivered] > svg { background: var(--mint-bg, var(--panel)); color: var(--mint-ink, var(--ink)); }
   .overview-row-copy { min-width: 0; flex: 1; }
-  .overview-row strong { display: block; font-size: 13px; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .overview-row strong { display: block; font-size: 14px; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .overview-row p { margin-top: 5px; font-size: 12px; line-height: 1.75; color: var(--muted); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-  .overview-row small { display: block; font-size: 11px; color: var(--muted); margin-top: 6px; }
+  .overview-row small { display: block; font-size: 12px; color: var(--muted); margin-top: 6px; }
   .overview-row button { flex: none; border: 1px solid var(--line); border-radius: var(--control-radius); padding: 6px 11px; background: var(--surface); }
   .overview-empty { font-size: 12px; color: var(--muted); padding: 18px 0 12px; }
   .overview-file-list { margin-left: 45px; }
   .overview-file-list button { display: flex; align-items: center; width: 100%; padding: 11px 0; gap: 9px; text-align: start; color: var(--link); }
   .overview-file-list button span { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .overview-file-list .workspace-icon { width: 16px; height: 16px; flex: none; }
-  .overview-aside { background: var(--panel); border-radius: var(--panel-radius); padding: 23px; align-self: start; }
+  .overview-aside { background: var(--inspector-bg, var(--panel)); border: 1px solid var(--line); border-radius: 12px; padding: 20px; align-self: start; -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: 0 1px 3px color-mix(in srgb,var(--ink) 4%,transparent); }
   .overview-aside h3 { font-size: 15px; margin: 0 0 18px; }
   .overview-upcoming { display: flex; width: 100%; align-items: start; gap: 9px; text-align: start; padding: 10px 0; }
   .overview-upcoming > .workspace-icon { margin-top: 2px; width: 15px; height: 15px; color: var(--muted); }
   .overview-upcoming span { min-width: 0; }
   .overview-upcoming b { font-size: 12px; font-weight: 500; }
-  .overview-upcoming small { display: block; font-size: 11px; color: var(--muted); line-height: 1.7; margin-top: 5px; overflow-wrap: anywhere; }
+  .overview-upcoming small { display: block; font-size: 12px; color: var(--muted); line-height: 1.7; margin-top: 5px; overflow-wrap: anywhere; }
   .overview-counts { margin: 22px 0 0; padding-top: 18px; border-top: 1px solid var(--line); display: grid; gap: 12px; font-size: 12px; }
   .overview-counts > div { display: flex; justify-content: space-between; }
   .overview-counts dt { color: var(--muted); }
-  .overview-counts dd { margin: 0; }
+  .overview-counts dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
   .overview-error { color: var(--error); font-size: 12px; padding: 12px 0; }
   #app[data-view=dashboard] .toolbar h1 { text-align: start; }
   @media (max-width: 1000px) { .overview-layout { grid-template-columns: minmax(0,1fr); gap: 26px; } }
@@ -45,9 +47,9 @@ export const overviewStyle = String.raw`
     .overview-heading > div { min-width: 0; }
     .overview-heading > button { flex: none; min-height: 44px; padding-inline: 12px; font-size: 13px; }
     .overview-section + .overview-section { margin-top: 23px; }
-    .overview-section h3 { font-size: 17px; }
+    .overview-section h3 { font-size: 15px; }
     .overview-row { display: grid; grid-template-columns: 30px minmax(0,1fr) auto; gap: 10px; padding: 15px 0; align-items: center; }
-    .overview-view .overview-row > .workspace-icon { width: 30px; height: 30px; padding: 6px; }
+    .overview-view .overview-row > svg { width: 30px; height: 30px; padding: 6px; }
     .overview-row strong { font-size: 14px; line-height: 1.65; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
     .overview-row p { font-size: 12px; -webkit-line-clamp: 2; line-height: 1.75; }
     .overview-row > button { min-height: 44px; margin: 0; font-size: 12px; padding-inline: 9px; }

@@ -5,14 +5,14 @@ export const teamRoutinesMarkup=String.raw`
 <h2 id="routine-page-title">团队空间</h2>
 <p class="routine-subtitle">日程与自动运行</p>
 <div class="routine-layout" id="routine-layout">
-<div id="routine-list"></div>
+<div id="routine-list" class="settings-card"></div>
 <div>
 <section id="routine-detail" hidden><h3 id="routine-detail-title"></h3><dl id="routine-detail-facts"></dl>
   <details id="routine-actions"><summary>日程操作</summary><div id="routine-commands" class="actions"></div></details>
   <div class="actions kada-action-row"><button id="edit-routine" type="button">编辑日程</button></div>
 </section>
-<div id="routine-pending" hidden><p id="r-pending-summary" class="muted"></p><div class="actions"><button id="r-retry" type="button">重试原保存</button><button id="r-read-request" type="button">读取原请求结果</button><button id="r-retire-request" type="button">停止继续原请求，保留已受理规则</button></div></div>
-<form id="routine-form" hidden><fieldset id="routine-fields"><h3 id="routine-heading"></h3><p id="routine-version" class="muted"></p>
+<div id="routine-pending" class="settings-card" hidden><p id="r-pending-summary" class="muted"></p><div class="actions"><button id="r-retry" type="button">重试原保存</button><button id="r-read-request" type="button">读取原请求结果</button><button id="r-retire-request" type="button">停止继续原请求，保留已受理规则</button></div></div>
+<form id="routine-form" hidden><fieldset id="routine-fields" class="settings-fields"><h3 id="routine-heading"></h3><p id="routine-version" class="muted"></p>
 <div class="kada-preference"><label for="r-target">执行对象</label><div><select id="r-target"></select><p id="r-scope" class="muted"></p></div></div>
 <div class="kada-preference"><label for="r-objective">工作说明</label><textarea id="r-objective" required maxlength="8000"></textarea></div>
 <label class="choice"><input id="r-continuity" type="checkbox"><span>参考上次完成报告（仅同一执行对象，最多 2000 字符；不增加动作权限）</span></label>
@@ -32,7 +32,7 @@ ${routineWatchMarkup}
 <div class="kada-action-row actions"><button id="cancel-routine-edit" type="button">取消编辑</button><button type="submit" class="primary">保存日程</button></div></fieldset></form>
 </div>
 </div>
-<div id="routine-history" hidden><h3 id="routine-history-title">最近发生项</h3><div id="routine-history-rows"></div></div>
+<div id="routine-history" class="settings-card" hidden><h3 id="routine-history-title">最近发生项</h3><div id="routine-history-rows"></div></div>
 </section>`;
 
 export const teamRoutinesScript=String.raw`

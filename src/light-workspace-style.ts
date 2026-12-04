@@ -1,32 +1,27 @@
-/** Shared shell for the confirmed A workspace; page layouts remain with their owners. */
+/** Shared Sequoia shell; semantic colors inherit from kadaWebTheme. */
 export const lightWorkspaceStyle = String.raw`
   body.light-workspace {
-    --ui-font: "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei UI", sans-serif;
-    --ink: #23242b; --muted: #606573; --line: #e6e7ec; --control-line: #d5d6df;
-    --surface: #fff; --window-surface: #fff; --panel: #f7f8fa; --toolbar: #fff;
-    --primary: #31323c; --primary-hover: #454651; --link: #624b90; --focus: #7961ac;
-    --selected: #eae7f2; --tint: #f0edf7; --hover: #eeedf3; --brand-selection: #eeebf6;
-    --sidebar: #f4f5f8; --window-gutter: 0px; --window-block-gutter: 0px;
+    --window-gutter: 0px; --window-block-gutter: 0px;
     --window-width: none; --window-radius: 0px; --panel-radius: 12px; --control-radius: 8px;
-    padding: 0; margin: 0; background: white; font: 14px/1.6 var(--ui-font); overflow: hidden;
+    padding: 0; margin: 0; background: var(--surface); color: var(--ink); font: 14.5px/1.62 var(--ui-font); font-variant-numeric: tabular-nums; overflow: hidden;
   }
   .light-workspace .workspace-frame {
-    --workspace-header-height: 68px; --workspace-sidebar-width: 214px; --workspace-row: 41px; --workspace-font-size: 13px;
+    --workspace-header-height: 52px; --workspace-sidebar-width: 248px; --workspace-row: 36px; --workspace-font-size: 13px;
     width: 100%; height: 100dvh; max-width: none; margin: 0; border: 0; border-radius: 0; box-shadow: none;
   }
-  .light-workspace .workspace-sidebar { padding: 21px 15px 18px; gap: 15px; }
-  .light-workspace .workspace-brand { min-height: 38px; padding-inline: 10px; margin-bottom: 8px; gap: 10px; font-size: 21px; font-weight: 700; }
+  .light-workspace .workspace-sidebar { padding: 12px; gap: 12px; }
+  .light-workspace .workspace-brand { min-height: 36px; padding-inline: 8px; margin-bottom: 4px; gap: 10px; font-size: 16px; font-weight: 650; }
   .light-workspace .workspace-brand .kada-brand-mark { width: 31px; height: 31px; }
   .light-workspace .workspace-nav { gap: 3px; }
   .light-workspace .workspace-nav .nav-button { padding: 9px 12px; gap: 11px; font-size: 13px; font-weight: 450; }
-  .light-workspace #new { margin-bottom: 13px; background: white; border: 1px solid #dfe1e7; }
-  .light-workspace .workspace-nav .nav-button[aria-current], .light-workspace .thread-button[aria-current] { color: #543d7e; background: var(--selected); font-weight: 550; }
+  .light-workspace #new { margin-bottom: 10px; background: var(--surface); border: 1px solid var(--control-line); box-shadow: var(--card-shadow); }
+  .light-workspace .workspace-nav .nav-button[aria-current], .light-workspace .thread-button[aria-current] { color: var(--brand-ink); background: var(--selected); font-weight: 550; }
   .light-workspace .workspace-project { gap: 4px; padding-top: 16px; border-top: 0; }
   .light-workspace .workspace-project-caption { margin: 0 12px 6px; font-size: 11px; color: var(--muted); letter-spacing: .04em; }
   .light-workspace .workspace-project-name { display: none; }
-  .light-workspace .workspace-threads .thread-button { font-size: 12px; min-height: 38px; padding-inline: 12px; gap: 8px; }
+  .light-workspace .workspace-threads .thread-button { font-size: 13px; min-height: 36px; padding-inline: 10px; gap: 8px; }
   .light-workspace .thread-button svg { display: none; }
-  .light-workspace .workspace-frame .workspace-icon { width: 18px; height: 18px; }
+  :where(.light-workspace .workspace-frame) .workspace-icon { width: 18px; height: 18px; }
   .light-workspace .workspace-settings { margin-left: 6px; }
   #sidebar-close, .workspace-sidebar-dismiss { display: none; }
   .light-workspace :is(h1,h2,h3) { text-wrap: balance; }
@@ -36,7 +31,7 @@ export const lightWorkspaceStyle = String.raw`
   @media (hover: none) {
     .light-workspace :is(button,a,input,select,textarea,summary,label) { -webkit-tap-highlight-color: transparent; }
     .light-workspace button:active:not(:disabled) { background: var(--selected); }
-    .light-workspace :is(button.primary,.send,#add-item):active:not(:disabled) { background: var(--primary-hover); color: white; }
+    .light-workspace :is(button.primary,.send,#add-item):active:not(:disabled) { background: var(--primary-hover); color: var(--primary-fg, #ffffff); }
   }
   .workspace-mobile-nav { display: none; }
   @media (max-width: 680px) {

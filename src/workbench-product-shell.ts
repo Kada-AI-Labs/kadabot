@@ -28,10 +28,10 @@ ${kadaBrandSymbol}
     ${navigation('followups', '跟进', 'calendar')}
     ${navigation('product-new', '新对话', 'new')}
   </div>
-  <div class="product-rail-bottom">${navigation('product-settings', '设置', 'product-menu')}</div>
+  <div class="product-rail-bottom">${navigation('product-settings', '设置', 'settings')}</div>
 </nav>
 <aside class="workspace-sidebar product-context" id="sidebar" aria-label="会话列表">
-  <div class="product-context-head"><label class="product-context-search">${workspaceIcon('search')}<input id="context-search" type="search" aria-label="搜索会话列表" placeholder="搜索"></label><button type="button" id="sidebar-close" class="workspace-icon-button" aria-label="关闭侧栏">${workspaceIcon('close')}</button></div>
+  <div class="product-context-head"><label class="product-context-search">${workspaceIcon('search')}<input id="context-search" type="search" aria-label="搜索会话列表" placeholder="搜索"><kbd aria-hidden="true">⌘K</kbd></label><button type="button" id="sidebar-close" class="workspace-icon-button" aria-label="关闭侧栏">${workspaceIcon('close')}</button></div>
   <div class="product-context-caption"><span>会话</span><button type="button" id="new" class="workspace-icon-button" aria-label="新对话" title="新对话">${workspaceIcon('add')}</button></div>
   <section class="workspace-project" id="workspace-project" aria-label="当前项目会话"><nav class="workspace-threads" id="threads" aria-label="最近会话"></nav><p id="context-empty" class="status-text" hidden></p></section>
   <div class="product-context-footer">${workspaceIcon('folder')}<span id="sidebar-project">本机项目</span><button type="button" id="sidebar-settings" class="workspace-icon-button" aria-label="项目设置" title="项目设置" popovertarget="settings-popover">${workspaceIcon('more')}</button></div>
@@ -52,8 +52,23 @@ export const productSettingsMarkup = String.raw`
 <section class="product-settings-view" id="product-settings-view" aria-labelledby="product-settings-title" hidden>
   <header class="product-page-heading"><div><h2 id="product-settings-title">设置</h2><p>助手、应用和这台电脑的设置。</p></div></header>
   <div class="product-setting-groups">
-    <section><h3>助手与工作</h3><button type="button" data-link="assistants">${workspaceIcon('chat')}我的助手${workspaceIcon('forward')}</button><button type="button" data-link="teams">${workspaceIcon('folder')}团队${workspaceIcon('forward')}</button><button type="button" data-link="model">${workspaceIcon('sliders')}模型${workspaceIcon('forward')}</button><button type="button" data-link="dailyBudget">${workspaceIcon('clock')}每日预算${workspaceIcon('forward')}</button></section>
-    <section><h3>应用与资料</h3><button type="button" data-link="mcp">${workspaceIcon('globe')}应用与工具${workspaceIcon('forward')}</button><button type="button" data-link="logins">${workspaceIcon('verified')}网页登录资料${workspaceIcon('forward')}</button><button type="button" data-link="templates">${workspaceIcon('file')}模板与方法${workspaceIcon('forward')}</button><button type="button" data-link="pages">${workspaceIcon('folder')}保存的页面${workspaceIcon('forward')}</button></section>
-    <section><h3>设备与连接</h3><button type="button" data-link="computers">${workspaceIcon('pane')}电脑与云电脑${workspaceIcon('forward')}</button><button type="button" data-link="organizations">${workspaceIcon('folder')}组织与权限${workspaceIcon('forward')}</button><button type="button" data-link="subscriptions">${workspaceIcon('bell')}应用事件${workspaceIcon('forward')}</button><button type="button" data-link="teaching">${workspaceIcon('eye')}示范教助手${workspaceIcon('forward')}</button></section>
+    <section><h3>助手与工作</h3><div class="product-setting-card">
+      <button type="button" data-link="assistants">${workspaceIcon('chat')}我的助手${workspaceIcon('forward')}</button>
+      <button type="button" data-link="teams">${workspaceIcon('folder')}团队${workspaceIcon('forward')}</button>
+      <button type="button" data-link="model">${workspaceIcon('sliders')}模型${workspaceIcon('forward')}</button>
+      <button type="button" data-link="dailyBudget">${workspaceIcon('clock')}每日预算${workspaceIcon('forward')}</button>
+    </div></section>
+    <section><h3>应用与资料</h3><div class="product-setting-card">
+      <button type="button" data-link="mcp">${workspaceIcon('globe')}应用与工具${workspaceIcon('forward')}</button>
+      <button type="button" data-link="logins">${workspaceIcon('verified')}网页登录资料${workspaceIcon('forward')}</button>
+      <button type="button" data-link="templates">${workspaceIcon('file')}模板与方法${workspaceIcon('forward')}</button>
+      <button type="button" data-link="pages">${workspaceIcon('folder')}保存的页面${workspaceIcon('forward')}</button>
+    </div></section>
+    <section><h3>设备与连接</h3><div class="product-setting-card">
+      <button type="button" data-link="computers">${workspaceIcon('pane')}电脑与云电脑${workspaceIcon('forward')}</button>
+      <button type="button" data-link="organizations">${workspaceIcon('folder')}组织与权限${workspaceIcon('forward')}</button>
+      <button type="button" data-link="subscriptions">${workspaceIcon('bell')}应用事件${workspaceIcon('forward')}</button>
+      <button type="button" data-link="teaching">${workspaceIcon('eye')}示范教助手${workspaceIcon('forward')}</button>
+    </div></section>
   </div>
 </section>`;

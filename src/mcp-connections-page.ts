@@ -21,21 +21,23 @@ export const mcpConnectionsPage = String.raw`<!doctype html>
     #refresh { justify-self: end; }
     .workspace-brand .kada-brand-mark { width: clamp(30px, 3vw, 46px); height: clamp(30px, 3vw, 46px); }
     .workspace-nav a { display: flex; align-items: center; gap: .65em; min-height: var(--workspace-row); padding-inline: 11px;
-      border-radius: var(--control-radius); background: var(--selected); color: var(--ink); font-size: var(--workspace-font-size); text-decoration: none; }
-    .connections-main .kada-content { min-height: 0; overflow: auto; padding: clamp(18px, 2.4vw, 37px); font-size: var(--workspace-font-size); }
+      border-radius: var(--control-radius); background: var(--brand-soft); color: var(--brand-ink); font-size: 13px; text-decoration: none; }
+    .connections-main .kada-content { min-height: 0; overflow: auto; padding: 24px 28px; font-size: 14px; }
     h2 { margin: 0 0 8px; font-size: 22px; line-height: 1.4; }
     #connection-intro { margin: 0 0 clamp(14px, 1.8vw, 27px); color: var(--muted); }
-    label, legend { font-weight:650; }
-    #connection-choices { display: grid; padding: 5px; border: 1px solid var(--line); border-radius: var(--panel-radius); }
+    label, legend { font-weight:550; }
+    #connection-choices { display: grid; padding: 5px; border: 1px solid var(--line); border-radius: var(--panel-radius); background: var(--surface); }
     .connection-row { display: flex; align-items: center; gap: 10px; padding: 3px clamp(6px, 1.1vw, 16px);
-      border-radius: calc(var(--panel-radius) - 3px); min-height: clamp(64px, 5.4vw, 83px); }
-    .connection-row:has([aria-current]) { background: var(--tint); }
+      border-radius: calc(var(--panel-radius) - 3px); min-height: 64px; }
+    .connection-row + .connection-row { border-top: 1px solid var(--line); }
+    .connection-row:has([aria-current]) { background: var(--brand-soft); }
+    .connection-choice[aria-current] { color: var(--brand-ink); }
     button.connection-choice { display: flex; align-items: center; gap: 14px; flex: 1 1 240px; min-width: 0;
       min-height: 44px; background: transparent; border: 0; padding: 5px; text-align: start; overflow-wrap: anywhere; }
     .connection-choice strong { display: block; font-weight: 620; }
     .connection-status { display: flex; align-items: baseline; gap: .5em; color: var(--muted); font-size: .88em; }
     .connection-status::before { content: ''; width: .58em; aspect-ratio: 1; border-radius: 50%; background: var(--control-line); flex: none; }
-    .connection-status[data-active]::before { background: #25874c; }
+    .connection-status[data-active]::before { background: var(--mint-ink); }
     .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; }
     fieldset { margin:14px 0 8px; padding:0; border:0; min-inline-size:0; }
     fieldset label { display:flex; align-items:center; gap:8px; min-height:36px; border-top:1px solid var(--line); overflow-wrap:anywhere; font-weight:400; }
@@ -43,22 +45,21 @@ export const mcpConnectionsPage = String.raw`<!doctype html>
     #status { min-height: 22px; }
     #status.error { color:var(--error); }
     #connection-actions { justify-content: flex-end; gap: clamp(7px, 1vw, 16px); }
-    .connection-switch { display: inline-flex; align-items: center; gap: 8px; padding-inline: 8px;
+    .connection-switch { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 8px; padding-right: 50px;
       border-color: transparent; background: transparent; }
-    .connection-switch::after { content: ""; width: 48px; height: 25px; border-radius: 999px;
-      background: radial-gradient(circle at 13px 50%, white 0 9px, transparent 10px), var(--control-line); }
-    .connection-switch[aria-checked=true]::after {
-      background: radial-gradient(circle at 35px 50%, white 0 9px, transparent 10px), var(--primary);
-    }
+    .connection-switch::after { content: ""; position: absolute; right: 5px; top: calc(50% - 11px); width: 38px; height: 22px; border: 1px solid var(--control-line); border-radius: 999px; background: var(--panel); }
+    .connection-switch::before { content: ""; position: absolute; z-index: 1; right: 22px; top: calc(50% - 8px); width: 16px; height: 16px; border-radius: 50%; background: var(--ink); box-shadow: 0 1px 3px var(--line); transition: transform .15s ease; }
+    .connection-switch[aria-checked=true]::after { background: var(--brand); border-color: var(--brand); }
+    .connection-switch[aria-checked=true]::before { transform: translateX(15px); background: var(--surface); }
     #register, #connection-tools { margin-top: clamp(17px, 2.1vw, 32px); border: 1px solid var(--line);
-      padding: 0 clamp(12px, 1.2vw, 19px); border-radius: var(--panel-radius); background: var(--panel); }
+      padding: 0 18px; border-radius: var(--panel-radius); background: var(--surface); }
     :is(#register, #connection-tools) summary { display: flex; align-items: center; gap: 12px; min-height: 44px; padding-block: 9px; list-style: none; }
     :is(#register, #connection-tools) summary::-webkit-details-marker { display: none; }
     :is(#register, #connection-tools) summary .workspace-icon { color: var(--muted); }
     :is(#register, #connection-tools)[open] summary .workspace-icon { rotate: 90deg; }
     #register form { padding-bottom: 3px; }
     #definition { display: block; width: 100%; min-height: clamp(150px, 14vw, 215px); resize: vertical;
-      padding: .75em 1.1em; background: var(--window-surface); font: .95em/1.5 "IBM Plex Mono", "Cascadia Mono", monospace; }
+      padding: .75em 1.1em; background: var(--panel); font: 13px/1.6 "SFMono-Regular", "Cascadia Mono", monospace; }
     #definition::placeholder { color: var(--muted); }
     #connection-tools[open] { padding-bottom: 12px; }
     @media (max-width: 1030px) {
@@ -74,6 +75,7 @@ export const mcpConnectionsPage = String.raw`<!doctype html>
       #definition { font-size: 16px; }
       fieldset label { min-height: 44px; }
     }
+    @media (prefers-reduced-motion: reduce) { .connection-switch::before { transition: none; } }
   </style>
 </head>
 <body class="kada-desktop kada-controls light-workspace workspace-settings">

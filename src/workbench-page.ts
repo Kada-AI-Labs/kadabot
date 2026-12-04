@@ -24,6 +24,18 @@ export const workbenchPage = String.raw`<!doctype html>
     h1, h2, p { margin: 0; }
     svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .sidebar-assistants { flex: none; min-height: 0; max-height: 36%; overflow-y: auto; padding-top: 18px; }
+    .sidebar-assistants h2 { margin: 0 10px 8px; font-size: 12px; font-weight: 550; color: var(--muted); }
+    .sidebar-assistants nav { display: grid; gap: 3px; }
+    .sidebar-assistant { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 36px; padding: 7px 10px; border: 1px solid transparent; border-radius: 8px; color: var(--ink); text-align: start; font-size: 13px; }
+    .sidebar-assistant > span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sidebar-assistant[aria-current=true] { background: var(--brand-soft, var(--selected)); border-color: var(--brand-border, var(--line)); color: var(--brand-ink, var(--ink)); }
+    .sidebar-status-dot { display: inline-block; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--muted); opacity: .45; }
+    .sidebar-status-dot[data-tone=mint] { background: var(--mint-ink, var(--link)); opacity: 1; }
+    .sidebar-status-dot[data-tone=amber] { background: var(--amber-ink, var(--warning)); opacity: 1; }
+    #threads .thread-button > span:not(.sidebar-status-dot) { flex: 1; }
+    #threads .sidebar-status-dot { margin-inline-start: auto; }
+    @media (hover:hover) { .sidebar-assistant:hover { background: var(--hover); } }
     .main { display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; min-height: 0; }
     .toolbar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px;
       padding: 0 clamp(12px, 1.4vw, 22px); }
@@ -50,7 +62,7 @@ export const workbenchPage = String.raw`<!doctype html>
     .stage {
       --chat-gutter: clamp(20px, 1.8vw, 28px);
       --chat-top: clamp(26px, 4vw, 63px);
-      --message-font: clamp(16px, 1.35vw, 20.75px);
+      --message-font: 14px;
       --message-gap: clamp(9px, 1vw, 16px);
       --avatar-size: clamp(30px, 2.7vw, 42px);
       --preview-width: clamp(320px, 29.5vw, 454px);
@@ -65,13 +77,13 @@ export const workbenchPage = String.raw`<!doctype html>
     .message.user { justify-content: flex-end; }
     .message img { width: var(--avatar-size); height: var(--avatar-size); margin-top: 7px; flex: none; }
     .message p, .reply-bubble { max-width: min(90%, 740px); padding: clamp(9px, .85vw, 13px) clamp(13px, 1.4vw, 22px);
-      border-radius: clamp(14px, 1.5vw, 23px); font-size: var(--message-font); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
-    .message.user p { background: linear-gradient(132deg, var(--tint), var(--selected)); }
-    .message.assistant p, .reply-bubble { border: 1px solid var(--line); background: var(--surface); box-shadow: 0 1px 3px #2645600c; }
+      border-radius: 12px; font-size: var(--message-font); line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .message.user p { background: var(--user-bubble, var(--tint)); color: var(--user-ink, var(--ink)); }
+    .message.assistant p, .reply-bubble { border: 1px solid var(--line); background: var(--surface); box-shadow: 0 1px 3px color-mix(in srgb, var(--ink) 4%, transparent); }
     .reply-bubble { width: fit-content; max-width: 100%; }
     .inline-state { align-self: stretch; margin-inline-start: calc(var(--avatar-size) + var(--message-gap)); }
     .delivery, .task-question, .brief { position: relative; }
-    .delivery .reply-bubble { font-size: clamp(16px, 1.3vw, 20px); }
+    .delivery .reply-bubble { font-size: 14px; }
     .assistant-mark { position: absolute; inset: 6px auto auto calc(-1 * (var(--avatar-size) + var(--message-gap)));
       width: var(--avatar-size); height: var(--avatar-size); }
     .delivery details { margin-top: clamp(10px, 1.4vw, 21px); }
@@ -79,25 +91,25 @@ export const workbenchPage = String.raw`<!doctype html>
     .delivery details summary { width: fit-content; max-width: 100%; list-style: none; }
     .delivery details summary::-webkit-details-marker { display: none; }
     .delivery details summary .workspace-icon { vertical-align: -.2em; margin-inline-end: .4em; color: var(--muted); }
-    .status-text { color: var(--muted); font-size: clamp(13px, 1.05vw, 16px); white-space: pre-line; overflow-wrap: anywhere; }
+    .status-text { color: var(--muted); font-size: 12px; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
     .brief { padding: clamp(15px, 1.45vw, 23px); background: var(--surface); border: 1px solid var(--line); border-radius: var(--panel-radius); }
-    .brief h2 { font-size: clamp(17px, 1.55vw, 24px); margin-bottom: 8px; font-weight: 650; }
+    .brief h2 { font-size: 15px; margin-bottom: 8px; font-weight: 650; }
     .brief p { overflow-wrap: anywhere; }
     .brief-section { margin-top: 7px; }
     .brief ul { margin: 4px 0; padding-left: 20px; }
     .actions { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; margin-top: 9px; }
     .primary, .subtle { display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      min-height: 34px; padding: 6px 13px; border-radius: var(--control-radius); font-weight: 600; }
-    .primary { background: var(--primary); color: white; }
+      min-height: 34px; padding: 6px 13px; border-radius: var(--control-radius); font-size: 13px; font-weight: 600; }
+    .primary { background: var(--primary); color: var(--primary-fg, var(--surface)); }
     @media (hover: hover) { .primary:hover { background: var(--primary-hover); } }
     .subtle { color: var(--link); }
     .question-head { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 14px; }
     .question-head .status-text { padding: 3px 9px; border-radius: 8px; background: var(--panel); }
     .question-choices { gap: clamp(8px, 1.4vw, 21px); margin-top: clamp(10px, 1.4vw, 21px); }
     .question-choices button {
-      min-height: clamp(40px, 3.4vw, 52px); padding-inline: clamp(13px, 1.65vw, 25px);
+      min-height: 36px; padding-inline: 13px;
       border: 1px solid var(--control-line); border-radius: var(--control-radius);
-      background: var(--surface); font-size: clamp(15px, 1.3vw, 20px);
+      background: var(--surface); font-size: 13px;
     }
     @media (hover: hover) { .question-choices button:hover { background: var(--selected); } }
     .file-row, .inbox-row { text-align: start; border-radius: var(--control-radius); }
@@ -105,13 +117,13 @@ export const workbenchPage = String.raw`<!doctype html>
     .file-row {
       display: flex; align-items: center; gap: clamp(9px, 1.1vw, 16px); width: 100%; min-height: clamp(44px, 3.6vw, 55px);
       margin-top: clamp(10px, 1.8vw, 27px); padding: 7px clamp(12px, 1.4vw, 21px);
-      font-size: clamp(15px, 1.3vw, 20px); background: var(--panel); border: 1px solid var(--line);
+      font-size: 13px; background: var(--panel); border: 1px solid var(--line);
     }
     .file-row svg { width: clamp(16px, 1.45vw, 22px); height: clamp(16px, 1.45vw, 22px); color: var(--muted); }
     .file-row span { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 520; }
     .file-row small { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; color: var(--muted); }
     .delivery-history { padding-top: clamp(12px, 1.5vw, 23px); border-top: 1px solid var(--line); }
-    .delivery-history h2 { font-size: clamp(15px, 1.35vw, 21px); font-weight: 550; }
+    .delivery-history h2 { font-size: 15px; font-weight: 550; }
     .delivery-history .file-row { margin-top: 9px; }
     .delivery-history .file-row :is(time, .history-verified) {
       flex: none; padding-inline-start: 9px; border-inline-start: 1px solid var(--line);
@@ -125,30 +137,30 @@ export const workbenchPage = String.raw`<!doctype html>
     .stage:has(.empty) .scroll { display: grid; align-items: safe center; padding-block: 22px clamp(22px, 9vh, 92px); }
     .empty { margin-inline: auto; text-align: center; }
     .empty img { display: block; width: clamp(57px, 5.2vw, 80px); height: auto; margin: 0 auto clamp(14px, 1.8vw, 28px); }
-    .empty h2 { font-size: clamp(25px, 2.85vw, 44px); font-weight: 550; letter-spacing: 0; }
-    .empty p { color: var(--muted); margin-top: clamp(10px, 1.25vw, 19px); font-size: clamp(15px, 1.5vw, 23px); }
+    .empty h2 { font-size: 22px; font-weight: 650; letter-spacing: -.02em; }
+    .empty p { color: var(--muted); margin-top: 12px; font-size: 14px; line-height: 1.65; }
     .composer-area { padding: 1px var(--chat-gutter) clamp(14px, 2.1vw, 32px); }
     .composer { display: flex; align-items: flex-end; gap: clamp(6px, .85vw, 13px); min-height: clamp(57px, 4.4vw, 68px);
       padding: clamp(6px, .85vw, 13px); border: 1px solid var(--line); background: var(--surface);
-      border-radius: clamp(15px, 1.4vw, 22px); box-shadow: 0 3px 8px #26394f19; }
+      border-radius: 14px; box-shadow: 0 3px 8px color-mix(in srgb, var(--ink) 7%, transparent); }
     .composer #attach { width: 42px; height: 42px; position: relative; }
     .composer #attach::after { content: ""; position: absolute; inset: 8px -5px 8px auto; border-inline-end: 1px solid var(--line); }
     .composer:has(textarea:focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; }
     #app[data-view=new] .composer:has(textarea:focus-visible) { outline-color: color-mix(in srgb, var(--focus) 63%, var(--surface)); }
     .composer textarea { flex: 1; min-width: 0; display: block; min-height: 42px; max-height: min(170px, 32dvh); resize: vertical;
-      padding: 7px 5px; background: transparent; border: 0; font-size: clamp(16px, 1.32vw, 20px); line-height: 1.4; }
+      padding: 7px 5px; background: transparent; border: 0; font-size: 14px; line-height: 1.5; }
     @supports (field-sizing: content) { .composer textarea { field-sizing: content; resize: none; } }
     .composer textarea:focus-visible { outline: none; }
     .composer textarea::placeholder { color: var(--muted); }
-    .send { width: 42px; height: 42px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--primary); color: white; }
+    .send { width: 42px; height: 42px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--primary); color: var(--primary-fg, var(--surface)); }
     .send svg { width: 22px; height: 22px; }
     @media (hover: hover) { .send:hover:not(:disabled) { background: var(--primary-hover); } }
     .form-error { color: var(--error); font-size: 13px; padding: 4px 4px 8px; overflow-wrap: anywhere; }
     .reference { color: var(--muted); font-size: 13px; padding: 4px 7px; overflow-wrap: anywhere; }
     dialog.quicklook { position: absolute; margin: 0; inset: var(--chat-top) var(--preview-inset) auto auto;
       width: var(--preview-width); max-height: calc(100% - var(--chat-top) - var(--preview-inset)); z-index: 3;
-      background: var(--surface); border: 1px solid var(--line); border-radius: clamp(17px, 1.65vw, 25px);
-      box-shadow: 0 17px 38px #304b6a30, 0 3px 8px #304b6a12; }
+      background: var(--inspector-bg, var(--surface)); color: var(--ink); border: 1px solid var(--line); border-radius: 12px;
+      box-shadow: var(--dialog-shadow); }
     .quicklook:modal, .modal { position: fixed; inset: 0; margin: auto; width: min(440px, calc(100vw - 28px)); max-height: calc(100dvh - 28px); }
     dialog.quicklook:modal {
       --dialog-offset: min(11.5dvh, 88px);
@@ -156,24 +168,24 @@ export const workbenchPage = String.raw`<!doctype html>
       width: min(284px, calc(100vw - 48px)); max-height: calc(100dvh - var(--dialog-offset) - 24px);
     }
     .workspace-frame:has(.quicklook:modal)::after {
-      --window-veil: #454f6a66;
+      --window-veil: color-mix(in srgb, var(--ink) 24%, transparent);
       inset-block-start: var(--workspace-header-height); border-start-start-radius: 0; border-start-end-radius: 0;
     }
-    .quicklook .workspace-inspector-bar { padding: 10px clamp(12px, 1.65vw, 25px) 2px; min-height: clamp(47px, 4vw, 62px); }
-    .quicklook .workspace-inspector-bar p { flex: 1; min-width: 0; font-size: clamp(13px, 1.13vw, 17px); color: var(--muted); }
-    .quicklook .subtle { flex: none; font-size: clamp(13px, 1.13vw, 17px); color: var(--ink); }
+    .quicklook .workspace-inspector-bar { padding: 8px 14px; min-height: 44px; border-bottom: 1px solid var(--line); background: var(--toolbar, var(--surface)); }
+    .quicklook .workspace-inspector-bar p { flex: 1; min-width: 0; font-size: 12px; font-weight: 600; color: var(--muted); }
+    .quicklook .subtle { flex: none; font-size: 13px; color: var(--ink); }
     .quicklook .workspace-inspector-bar > :last-child { border-inline-start: 1px solid var(--line); border-start-start-radius: 0; border-end-start-radius: 0; }
     .preview-content { padding: 0 0 8px; }
-    .file-preview-title { margin: 6px 23px 1px; font-size: clamp(17px, 1.6vw, 24px); line-height: 1.3; overflow-wrap: anywhere; }
+    .file-preview-title { margin: 16px 16px 8px; font-size: 15px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
     .quicklook:has(iframe):not(:modal) .file-preview-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .dialog-bar { display: flex; gap: 5px; justify-content: flex-end; align-items: center; min-height: 36px; margin-bottom: 8px; }
     .dialog-bar h2 { font-weight: 650; font-size: 14px; margin-right: auto; }
-    .preview-content iframe { display: block; border: 0; width: 100%; height: clamp(235px, 30.5dvh, 315px); background: white; }
+    .preview-content iframe { display: block; border: 0; width: 100%; height: clamp(235px, 30.5dvh, 315px); background: var(--surface); }
     .quicklook:modal:has(iframe) .file-preview-title { margin: 4px 18px 2px; }
     .quicklook:modal .preview-content iframe { height: clamp(170px, 24dvh, 220px); }
     #preview-history { display: flex; align-items: center; flex-wrap: wrap; gap: 7px;
       margin: 0 clamp(14px, 1.65vw, 25px); padding-block: 10px; border-top: 1px solid var(--line);
-      color: var(--muted); font-size: clamp(12px, 1.04vw, 16px); }
+      color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
     .preview-content pre { margin: 0; padding: 16px; max-height: 50dvh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
       font: 13px/1.65 "IBM Plex Mono", "Cascadia Mono", monospace; }
     .preview-content p { padding: 16px; color: var(--muted); }
@@ -184,11 +196,11 @@ export const workbenchPage = String.raw`<!doctype html>
     }
     #reference-dialog { width: min(500px, calc(100vw - 36px)); }
     .modal .dialog-bar { min-height: 0; }
-    .modal .dialog-bar h2 { font-size: clamp(18px, 1.75vw, 27px); }
+    .modal .dialog-bar h2 { font-size: 18px; }
     .modal label { display: block; margin: 12px 0 5px; font-weight: 620; }
     .modal input { width: 100%; }
     .modal .actions { margin-top: 18px; padding-top: 13px; border-top: 1px solid var(--line); }
-    #reference-dialog :is(label, input, button) { font-size: clamp(15px, 1.24vw, 19px); }
+    #reference-dialog :is(label, input, button) { font-size: 14px; }
     #reference-dialog :is(input, button) { min-height: clamp(38px, 3vw, 46px); }
     #reference-dialog .actions button { padding-inline: 20px; font-weight: 550; }
     #reference-dialog .dialog-bar { margin-bottom: 20px; }
@@ -204,49 +216,49 @@ export const workbenchPage = String.raw`<!doctype html>
     #settings-popover {
       width: min(clamp(230px, 16.5vw, 254px), calc(100vw - 24px)); background: var(--toolbar); padding: 8px 10px;
     }
-    #settings-popover h2 { color: var(--ink); font-size: clamp(14px, 1.12vw, 17px); }
-    #settings-popover button { min-height: clamp(36px, 2.7vw, 42px); font-size: clamp(14px, 1.12vw, 17px); }
+    #settings-popover h2 { color: var(--ink); font-size: 12px; }
+    #settings-popover button { min-height: 34px; font-size: 13px; }
     #settings-popover button + button { border-top: 1px solid var(--line); border-top-left-radius: 0; border-top-right-radius: 0; }
     .inbox { overflow: auto; padding: clamp(16px, 1.9vw, 30px); }
     .inbox .column { width: 100%; gap: 14px; }
-    .inbox h2 { margin: 4px 8px; font-size: clamp(16px, 1.4vw, 21px); font-weight: 650; }
+    .inbox h2 { margin: 4px 8px; font-size: 22px; font-weight: 650; letter-spacing: -.02em; }
     .inbox h2 span { margin-inline-start: 9px; font-weight: 450; color: var(--muted); }
     .inbox-row { display: grid; align-items: center; width: 100%; grid-template-columns: 10px auto minmax(0, 1fr) auto;
       gap: 1px clamp(7px, 1vw, 16px); min-height: clamp(66px, 7vw, 101px); padding: 10px clamp(10px, 1.35vw, 21px);
-      border-bottom: 1px solid var(--line); border-radius: 0; background: white; overflow-wrap: anywhere; }
-    .inbox-row strong { font-size: var(--workspace-font-size); }
+      border-bottom: 1px solid var(--line); border-radius: 0; background: var(--surface); overflow-wrap: anywhere; }
+    .inbox-row strong { font-size: 14px; font-weight: 550; }
     .inbox-row strong { grid-column: 3; }
     .inbox-row > .workspace-icon { grid-row: 1 / span 2; grid-column: 2; color: var(--muted); }
     .inbox-row .status-text { grid-column: 3 / -1; }
-    .inbox-row time { grid-column: 4; grid-row: 1; color: var(--muted); font-size: clamp(12px, 1.1vw, 17px); font-variant-numeric: tabular-nums; }
+    .inbox-row time { grid-column: 4; grid-row: 1; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
     .inbox-row[data-unread]:first-of-type { background: var(--tint); border-radius: var(--control-radius); }
     .inbox-dot { grid-row: 1 / span 2; width: 7px; height: 7px; border-radius: 50%; }
-    .inbox-row[data-unread] .inbox-dot { background: var(--accent-action); }
+    .inbox-row[data-unread] .inbox-dot { background: var(--brand, var(--link)); }
     .brief { width: min(calc(100% - var(--avatar-size) - var(--message-gap)), 554px); box-shadow: var(--dialog-shadow); }
     .brief:not(.approval-card) { padding-inline: clamp(15px, 1.7vw, 26px); }
     .brief:not(.approval-card) h2 { margin-bottom: clamp(8px, .95vw, 14px); font-weight: 600; line-height: 1.32; }
     .brief-section { display: grid; grid-template-columns: minmax(76px, 25%) minmax(0, 1fr); gap: clamp(10px, .95vw, 14px);
-      margin: 0; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: clamp(14px, 1.27vw, 19.5px); line-height: 1.45; }
+      margin: 0; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 13px; line-height: 1.6; }
     .brief-section strong { color: var(--muted); font-weight: 400; }
     .brief-section ul { margin: 0; padding: 0; list-style: none; }
     .brief .actions { margin-top: 15px; }
     .brief .actions button { min-height: 44px; padding-inline: 18px; }
     .brief:not(.approval-card) .actions { gap: clamp(7px, 1.1vw, 17px); margin-top: clamp(15px, 1.9vw, 29px); }
-    .brief:not(.approval-card) .actions button { font-size: clamp(14px, 1.22vw, 19px); font-weight: 450; }
+    .brief:not(.approval-card) .actions button { font-size: 13px; font-weight: 500; }
     .brief:not(.approval-card) .actions .primary { min-width: min(100%, clamp(124px, 11.25vw, 172px)); }
     .brief:not(.approval-card) .actions button:not(.primary) { color: var(--muted); }
-    .approval-card { width: min(100%, 585px); margin-inline: auto; box-shadow: 0 5px 15px #26394f17; }
+    .approval-card { width: min(100%, 585px); margin-inline: auto; box-shadow: 0 3px 12px color-mix(in srgb, var(--ink) 6%, transparent); }
     .approval-card h2 { display: flex; align-items: center; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
     .approval-card h2 svg {
       width: clamp(30px, 3vw, 46px); height: clamp(30px, 3vw, 46px); padding: clamp(6px, .8vw, 12px);
       border-radius: var(--control-radius); background: var(--panel);
     }
-    .approval-tool { font: 600 clamp(14px, 1.24vw, 19px)/1.5 ui-monospace, monospace; overflow-wrap: anywhere; }
+    .approval-tool { font: 600 13px/1.5 ui-monospace, monospace; overflow-wrap: anywhere; }
     .approval-arguments { margin: 8px 0; padding: 8px 10px; border-radius: var(--control-radius); background: var(--panel);
-      max-height: 220px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: clamp(13px, 1.1vw, 17px); }
+      max-height: 220px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
     .approval-card .actions button {
-      flex: 1 1 105px; min-height: clamp(44px, 3.55vw, 55px); border: 1px solid var(--control-line);
-      font-size: clamp(15px, 1.25vw, 19px);
+      flex: 1 1 105px; min-height: 36px; border: 1px solid var(--control-line);
+      font-size: 13px;
     }
     .work-queue { padding-top: 12px; border-top: 1px solid var(--line); }
     .work-queue h2, .queue-body h3 { margin: 0; font-size: 15px; font-weight: 650; }
@@ -275,16 +287,16 @@ export const workbenchPage = String.raw`<!doctype html>
       #app[data-docked] .stage { --preview-width: clamp(330px, 32vw, 492px); }
       #app[data-docked] .stage.preview-open :is(.scroll, .composer-area) { margin-inline-end: var(--preview-width); }
       #app[data-docked] .scroll { padding-top: 20px; }
-      #app[data-docked] .thread-heading { margin: 0 0 16px; font-size: clamp(19px, 1.6vw, 25px); overflow-wrap: anywhere; }
+      #app[data-docked] .thread-heading { margin: 0 0 16px; font-size: 18px; overflow-wrap: anywhere; }
       #app[data-docked] dialog.quicklook {
         inset: 0 0 0 auto; height: 100%; max-height: 100%; padding: 0 clamp(14px, 2.1vw, 32px);
-        border: 0; border-inline-start: 1px solid var(--line); border-radius: 0; box-shadow: none; background: var(--sidebar);
+        border: 0; border-inline-start: 1px solid var(--line); border-radius: 0; box-shadow: none; background: var(--inspector-bg, var(--sidebar));
       }
       #app[data-docked] .quicklook .workspace-inspector-bar { padding-inline: 0; }
       #app[data-docked] .quicklook .workspace-inspector-bar p { font-weight: 600; color: var(--ink); }
       #app[data-docked] #close-quicklook { display: none; }
       #app[data-docked] .preview-content {
-        margin-block: clamp(25px, 3vw, 46px) 19px; padding: 0; background: var(--surface); border-radius: var(--panel-radius); overflow: hidden;
+        margin-block: 18px; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--panel-radius); overflow: hidden;
         box-shadow: var(--dialog-shadow);
       }
       #app[data-docked] .delivery .assistant-mark,
@@ -327,6 +339,7 @@ export const workbenchPage = String.raw`<!doctype html>
       .composer .send { padding: 8px; background-clip: content-box; }
       .composer .send svg { width: 15px; height: 15px; }
       .quicklook .subtle { min-height: 44px; }
+      .sidebar-assistant { min-height: 44px; }
       #reference-dialog :is(input, button) { min-height: 44px; }
       #reference-dialog input { font-size: 16px; }
       .question-choices button, .work-queue .actions button, .work-queue summary { min-height: 44px; }
@@ -627,10 +640,44 @@ export const workbenchPage = String.raw`<!doctype html>
 
     const sidebar = workspaceSidebarControl(() => narrow.matches);
     workspaceTimeZone(byId('followup-zone'), 'followup-time-zones');
+    function sidebarStatusDot(status) {
+      const dot = element('span', '', 'sidebar-status-dot');
+      dot.dataset.tone = ['running','completed'].includes(status) ? 'mint' : ['awaiting_confirmation','waiting_user','clarifying'].includes(status) ? 'amber' : 'muted';
+      dot.setAttribute('aria-hidden', 'true');
+      return dot;
+    }
     function renderSidebar() {
       const project = byId('sidebar-project');
       project.textContent = directory.workspace.split(/[\\/]/).filter(Boolean).at(-1) || directory.workspace;
       project.title = directory.workspace;
+      let colleagues = byId('sidebar-assistants');
+      if (!colleagues) {
+        colleagues = element('section', '', 'sidebar-assistants');
+        colleagues.id = 'sidebar-assistants';
+        colleagues.setAttribute('aria-label', '助手同事');
+        byId('new').parentElement.before(colleagues);
+      }
+      const focusedAssistant = colleagues.contains(document.activeElement) ? document.activeElement.dataset.assistant : undefined;
+      const assistants = directory.assistants || [];
+      colleagues.hidden = !assistants.length;
+      const assistantList = element('nav'); assistantList.setAttribute('aria-label', '助手同事');
+      const activeAssistant = current?.assistant ? current.assistant.id + '@' + current.assistant.revision : selected ? '' : selectedAssistant;
+      for (const assistant of assistants) {
+        const value = assistant.id + '@' + assistant.revision;
+        const node = button('', () => {
+          if (sending || uploading) return;
+          selectedAssistant = value;
+          void select(null);
+        }, 'sidebar-assistant');
+        node.dataset.assistant = value;
+        node.title = assistant.description ? assistant.name + ' · ' + assistant.description : assistant.name;
+        node.setAttribute('aria-label', '与' + assistant.name + '开始新会话');
+        if (activeAssistant === value) node.setAttribute('aria-current', 'true');
+        node.append(element('span', assistant.name), sidebarStatusDot(current?.assistant?.id === assistant.id ? current.status : undefined));
+        assistantList.append(node);
+      }
+      colleagues.replaceChildren(element('h2', '助手同事'), assistantList);
+      if (focusedAssistant) assistantList.querySelector('[data-assistant="' + CSS.escape(focusedAssistant) + '"]')?.focus({ preventScroll: true });
       const threads = byId('threads');
       const focusedThread = threads.contains(document.activeElement) ? document.activeElement.dataset.threadId : undefined;
       const query = byId('context-search').value.trim().toLocaleLowerCase();
@@ -638,8 +685,9 @@ export const workbenchPage = String.raw`<!doctype html>
       threads.replaceChildren(...visible.map(thread => {
         const node = button('', () => select(thread.id), 'thread-button');
         node.dataset.threadId = thread.id;
-        node.append(byId('thread-icon').content.cloneNode(true), element('span', thread.title));
+        node.append(byId('thread-icon').content.cloneNode(true), element('span', thread.title), sidebarStatusDot(thread.status));
         node.title = thread.title;
+        node.setAttribute('aria-label', thread.title + ' · ' + (statuses[thread.status] || thread.status));
         if (view === 'chat' && thread.id === selected) node.setAttribute('aria-current', 'true');
         return node;
       }));
@@ -1625,10 +1673,13 @@ export const workbenchPage = String.raw`<!doctype html>
     byId('inbox').addEventListener('click', () => openInbox());
     byId('notifications').addEventListener('click', () => openInbox());
     byId('search').addEventListener('click', () => {
-      if (!directory) return;
-      searchField.value = '';
-      renderSearch();
-      searchDialog.showModal();
+      if (!directory || document.querySelector('dialog:modal:not(#search-dialog)')) return;
+      if (!searchDialog.open) {
+        searchField.value = '';
+        renderSearch();
+        searchDialog.showModal();
+      }
+      searchField.focus();
     });
     searchField.addEventListener('input', renderSearch);
     byId('close-search').addEventListener('click', () => searchDialog.close());
@@ -1651,6 +1702,7 @@ export const workbenchPage = String.raw`<!doctype html>
       if (selected) return;
       selectedAssistant = event.target.value;
       updateAddress({ view: 'new' });
+      if (directory) renderSidebar();
     });
     byId('open-workboard').addEventListener('click',()=>openLink('workboard'));
     workspacePopover(byId('settings-popover'));
@@ -1712,6 +1764,12 @@ export const workbenchPage = String.raw`<!doctype html>
     });
     byId('close-quicklook').addEventListener('click', closePreview);
     document.addEventListener('keydown', event => {
+      if (!event.defaultPrevented && !event.isComposing && (event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === 'k') {
+        event.preventDefault(); byId('search').click(); return;
+      }
+      if (!event.defaultPrevented && event.key === 'Escape' && searchDialog.open) {
+        event.preventDefault(); searchDialog.close(); return;
+      }
       if (!event.defaultPrevented && event.key === 'Escape' && quicklook.open && !app.hasAttribute('data-docked') && !quicklook.matches(':modal') &&
           !byId('settings-popover').matches(':popover-open') && !byId('reference-dialog').open &&
           !searchDialog.open && !queueEditDialog.open) closePreview();

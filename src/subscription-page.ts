@@ -1,14 +1,17 @@
 import { kadaWebTheme } from './web-theme.js';
+import { workspaceSettingsStyle } from './workspace-settings.js';
 
 // App/event/account/config editor and explicit lifecycle actions adapted from fixed OpenMausBot sources.
 // Provenance: third_party/OpenMausBot/SUBSCRIPTION-SOURCES.json; execution remains native LocalRoutines.
 export function subscriptionDocument(nonce: string) {
   return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>应用事件订阅 · Kada</title>
-<style>${kadaWebTheme}main{max-width:1120px;margin:auto;padding:20px}h1{font-size:1.4rem}h2{font-size:1.15rem}.layout{display:grid;grid-template-columns:minmax(190px,270px) minmax(0,1fr);gap:20px}nav{display:grid;align-content:start;gap:8px}nav button{text-align:left;white-space:normal}section,form{min-width:0}label{display:grid;gap:6px;margin:10px 0}input:not([type=checkbox]),select,textarea{width:100%;box-sizing:border-box}textarea{min-height:6rem}fieldset,details{min-width:0;border:1px solid var(--line);border-radius:var(--control-radius);padding:12px;margin:12px 0}legend{padding:0 5px}.actions,.pair{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.pair label{flex:1;min-width:140px}.check{display:flex;align-items:start;gap:8px}.muted{color:var(--muted)}.error{color:#a2342d}pre,p,button{overflow-wrap:anywhere}pre{white-space:pre-wrap}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}[hidden]{display:none!important}@media(max-width:720px){main{padding:14px}.layout{grid-template-columns:minmax(0,1fr)}nav{max-height:230px;overflow:auto}input,select,textarea{font-size:16px}}</style></head>
-<body class="kada-desktop"><main class="kada-window"><header class="kada-titlebar"><h1>应用事件订阅</h1><p id="project" class="muted"></p></header><p id="provider" class="muted"></p><p id="notice" role="status" aria-live="polite"></p>
-<section id="pending" aria-label="原请求结果" hidden></section><div class="actions"><button id="reload" type="button">刷新本机状态</button><button id="new" type="button">新增订阅</button><button id="rule" type="button">创建事件任务</button><button id="inventory" type="button">读取远端清单</button></div>
+<style>${kadaWebTheme}${workspaceSettingsStyle}
+.layout{display:grid;grid-template-columns:minmax(190px,244px) minmax(0,1fr);gap:20px}nav{display:grid;align-content:start;gap:3px}nav button{white-space:normal;overflow-wrap:anywhere}section,form,fieldset{min-width:0}label{display:grid;gap:6px;margin:12px 0}input:not([type=checkbox]),select,textarea{width:100%;box-sizing:border-box}textarea{min-height:6rem}fieldset,details{margin:12px 0}.actions,.pair{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.pair label{flex:1;min-width:140px}.muted{color:var(--muted)}pre,p,code,button,summary{overflow-wrap:anywhere}pre{white-space:pre-wrap}[hidden]{display:none!important}@media(max-width:720px){.layout{grid-template-columns:minmax(0,1fr)}nav{max-height:230px;overflow:auto}}
+</style></head>
+<body class="kada-desktop kada-controls light-workspace workspace-settings settings-management"><main class="kada-window settings-window"><header class="kada-titlebar"><a class="settings-back" href="/workbench">← 返回工作台</a><h1>应用事件订阅</h1><p id="project" class="muted"></p></header><div class="settings-content"><p id="provider" class="muted"></p><p id="notice" role="status" aria-live="polite"></p>
+<section id="pending" aria-label="原请求结果" hidden></section><div class="actions"><button id="reload" type="button">刷新本机状态</button><button id="new" class="primary" type="button">新增订阅</button><button id="rule" type="button">创建事件任务</button><button id="inventory" type="button">读取远端清单</button></div>
 <details><summary>同步本机全部订阅</summary><form id="sync"><label class="check"><input id="sync-confirm" type="checkbox" required><span>使用当前已配置的服务与账户，维护订阅并向已批准的任务投递事件</span></label><button type="submit">确认同步</button></form></details>
-<div class="layout"><nav id="subscriptions" aria-label="订阅目录"></nav><section id="detail"><p>选择订阅，或先创建一个事件任务。</p></section></div></main>
+<div class="layout"><nav id="subscriptions" aria-label="订阅目录"></nav><section id="detail"><p>选择订阅，或先创建一个事件任务。</p></section></div></div></main>
 <script nonce="${nonce}">${subscriptionScript}</script></body></html>`;
 }
 

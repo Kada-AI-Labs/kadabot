@@ -1,13 +1,13 @@
 /** Existing native controls share waiting and local navigation behavior. */
 export const workspaceFeedbackStyle = String.raw`
-  .workspace-skeleton { display: grid; gap: 18px; padding: 20px 0; }
-  .workspace-skeleton-row { display: grid; grid-template-columns: 32px minmax(0,1fr); align-items: center; gap: 13px; min-height: 60px; }
-  .workspace-skeleton-icon, .workspace-skeleton-line { background: var(--panel); border-radius: 6px; }
-  .workspace-skeleton-icon { width: 32px; height: 32px; }
-  .workspace-skeleton-line { height: 12px; width: 74%; margin-block: 8px; }
+  .workspace-skeleton { display: grid; gap: 12px; padding: 16px 0; color: var(--muted); }
+  .workspace-skeleton-row { display: grid; grid-template-columns: 32px minmax(0,1fr); align-items: center; gap: 12px; min-height: 48px; }
+  .workspace-skeleton-icon, .workspace-skeleton-line { background: var(--panel); border: 1px solid var(--line); border-radius: 5px; }
+  .workspace-skeleton-icon { width: 32px; height: 32px; border-radius: var(--control-radius); }
+  .workspace-skeleton-line { height: 10px; width: 74%; margin-block: 8px; }
   .workspace-skeleton-line + .workspace-skeleton-line { width: 51%; height: 10px; }
   .workspace-skeleton-row:nth-child(2) .workspace-skeleton-line { width: 61%; }
-  .workspace-action-busy { position: relative; }
+  .workspace-action-busy { position: relative; cursor: progress; }
   .workspace-action-busy > span:first-child { visibility: hidden; }
   .workspace-action-busy > span:last-child { position: absolute; inset: 0; display: grid; place-items: center; }
   .workspace-zone-status { margin: 5px 0 0; color: var(--muted); font-size: 12px; line-height: 1.7; font-weight: 400; }

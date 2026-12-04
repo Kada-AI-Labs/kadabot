@@ -1,4 +1,5 @@
 import { kadaWebTheme } from "./web-theme.js";
+import { workspaceSettingsStyle } from "./workspace-settings.js";
 
 export function teachingPage(nonce: string) {
   return String.raw`<!doctype html>
@@ -9,28 +10,33 @@ export function teachingPage(nonce: string) {
     <title>示范教助手 · Kada</title>
     <style>
       ${kadaWebTheme}
-      main { max-width: 1000px; margin: auto; padding: 18px; }
-      label { display: block; margin: 10px 0; }
+      ${workspaceSettingsStyle}
+      .settings-content { max-width: 1000px; }
+      label { display: grid; gap: 6px; margin: 12px 0; }
       input, textarea, select { max-width: 100%; box-sizing: border-box; }
+      input:not([type=checkbox]), select { width: 100%; }
+      #keys { width: 130px; flex: 1 1 130px; }
       textarea { width: 100%; min-height: 70px; }
-      #screen { display: block; width: 100%; height: auto; touch-action: none; border: 1px solid var(--line); }
+      #screen { display: block; width: 100%; height: auto; touch-action: none; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
       .actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
       pre { white-space: pre-wrap; overflow-wrap: anywhere; }
-      article { border: 1px solid var(--line); padding: 12px; margin: 12px 0; }
+      article { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 16px; margin: 12px 0; }
+      #recording { margin-top: 20px; }
       #status { white-space: pre-wrap; }
     </style>
   </head>
-  <body class="kada-controls">
-    <main>
-      <h1>示范教助手</h1>
+  <body class="kada-desktop kada-controls light-workspace workspace-settings settings-management">
+    <main class="settings-window">
+      <header class="kada-titlebar"><a class="settings-back" href="/workbench">← 返回工作台</a><h1>示范教助手</h1></header>
+      <div class="settings-content">
       <p>选择原电脑，接管后在下面的画面中演示。10 分钟后结束录制。每次输入只发送一次，未知结果先观察。停止后审阅 Skill 草稿，再明确保存；录制不是已验证的自动化。</p>
-      <form id="create">
+      <form id="create" class="settings-card">
         <label>Skill 名称（小写短横线）<input id="name" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" maxlength="64"></label>
         <label>示范目标<textarea id="goal" required maxlength="300"></textarea></label>
         <label>已有桌面<select id="profile"></select></label>
-        <button>接管并开始示范</button>
+        <button class="primary">接管并开始示范</button>
       </form>
-      <section id="recording" hidden>
+      <section id="recording" class="settings-card" hidden>
         <h2 id="recording-name"></h2>
         <div class="actions">
           <button id="frame">刷新画面</button>
@@ -51,6 +57,7 @@ export function teachingPage(nonce: string) {
       </section>
       <section id="drafts"></section>
       <p id="status" role="status" aria-live="polite"></p>
+      </div>
     </main>
     <script nonce="${nonce}">
       const el = id => document.getElementById(id);

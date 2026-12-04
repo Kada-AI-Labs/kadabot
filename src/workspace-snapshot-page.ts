@@ -24,31 +24,33 @@ export const workspaceSnapshotPage = String.raw`<!doctype html>
     .snapshot-heading h1, .snapshot-heading p { margin: 0; overflow-wrap: anywhere; }
     .snapshot-heading p { color: var(--muted); font-size: .86rem; }
     .workspace-brand .kada-brand-mark { width: clamp(30px, 3vw, 46px); height: clamp(30px, 3vw, 46px); }
-    #new-snapshot { justify-self: end; display: flex; align-items: center; gap: 7px; background: var(--tint); }
-    @media (hover: hover) { #new-snapshot:hover:not(:disabled) { background: var(--selected); } }
+    #new-snapshot { justify-self: end; display: flex; align-items: center; gap: 7px; background: var(--primary); border-color: var(--primary); color: var(--primary-fg, #fff); }
+    @media (hover: hover) { #new-snapshot:hover:not(:disabled) { background: var(--primary-hover); } }
     #create:popover-open { display: grid; gap: 10px; width: min(300px, calc(100vw - 28px)); padding: 14px; }
     #create #save { width: auto; padding-inline: 15px; background: var(--primary); }
     @media (hover: hover) { #create #save:hover:not(:disabled) { background: var(--primary-hover); } }
     #create label, .metadata { color: var(--muted); }
     #label { width: 100%; }
     .snapshot-layout { display: grid; grid-template-columns: minmax(0, 1.16fr) minmax(0, .97fr); gap: clamp(14px, 2vw, 32px);
-      min-height: 0; overflow: auto; padding: clamp(24px, 3vw, 46px) clamp(16px, 1.5vw, 24px);
-      font-size: var(--workspace-font-size); }
+      min-height: 0; overflow: auto; padding: 24px;
+      font-size: 14px; }
     ul { margin: 0; padding: 0; list-style: none; }
+    #snapshots { padding: 5px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
     #snapshots li, #changes li { border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+    #snapshots li:last-child { border-bottom: 0; }
     #snapshots button { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
-      gap: 5px 15px; width: 100%; min-height: clamp(59px, 6.55vw, 101px);
-      padding: 8px clamp(8px, 1.6vw, 24px); text-align: start; border: 0; background: transparent; }
+      gap: 5px 12px; width: 100%; min-height: 64px;
+      padding: 10px 14px; text-align: start; border: 0; background: transparent; }
     @media (hover: hover) { #snapshots button:hover { background: var(--hover); } }
-    #snapshots button[aria-current] { background: var(--selected); }
+    #snapshots button[aria-current] { background: var(--brand-soft); color: var(--brand-ink); }
     #snapshots button strong { display: block; }
     #snapshots .metadata { display: flex; align-items: center; gap: .38em; font-size: .86em; }
     #snapshots .metadata .workspace-icon { width: 1em; height: 1em; }
     .snapshot-window #navigation:not(:has(button:not([hidden]))) { display: none; }
     #preview { min-width: 0; align-self: start; padding: clamp(15px, 1.85vw, 28px);
       border: 1px solid var(--line); border-radius: var(--panel-radius);
-      background: var(--surface); box-shadow: var(--dialog-shadow); }
-    #preview-title { margin: 0; font-size: 1.47em; line-height: 1.25; overflow-wrap: anywhere; }
+      background: var(--inspector-bg); box-shadow: none; }
+    #preview-title { margin: 0; font-size: 20px; font-weight: 650; line-height: 1.3; overflow-wrap: anywhere; }
     #preview-meta { margin: 2px 0 16px; color: var(--muted); font-size: .89em; }
     #no-preview { color: var(--muted); padding: clamp(15px, 1.8vw, 28px); margin: 0; }
     .has-preview #no-preview { display: none; }
@@ -56,10 +58,10 @@ export const workspaceSnapshotPage = String.raw`<!doctype html>
     #changes li { display: flex; align-items: center; gap: 13px; min-height: clamp(45px, 4.25vw, 65px); padding-block: 6px; word-break: break-word; }
     #changes li:first-child { border-top: 1px solid var(--line); }
     .change-kind { padding: 2px 13px; border-radius: 30px; flex: none;
-      background: var(--tint); color: var(--link); font-size: .86em; }
-    .change-kind[data-kind="remove"] { color: var(--error); background: #f4e4e7; }
+      background: var(--brand-soft); color: var(--brand-ink); font-size: 12px; }
+    .change-kind[data-kind="remove"] { color: var(--error); background: var(--error-bg); }
     #restore-note { margin: 16px 0; font-size: .87em; color: var(--muted); }
-    #restore { width: 100%; min-height: clamp(42px, 3.6vw, 55px); }
+    #restore { width: 100%; min-height: 36px; }
     #status { padding: 0 var(--content-gutter) 8px; color: var(--muted); }
     #status { min-height: 26px; }
     #status.error { color:var(--error); }

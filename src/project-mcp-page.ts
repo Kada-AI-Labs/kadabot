@@ -21,12 +21,12 @@ export const projectMcpPage = String.raw`<!doctype html>
     .workspace-toolbar h1 { grid-column: 2; text-align: center; margin: 0; }
     .settings-main .kada-content { flex: 1; display: flex; flex-direction: column; min-height: 0; overflow: auto;
       padding: clamp(18px, 2.55vw, 39px); padding-block: clamp(18px, 1.65vw, 25px) clamp(18px, 1.45vw, 22px);
-      font-size: var(--workspace-font-size); }
+      font-size: 14px; }
     .workspace-brand .kada-brand-mark { width: clamp(30px, 3vw, 46px); height: clamp(30px, 3vw, 46px); }
     .scope-nav a { display: flex; align-items: center; gap: .65em; min-height: var(--workspace-row); padding-inline: 11px;
       border-radius: var(--control-radius); color: var(--ink); font-size: var(--workspace-font-size); text-decoration: none; }
     @media (hover: hover) { .scope-nav a:hover { background: var(--hover); } }
-    .scope-nav a[aria-current] { background: var(--selected); }
+    .scope-nav a[aria-current] { background: var(--brand-soft); color: var(--brand-ink); }
     label { display:flex; align-items:center; gap:8px; overflow-wrap:anywhere; }
     .project-heading { gap: clamp(12px, 1.65vw, 25px); margin-bottom: clamp(14px, 1.7vw, 26px); }
     .project-heading .kada-brand-mark { width: clamp(32px, 3.5vw, 54px); height: clamp(32px, 3.5vw, 54px); }
@@ -34,17 +34,17 @@ export const projectMcpPage = String.raw`<!doctype html>
     #scope { margin: 3px 0 0; color: var(--muted); font-size: .88em; }
     #tool-scope-title { margin-top: clamp(15px, 1.8vw, 27px); }
     .inherit-row { gap: 12px; min-height: 64px;
-      padding: 11px clamp(12px, 1.75vw, 27px); border: 1px solid var(--line); border-radius: var(--panel-radius); background: var(--panel); }
+      padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--panel-radius); background: var(--surface); }
     .inherit-row small { display: block; color: var(--muted); font-size: .85em; }
-    #inherit { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--primary); }
+    #inherit { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--brand); }
     #connections, .binding-list { border: 1px solid var(--line); border-radius: var(--panel-radius); background: var(--surface); padding-inline: clamp(11px, 1.1vw, 17px); }
     #connections:not(:empty) { margin-top: 14px; }
     #connections > p { margin: 10px 0; color: var(--muted); }
-    #connections fieldset { margin: 0; padding: 0; border: 0; min-inline-size: 0; }
+    #connections fieldset { margin: 0; padding: 0; border: 0; border-radius: 0; min-inline-size: 0; background: transparent; }
     .tool-row { display: grid; grid-template-columns: auto auto minmax(0, 1fr) minmax(0, 29%); gap: .65em;
       min-height: clamp(44px, 3.35vw, 51px); padding-block: .35em; }
     .tool-row + .tool-row, #connections fieldset + fieldset { border-top: 1px solid var(--line); }
-    .tool-row input { accent-color: var(--primary); width: 1.05em; height: 1.05em; margin: 0 4px 0 2px; }
+    .tool-row input { accent-color: var(--brand); width: 1.05em; height: 1.05em; margin: 0 4px 0 2px; }
     .tool-row small { border-inline-start: 1px solid var(--line); padding-inline-start: .8em; color: var(--muted); }
     .scope-nav { margin-block-start: 0; }
     .mcp-window #navigation:not(:has(button:not([hidden]))),
@@ -52,7 +52,7 @@ export const projectMcpPage = String.raw`<!doctype html>
     #status, .binding-status { margin: 8px 0 0; color:var(--muted); overflow-wrap:anywhere; }
     #status { min-height: 22px; }
     #status.error, .binding-status.error { color:var(--error); }
-    h2 { margin: 0 0 8px; font-size: 1.2em; }
+    h2 { margin: 0 0 8px; font-size: 16px; font-weight: 600; }
     .section-hint { margin: 0 0 12px; font-size: .88em; color: var(--muted); }
     #app-bindings { margin-block: clamp(17px, 2vw, 31px) clamp(16px, 2.3vw, 35px); }
     #app-bindings summary { display: flex; align-items: center; gap: .9em; min-height: clamp(44px, 3.4vw, 52px); padding: .55em .35em;
@@ -60,10 +60,12 @@ export const projectMcpPage = String.raw`<!doctype html>
     #app-bindings summary::-webkit-details-marker { display: none; }
     #app-bindings summary > .workspace-icon:last-child { width: 16px; height: 16px; color: var(--muted); }
     #app-bindings details[open] summary > .workspace-icon:last-child { rotate: 90deg; }
-    #app-bindings details:first-child { border: 0; }
+    #app-bindings .binding-list > details { padding: 0; border: 0; border-radius: 0; background: transparent; }
+    #app-bindings .binding-list > details + details { border-top: 1px solid var(--line); }
     #app-bindings summary span { margin-inline-start: auto; font-size: .87em; font-weight: 400; color: var(--muted); }
     #app-bindings form { padding: 0 10px 12px; }
-    .binding-label { display: grid; margin: 0; font-weight: 620; }
+    .binding-label { display: grid; margin: 0; font-weight: 550; }
+    #app-bindings .binding-label { padding-inline: 0; border-width: 0 0 1px; border-radius: 0; }
     .binding-label > :is(select, input) { font-weight: 400; }
     .binding-action { display:flex; gap:10px; flex-wrap:wrap; }
     .binding-help, .binding-guide { color: var(--muted); font-size: 13px; line-height: 1.8; }
@@ -72,7 +74,7 @@ export const projectMcpPage = String.raw`<!doctype html>
     #app-bindings .binding-guide summary { font-size: 13px; min-height: 40px; }
     .kada-action-row, .binding-action { margin-top:12px; }
     .scope-actions { margin-top: auto; padding-top: 18px; border-top: 1px solid var(--line); }
-    .scope-actions button { min-height: 44px; min-width: min(100%, 188px); padding-inline: 1.2em; }
+    .scope-actions button { min-height: 36px; min-width: min(100%, 160px); padding-inline: 1.2em; }
     @media (max-width: 680px) {
       .mcp-window { height: auto; min-height: 100dvh; }
       .mcp-window .workspace-sidebar { display: none; }
@@ -81,6 +83,7 @@ export const projectMcpPage = String.raw`<!doctype html>
       .tool-row small { grid-column: 3; border: 0; padding: 0; margin-top: -.45em; }
       .binding-label { grid-template-columns: minmax(0,1fr); }
       .binding-action button, #app-bindings .binding-guide summary { min-height: 44px; }
+      .scope-actions button { min-height: 44px; }
       #app-bindings label:has([type=checkbox]) { min-height: 44px; }
     }
   </style>

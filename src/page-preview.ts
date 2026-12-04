@@ -33,36 +33,41 @@ function previewShell(name: string, token: string,prefix:string,bridge?:string,n
   <title>${title} · Kada</title>
   <style>
     ${kadaWebTheme}
-    :root { --ui-font: "Noto Sans SC", "Microsoft YaHei UI", "Segoe UI", system-ui, sans-serif; }
     body.kada-desktop { min-height: 100dvh; padding: 0; background: var(--surface); }
     main.kada-window { display: grid; grid-template-rows: auto minmax(0, 1fr); width: 100%; min-height: 0;
       height: 100dvh; overflow: hidden; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
-    .kada-titlebar { min-width: 0; min-height: 68px; gap: 14px; padding: 10px 22px;
-      border-radius: 0; background: var(--surface); }
-    .kada-titlebar h1 { font-size: 16px; font-weight: 600; line-height: 1.5; }
-    .kada-titlebar p { font-size: 12px; }
-    .kada-brand-mark { width: 30px; height: 30px; }
+    .kada-titlebar { min-width: 0; min-height: 54px; gap: 12px; padding: 6px 18px;
+      border-radius: 0; border-bottom: 1px solid var(--line); background: var(--toolbar);
+      -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3); }
+    .kada-titlebar h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      font-size: 14px; font-weight: 600; line-height: 1.4; }
+    .kada-titlebar p { display: inline-flex; max-width: 100%; margin: 2px 0 0; padding: 2px 8px;
+      border-radius: 999px; background: var(--mint-bg); color: var(--mint-ink); font-size: 11px; line-height: 1.3; }
+    .kada-brand-mark { width: 28px; height: 28px; }
     .file-identity { flex: 1; min-width: 0; }
-    .preview-actions { display: flex; align-items: center; flex: none; gap: 4px; }
-    .preview-actions > :is(a, button) { display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
-      border: 0; border-radius: var(--control-radius); background: transparent; color: var(--ink); }
+    .preview-actions { display: flex; align-items: center; flex: none; gap: 6px; }
+    .preview-actions > :is(a, button) { display: grid; place-items: center; width: 36px; height: 36px; min-height: 36px; padding: 0;
+      border: 1px solid transparent; border-radius: var(--control-radius); background: transparent; color: var(--ink); }
     .preview-actions > :is(a, button):hover { background: var(--hover); }
-    .preview-actions > svg { box-sizing: content-box; padding-inline-end: 16px; border-inline-end: 1px solid var(--control-line); }
-    .workspace-icon { width: 20px; height: 20px; fill: none; stroke: currentColor;
+    .preview-actions > :is(a, button):active { background: var(--selected); }
+    .preview-actions > svg { box-sizing: content-box; padding-inline-end: 12px; border-inline-end: 1px solid var(--line); color: var(--muted); }
+    .workspace-icon { width: 18px; height: 18px; fill: none; stroke: currentColor;
       stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
-    iframe { display: block; width: 100%; height: 100%; border: 0; background: white; }
+    iframe { display: block; width: 100%; min-height: 0; height: 100%; border: 0; background: var(--surface); }
     @media (max-width: 680px) {
       main { height: 100dvh; margin: 0; }
-      .kada-titlebar { gap: 8px; padding-inline: 12px; }
-      .file-identity { padding-inline-start: 8px; }
-      .kada-titlebar h1 { font-size: clamp(16px, 4.4vw, 22px); }
+      .kada-titlebar { gap: 8px; padding: 4px 12px; }
+      .file-identity { padding-inline-start: 4px; }
+      .preview-actions { gap: 2px; }
+      .preview-actions > :is(a, button) { width: 44px; height: 44px; min-height: 44px; }
+      .workspace-icon { width: 20px; height: 20px; }
       .preview-actions > svg { display: none; }
     }
     @media print {
       html, .kada-desktop, .kada-window { display: block; min-height: 0; margin: 0; padding: 0; background: white; }
       main.kada-window { width: 100%; height: auto; border: 0; box-shadow: none; }
       .kada-titlebar { display: none; }
-      iframe { height: 98vh; }
+      iframe { height: 98vh; background: white; }
     }
   </style>
 </head>
@@ -71,7 +76,7 @@ function previewShell(name: string, token: string,prefix:string,bridge?:string,n
   ${workspaceIcons}
   <main class="kada-window">
     <header class="kada-titlebar kada-title-identity">
-      ${kadaBrandMark}<div class="file-identity"><h1>${title}</h1><p title="此预览链接 10 分钟内有效">已验收的页面快照 · 只读交付</p></div>
+      ${kadaBrandMark}<div class="file-identity"><h1 title="${title}">${title}</h1><p title="此预览链接 10 分钟内有效">已验收 · 只读交付</p></div>
       <div class="preview-actions">${workspaceIcon('file')}
         <a href="${prefix}/${token}/download" download aria-label="下载原文件" title="下载原文件">${workspaceIcon('download')}</a>
         <button type="button" id="print-page" aria-label="打印预览" title="打印预览">${workspaceIcon('print')}</button>

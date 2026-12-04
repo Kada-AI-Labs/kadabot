@@ -1,4 +1,5 @@
 import { kadaWebTheme } from "./web-theme.js";
+import { workspaceSettingsStyle } from "./workspace-settings.js";
 
 export function modelLoginPage(nonce: string) {
   return String.raw`<!doctype html>
@@ -9,26 +10,31 @@ export function modelLoginPage(nonce: string) {
     <title>模型账号登录 · Kada</title>
     <style>
       ${kadaWebTheme}
-      main { max-width: 650px; margin: auto; padding: 20px; }
-      label, input, select { display: block; margin: 10px 0; }
+      ${workspaceSettingsStyle}
+      .settings-content { max-width: 700px; }
+      #panel { margin-top: 20px; }
+      label { display: grid; gap: 6px; margin: 14px 0; }
       input:not([type=checkbox]), select { width: 100%; box-sizing: border-box; }
       #events { white-space: pre-wrap; overflow-wrap: anywhere; }
-      .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+      #events:not(:empty) { margin: 16px 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); font-size: 13px; }
+      #question { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+      .actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0; }
       a { overflow-wrap: anywhere; }
       .error { color: var(--error); }
     </style>
   </head>
-  <body class="kada-controls">
-    <main>
-      <h1>模型账号登录</h1>
+  <body class="kada-desktop kada-controls light-workspace workspace-settings settings-management">
+    <main class="settings-window">
+      <header class="kada-titlebar"><a class="settings-back" href="/workbench">← 返回工作台</a><h1>模型账号登录</h1></header>
+      <div class="settings-content">
       <p>登录由原电脑的 Pi 完成，影响这台电脑上使用此 provider 的助手。密钥与验证码不进入聊天。</p>
-      <button id="begin" type="button">接回原登录链接</button>
-      <section id="panel" hidden>
+      <button id="begin" class="primary" type="button">接回原登录链接</button>
+      <section id="panel" class="settings-card" hidden>
         <label>Provider<select id="provider"></select></label>
         <label>登录方式<select id="way"></select></label>
         <label><input id="replace" type="checkbox"> 允许替换这台电脑的原 Pi 模型凭据</label>
         <div class="actions">
-          <button id="start" type="button">开始本次登录</button>
+          <button id="start" class="primary" type="button">开始本次登录</button>
           <button id="cancel" type="button">取消当前登录</button>
           <button id="done" type="button">结束此链接</button>
         </div>
@@ -37,10 +43,11 @@ export function modelLoginPage(nonce: string) {
           <p id="prompt"></p>
           <input id="answer" autocomplete="off" autocapitalize="none" spellcheck="false">
           <select id="choices" hidden></select>
-          <button type="submit">提交原问题</button>
+          <button class="primary" type="submit">提交原问题</button>
         </form>
       </section>
       <p id="status" role="status" aria-live="polite"></p>
+      </div>
     </main>
     <script nonce="${nonce}">
       const el = id => document.getElementById(id);

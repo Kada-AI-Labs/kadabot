@@ -3,7 +3,7 @@ import { workflowConnectionScript } from './ports/workflow-connections.js';
 
 export const workflowEditorStyle=String.raw`
 #workflow-editor, #workflow-form { min-height: 100%; }
-.wf-layout { display: grid; grid-template-columns: minmax(0, 1.11fr) minmax(280px, 1fr); min-height: 100%; }
+.wf-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); min-height: 100%; }
 .wf-layout > div { min-width: 0; }
 .wf-canvas { display: flex; flex-direction: column; align-items: stretch; min-height: min(790px, calc(100dvh - 225px)); padding: 22px 20px;
   background: radial-gradient(circle, var(--control-line) .65px, transparent .85px) 0 0 / 18px 18px, var(--surface); }
@@ -21,25 +21,24 @@ export const workflowEditorStyle=String.raw`
 #wf-graph .wf-note { fill: var(--surface); }
 #wf-graph .wf-annotation-text { font-size: inherit; fill: inherit; font-weight: inherit; }
 
-#wf-graph text { font: 15px var(--ui-font); fill: var(--ink); }
-#wf-graph .wf-node-title { font-size: 18px; font-weight: 600; }
+#wf-graph text { font: 13px var(--ui-font); fill: var(--ink); font-variant-numeric: tabular-nums; }
+#wf-graph .wf-node-title { font-size: 15px; font-weight: 600; }
 #wf-graph .wf-edge { font-size: 11px; fill: var(--muted); }
 #wf-graph .wf-node-icon { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.6; }
 .wf-extra-tools { margin-top: 8px; font-size: 14px; }
 .wf-extra-tools .actions { justify-content: flex-start; }
 #wf-annotation-editor { min-inline-size: 0; border: 0; padding: 0; }
-.wf-inspector { display: flex; flex-direction: column; padding: clamp(20px, 2.1vw, 32px); border-left: 1px solid var(--line); }
-.wf-inspector > h2 { padding-bottom: 18px; border-bottom: 1px solid var(--line); }
-#wf-node-editor > label { display: block; margin-block: clamp(14px, 1.75vw, 27px); font-size: clamp(16px, 1.4vw, 21px); font-weight: 550; }
+.wf-inspector { display: flex; flex-direction: column; padding: 20px; border-left: 1px solid var(--line); background: var(--inspector-bg); }
+.wf-inspector > h2 { padding-bottom: 14px; border-bottom: 1px solid var(--line); font-size: 16px; }
+#wf-node-editor > label { display: block; margin-block: 14px; font-size: 14px; font-weight: 550; }
 #wf-node-editor :is(input, select, textarea) { margin: 7px 0 0; font-weight: 400; }
-#wf-node-editor > label :is(input, select) { min-height: clamp(44px, 3.4vw, 52px); padding-inline: .85em; }
+#wf-node-editor > label :is(input, select) { min-height: 36px; padding-inline: .85em; }
 #wf-step-options label { display: block; margin-block: 10px 15px; font-weight: 550; }
 #wf-step-options textarea { min-height: 74px; }
-.workflow-options { border-top: 1px solid var(--line); }
+.workflow-options { margin-top: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .workflow-options > summary { margin-bottom: 9px; }
 .wf-inspector .wf-save-actions { margin: auto 0 0; padding-top: 15px; border-top: 1px solid var(--line); }
-.wf-save-actions button { min-height: clamp(44px, 3.35vw, 52px); min-width: clamp(108px, 10.6vw, 164px);
-  padding-inline: 20px; font-size: clamp(16px, 1.4vw, 21px); font-weight: 550; }
+.wf-save-actions button { min-height: 36px; min-width: 108px; padding-inline: 16px; font-size: 13px; font-weight: 550; }
 @media (min-width: 801px) {
   #workflow-editor, #workflow-form, .wf-layout { height: 100%; min-height: 0; }
   .wf-canvas { min-height: 0; overflow: auto; }
@@ -51,12 +50,13 @@ export const workflowEditorStyle=String.raw`
   .wf-layout { grid-template-columns: minmax(0, 1fr); }
   .wf-canvas { min-height: 0; padding: 12px 14px; }
   #wf-graph { flex: none; width: min(100%, 430px); height: 320px; min-height: 260px; margin: 6px auto 0; }
-  .wf-inspector { border-left: 0; padding: 18px; }
+  .wf-inspector { border-left: 0; border-top: 1px solid var(--line); padding: 18px; }
+  #wf-node-editor > label :is(input,select) { min-height: 44px; }
 }
 `;
 export const workflowEditorMarkup=String.raw`
 <section id="workflow-editor" hidden aria-labelledby="wf-heading">
-<form id="workflow-form"><fieldset id="wf-fields" class="wf-layout">
+<form id="workflow-form"><fieldset id="wf-fields" class="wf-layout settings-fields">
   <div class="wf-canvas">
     <div class="actions"><button id="wf-add-member" type="button">＋ 成员步骤</button><button id="wf-add-approval" type="button">＋ 人工节点</button></div>
 
@@ -67,7 +67,7 @@ export const workflowEditorMarkup=String.raw`
   <div class="wf-inspector">
     <h2>步骤设置</h2>
     <div class="wf-inspector-fields">
-      <fieldset id="wf-node-editor"></fieldset><fieldset id="wf-annotation-editor" hidden disabled></fieldset>
+      <fieldset id="wf-node-editor" class="settings-fields"></fieldset><fieldset id="wf-annotation-editor" class="settings-fields" hidden disabled></fieldset>
       <details class="kada-disclosure workflow-options" id="wf-options">
         <summary>流程设置</summary>
         <label for="wf-title">流程名称<input id="wf-title" required maxlength="80"></label>

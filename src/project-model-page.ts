@@ -20,21 +20,21 @@ export const projectModelPage = String.raw`<!doctype html>
     .kada-titlebar .workspace-toolbar-actions { grid-column: 3; justify-self: end; }
     .model-back { display: inline-flex; align-items: center; justify-self: start; font-size: 13px; color: var(--muted); text-decoration: none; }
     @media (hover: hover) { .model-back:hover { color: var(--ink); } }
-    .kada-content { flex: 1; display: flex; flex-direction: column; width: min(100%,860px); margin-inline: auto; padding: 38px 32px; }
-    .kada-title-identity { margin-bottom: 36px; gap: 14px; }
+    .kada-content { flex: 1; display: flex; flex-direction: column; width: min(100%,860px); margin-inline: auto; padding: 28px 32px; }
+    .kada-title-identity { margin-bottom: 24px; gap: 12px; }
     .kada-brand-mark { width: 38px; height: 38px; }
-    #project { margin: 0; font-size: 17px; font-weight: 550; overflow-wrap: anywhere; }
-    .kada-preference { grid-template-columns: 130px minmax(0,1fr); align-items: start; border: 0; padding: 0; }
+    #project { margin: 0; font-size: 20px; font-weight: 650; overflow-wrap: anywhere; }
+    .kada-preference { grid-template-columns: 130px minmax(0,1fr); align-items: start; padding: 20px; }
     .kada-preference > label { padding-top: 9px; font-weight: 500; }
     .model-choice { display: flex; align-items: start; gap: 12px; }
     .model-choice > button { flex: none; }
     .model-field { flex: 1; min-width: 0; }
-    :is(#check,#reset,#save) { min-height: 40px; font-size: 14px; }
+    :is(#check,#reset,#save) { min-height: 36px; font-size: 13px; }
     #check, #reset { border-color: transparent; background: transparent; color: var(--muted); }
     @media (hover: hover) { #check:hover:not(:disabled), #reset:hover:not(:disabled) { background: var(--hover); } }
     #selected, #status { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
     #selected { margin: 13px 0 0; }
-    #status { min-height: 21px; margin: 16px 0 0 130px; }
+    #status { min-height: 21px; margin: 16px 0 0; }
     #status.error { color: var(--error); }
     #model-hint { margin-top: 9px; color: var(--muted); font-size: 12px; }
     #save { min-width: 135px; }
@@ -55,7 +55,7 @@ export const projectModelPage = String.raw`<!doctype html>
 ${kadaBrandSymbol}
 ${workspaceIcons}
 <main class="kada-window settings-window">
-  <header class="kada-titlebar"><a href="/workbench" class="model-back">返回对话</a><h1>项目模型</h1>${workspaceToolbarActions()}</header>
+  <header class="kada-titlebar"><a href="/workbench" class="model-back">← 返回对话</a><h1>项目模型</h1>${workspaceToolbarActions()}</header>
   <div class="kada-content">
     <div class="kada-title-identity">${kadaBrandMark}<p id="project"></p></div>
     <section id="settings" aria-label="模型设置" hidden>

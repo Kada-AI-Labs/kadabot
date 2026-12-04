@@ -1,24 +1,24 @@
 import { workspaceIcon } from './workspace-shell.js';
 
 export const workbenchFollowupStyle = String.raw`
-  .followup-choices { margin-top: 24px; max-width: 630px; }
-  .followup-choices h2, .followup-list h2 { margin-bottom: 12px; font-size: clamp(16px, 1.3vw, 20px); font-weight: 600; }
-  .followup-option { display: flex; align-items: center; gap: 11px; min-height: 47px; margin-top: 8px;
+  .followup-choices { margin-top: 20px; max-width: 630px; }
+  .followup-choices h2, .followup-list h2 { margin-bottom: 12px; font-size: 15px; font-weight: 600; }
+  .followup-option { display: flex; align-items: center; gap: 11px; min-height: 42px; margin-top: 8px;
     padding: 7px 12px; border: 1px solid var(--control-line); border-radius: var(--control-radius); background: var(--surface); }
-  .followup-option:has(input:checked) { background: #eee9fc; border-color: #d3c5f4; }
+  .followup-option:has(input:checked) { background: var(--brand-soft, var(--selected)); border-color: var(--brand-border, var(--control-line)); }
   .followup-option label { display: flex; align-items: center; gap: 11px; flex: 1; cursor: pointer; min-width: 0;
-    font-size: clamp(16px, 1.25vw, 19px); font-weight: 500; }
-  .followup-option input { width: 18px; height: 18px; flex: none; accent-color: #8361b9; }
-  .followup-option .primary { font-size: clamp(14px, 1.05vw, 16px); flex: none; }
-  .followup-option small { color: var(--muted); font-size: 13px; }
-  .followup-feedback { color: var(--muted); margin-top: 9px; font-size: 14px; }
+    font-size: 14px; font-weight: 500; }
+  .followup-option input { width: 16px; height: 16px; flex: none; accent-color: var(--brand, var(--link)); }
+  .followup-option .primary { font-size: 13px; flex: none; background: var(--primary); color: var(--primary-fg, var(--surface)); }
+  .followup-option small { color: var(--muted); font-size: 12px; }
+  .followup-feedback { color: var(--muted); margin-top: 9px; font-size: 12px; }
   .followup-list { margin-top: 22px; max-width: 746px; }
   .followup-card { width: 100%; display: flex; align-items: center; gap: 13px; text-align: start;
     padding: 14px 16px; margin-top: 9px; border: 1px solid var(--line); border-radius: var(--panel-radius); background: var(--panel); }
   @media (hover: hover) { .followup-card:hover { background: var(--hover); } }
   .followup-card > span { flex: 1; min-width: 0; }
-  .followup-card strong { display: block; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .followup-card small { display: block; margin-top: 3px; color: var(--muted); }
+  .followup-card strong { display: block; font-size: 15px; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .followup-card small { display: block; font-size: 12px; margin-top: 3px; color: var(--muted); }
   .followup-receipt { padding:16px; align-items:center; background:var(--panel); box-shadow:none; color:var(--ink); }
   .followup-receipt > .workspace-icon { width:24px; height:24px; color:var(--muted); flex:none; }
   .followup-receipt strong { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; white-space:normal; font-size:15px; line-height:1.6; margin-bottom:7px; }
@@ -26,46 +26,44 @@ export const workbenchFollowupStyle = String.raw`
   .followup-receipt small { font-size:12px; line-height:1.6; margin-top:3px; }
   .followup-receipt .receipt-open { align-self:center; flex:none; font-size:12px; padding:5px 0 5px 12px; color:var(--muted); background:transparent; }
   .followup-complete-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
-  .followup-complete-actions button { min-height:40px; border:1px solid var(--control-line); padding:6px 14px; border-radius:20px; font-size:14px; }
-  #followup-dialog { --ink: #273448; --muted: #62748e; --control-line: #d3deec; --focus: #93b6f1;
-    width: min(888px, calc(100vw - 32px)); padding: clamp(20px, 2.6vw, 40px);
-    font-size: 20px; line-height: 1.35; border-radius: 25px; overflow: auto; }
-  #followup-dialog .dialog-bar { gap: 16px; margin-bottom: 13px; }
-  #followup-dialog .followup-header-mark { width:42px;height:42px; }
-  #followup-dialog .dialog-bar h2 { font-size:32px; font-weight:600;line-height:1.25; }
-  .followup-badge { flex: none; font-size: 15px; color: var(--muted); background: #e9eef5; padding: 4px 13px; border-radius: 16px; }
-  #followup-context { color:var(--ink);font-size:24px;font-weight:500;margin-bottom:18px;overflow-wrap:anywhere; }
-  #followup-executor { color:var(--muted);font-size:19px;margin-top:-10px;margin-bottom:16px; }
-  #followup-saved { margin-bottom: 0; padding: 8px 17px; background: #edf3fa; border-radius: 12px; color: var(--muted); }
+  .followup-complete-actions button { min-height:34px; border:1px solid var(--control-line); padding:6px 13px; border-radius:8px; font-size:13px; }
+  #followup-dialog { width: min(720px, calc(100vw - 32px)); padding: 24px;
+    font-size: 14px; line-height: 1.6; border-radius: 12px; overflow: auto; background: var(--surface); color: var(--ink); font-variant-numeric: tabular-nums; }
+  #followup-dialog .dialog-bar { gap: 12px; margin-bottom: 14px; }
+  #followup-dialog .followup-header-mark { width:32px;height:32px; }
+  #followup-dialog .dialog-bar h2 { font-size:18px; font-weight:650;line-height:1.35; }
+  .followup-badge { flex: none; font-size: 11px; color: var(--muted); background: var(--panel); padding: 3px 8px; border-radius: 6px; }
+  #followup-context { color:var(--ink);font-size:15px;font-weight:550;margin-bottom:16px;overflow-wrap:anywhere; }
+  #followup-executor { color:var(--muted);font-size:12px;margin-top:-8px;margin-bottom:16px; }
+  #followup-saved { margin-bottom: 0; padding: 9px 12px; background: var(--panel); border-radius: 8px; color: var(--muted); font-size: 12px; }
   #followup-fields { display: grid; gap: 0; border: 0; padding: 0; margin: 0; min-width: 0; }
   #followup-fields:disabled :is(input, textarea, select) { background: var(--panel); color: var(--muted); }
-  #followup-dialog label { display:block;color:var(--muted);font-size:19px;font-weight:400;margin-top:19px;margin-bottom:8px; }
-  #followup-dialog :is(input,select,textarea) {width:100%;min-height:46px;padding:7px 16px;font-size:22px;line-height:1.45;}
+  #followup-dialog label { display:block;color:var(--muted);font-size:13px;font-weight:500;margin-top:16px;margin-bottom:6px; }
+  #followup-dialog :is(input,select,textarea) {width:100%;min-height:36px;padding:7px 10px;font-size:14px;line-height:1.45;}
   #followup-objective {display:block;resize:vertical;height:50px;max-height:180px;line-height:1.35;}
-  .followup-grid { display: grid; grid-template-columns: minmax(0, 282fr) minmax(0, 274fr) minmax(0, 404fr); gap: 20px; }
-  .followup-budget { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px; }
-  .followup-next { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+  .followup-grid { display: grid; grid-template-columns: minmax(0, 282fr) minmax(0, 274fr) minmax(0, 404fr); gap: 12px; }
+  .followup-budget { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .followup-next { margin-top: 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--mint-bg, var(--panel)); color: var(--mint-ink, var(--ink)); font-size: 12px; }
   #followup-dialog[data-mode=edit] #followup-next { display: none; }
   .followup-repeat-field, .followup-budget-summary, .followup-control-icon { display: none; }
   #followup-notice { margin: 14px 0; padding: 10px 13px; border-radius: 10px; background: var(--tint); overflow-wrap: anywhere; }
-  #followup-notice[data-tone=error] { color: var(--error); background: #f9eeed; }
-  #followup-dialog .actions { border-top: 0; margin-top: 20px; padding-top: 0; gap: 20px; }
-  #followup-dialog .actions button { min-height: clamp(40px, 3.25vw, 50px); min-width: 180px; padding-inline: 25px; }
+  #followup-notice[data-tone=error] { color: var(--error); background: var(--error-bg, var(--panel)); }
+  #followup-dialog .actions { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 16px; gap: 10px; }
+  #followup-dialog .actions button { min-height: 36px; min-width: 112px; padding-inline: 16px; font-size: 13px; }
   #followup-dialog .actions button:not(.primary) { border: 1px solid var(--control-line); background: var(--surface); }
   @media (min-width: 681px) {
-    #followup-dialog[data-mode=edit] { inset-block-start: 148px; }
-    #followup-dialog[data-mode=edit] .actions { margin-top: 36px; }
+    #followup-dialog[data-mode=edit] .actions { margin-top: 24px; }
   }
-  #followup-dialog[data-mode=new] { width: min(474px, calc(100vw - 32px)); padding: 21px; font-size: 16px; border-radius: 20px;
-    box-shadow: 0 16px 34px #30456330, 0 3px 8px #30456316; }
+  #followup-dialog[data-mode=new] { width: min(420px, calc(100vw - 32px)); padding: 20px; font-size: 14px; border-radius: 12px;
+    box-shadow: var(--dialog-shadow); }
   #followup-dialog[data-mode=new]:not(:modal) { position: fixed; inset: var(--followup-top) auto auto var(--followup-left); margin: 0; z-index: 4; }
   #followup-dialog[data-mode=new] .dialog-bar { margin-bottom: 10px; }
   #followup-dialog[data-mode=new] .dialog-bar h2 { font-size: 18px; }
   #followup-dialog[data-mode=new] .followup-header-mark {display:none;}
   #followup-dialog[data-mode=new] #followup-context { margin-bottom: 12px; font-size: 14px; font-weight: 400; color: var(--muted); }
   #followup-dialog[data-mode=new] #followup-executor { display: none; }
-  #followup-dialog[data-mode=new] :is(input, select, textarea) { font-size: 16px; min-height: 34px; padding: 5px 10px; }
-  #followup-dialog[data-mode=new] label { font-size: 14px; margin-top: 9px; margin-bottom: 5px; }
+  #followup-dialog[data-mode=new] :is(input, select, textarea) { font-size: 14px; min-height: 34px; padding: 5px 10px; }
+  #followup-dialog[data-mode=new] label { font-size: 13px; margin-top: 9px; margin-bottom: 5px; }
   #followup-dialog[data-mode=new] .followup-grid { display: contents; }
   #followup-dialog[data-mode=new] :is(.followup-frequency-field, #followup-weekday-row) { display: none; }
   #followup-dialog[data-mode=new] .followup-control-row { display: grid; grid-template-columns: 28px minmax(0,1fr); gap: 10px; align-items: center; margin-top: 7px; }
@@ -73,38 +71,38 @@ export const workbenchFollowupStyle = String.raw`
   #followup-dialog[data-mode=new] .workspace-zone-status { grid-column: 2; margin-top: 0; }
   #followup-dialog[data-mode=new] .followup-control-icon { display: block; width: 20px; height: 20px; color: var(--muted); }
   #followup-dialog[data-mode=new] .followup-budget-summary { display: flex; align-items: center; gap: 10px; padding: 7px 10px;
-    border-radius: 10px; background: #f0edfb; font-size: 14px; }
+    border-radius: 8px; background: var(--brand-soft, var(--panel)); color: var(--brand-ink, var(--ink)); font-size: 12px; }
   .followup-budget-summary > span:first-child { flex: 1; }
-  #followup-adjust { color: #8065b9; font-weight: 400; padding: 0; border: 0; background: transparent; }
+  #followup-adjust { color: var(--brand-ink, var(--link)); font-weight: 500; padding: 0; border: 0; background: transparent; }
   #followup-dialog[data-mode=new]:not([data-expanded]) :is(.followup-objective-field, #followup-limits) { display: none; }
   #followup-dialog[data-mode=new] .followup-budget { display: grid; gap: 12px; }
   #followup-dialog[data-mode=new] #followup-objective { height: 72px; }
   #followup-dialog[data-mode=new] .actions { gap: 12px; margin-top: 13px; }
-  #followup-dialog[data-mode=new] .actions button { min-width: 0; min-height: 36px; padding-inline: 16px; font-size: 16px; }
-  #followup-dialog[data-mode=detail] { width: min(1392px, calc(100vw - 32px)); background: #f6f8fd; font-size: 22px; }
+  #followup-dialog[data-mode=new] .actions button { min-width: 0; min-height: 36px; padding-inline: 16px; font-size: 13px; }
+  #followup-dialog[data-mode=detail] { width: min(1040px, calc(100vw - 32px)); background: var(--inspector-bg, var(--panel)); font-size: 14px; }
   #followup-dialog[data-mode=detail] > :is(.dialog-bar, #followup-context, #followup-executor) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .followup-overview { padding: 4px 0 20px; }
-  .followup-overview-head { display: flex; align-items: start; gap: 22px; }
-  .followup-overview-head > img { width: 56px; height: 56px; margin-top: 5px; }
+  .followup-overview-head { display: flex; align-items: start; gap: 14px; }
+  .followup-overview-head > img { width: 36px; height: 36px; margin-top: 3px; }
   .followup-overview-copy { min-width: 0; flex: 1; }
-  .followup-overview-copy h2 { font-size: clamp(25px, 2.35vw, 36px); line-height: 1.3; font-weight: 600; }
+  .followup-overview-copy h2 { font-size: 18px; line-height: 1.4; font-weight: 650; }
   .followup-overview-copy p { margin-top: 6px; overflow-wrap: anywhere; }
   #followup-dialog .followup-overview .actions { margin: 0; gap: 10px; }
-  #followup-dialog .followup-overview .actions button { min-width: 0; padding-inline: 20px; font-size: 20px; }
-  .followup-schedule-status { margin-top: 19px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); }
-  .followup-schedule-status strong { color: #375d52; font-weight: 550; margin-right: 30px; }
+  #followup-dialog .followup-overview .actions button { min-width: 0; padding-inline: 12px; font-size: 13px; }
+  .followup-schedule-status { margin-top: 18px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--mint-bg, var(--surface)); }
+  .followup-schedule-status strong { color: var(--mint-ink, var(--ink)); font-weight: 550; margin-right: 20px; }
   .followup-schedule-status small { display: block; color: var(--muted); margin-top: 4px; }
   .followup-detail-grid { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(260px, 1fr); gap: 20px; }
-  .followup-history, .followup-settings { padding: 20px 24px; border: 1px solid var(--line); border-radius: 22px; background: var(--surface); }
+  .followup-history, .followup-settings { padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
   .followup-history { margin: 0; }
-  .followup-history h3, .followup-settings h3 { margin: 0 0 16px; font-size: 27px; font-weight: 600; }
-  .followup-run { display: flex; align-items: start; gap: 17px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+  .followup-history h3, .followup-settings h3 { margin: 0 0 14px; font-size: 15px; font-weight: 600; }
+  .followup-run { display: flex; align-items: start; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); }
   .followup-run:last-child { border-bottom: 0; }
-  .followup-run > img { width: 42px; height: 42px; margin-top: 6px; }
+  .followup-run > img { width: 28px; height: 28px; margin-top: 4px; }
   .followup-run > div { flex: 1; min-width: 0; }
-  .followup-run strong { font-size: 21px; font-weight: 550; }
-  .followup-history .followup-run p, .followup-history > p { font-size: 19px; }
-  .followup-run button { align-self: center; padding: 7px 16px; border: 1px solid var(--control-line); border-radius: 11px; font-size: 18px; }
+  .followup-run strong { font-size: 14px; font-weight: 550; }
+  .followup-history .followup-run p, .followup-history > p { font-size: 13px; }
+  .followup-run button { align-self: center; padding: 6px 10px; border: 1px solid var(--control-line); border-radius: 7px; font-size: 13px; }
   .followup-settings .followup-facts div { display: block; border: 0; padding: 0 0 16px; }
   .followup-settings .followup-facts dd { margin-top: 3px; font-weight: 500; }
   .followup-facts { margin: 0; }
@@ -113,7 +111,10 @@ export const workbenchFollowupStyle = String.raw`
   .followup-facts dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
   .followup-history p { margin-top: 7px; color: var(--muted); overflow-wrap: anywhere; }
   @media (max-width: 680px) {
-    #followup-dialog { max-height: calc(100dvh - 24px); border-radius: 18px; }
+    #followup-dialog { max-height: calc(100dvh - 24px); padding: 16px; border-radius: 12px; }
+    .modal#followup-dialog[data-mode] :is(input,select,textarea) { font-size: 16px; min-height: 44px; }
+    #followup-dialog[data-mode] .actions button, .followup-option .primary, .followup-complete-actions button, .followup-run button, #followup-adjust { min-height: 44px; }
+    .followup-option label { min-height: 44px; }
     #followup-dialog[data-mode=new] #followup-context { font-size: 14px; }
     .followup-grid { gap: 9px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .followup-grid > :last-child { grid-column: 1 / -1; }

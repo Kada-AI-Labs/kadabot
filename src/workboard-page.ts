@@ -47,7 +47,7 @@ export const workboardPage = String.raw`<!doctype html>
             <button id="deadlines" type="button" aria-pressed="false" aria-controls="board">日历</button>
           </div>
           <div class="board-actions">
-            <button id="add-item" type="button" aria-label="新建任务">${workspaceIcon('add')}<span>新建任务</span></button>
+            <button id="add-item" class="primary" type="button" aria-label="新建任务">${workspaceIcon('add')}<span>新建任务</span></button>
             <button id="more" type="button" class="workspace-icon-button" aria-label="看板更多操作" popovertarget="board-menu">${workspaceIcon('more')}</button>
           </div>
         </div>
@@ -79,7 +79,7 @@ export const workboardPage = String.raw`<!doctype html>
             <h3 id="detail-title"></h3>
             <p id="detail-objective"></p>
             <dl id="detail-facts"></dl>
-            <div class="detail-status-actions" id="detail-status-actions"></div>
+            <div class="detail-status-actions" id="detail-status-actions" role="group" aria-label="修改任务状态"></div>
             <p id="detail-run-note" role="status"></p>
             <button id="run-retry" type="button" hidden>继续查看准备结果</button>
           </div>
@@ -575,6 +575,7 @@ export const workboardPage = String.raw`<!doctype html>
     row.dataset.status = item.status;
     const card = element(row, 'button', undefined, 'card');
     card.type = 'button';
+    card.dataset.priority = item.priority;
     card.addEventListener('click', () => {
       if (launching || launchIntent && launchIntent.itemId !== item.id) { setStatus('请先确认原任务的准备结果。', true); return; }
       selectedItem = item.id; renderDetail();

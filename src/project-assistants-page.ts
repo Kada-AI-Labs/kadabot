@@ -29,14 +29,14 @@ function assistantsPage(shared: boolean) {
     .assistant-toolbar-trailing { grid-column: 3; justify-self: end; }
     .assistant-window #settings { display: contents; }
     .assistant-window .kada-source-list { grid-column: 1; grid-row: 1 / -1; overflow: auto;
-      padding: calc(var(--workspace-header-height) + 18px) 15px 24px; background: var(--sidebar); }
+      padding: calc(var(--workspace-header-height) + 16px) 12px 24px; background: var(--sidebar); }
     .assistant-window .assistant-list-actions { display: flex; align-items: center; gap: 6px; }
     .assistant-window .assistant-list-actions #new-role { flex: 1; min-width: 0; width: auto; }
     .assistant-window .assistant-list-actions #search-roles { margin-top: 0; }
     .assistant-window #new-role { display: flex; align-items: center; gap: 10px; padding-inline: 13px; min-height: var(--workspace-row);
       font-size: var(--workspace-font-size); border-color: var(--control-line); background: var(--surface); }
     @media (hover: hover) { .assistant-window #new-role:hover { background: var(--hover); } }
-    .assistant-window #role-choices { padding-top: 24px; }
+    .assistant-window #role-choices { padding-top: 16px; }
     .assistant-window #role-choices button { display: flex; align-items: center; gap: 10px; min-height: var(--workspace-row);
       padding: 5px 10px; font-size: var(--workspace-font-size); }
     .assistant-window #role-choices .kada-brand-mark { width: 28px; height: 28px; }
@@ -47,22 +47,22 @@ function assistantsPage(shared: boolean) {
     .assistant-window.assistant-list-hidden :is(.kada-titlebar, #assistant-details, #status) { grid-column: 1; }
     .assistant-window.assistant-list-hidden .kada-source-list { display: none; }
     .assistant-window #assistant-details { grid-column: 2; grid-row: 2; overflow: auto;
-      padding: 22px 32px 32px; font-size: 14px; }
+      padding: 24px 32px 32px; font-size: 14px; }
     .assistant-window #status { grid-column: 2; grid-row: 3; }
-    .assistant-window #fields { display: flex; flex-direction: column; }
-    .assistant-window #fields > .kada-action-row { margin: 0 0 16px; gap: 16px; }
+    .assistant-window #fields { display: flex; flex-direction: column; padding: 16px 20px; }
+    .assistant-window #fields > .kada-action-row { margin: 0; padding-bottom: 16px; gap: 16px; border-bottom: 1px solid var(--line); }
     .assistant-window .kada-preference { grid-template-columns: minmax(105px, 18%) minmax(0, 1fr);
-      align-items: center; padding: 18px 0; }
+      align-items: center; padding: 14px 0; }
     .assistant-window .kada-preference:has(textarea#instructions) { align-items: start; }
     .assistant-window .kada-preference > label { font-weight: 500; padding-top: 0; }
-    .assistant-window :is(input:not([type=checkbox]), select, textarea) { min-height: 40px; padding-inline: .9em; }
-    .assistant-window #save { min-height: 40px; }
+    .assistant-window :is(input:not([type=checkbox]), select, textarea) { min-height: 36px; padding-inline: .9em; }
+    .assistant-window #save { min-height: 36px; }
     .assistant-window .workspace-model-options { max-width: 560px; }
     .assistant-window #save { min-width: 96px; }
     .assistant-window #description { min-height: 40px; }
     .assistant-window #instructions { min-height: 120px; }
-    .assistant-window .advanced { margin: 0; border-top: 0; border-bottom: 1px solid var(--line); }
-    .assistant-window .advanced summary { padding: 16px 10px; }
+    .assistant-window .advanced { margin: 16px 0 0; background: var(--inspector-bg); }
+    .assistant-window .advanced summary { padding: 12px 0; }
     .assistant-window #launch summary { font-size: 13px; color: var(--muted); }
     #role-choices { padding-top: 8px; }
     #role-picker { display: none; }
@@ -89,6 +89,7 @@ function assistantsPage(shared: boolean) {
       .assistant-window :is(.kada-titlebar, #assistant-details, #status) { grid-column: 1; }
       .assistant-window #assistant-details { overflow: visible; }
       .assistant-window #assistant-details { padding: 20px; }
+      .assistant-window #fields { padding: 12px 16px; }
       .assistant-window #fields > .kada-action-row { margin: 0 0 12px; }
       .assistant-window .kada-preference { grid-template-columns: minmax(0, 1fr); }
       #settings .kada-source-list { display: none; }

@@ -39,6 +39,10 @@ async function load() {
   for (const key of ['used','remaining','limit','tokens','reset','pricing']) el('budget-' + key).textContent = summary[key];
   el('budget-state').textContent = summary.status;
   el('budget-state').dataset.blocked = String(state.blocked);
+  const progress = el('budget-progress');
+  progress.hidden = state.limitUsd === null;
+  progress.value = state.limitUsd === null ? 0 : Math.min(1, state.usedUsd / state.limitUsd);
+  progress.dataset.blocked = String(state.blocked);
   el('limit').value = state.limitUsd ?? ''; el('zone').value = state.timeZone;
   if (!zoneReady) { workspaceTimeZone(el('zone'), 'budget-time-zones'); zoneReady = true; }
   el('zone').dispatchEvent(new Event('input'));
@@ -66,23 +70,34 @@ export const dailyBudgetPage = `<!doctype html><html lang="zh-CN"><head>
 <style>${kadaWebTheme}${workspaceSettingsStyle}
   .budget-header { display:flex; align-items:center; gap:20px; }
   .budget-header a { display:inline-flex; align-items:center; color:var(--muted); font-size:13px; text-decoration:none; }
-  .budget-content { width:min(100%,800px); margin:auto; padding:36px 28px; }
-  .budget-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; margin:24px 0; padding:22px 0; border-block:1px solid var(--line); }
+  .budget-content { width:min(100%,860px); margin:auto; padding:28px; }
+  .budget-overview { padding:22px; }
+  #budget-state { margin:0 0 16px; }
+  #budget-progress { appearance:none; width:100%; height:7px; margin:0 0 20px; border:0; border-radius:999px; overflow:hidden; background:var(--panel); accent-color:var(--brand); }
+  #budget-progress:not([hidden]) { display:block; }
+  #budget-progress::-webkit-progress-bar { background:var(--panel); border-radius:999px; }
+  #budget-progress::-webkit-progress-value { background:var(--brand); border-radius:999px; }
+  #budget-progress::-moz-progress-bar { background:var(--brand); border-radius:999px; }
+  #budget-progress[data-blocked=true] { accent-color:var(--error); }
+  #budget-progress[data-blocked=true]::-webkit-progress-value { background:var(--error); }
+  #budget-progress[data-blocked=true]::-moz-progress-bar { background:var(--error); }
+  .budget-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0; margin:0 0 18px; padding:0 0 20px; border-bottom:1px solid var(--line); }
+  .budget-summary div + div { padding-left:20px; border-left:1px solid var(--line); }
   .budget-summary div { min-width:0; } .budget-summary dt { color:var(--muted);font-size:12px; }
-  .budget-summary dd { margin:8px 0 0; font-size:21px; font-weight:550; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+  .budget-summary dd { margin:8px 0 0; font-size:22px; line-height:1.3; font-weight:600; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
   .budget-meta { color:var(--muted);font-size:13px;line-height:1.8; }
   #budget-state[data-blocked=true],#status.error { color:var(--error); }
-  #budget-state { line-height:1.8; } #form { margin-top:30px; }
-  #budget-fields { border:0;padding:0;margin:0;display:grid;gap:18px;min-width:0; }
+  #budget-state { line-height:1.8; } #form { margin-top:24px; }
+  #budget-fields { padding:20px;margin:0;display:grid;gap:18px;min-width:0; }
   #budget-fields label { display:grid;gap:8px;font-weight:500; }
   #budget-fields input { width:100%; } #budget-save { min-height:40px; }
   #status { min-height:22px;margin-top:16px; } .budget-actions { display:flex;justify-content:end;margin-top:24px; }
-  @media(max-width:680px) { .budget-content { padding:24px 20px; } .budget-summary { grid-template-columns:minmax(0,1fr);gap:18px; } .budget-summary div { display:flex;align-items:center;justify-content:space-between;gap:12px; } .budget-summary dd { margin:0;font-size:20px; } #budget-save { min-height:44px;width:100%; } }
+  @media(max-width:680px) { .budget-content { padding:20px 16px; } .budget-overview,#budget-fields { padding:16px; } .budget-summary { grid-template-columns:minmax(0,1fr);gap:14px; } .budget-summary div { display:flex;align-items:center;justify-content:space-between;gap:12px; } .budget-summary div + div { padding-left:0; border-left:0; } .budget-summary dd { margin:0;font-size:20px; } #budget-save { min-height:44px;width:100%; } }
 </style></head><body class="kada-controls light-workspace workspace-settings"><main class="settings-window">
-<header class="kada-titlebar budget-header"><a id="budget-back" href="/workbench">返回工作台</a><h1>每日总预算</h1></header>
+<header class="kada-titlebar budget-header"><a id="budget-back" href="/workbench">← 返回工作台</a><h1>每日总预算</h1></header>
 <div class="budget-content"><section id="budget-content" hidden aria-label="本机每日使用量">
-<p id="budget-state" role="status"></p><dl class="budget-summary">
+<div class="settings-card budget-overview"><p id="budget-state" role="status"></p><progress id="budget-progress" max="1" value="0" aria-label="每日预算使用进度" hidden></progress><dl class="budget-summary">
 <div><dt>今日已用（USD）</dt><dd id="budget-used"></dd></div><div><dt>今日剩余（USD）</dt><dd id="budget-remaining"></dd></div><div><dt>每日上限（USD）</dt><dd id="budget-limit"></dd></div></dl>
-<p class="budget-meta">已计量 Token：<span id="budget-tokens"></span></p><p class="budget-meta">下次重置：<span id="budget-reset"></span></p><p id="budget-pricing" class="budget-meta"></p>
+<p class="budget-meta">已计量 Token：<span id="budget-tokens"></span></p><p class="budget-meta">下次重置：<span id="budget-reset"></span></p><p id="budget-pricing" class="budget-meta"></p></div>
 <form id="form"><fieldset id="budget-fields"><label>每日 USD 上限（空白表示关闭）<input id="limit" type="number" min="0.000001" step="any"></label><label>时区<input id="zone" required></label></fieldset><div class="budget-actions"><button id="budget-save" class="primary" type="submit">保存本机总预算</button></div></form></section><p id="status" role="status"></p></div></main>
 <script nonce="__BUDGET_NONCE__">${workspaceSettingsScript}${workspaceFeedbackScript}${dailyBudgetScript}</script></body></html>`;
