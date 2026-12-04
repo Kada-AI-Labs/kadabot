@@ -5,6 +5,7 @@ import { followupsViewMarkup, followupsViewScript, followupsViewStyle } from './
 import { reportViewMarkup, reportViewScript, reportViewStyle } from './workbench-report-page.js';
 import { workbenchBrandStyle } from './workbench-brand-style.js';
 import { overviewMarkup, overviewScript, overviewStyle } from './workbench-overview-page.js';
+import { feedViewStyle, feedViewScript } from './workbench-feed-view.js';
 import { workspaceFeedbackStyle, workspaceFeedbackScript } from './workspace-feedback.js';
 import { workbenchPreviewScript } from './workbench-preview.js';
 import { productShellMarkup, productMobileMarkup, productSettingsMarkup } from './workbench-product-shell.js';
@@ -439,6 +440,7 @@ export const workbenchPage = String.raw`<!doctype html>
     ${workspaceFeedbackStyle}
     ${productPagesStyle}
     ${kadaCompanionStyle}
+    ${feedViewStyle}
   </style>
 </head>
 <body class="kada-desktop workbench-desktop light-workspace product-ui">
@@ -450,6 +452,7 @@ export const workbenchPage = String.raw`<!doctype html>
   <template id="file-icon"><svg aria-hidden="true"><use href="#i-file"/></svg></template>
   <template id="verified-icon">${workspaceIcon('verified')}</template>
   <template id="chat-icon">${workspaceIcon('chat')}</template>
+  <template id="feed-attention-icon"><svg class="workspace-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4h.01"/></svg></template>
   <template id="quicklook-icon">${workspaceIcon('eye')}</template>
   <template id="calendar-icon">${workspaceIcon('calendar')}</template>
   <template id="forward-icon">${workspaceIcon('forward')}</template>
@@ -524,7 +527,7 @@ export const workbenchPage = String.raw`<!doctype html>
           <p id="preview-history" hidden></p>
         </dialog>
       </section>
-      <section id="notices" class="inbox" hidden aria-label="收件箱"><div class="column" id="inbox-content"></div></section>
+      <section id="notices" class="inbox" hidden aria-label="动态"><div class="column" id="inbox-content"></div></section>
       ${overviewMarkup}
       ${followupsViewMarkup}
       ${reportViewMarkup}
@@ -795,45 +798,7 @@ export const workbenchPage = String.raw`<!doctype html>
       }
       byId('inbox').setAttribute('data-unread',String(directory.inbox.filter(event=>!event.readAt).length));
     }
-    function renderInbox() {
-      const content = byId('inbox-content');
-      const focused = content.contains(document.activeElement) ? document.activeElement.dataset.notificationId : undefined;
-      const list = element('section', '', 'inbox-group');
-      const heading = element('h2', '动态');
-      heading.append(element('span', String(directory.inbox.length)));
-      list.append(heading);
-      const day = new Intl.DateTimeFormat('zh-CN', { month: 'numeric', day: 'numeric' });
-      const hour = new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-      const today = new Date();
-      const yesterday = new Date(today);
-      yesterday.setDate(yesterday.getDate() - 1);
-      for (const event of directory.inbox) {
-        const title = directory.threads.find(thread => thread.id === event.taskId)?.title || '任务通知';
-        const node = event.taskId ? button('', async () => {
-          await select(event.taskId);
-          try { await api(taskPath(event.taskId) + '/read', {}); await refreshDirectory(); }
-          catch (failure) { error(failure.message); }
-        }, 'inbox-row') : element('div', '', 'inbox-row');
-        const unread = !event.readAt;
-        node.dataset.notificationId = event.id;
-        node.toggleAttribute('data-unread', unread);
-        const dot = element('span', '', 'inbox-dot');
-        dot.setAttribute('aria-hidden', 'true');
-        const timestamp = new Date(event.at);
-        const calendarDay = timestamp.toDateString();
-        const label = calendarDay === today.toDateString() ? '今天' : calendarDay === yesterday.toDateString() ? '昨天' : day.format(timestamp);
-        const date = element('time', label + ' ' + hour.format(timestamp));
-        date.dateTime = timestamp.toISOString();
-        const detail = event.detail === 'Task checks passed' ? '已完成并交付，打开原会话查看文件。' : event.detail;
-        const description = [statuses[event.event], detail].filter(Boolean).join(' · ');
-        if (unread) node.setAttribute('aria-label', '未读 · ' + title + ' · ' + description);
-        node.append(dot, icon(event.event === 'completed' ? 'verified' : 'chat'), element('strong', title), date, element('span', description, 'status-text'), element('span','查看会话','product-feed-action'));
-        list.append(node);
-      }
-      if (!directory.inbox.length) list.append(element('p', '暂无通知', 'status-text'));
-      content.replaceChildren(list);
-      if (focused) content.querySelector('[data-notification-id="' + CSS.escape(focused) + '"]')?.focus({ preventScroll: true });
-    }
+    ${feedViewScript}
     async function refreshDirectory() {
       directory = await api('/threads');
       renderSidebar();
@@ -922,7 +887,7 @@ export const workbenchPage = String.raw`<!doctype html>
       changeView('inbox');
       updateAddress({ view: 'inbox' });
       renderInbox();
-      void refresh();
+      void refreshFeed(true);
     }
     function openProductSettings(remember = true) {
       closePreview(); closeReport();
@@ -1753,7 +1718,9 @@ export const workbenchPage = String.raw`<!doctype html>
       if (!token || loading || sending) return;
       loading = true;
       try {
+        if (view === 'inbox') { await refreshFeed(true); return; }
         await refreshDirectory();
+        if (view === 'inbox') await refreshFeed();
         if (view === 'dashboard') await refreshOverview();
         if(view==='followups')await refreshFollowups();
         if (selected && view === 'chat') await refreshTask(selected, selectionVersion);
