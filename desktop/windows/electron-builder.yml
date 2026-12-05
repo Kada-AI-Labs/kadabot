@@ -54,3 +54,6 @@ nsis:
   artifactName: "Kada-Setup-${version}-win-x64.${ext}"
 portable:
   artifactName: "Kada-Portable-${version}-win-x64.${ext}"
+  # Use a unique per-launch temp directory ($PLUGINSDIR\app) so a second launch
+  # hitting single-instance lock never deletes runtime/node.exe from the running instance.
+  unpackDirName: true

@@ -1,6 +1,8 @@
 {
   "name": "kada-desktop-windows",
   "version": "0.9.2",
+  "description": "Kada Windows desktop shell.",
+  "author": "skygazer42",
   "private": true,
   "main": "main.cjs",
   "scripts": {
@@ -10,7 +12,7 @@
     "pack:all": "electron-builder --win nsis portable --x64 --config electron-builder.yml"
   },
   "devDependencies": {
-    "electron": "43.5.0",
+    "electron": "43.4.1",
     "electron-builder": "26.15.3"
   }
 }

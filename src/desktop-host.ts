@@ -1,7 +1,7 @@
 import { stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { createConnection } from 'node:net';
+import { createConnection, createServer } from 'node:net';
 import { loadEnvFile } from 'node:process';
 import { parseArgs } from 'node:util';
 import { loadConfig } from './config.js';
@@ -45,6 +45,28 @@ function portOccupied(port: number): Promise<boolean> {
       else reject(failure('BOOT_FAILED', '无法探测本机后台端口，请检查本机网络设置。'));
     });
   });
+}
+
+function findFreeLoopbackPort(startPort: number): Promise<number> {
+  const tryBind = (port: number) => new Promise<number | null>(resolveBind => {
+    const probe = createServer();
+    probe.unref();
+    probe.once('error', () => resolveBind(null));
+    probe.listen(port, '127.0.0.1', () => {
+      const address = probe.address();
+      const chosen = typeof address === 'object' && address ? address.port : null;
+      probe.close(() => resolveBind(chosen));
+    });
+  });
+  return (async () => {
+    for (let port = startPort + 1; port <= startPort + 30; port++) {
+      const chosen = await tryBind(port);
+      if (chosen) return chosen;
+    }
+    const ephemeral = await tryBind(0);
+    if (ephemeral) return ephemeral;
+    throw failure('PORT_IN_USE', `本机端口 ${startPort} 已被占用，且无法分配临时回环端口。`);
+  })();
 }
 
 async function mintLink(selectedWorkspace = workspace) {
@@ -93,15 +115,27 @@ async function start() {
   origin = `http://127.0.0.1:${config.port}`;
   send({ type: 'progress', stage: 'connecting' });
   if (await client.healthy('desktop-workbench')) {
-    // Minting also authenticates using this data directory's token, unlike public /health.
-    const url = await mintLink();
-    mode = 'attached';
-    if (!stopping) send({ type: 'ready', mode, origin, url });
-    return;
+    try {
+      // Minting also authenticates using this data directory's token, unlike public /health.
+      const url = await mintLink();
+      mode = 'attached';
+      if (!stopping) send({ type: 'ready', mode, origin, url });
+      return;
+    } catch (error) {
+      if (exists || process.env.HARNESS_PORT !== undefined) throw error;
+      // Fresh desktop startup: another Kada checkout's daemon occupies 4317 with a different dataDir/token.
+    }
   }
   if (await portOccupied(config.port)) {
-    if (await client.healthy()) throw failure('INCOMPATIBLE_DAEMON', '该 Kada 后台不支持当前工作台，请手动更新或停止旧服务。');
-    throw failure('PORT_IN_USE', `本机端口 ${config.port} 已被其他服务或不兼容后台占用。请在原配置中明确调整端口，或手动停止占用服务。`);
+    if (!exists && process.env.HARNESS_PORT === undefined) {
+      // Fresh desktop default startup: do not conflict with an older CLI daemon or unrelated service on 4317.
+      config.port = await findFreeLoopbackPort(config.port);
+      client = createClient(config);
+      origin = `http://127.0.0.1:${config.port}`;
+    } else {
+      if (await client.healthy()) throw failure('INCOMPATIBLE_DAEMON', '该 Kada 后台不支持当前工作台，请手动更新或停止旧服务。');
+      throw failure('PORT_IN_USE', `本机端口 ${config.port} 已被其他服务或不兼容后台占用。请在原配置中明确调整端口，或手动停止占用服务。`);
+    }
   }
   if (stopping) return;
   send({ type: 'progress', stage: 'starting' });
