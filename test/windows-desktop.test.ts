@@ -83,6 +83,6 @@ test('Windows desktop source wires live theme updates and CSP-safe inset injecti
   const guard=source.slice(source.indexOf('function guard('),source.indexOf('function trustedMedia('));
   assert.match(guard,/if \(process.platform === 'win32'\) \{\s*contents.on\('dom-ready', async \(\) => \{/);
   assert.match(guard,/if \(contents.isDestroyed\(\)\) return;/);
-  assert.match(guard,/try \{ await contents.insertCSS\(':root \{ --desktop-controls-inset: 144px; \}'\); \} catch \{\}/);
+  assert.match(guard,/try \{ await contents\.insertCSS\(':root \{ --desktop-controls-inset: 144px !important; \}', \{ cssOrigin: 'user' \}\); \} catch \{\}/);
   assert.match(guard,/guard\(child.webContents\)/);
 });

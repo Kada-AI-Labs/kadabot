@@ -134,8 +134,8 @@ function guard(contents, allowSplash = false) {
   if (process.platform === 'win32') {
     contents.on('dom-ready', async () => {
       if (contents.isDestroyed()) return;
-      // Main-process CSS applies to every guarded route without relaxing its CSP.
-      try { await contents.insertCSS(':root { --desktop-controls-inset: 144px; }'); } catch {}
+      // User-origin !important beats document :root defaults without relaxing page CSP.
+      try { await contents.insertCSS(':root { --desktop-controls-inset: 144px !important; }', { cssOrigin: 'user' }); } catch {}
     });
   }
   contents.on('before-input-event', (_event, input) => { if (input.type === 'keyDown') gestures.set(contents, Date.now()); });
