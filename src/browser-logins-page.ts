@@ -1,6 +1,7 @@
 import { kadaWebTheme } from './web-theme.js';
 import { settingsSidebarScript, workspaceSettingsStyle } from './workspace-settings.js';
 import { settingsProductRailMarkup } from './workbench-product-shell.js';
+import { workspaceIcon } from './workspace-shell.js';
 
 const loginEmptyIcon = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="5"/><path d="m11.5 11.5 9-9m-3 3 3 3m-6 0 3 3"/></svg>';
 
@@ -8,8 +9,75 @@ const loginEmptyIcon = '<svg viewBox="0 0 24 24" width="24" height="24" fill="no
 // Fixed originals: third_party/OpenMausBot/LOGIN-SOURCES.json. Secret input stays only in this owner form.
 // Bitwarden metadata/reference flow: OpenMausBot@3aec210054cdbafec0701100796335f0de1a5b8e server/host/bitwarden-vault.ts and server/vault/providers.ts (Apache-2.0).
 export function browserLoginsDocument(nonce:string){return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>网页登录 · Kada</title><style>${kadaWebTheme}${workspaceSettingsStyle}
-section,form,fieldset{min-width:0}label{display:grid;gap:6px;margin:12px 0}input:not([type=checkbox]),select,textarea{width:100%;box-sizing:border-box}textarea{min-height:6rem}fieldset,details{margin:12px 0}.actions,.pair{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.pair label{flex:1;min-width:140px}.muted{color:var(--muted)}pre,p,code,button,summary{overflow-wrap:anywhere}pre{white-space:pre-wrap}[hidden]{display:none!important}
-</style></head><body class="kada-desktop kada-controls light-workspace workspace-settings settings-management product-ui settings-shell">${settingsProductRailMarkup({ panel: 'logins' })}<main class="kada-window settings-window"><header class="kada-titlebar"><a class="settings-back" href="/workbench?view=settings">← 返回设置</a><h1>网页登录</h1><p id="project" class="muted"></p></header><div class="settings-content"><header class="settings-page-head"><div><h2>网页登录</h2><p class="settings-subtitle">管理项目登录资料，并逐次批准任务中的填充请求。</p></div><div class="actions"><button id="reload" type="button">刷新</button><button id="new" class="primary" type="button" data-mutation>保存登录资料</button></div></header><p id="notice" role="status" aria-live="polite"></p><section id="pending" hidden></section><div class="layout"><section><h2>当前项目的登录资料</h2><div id="entries"></div></section><section><h2>原任务的登录待办</h2><label>任务或群组<select id="task"></select></label><div id="targets"><div class="settings-empty"><span class="settings-empty-icon" aria-hidden="true">${loginEmptyIcon}</span><strong>查看登录待办</strong><p>选择任务或群组，查看会话与成员的登录请求。</p></div></div></section></div><section class="settings-card"><h2>Bitwarden 登录管理器</h2><p id="linked-status" class="muted">正在读取本机连接状态。</p><div class="actions"><button id="linked-state" type="button">读取连接状态</button><button id="linked-connect" type="button" data-mutation>连接已安装的 Bitwarden</button><button id="linked-items" type="button" data-mutation data-linked>选择登录条目</button><button id="linked-disconnect" type="button" data-mutation data-linked>断开本机连接</button></div></section><section id="editor" hidden></section><section id="receipt" hidden></section></div></main><script nonce="${nonce}">${settingsSidebarScript}${script}</script></body></html>`;}
+.login-settings :is(section,form,fieldset) { min-width: 0; }
+.login-settings :is(h2,h3,p) { margin: 0; }
+.login-settings pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.login-settings .muted, .login-settings .c1-hero-meta { color: var(--muted); overflow-wrap: anywhere; }
+.login-settings .c1-row-copy { overflow-wrap: anywhere; }
+.login-status { display: flex; align-items: center; gap: 6px; }
+.login-settings .error { color: var(--error); }
+#notice:empty { display: none; }
+.login-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.login-section-title { font-size: 15px; font-weight: 600; }
+.login-entry { padding: 0; border: 0; border-radius: 0; }
+.login-entry + .login-entry, .login-target + .login-target { border-top: 1px solid var(--line); }
+.login-entry > summary.c1-row { min-height: 52px; padding: 11px 16px; margin: 0; list-style: none; }
+.login-entry > summary::-webkit-details-marker { display: none; }
+.login-entry > summary .workspace-icon { width: 16px; height: 16px; color: var(--muted); }
+.login-entry[open] > summary .workspace-icon { rotate: 90deg; }
+.login-entry .login-actions { padding: 12px 16px; background: var(--inspector-bg); }
+.login-settings .c1-row :is(select, input:not([type=checkbox])) { width: min(56%, 360px); min-width: 0; }
+.login-settings .c1-row label { margin: 0; }
+.login-settings #targets .settings-empty, .login-settings #entries .settings-empty { min-height: 148px; }
+.login-target, #editor, #pending, #receipt { padding: 14px 16px; }
+.login-target h3, #editor h2, #pending h2, #receipt h2 { font-size: 15px; }
+.login-target > p, #editor > p, #pending > p { margin-top: 6px; }
+.login-target .login-actions, #editor fieldset button, #pending button { margin-top: 10px; }
+.login-target .c1-row { padding-inline: 0; margin-top: 6px; }
+.login-target .target-identity { overflow-wrap: anywhere; }
+#editor fieldset { border: 0; border-radius: 0; padding: 0; }
+#editor fieldset .c1-row { padding-inline: 0; }
+#editor fieldset button, #pending button { margin-inline-end: 8px; }
+@media (max-width: 680px) {
+  .login-settings .c1-hero { flex-wrap: wrap; }
+  .login-settings .c1-row-control { flex-shrink: 1; }
+}
+</style></head>
+<body class="kada-desktop kada-controls light-workspace workspace-settings settings-management product-ui settings-shell">${settingsProductRailMarkup({ panel: 'logins' })}
+<main class="kada-window settings-window">
+  <header class="kada-titlebar"><a class="settings-back" href="/workbench?view=settings">← 返回设置</a><h1>网页登录资料</h1><p id="project" class="muted"></p></header>
+  <div class="settings-content"><div class="c1-stack login-settings">
+    <header class="c1-hero">
+      <div class="c1-hero-main">
+        <span class="c1-hero-icon" aria-hidden="true">${loginEmptyIcon}</span>
+        <div class="c1-hero-copy">
+          <h2 class="c1-hero-title">网页登录资料</h2>
+          <p id="login-count" class="c1-hero-meta"></p>
+          <p class="c1-hero-meta login-status"><span id="linked-dot" class="c1-dot" role="img" aria-label="正在读取连接状态"></span><span>Bitwarden</span><span id="linked-status" role="status">读取中…</span></p>
+        </div>
+      </div>
+      <div class="login-actions"><button id="reload" type="button">刷新</button><button id="new" class="primary" type="button" data-mutation>添加登录资料</button></div>
+    </header>
+    <p id="notice" role="status" aria-live="polite"></p>
+    <section id="pending" class="c1-surface" hidden></section>
+    <section class="c1-surface" aria-label="Bitwarden">
+      <div class="c1-row">
+        <div class="c1-row-copy"><strong>管理 Bitwarden</strong></div>
+        <div class="c1-row-control login-actions"><button id="linked-connect" type="button" data-mutation>连接 Bitwarden</button><button id="linked-items" type="button" data-mutation data-linked hidden>选择条目</button><button id="linked-disconnect" type="button" data-mutation data-linked hidden>断开</button><button id="linked-state" type="button">刷新状态</button></div>
+      </div>
+    </section>
+    <section id="editor" class="c1-surface" hidden></section>
+    <section id="entries" class="c1-surface" aria-label="当前项目的登录资料"></section>
+    <section class="c1-surface" aria-label="登录待办">
+      <label class="c1-row"><span class="c1-row-copy"><strong>登录待办</strong><small>每次填充单独批准</small></span><select id="task" aria-label="任务或群组"></select></label>
+      <div id="targets"><div class="settings-empty"><strong>选择任务或群组</strong></div></div>
+    </section>
+    <section id="receipt" class="c1-surface" hidden></section>
+  </div></div>
+</main>
+<template id="login-chevron">${workspaceIcon('forward')}</template>
+<template id="login-empty-icon">${loginEmptyIcon}</template>
+<script nonce="${nonce}">${settingsSidebarScript}${script}</script></body></html>`;}
 
 const script=String.raw`
 'use strict';
@@ -19,8 +87,32 @@ function notice(text,error=false){el('notice').textContent=text;el('notice').cla
 function pending(){const raw=storageKey&&sessionStorage.getItem(storageKey);return raw?JSON.parse(raw):undefined;}
 function setPending(value){if(value)sessionStorage.setItem(storageKey,JSON.stringify(value));else sessionStorage.removeItem(storageKey);showPending();}
 function button(parent,text,run,mutation=false){const item=node('button',text,parent);item.type='button';if(mutation)item.dataset.mutation='true';item.addEventListener('click',()=>Promise.resolve().then(run).catch(error=>notice(error.message,true)));return item;}
-function field(parent,label,value='',type='text'){const wrap=node('label',label,parent),input=node('input',undefined,wrap);input.type=type;input.value=value;input.autocomplete=type==='password'?'new-password':'off';input.spellcheck=false;return input;}
-function lock(){const intent=pending();for(const item of document.querySelectorAll('[data-mutation]'))item.disabled=busy||!!intent;for(const item of document.querySelectorAll('[data-linked]'))item.disabled=busy||!!intent||!linkedState.connected;el('reload').disabled=el('linked-state').disabled=busy;el('task').disabled=busy||!!intent;if(editorFields)editorFields.disabled=busy||intent?.kind==='fill'||intent?.link===true||intent?.kind==='save'&&!!saveBody;}
+function fieldLabel(parent,label){
+  const row=node('label',undefined,parent);
+  row.className='c1-row';
+  node('span',label,row).className='c1-row-copy';
+  return row;
+}
+function field(parent,label,value='',type='text'){
+  const input=node('input',undefined,fieldLabel(parent,label));
+  input.type=type;input.value=value;input.autocomplete=type==='password'?'new-password':'off';input.spellcheck=false;
+  return input;
+}
+function lock(){
+  const intent=pending(),locked=busy||!!intent;
+  for(const item of document.querySelectorAll('[data-mutation]'))item.disabled=locked;
+  for(const item of document.querySelectorAll('[data-linked]'))item.disabled=locked||!linkedState.connected;
+  for(const target of document.querySelectorAll('.login-target')){
+    const fill=target.querySelector('[data-fill]');
+    if(!fill)continue;
+    const approve=target.querySelector('input[type=checkbox]'),hasLogin=!!target.querySelector('select').value;
+    approve.disabled=locked||!hasLogin;
+    fill.disabled=locked||!hasLogin||!approve.checked;
+  }
+  el('reload').disabled=el('linked-state').disabled=busy;
+  el('task').disabled=locked;
+  if(editorFields)editorFields.disabled=busy||intent?.kind==='fill'||intent?.link===true||intent?.kind==='save'&&!!saveBody;
+}
 async function api(path,body,timeoutMs=45000){const response=await fetch(prefix+path,{method:body===undefined?'GET':'POST',redirect:'error',headers:{Authorization:'Bearer '+token,...(body===undefined?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(timeoutMs)});const value=await response.json();if(!response.ok){const error=new Error(value.error||'操作未完成');error.status=response.status;throw error;}return value;}
 function showReceipt(value){el('receipt').hidden=false;el('receipt').replaceChildren();node('h2','原请求回执',el('receipt'));node('pre',JSON.stringify(value,null,2),el('receipt'));}
 function forgetInput(){saveBody=undefined;for(const input of el('editor').querySelectorAll('input[data-secret]'))input.value='';}
@@ -32,32 +124,122 @@ function showPending(){const panel=el('pending'),intent=pending();panel.replaceC
 async function finishSave(result,fromReceipt=false){forgetInput();setPending(undefined);el('editor').hidden=true;editorFields=undefined;showReceipt(result);notice(fromReceipt?'已找到原保存回执；本次输入已清除，资料以原回执为准。':result.external?'Bitwarden 登录引用已链接到当前项目；密码仍由原管理器在本次批准的填充时读取。':'登录资料已保存到当前用户的保护存储。');await refresh();}
 async function readPending(){if(busy)return;const intent=pending();if(!intent)return;busy=true;lock();try{const answer=intent.kind==='save'?await api('/operations/'+encodeURIComponent(intent.requestId)):await api('/tasks/'+intent.taskId+'/receipt',{target:intent.target,requestId:intent.login.requestId});if(intent.kind==='save'){if(answer.result){busy=false;await finishSave(answer.result,true);}else notice(intent.link?'尚无原链接回执；保留同一请求，勿重复提交。':'尚无原保存回执；保留同一请求和原内容重试。');}else{showReceipt(answer);if(answer.state==='unknown'){setPending({...intent,knownState:'unknown'});notice('原填充结果仍未知，请核对原浏览器后使用原接管/回交控件。');}else{setPending(undefined);notice('已读取原填充状态：'+answer.state+'。是否已登录仍由原浏览器确认。');}}}catch(error){notice(error.message,true);}finally{busy=false;showPending();}}
 async function sendSave(){if(busy||!saveBody)return;busy=true;lock();try{const result=await api('/entries',saveBody);busy=false;await finishSave(result);}catch(error){notice(error.message,true);if(error.status&&error.status<500){try{const original=await api('/operations/'+encodeURIComponent(pending().requestId));if(original.result){busy=false;await finishSave(original.result,true);}else{forgetInput();setPending(undefined);notice('原保存未受理：'+error.message+'。请重新输入后提交。',true);}}catch(readError){notice('原保存结果尚未确认，保留原请求。'+readError.message,true);}}}finally{busy=false;showPending();}}
-function openEditor(row,frozen){if(busy||pending()&&!frozen)return;const panel=el('editor');forgetInput();panel.dataset.kind='local';panel.hidden=false;panel.replaceChildren();node('h2',row?'替换原登录资料':frozen?'重输原保存内容':'保存登录资料',panel);node('p','账号与密码只在此主人表单输入，保存后清除。保存资料不会允许任何助手自动使用它。',panel).className='muted';const form=node('form',undefined,panel),fields=node('fieldset',undefined,form);editorFields=fields;const meta=frozen||row||{},name=field(fields,'识别名称',meta.name||''),origin=field(fields,'精确网站 origin',meta.origin||'','url'),profile=node('select',undefined,node('label','原浏览器配置',fields));name.required=origin.required=true;name.pattern='[a-z][a-z0-9_-]{0,63}';name.maxLength=64;origin.maxLength=2048;
+function openEditor(row,frozen){if(busy||pending()&&!frozen)return;const panel=el('editor');forgetInput();panel.dataset.kind='local';panel.hidden=false;panel.replaceChildren();node('h2',row?'替换原登录资料':frozen?'重输原保存内容':'保存登录资料',panel);node('p','账号与密码只在此主人表单输入，保存后清除。保存资料不会允许任何助手自动使用它。',panel).className='muted';const form=node('form',undefined,panel),fields=node('fieldset',undefined,form);editorFields=fields;const meta=frozen||row||{},name=field(fields,'识别名称',meta.name||''),origin=field(fields,'精确网站 origin',meta.origin||'','url'),profile=node('select',undefined,fieldLabel(fields,'原浏览器配置'));name.required=origin.required=true;name.pattern='[a-z][a-z0-9_-]{0,63}';name.maxLength=64;origin.maxLength=2048;
   const profiles=[null,...new Set([...state.profiles,...state.entries.map(row=>row.browserProfile).filter(Boolean),...(meta.browserProfile?[meta.browserProfile]:[])])];for(const value of profiles){const option=node('option',value||'默认浏览器',profile);option.value=value||'';}profile.value=meta.browserProfile||'';if(frozen)name.disabled=origin.disabled=profile.disabled=true;
   const username=field(fields,'账号','','text'),password=field(fields,'密码','','password');username.dataset.secret=password.dataset.secret='true';username.maxLength=password.maxLength=512;password.required=true;const save=node('button',frozen?'重试原保存':'保存本次输入',fields);save.type='submit';button(fields,'关闭并清除此页输入',()=>{if(busy)return;forgetInput();panel.hidden=true;editorFields=undefined;});
   form.addEventListener('submit',event=>{event.preventDefault();if(busy)return;const intent=pending();if(intent&&intent.kind!=='save')return;const metadata=intent?.metadata||{name:name.value,origin:origin.value,browserProfile:profile.value||null,expectedRevision:row?.revision??0},requestId=intent?.requestId||crypto.randomUUID();saveBody={...metadata,username:username.value,password:password.value,requestId};setPending({kind:'save',requestId,metadata});void sendSave();});lock();password.focus();
 }
-function renderLinked(value){linkedState=value;el('linked-status').textContent=value.connected?'已连接本机 Bitwarden · 账号 '+value.accountId+' · '+value.server+' · '+value.items+' 份可选登录。连接仅在本机后台进程内存中保留。':'本机 Bitwarden 尚未连接。使用你已安装并明确解锁的 CLI 会话；此页不安装、登录或解锁 CLI。';el('linked-connect').textContent=value.connected?'更换 Bitwarden 连接':'连接已安装的 Bitwarden';lock();}
+function renderLinked(value){
+  linkedState=value;
+  const dot=el('linked-dot'),status=el('linked-status');
+  dot.dataset.state=value.connected?'ready':'warn';
+  dot.title=value.connected?'已连接本机 Bitwarden':'本机 Bitwarden 未连接';
+  dot.setAttribute('aria-label',dot.title);
+  status.textContent=value.connected?value.accountId+' · '+value.items+' 个可用条目':'未连接';
+  status.title=value.connected?value.server:'连接已解锁的本机 CLI 会话';
+  el('linked-connect').textContent=value.connected?'更换连接':'连接 Bitwarden';
+  el('linked-items').hidden=el('linked-disconnect').hidden=!value.connected;
+  lock();
+}
 async function readLinkedState(){if(busy)return;busy=true;lock();try{renderLinked(await api('/linked/state'));}finally{busy=false;lock();}}
 function openConnect(){if(busy||pending())return;const panel=el('editor');forgetInput();panel.dataset.kind='connect';panel.hidden=false;panel.replaceChildren();node('h2','连接已安装的 Bitwarden',panel);node('p','填写已安装 CLI 的绝对路径和你已解锁会话的密钥。点击连接后才读取账号与条目元数据；输入不会写入浏览器存储，提交后立即清除。',panel);const form=node('form',undefined,panel),fields=node('fieldset',undefined,form);editorFields=fields;const executable=field(fields,'已安装 CLI 的绝对路径'),key=field(fields,'已解锁会话的密钥','','password');executable.required=key.required=true;executable.maxLength=4096;key.maxLength=8192;executable.dataset.secret=key.dataset.secret='true';const connect=node('button','连接本次会话',fields);connect.type='submit';button(fields,'关闭并清除此页输入',()=>{if(busy)return;forgetInput();panel.hidden=true;editorFields=undefined;});
   form.addEventListener('submit',async event=>{event.preventDefault();if(busy||pending())return;busy=true;lock();const request=api('/linked/connect',{executable:executable.value,sessionKey:key.value},240000);executable.value=key.value='';try{renderLinked(await request);panel.hidden=true;editorFields=undefined;notice('Bitwarden 已连接。请选择登录条目，再链接到当前项目。');}catch(error){notice('连接结果尚未确认，输入已清除。先读取连接状态，再决定是否重新连接。'+error.message,true);}finally{busy=false;lock();}});lock();executable.focus();
 }
 async function disconnectLinked(){if(busy||pending())return;busy=true;lock();try{renderLinked(await api('/linked/disconnect',{}));if(['connect','linked'].includes(el('editor').dataset.kind)){forgetInput();el('editor').hidden=true;editorFields=undefined;}notice('已断开本机内存中的 Bitwarden 连接。原项目引用和回执保留；再次填充前需连接同一账号与服务器。');}catch(error){notice('断开结果尚未确认，请读取连接状态。'+error.message,true);}finally{busy=false;lock();}}
-async function openLinkedEditor(row){if(busy||pending())return;busy=true;lock();try{const value=await api('/linked/items',undefined,240000),panel=el('editor');forgetInput();panel.dataset.kind='linked';panel.hidden=false;panel.replaceChildren();node('h2',row?'更换原资料的 Bitwarden 引用':'链接 Bitwarden 登录到当前项目',panel);node('p','只保存原条目引用、精确网站和浏览器配置。密码在你批准原任务填充时从同一账号读取。',panel);if(!value.items.length){node('p','这个已连接账号没有可链接的登录条目。',panel);editorFields=undefined;return;}const form=node('form',undefined,panel),fields=node('fieldset',undefined,form);editorFields=fields;const item=node('select',undefined,node('label','原登录条目',fields)),origin=node('select',undefined,node('label','条目支持的精确网站 origin',fields)),name=field(fields,'当前项目内的识别名称',row?.name||''),profile=node('select',undefined,node('label','原浏览器配置',fields));item.required=origin.required=name.required=true;name.pattern='[a-z][a-z0-9_-]{0,63}';name.maxLength=64;name.disabled=!!row;
+async function openLinkedEditor(row){if(busy||pending())return;busy=true;lock();try{const value=await api('/linked/items',undefined,240000),panel=el('editor');forgetInput();panel.dataset.kind='linked';panel.hidden=false;panel.replaceChildren();node('h2',row?'更换原资料的 Bitwarden 引用':'链接 Bitwarden 登录到当前项目',panel);node('p','只保存原条目引用、精确网站和浏览器配置。密码在你批准原任务填充时从同一账号读取。',panel);if(!value.items.length){node('p','这个已连接账号没有可链接的登录条目。',panel);editorFields=undefined;return;}const form=node('form',undefined,panel),fields=node('fieldset',undefined,form);editorFields=fields;const item=node('select',undefined,fieldLabel(fields,'登录条目')),origin=node('select',undefined,fieldLabel(fields,'精确网站 origin')),name=field(fields,'当前项目内的识别名称',row?.name||''),profile=node('select',undefined,fieldLabel(fields,'原浏览器配置'));item.required=origin.required=name.required=true;name.pattern='[a-z][a-z0-9_-]{0,63}';name.maxLength=64;name.disabled=!!row;
     node('option','明确选择一份登录条目',item).value='';for(const [index,entry]of value.items.entries())node('option',entry.title+' · '+entry.reference.itemId,item).value=String(index);node('option','先选择原登录条目',origin).value='';const identity=node('p','',fields);identity.className='muted';item.addEventListener('change',()=>{const entry=item.value===''?undefined:value.items[Number(item.value)];origin.replaceChildren();node('option','明确选择一个精确网站',origin).value='';if(entry){for(const site of entry.origins)node('option',site,origin).value=site;identity.textContent='原账号：'+entry.reference.accountId+' · '+entry.reference.server;}else identity.textContent='';});
     const profiles=[null,...new Set([...state.profiles,...state.entries.map(entry=>entry.browserProfile).filter(Boolean)])];for(const value of profiles)node('option',value||'默认浏览器',profile).value=value||'';profile.value=row?.browserProfile||'';node('p',row?'将替换当前项目的 '+row.name+' · 修订 '+row.revision+'；原回执继续保留。':'新名称使用修订 0 创建；已有同名资料须从其原条目更换。',fields).className='muted';const save=node('button','链接到当前项目',fields);save.type='submit';button(fields,'关闭选择',()=>{if(busy)return;panel.hidden=true;editorFields=undefined;});
     form.addEventListener('submit',event=>{event.preventDefault();if(busy||pending())return;const entry=item.value===''?undefined:value.items[Number(item.value)];if(!entry||!entry.origins.includes(origin.value)){notice('请选择原条目支持的精确网站。',true);return;}const metadata={name:name.value,origin:origin.value,browserProfile:profile.value||null,external:entry.reference,expectedRevision:row?.revision??0},requestId=crypto.randomUUID();setPending({kind:'save',link:true,requestId,metadata});void sendLink({...metadata,requestId});});
   }finally{busy=false;lock();}}
 async function sendLink(body){if(busy)return;busy=true;lock();try{const result=await api('/entries/link',body,240000);busy=false;await finishSave(result);}catch(error){notice('原链接请求已保留，请读取同一保存回执，不要重复提交。'+error.message,true);}finally{busy=false;showPending();}}
-function renderEntries(){const panel=el('entries');panel.replaceChildren();for(const row of state.entries){const box=node('fieldset',undefined,panel);node('legend',row.name,box);node('p',row.origin,box);node('p','浏览器：'+(row.browserProfile||'默认')+' · 修订 '+row.revision,box);if(row.external)node('p','Bitwarden · 原条目 '+row.external.itemId+' · 账号 '+row.external.accountId+' · '+row.external.server,box);button(box,row.external?'改为本地保存资料':'替换资料',()=>openEditor(row),true);const linked=button(box,row.external?'更换 Bitwarden 引用':'改用 Bitwarden 引用',()=>openLinkedEditor(row),true);linked.dataset.linked='true';button(box,'删除这份资料',async()=>{if(busy||pending())return;busy=true;lock();try{await api('/entries/remove',{name:row.name,revision:row.revision});notice('原登录资料已删除；已有网站登录态仍由原浏览器管理。');}catch(error){notice(error.message,true);}finally{busy=false;await refresh();}},true);}if(!state.entries.length)node('p','当前项目尚无保存的登录资料。',panel).className='settings-list-empty';}
+function renderEntries(){
+  const panel=el('entries');
+  const expanded=new Set(Array.from(panel.querySelectorAll('details[open]'),row=>row.dataset.name));
+  panel.replaceChildren();
+  const linkedCount=state.entries.filter(row=>row.external).length;
+  el('login-count').textContent=(state.entries.length-linkedCount)+' 份本地资料 · '+linkedCount+' 份 Bitwarden 引用';
+  for(const row of state.entries){
+    const entry=node('details',undefined,panel),summary=node('summary',undefined,entry);
+    entry.className='login-entry';entry.dataset.name=row.name;entry.open=expanded.has(row.name);
+    summary.className='c1-row';
+    const dot=node('span',undefined,summary),copy=node('span',undefined,summary);
+    dot.className='c1-dot';dot.dataset.state='ready';
+    dot.title=row.external?'Bitwarden 引用':'本地资料';dot.setAttribute('role','img');dot.setAttribute('aria-label',dot.title);
+    copy.className='c1-row-copy';node('strong',row.name,copy);node('small',row.origin,copy);
+    summary.append(el('login-chevron').content.cloneNode(true));
+    const info=node('div',undefined,entry);info.className='c1-row';
+    const metadata=node('div',undefined,info);metadata.className='c1-row-copy';
+    node('strong',(row.browserProfile||'默认浏览器')+' · 修订 '+row.revision,metadata);
+    if(row.external)node('small','Bitwarden · '+row.external.accountId+' · '+row.external.server+' · '+row.external.itemId,metadata);
+    const actions=node('div',undefined,entry);actions.className='login-actions';
+    button(actions,row.external?'改为本地资料':'替换资料',()=>openEditor(row),true);
+    button(actions,row.external?'更换引用':'改用 Bitwarden',()=>openLinkedEditor(row),true).dataset.linked='true';
+    button(actions,'删除资料',async()=>{
+      if(busy||pending())return;
+      busy=true;lock();
+      try{await api('/entries/remove',{name:row.name,revision:row.revision});notice('登录资料已删除。');}
+      catch(error){notice(error.message,true);}
+      finally{busy=false;await refresh();}
+    },true);
+  }
+  if(!state.entries.length)node('div','暂无保存的登录资料',panel).className='settings-empty';
+}
 async function refresh(){if(busy)return;const previous=el('task').value||selected;state=await api('/state');storageKey='kada-login-intent:'+state.workspace;el('project').title=state.workspace;el('project').textContent=state.workspace.split(/[\\/]/).filter(Boolean).pop()||state.workspace;renderEntries();const select=el('task');select.replaceChildren();for(const row of [{id:'',title:'选择原任务或群组'},...state.tasks]){const option=node('option',row.title+(row.control?' · '+row.control:''),select);option.value=row.id;}if(state.tasks.some(row=>row.id===previous))select.value=previous;selected=select.value;showPending();await readLinkedState();if(selected)await readTargets();}
-function targetsEmpty(title,text){const panel=el('targets');panel.replaceChildren();const box=node('div',undefined,panel);box.className='settings-empty';const icon=node('span',undefined,box);icon.className='settings-empty-icon';icon.setAttribute('aria-hidden','true');icon.innerHTML=${JSON.stringify(loginEmptyIcon)};node('strong',title,box);node('p',text,box);}
-async function readTargets(){const id=el('task').value;selected=id;const version=++readVersion,panel=el('targets');if(!id){targetsEmpty('查看登录待办','选择任务或群组，查看会话与成员的登录请求。');return;}const value=await api('/tasks/'+id);if(version!==readVersion||id!==selected)return;panel.replaceChildren();for(const row of value.targets){const box=node('fieldset',undefined,panel);node('legend',(row.label||'原登录请求')+' · '+row.target.kind,box);node('p','原身份：'+JSON.stringify(row.target),box);if(row.problem)node('p',row.problem,box).className='error';if(row.origin)node('p','精确网站：'+row.origin+' · 浏览器 '+(row.browserProfile||'默认'),box);
-    if(row.available){const login=node('select',undefined,node('label','本次填充使用的已保存资料',box));for(const entry of [{name:'',revision:0},...row.logins]){const option=node('option',entry.name?entry.name+' · 修订 '+entry.revision:'明确选择一份匹配资料',login);option.value=entry.name;}login.dataset.mutation='true';button(box,'仅批准向这个原请求填充一次',()=>{if(busy||pending())return;const entry=row.logins.find(entry=>entry.name===login.value);if(!entry)throw new Error('请选择当前匹配的原资料修订。');const intent={kind:'fill',taskId:id,target:row.target,login:{name:entry.name,revision:entry.revision,requestId:crypto.randomUUID()}};setPending(intent);return sendFill(intent);},true);
-      if(!row.logins.length)node('p','这个原项目、站点和浏览器配置没有匹配资料。',box);if(row.project!==state.project)button(box,'打开此成员项目的资料管理入口',async()=>{if(busy||pending())return;const value=await api('/tasks/'+id+'/project-link',{target:row.target}),link=node('a','在新窗口管理原成员项目',box);link.href=value.url;link.target='_blank';link.rel='noopener noreferrer';},true);
+function targetsEmpty(title,text){
+  const panel=el('targets');panel.replaceChildren();
+  const box=node('div',undefined,panel);box.className='settings-empty';
+  const icon=node('span',undefined,box);icon.className='settings-empty-icon';icon.setAttribute('aria-hidden','true');
+  icon.append(el('login-empty-icon').content.cloneNode(true));
+  node('strong',title,box);if(text)node('p',text,box);
+}
+async function readTargets(){
+  const id=el('task').value;selected=id;
+  const version=++readVersion,panel=el('targets');
+  if(!id){targetsEmpty('选择任务或群组');return;}
+  const value=await api('/tasks/'+id);
+  if(version!==readVersion||id!==selected)return;
+  panel.replaceChildren();
+  for(const row of value.targets){
+    const target=node('section',undefined,panel);target.className='login-target';
+    node('h3',(row.label||'登录请求')+' · '+row.target.kind,target);
+    node('p',JSON.stringify(row.target),target).className='muted target-identity';
+    if(row.problem)node('p',row.problem,target).className='error';
+    if(row.origin)node('p',row.origin+' · '+(row.browserProfile||'默认浏览器'),target).className='muted';
+    if(row.available){
+      const login=node('select',undefined,fieldLabel(target,'本次填充的登录资料'));
+      for(const entry of [{name:'',revision:0},...row.logins]){
+        node('option',entry.name?entry.name+' · 修订 '+entry.revision:'选择匹配资料',login).value=entry.name;
+      }
+      login.dataset.mutation='true';
+      const approval=node('label',undefined,target);approval.className='c1-row';
+      node('span','批准本次填充',approval).className='c1-row-copy';
+      const approve=node('input',undefined,approval);approve.type='checkbox';approve.dataset.mutation='true';
+      const fillActions=node('div',undefined,target);fillActions.className='login-actions';
+      const fill=button(fillActions,'填充一次',()=>{
+        if(busy||pending()||!approve.checked)return;
+        const entry=row.logins.find(entry=>entry.name===login.value);
+        if(!entry)throw new Error('请选择当前匹配的原资料修订。');
+        approve.checked=false;
+        const intent={kind:'fill',taskId:id,target:row.target,login:{name:entry.name,revision:entry.revision,requestId:crypto.randomUUID()}};
+        setPending(intent);return sendFill(intent);
+      },true);
+      fill.dataset.fill='true';
+      login.addEventListener('change',()=>{approve.checked=false;lock();});
+      approve.addEventListener('change',lock);
+      if(!row.logins.length)node('p','没有与当前站点和浏览器匹配的资料。',target).className='muted';
+      if(row.project!==state.project)button(fillActions,'管理成员项目资料',async()=>{
+        if(busy||pending())return;
+        const value=await api('/tasks/'+id+'/project-link',{target:row.target}),link=node('a','管理原成员项目',fillActions);
+        link.href=value.url;link.target='_blank';link.rel='noopener noreferrer';
+      },true);
     }
-    for(const [action,title]of [['takeover','接管原浏览器'],['continue','我已核对，回交并继续'],['decline','拒绝此登录请求']])button(box,title,()=>control(id,row.target,action));node('p','提交资料不等于登录成功。验证码、MFA 和实际结果仍在原浏览器由你处理。',box).className='muted';
-  }if(!value.targets.length)targetsEmpty('暂无登录待办','这个任务当前没有可填充的登录请求。');lock();}
+    const actions=node('div',undefined,target);actions.className='login-actions';
+    for(const [action,title]of [['takeover','接管浏览器'],['continue','核对并回交'],['decline','拒绝']])button(actions,title,()=>control(id,row.target,action));
+    node('p','请在原浏览器核对登录结果与验证码。',target).className='muted';
+  }
+  if(!value.targets.length)targetsEmpty('暂无登录待办');
+  lock();
+}
 async function sendFill(intent){if(busy)return;busy=true;lock();try{const value=await api('/tasks/'+intent.taskId+'/fill',{target:intent.target,login:intent.login});showReceipt(value);if(value.state==='unknown'){setPending({...intent,knownState:'unknown'});notice('本次填充结果未知，保留原回执，请接管原浏览器核对。');}else{setPending(undefined);notice('原填充状态：'+value.state+'。请核对实际登录，再完成原问题的回交。');}}catch(error){notice('原请求保留，请先读取同一回执。'+error.message,true);}finally{busy=false;showPending();}}
 async function control(taskId,target,action){if(busy)return;busy=true;lock();try{await api('/tasks/'+taskId+'/control',{target,action});const intent=pending();if(action!=='takeover'&&intent?.kind==='fill'&&intent.taskId===taskId&&JSON.stringify(intent.target)===JSON.stringify(target))setPending(undefined);notice(action==='takeover'?'已请求接管原浏览器；账号、验证码和验证结果在原浏览器处理。':action==='continue'?'已沿原问题回交；填充回执和旧历史继续保留。':'已拒绝原登录问题；保存的资料没有删除。');}finally{busy=false;showPending();if(selected)await readTargets().catch(error=>notice(error.message,true));}}
 el('reload').addEventListener('click',()=>refresh().catch(error=>notice(error.message,true)));el('new').addEventListener('click',()=>openEditor());el('linked-state').addEventListener('click',()=>readLinkedState().catch(error=>notice(error.message,true)));el('linked-connect').addEventListener('click',openConnect);el('linked-items').addEventListener('click',()=>openLinkedEditor().catch(error=>notice(error.message,true)));el('linked-disconnect').addEventListener('click',()=>disconnectLinked().catch(error=>notice(error.message,true)));el('task').addEventListener('change',()=>readTargets().catch(error=>notice(error.message,true)));addEventListener('pagehide',forgetInput);

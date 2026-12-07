@@ -1,6 +1,7 @@
 import { kadaWebTheme } from './web-theme.js';
 import { settingsSidebarScript, workspaceSettingsStyle } from './workspace-settings.js';
 import { settingsProductRailMarkup } from './workbench-product-shell.js';
+import { workspaceIcon } from './workspace-shell.js';
 
 // Reuses Kada's Sequoia shell, adapted from Amuse AppShell @ a71da98873f0 (Apache-2.0).
 export const memoryManagementPage = String.raw`<!doctype html>
@@ -14,46 +15,55 @@ ${kadaWebTheme}
 ${workspaceSettingsStyle}
 * { box-sizing: border-box; }
 html, body { min-width: 0; }
-.settings-management .settings-content { max-width: 1040px; }
+.settings-shell .settings-window { min-width: 0; background: var(--inspector-bg); }
+.settings-management .settings-content { max-width: 844px; }
 .settings-management .kada-titlebar h1 { flex: none; }
 .settings-management .kada-titlebar #workspace { max-width: min(240px,45vw); }
-.memory-settings { display: flex; flex-wrap: wrap; gap: 14px 28px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
-.memory-setting { display: flex; flex: 1 1 270px; align-items: center; justify-content: space-between; gap: 18px; min-width: 0; }
-.memory-setting strong { display: block; font-size: 13px; font-weight: 550; }
-.memory-setting small { display: block; color: var(--muted); font-size: 12px; }
+.memory-hero-actions { display: flex; align-items: center; gap: 8px; }
+.c1-hero-icon .workspace-icon, .memory-hero-actions .workspace-icon, .memory-toolbar .workspace-icon { flex: none; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
+.memory-hero-actions .workspace-icon, .memory-toolbar .workspace-icon { width: 16px; height: 16px; }
+#add-memory { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 5px 10px; border: 1px solid var(--control-line); border-radius: 8px; background: var(--brand-soft); color: var(--brand-ink); font-size: 13px; font-weight: 550; text-decoration: none; white-space: nowrap; }
+#refresh { display: grid; place-items: center; width: 36px; min-height: 36px; padding: 0; color: var(--muted); }
 .workspace-settings .memory-switch { position: relative; flex: none; min-height: 24px; width: 40px; padding: 0; border: 0; border-radius: 999px; background: color-mix(in srgb,var(--muted) 40%,var(--surface)); box-shadow: inset 0 0 0 1px var(--line); }
-.memory-switch::after { content: ''; display: block; width: 20px; height: 20px; margin: 2px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #0003; transform: translateX(0); }
-.memory-switch[aria-checked=true] { background: #30b85b; }
+.memory-switch::after { content: ''; display: block; width: 20px; height: 20px; margin: 2px; border-radius: 50%; background: var(--surface); }
+.memory-switch[aria-checked=true] { background: var(--primary); }
 .memory-switch[aria-checked=true]::after { transform: translateX(16px); }
 .memory-switch:disabled { opacity: .5; }
-.memory-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 22px 0 16px; }
-.memory-filters { display: flex; flex-wrap: wrap; gap: 3px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
-.memory-filters button { padding: 6px 10px; border: 1px solid transparent; background: transparent; font-size: 12px; white-space: normal; }
-.memory-filters button[aria-pressed=true] { border-color: var(--line); background: var(--surface); color: var(--ink); box-shadow: var(--card-shadow); }
-#search { flex: 1 1 210px; max-width: 300px; min-width: 0; width: 100%; }
-#facts { display: grid; gap: 12px; min-width: 0; }
-.memory-card { min-width: 0; padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--card-shadow); }
-.memory-text { margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; }
-.memory-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: var(--muted); font-size: 12px; }
+.memory-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.memory-toolbar .c1-search-bar { flex: 1 1 175px; min-width: 0; }
+.memory-filters { display: flex; flex-wrap: wrap; gap: 4px; }
+.memory-filters button { min-height: 32px; padding: 5px 9px; border: 1px solid transparent; border-radius: 999px; background: transparent; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.memory-filters button[aria-pressed=true] { border-color: var(--control-line); background: var(--brand-soft); color: var(--brand-ink); }
+#facts { min-width: 0; }
+.memory-entry { display: block; }
+.memory-row { display: flex; align-items: start; gap: 12px; }
+.memory-row .memory-actions { flex: none; }
+.memory-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); font-size: 14px; font-weight: 550; }
+.memory-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px; color: var(--muted); font-size: 12px; }
 .memory-pill { padding: 2px 8px; border-radius: 999px; background: var(--panel); color: var(--muted); }
-.memory-card blockquote { margin: 14px 0 0; padding: 4px 12px; border-left: 2px solid var(--line); color: var(--muted); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.memory-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-.memory-actions button { min-height: 32px; padding: 5px 10px; font-size: 12px; }
-.memory-actions .forget { color: var(--error); background: transparent; border-color: transparent; }
-.memory-editor { display: grid; gap: 8px; margin-top: 14px; }
+.memory-entry blockquote { margin: 6px 0 0; padding-inline-start: 8px; border-inline-start: 2px solid var(--line); color: var(--muted); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.memory-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: 4px; }
+.memory-actions button { min-height: 32px; padding: 5px 9px; font-size: 12px; }
+.memory-actions button:not(.primary) { color: var(--muted); background: transparent; border-color: transparent; }
+.memory-actions button.forget { color: var(--error); }
+@media (hover: hover) and (pointer: fine) {
+  .memory-entry .memory-actions-quiet { opacity: 0; }
+  .memory-entry:is(:hover,:focus-within) .memory-actions-quiet { opacity: 1; }
+  .memory-filters button:not([aria-pressed=true]):hover, .memory-actions button:not(.primary):hover { background: var(--panel); }
+}
+.memory-editor { display: grid; gap: 8px; margin-top: 10px; }
 .memory-editor label { font-size: 13px; font-weight: 550; }
 .memory-editor textarea { width: 100%; min-width: 0; min-height: 100px; resize: vertical; }
-.memory-editor .memory-actions { margin-top: 0; }
-#results { margin: 0 0 12px; color: var(--muted); font-size: 12px; }
-@media (prefers-color-scheme: dark) { .memory-switch[aria-checked=true] { background: #30d158; } }
+#status, #results { margin: 0; color: var(--muted); font-size: 12px; }
+#status.error { color: var(--error); }
+#status:empty, #results:empty { display: none; }
 @media (max-width: 680px) {
-  .memory-filters { width: 100%; }
-  .memory-filters button { flex: 1 1 auto; }
-  #search { max-width: none; }
-  .memory-card { padding: 16px; }
-  .memory-setting { flex-basis: 100%; }
-  .memory-actions button { min-height: 44px; }
+  .memory-filters { flex: 1 1 auto; }
+  .memory-row { flex-wrap: wrap; }
+  .memory-row .memory-actions { margin-inline-start: auto; }
+  #add-memory, #refresh, .memory-actions button { min-height: 44px; }
 }
+@media (max-width: 480px) { .memory-row .c1-row-copy { flex-basis: 100%; } }
 </style>
 </head>
 <body class="kada-desktop kada-controls light-workspace product-ui workspace-settings settings-shell settings-management">
@@ -61,16 +71,24 @@ ${settingsProductRailMarkup({ panel: 'memory', active: 'settings' })}
 <main class="kada-window settings-window">
   <header class="kada-titlebar"><a class="settings-back" href="/workbench?view=settings">← 返回设置</a><h1>长期记忆</h1><p id="workspace"></p></header>
   <div class="settings-content">
-    <header class="settings-page-head"><div><h2>长期记忆</h2><p class="settings-subtitle">查看、纠正或遗忘 Kada 记住的个人偏好与项目背景。</p></div><div class="actions"><button id="refresh" type="button" disabled>刷新</button></div></header>
-    <p id="status" role="status" aria-live="polite">正在读取长期记忆…</p>
-    <div class="memory-settings" aria-label="记忆设置">
-      <div class="memory-setting"><div><strong id="capture-label">自动记录新偏好</strong><small>从对话中保留有用的长期背景</small></div><button id="capture" class="memory-switch" type="button" role="switch" aria-checked="false" aria-labelledby="capture-label" disabled></button></div>
-      <div class="memory-setting"><div><strong id="review-label">写入前先审核</strong><small>先放入待审候选，由你决定是否采纳</small></div><button id="review" class="memory-switch" type="button" role="switch" aria-checked="false" aria-labelledby="review-label" disabled></button></div>
-    </div>
-    <div class="memory-toolbar"><div class="memory-filters" role="group" aria-label="筛选记忆">
-      <button type="button" data-filter="all" aria-pressed="true">全部</button><button type="button" data-filter="preferences" aria-pressed="false">偏好</button><button type="button" data-filter="work" aria-pressed="false">工作与项目</button><button type="button" data-filter="life" aria-pressed="false">个人生活</button><button id="pending-filter" type="button" data-filter="pending" aria-pressed="false">待审候选 · 0</button>
-    </div><input id="search" type="search" placeholder="搜索记忆与来源" aria-label="搜索记忆与来源" disabled></div>
-    <p id="results" role="status"></p><div id="facts" aria-label="记忆列表"></div>
+    <section class="c1-stack" aria-label="长期记忆">
+      <div class="c1-hero">
+        <div class="c1-hero-main"><span class="c1-hero-icon">${workspaceIcon('product-memory')}</span><div class="c1-hero-copy"><h2 class="c1-hero-title" id="memory-count">长期记忆</h2></div></div>
+        <div class="memory-hero-actions"><button id="refresh" type="button" aria-label="刷新" title="刷新" disabled>${workspaceIcon('refresh')}</button><a id="add-memory" href="/workbench?view=new" aria-label="去聊天添加记忆" hidden>${workspaceIcon('add')}去聊天添加</a></div>
+      </div>
+      <p id="status" role="status" aria-live="polite">正在读取长期记忆…</p>
+      <div class="c1-surface" aria-label="记忆设置">
+        <div class="c1-row"><div class="c1-row-copy"><strong id="capture-label">自动记录偏好</strong></div><button id="capture" class="memory-switch" type="button" role="switch" aria-checked="false" aria-labelledby="capture-label" disabled></button></div>
+        <div class="c1-row"><div class="c1-row-copy"><strong id="review-label">写入前审核</strong></div><button id="review" class="memory-switch" type="button" role="switch" aria-checked="false" aria-labelledby="review-label" disabled></button></div>
+      </div>
+      <div class="memory-toolbar">
+        <div class="c1-search-bar">${workspaceIcon('search')}<input id="search" type="search" placeholder="搜索记忆与来源" aria-label="搜索记忆与来源" disabled></div>
+        <div class="memory-filters" role="group" aria-label="筛选记忆">
+          <button type="button" data-filter="all" aria-pressed="true">全部</button><button type="button" data-filter="preferences" aria-pressed="false">偏好</button><button type="button" data-filter="work" aria-pressed="false">工作与项目</button><button type="button" data-filter="life" aria-pressed="false">个人生活</button><button id="pending-filter" type="button" data-filter="pending" aria-pressed="false">待审 · 0</button>
+        </div>
+      </div>
+      <p id="results" role="status"></p><div id="facts" class="c1-surface" aria-label="记忆列表" hidden></div>
+    </section>
   </div>
 </main>
 <script nonce="__MEMORY_NONCE__">${settingsSidebarScript}
@@ -108,7 +126,8 @@ function controls() {
 }
 function empty(title, description) {
   const box = element('div', undefined, 'settings-empty');
-  box.append(element('span', '✧', 'settings-empty-icon'), element('strong', title), element('p', description));
+  box.append(element('strong', title));
+  if (description) box.append(element('p', description));
   list.append(box);
 }
 function button(text, action, className) {
@@ -118,20 +137,24 @@ function button(text, action, className) {
   return control;
 }
 function card(fact, candidate) {
-  const item = element('article', undefined, 'memory-card');
-  item.append(element('p', fact.text, 'memory-text'));
+  const item = element('article', undefined, 'c1-row memory-entry');
+  const row = element('div', undefined, 'memory-row');
+  const copy = element('div', undefined, 'c1-row-copy');
+  copy.append(element('p', fact.text, 'memory-text'));
   const meta = element('div', undefined, 'memory-meta');
-  meta.append(element('span', candidate ? '待审核' : categories[fact.category] || '其他线索', 'memory-pill'),
-    element('span', fact.scope === 'global' ? '全局' : '当前项目', 'memory-pill'),
-    element('span', fact.certainty === 'stated' ? '明确说明' : '自动归纳'));
+  meta.append(element('span', fact.scope === 'global' ? '全局' : '当前项目', 'memory-pill'));
+  if (!candidate) meta.append(element('span', categories[fact.category] || '其他'));
   const time = element('time');
   const at = fact.updatedAt || fact.createdAt;
   time.dateTime = new Date(at).toISOString();
-  time.textContent = (candidate ? '提议于 ' : '更新于 ') + new Date(at).toLocaleString('zh-CN');
+  time.textContent = new Date(at).toLocaleDateString('zh-CN');
+  time.title = new Date(at).toLocaleString('zh-CN');
   meta.append(time);
   if (fact.state === 'stale') meta.append(element('span', '来源待更新', 'memory-pill'));
-  item.append(meta);
-  if (fact.evidence?.length) item.append(element('blockquote', fact.evidence[0].quote.slice(0, 220)));
+  copy.append(meta);
+  if (fact.evidence?.length) copy.append(element('blockquote', fact.evidence[0].quote.slice(0, 220)));
+  row.append(copy);
+  item.append(row);
   const actions = element('div', undefined, 'memory-actions');
   if (candidate) {
     for (const [decision, label] of [['accept', '采纳'], ['reject', '忽略']]) actions.append(button(label, () => void perform(async () => {
@@ -143,7 +166,7 @@ function card(fact, candidate) {
     const label = element('label', '纠正这条记忆'); label.htmlFor = 'memory-edit';
     const input = element('textarea'); input.id = 'memory-edit'; input.maxLength = 640; input.value = editing.text;
     input.addEventListener('input', () => { editing.text = input.value; editing.requestId = crypto.randomUUID(); });
-    actions.append(button('保存纠正', () => {
+    actions.append(button('保存', () => {
       if (!editing.text.trim()) { input.setCustomValidity('请填写纠正后的记忆。'); input.reportValidity(); return; }
       input.setCustomValidity('');
       void perform(async () => {
@@ -156,7 +179,8 @@ function card(fact, candidate) {
     return item;
   } else {
     let forgetRequestId;
-    actions.append(button('编辑 / 纠正', () => {
+    actions.classList.add('memory-actions-quiet');
+    actions.append(button('编辑', () => {
       if (editing && !confirm('放弃尚未保存的纠正内容？')) return;
       editing = { id: fact.id, text: fact.text, revision: fact.revision, requestId: crypto.randomUUID() };
       render(); controls(); field('memory-edit').focus();
@@ -169,30 +193,34 @@ function card(fact, candidate) {
       }, '已遗忘这条记忆。');
     }, 'forget'));
   }
-  item.append(actions);
+  row.append(actions);
   return item;
 }
 function render() {
   list.replaceChildren();
   if (!state) return;
+  list.hidden = false;
   const pending = state.candidates.filter(item => item.status === 'pending');
-  field('pending-filter').textContent = '待审候选 · ' + pending.length;
+  const memories = state.memory.facts.filter(item => item.state === 'active' || item.state === 'stale');
+  field('memory-count').textContent = memories.length + ' 条记忆';
+  field('add-memory').hidden = !state.memory.enabled;
+  field('pending-filter').textContent = '待审 · ' + pending.length;
   document.querySelectorAll('[data-filter]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.filter === filter)));
   if (!state.memory.enabled) {
     field('results').textContent = '';
-    empty('让 Kada 慢慢了解你', '长期记忆尚未开启。在配置中启用 discovery 后，个人偏好与项目背景会在这里与你见面。');
+    empty('长期记忆未开启', '在配置中启用 discovery。');
     return;
   }
   const query = search.value.trim().toLocaleLowerCase();
-  const facts = (filter === 'pending' ? pending : state.memory.facts.filter(item => item.state === 'active' || item.state === 'stale'))
+  const facts = (filter === 'pending' ? pending : memories)
     .filter(item => filter === 'all' || filter === 'pending' || filter === 'preferences' && item.category === 'preferences' ||
       filter === 'work' && (['work', 'projects', 'environment'].includes(item.category) || item.domain === 'work') ||
       filter === 'life' && (item.category === 'life' || item.domain === 'life'))
     .filter(item => !query || [item.text, ...(item.evidence || []).map(source => source.quote)].join('\n').toLocaleLowerCase().includes(query))
     .sort((a, b) => (b.updatedAt || b.createdAt) - (a.updatedAt || a.createdAt));
-  field('results').textContent = facts.length + (filter === 'pending' ? ' 条待审候选' : ' 条记忆');
-  if (!facts.length) empty(query ? '没有找到相关记忆' : filter === 'pending' ? '暂时没有待审候选' : '记忆从一次对话开始',
-    query ? '换个关键词，或切换分类再看看。' : filter === 'pending' ? '需要你审核的新偏好会出现在这里。' : '告诉 Kada 你的偏好或项目背景，有用的长期信息会逐渐汇集在这里。');
+  field('results').textContent = query || filter !== 'all' ? facts.length + (filter === 'pending' ? ' 条待审候选' : ' 条记忆') : '';
+  if (!facts.length) empty(query ? '没有匹配的记忆' : filter === 'pending' ? '没有待审候选' : '暂无记忆',
+    query ? '试试其他关键词或分类。' : filter === 'all' ? '在聊天中告诉 Kada 你想记住的内容。' : '');
   for (const fact of facts) list.append(card(fact, filter === 'pending'));
 }
 async function refresh() {
@@ -216,7 +244,7 @@ field('refresh').addEventListener('click', () => {
 });
 document.querySelectorAll('[data-filter]').forEach(button => button.addEventListener('click', () => { filter = button.dataset.filter; render(); controls(); }));
 search.addEventListener('input', () => { render(); controls(); });
-document.querySelectorAll('.product-rail a,.settings-nav-item[href],.settings-back').forEach(link => link.addEventListener('click', event => {
+document.querySelectorAll('.product-rail a,.settings-nav-item[href],.settings-back,#add-memory').forEach(link => link.addEventListener('click', event => {
   if (busy || editing && !confirm('放弃尚未保存的纠正内容并离开？')) { event.preventDefault(); return; }
   editing = null;
 }));

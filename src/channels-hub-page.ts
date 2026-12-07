@@ -12,32 +12,21 @@ export const channelsHubPage = String.raw`<!doctype html>
 <style>
 ${kadaWebTheme}
 ${workspaceSettingsStyle}
-* { box-sizing: border-box; }
-html, body { min-width: 0; }
-.settings-management .settings-content { max-width: 1100px; }
-.settings-management .kada-titlebar h1 { flex: none; }
-.settings-management .kada-titlebar #workspace { max-width: min(240px,45vw); }
-.channel-group { margin-top: 26px; min-width: 0; }
-.channel-group h3 { margin: 0 0 12px; font-size: 14px; font-weight: 600; }
-.channel-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; min-width: 0; }
-.channel-card { display: flex; flex-direction: column; min-width: 0; gap: 10px; padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--card-shadow); }
-.channel-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
-.channel-header h4 { min-width: 0; margin: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
-.channel-badge { flex: none; padding: 2px 8px; border-radius: 999px; background: var(--panel); color: var(--muted); font-size: 11px; white-space: nowrap; }
-.channel-badge.configured { background: var(--mint-bg); color: var(--mint-ink); }
-.channel-summary { flex: 1; margin: 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; white-space: pre-wrap; }
-.channel-card details { border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; padding: 0; }
-.channel-card details summary { color: var(--muted); font-size: 12px; }
-.channel-card details[open] summary { margin-bottom: 8px; }
-.channel-hint { margin: 0 0 4px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; white-space: pre-wrap; }
-.device-card dl { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 7px 14px; margin: 0; font-size: 12px; }
-.device-card dt { color: var(--muted); }
-.device-card dd { margin: 0; overflow-wrap: anywhere; }
-.channel-grid > .settings-empty { grid-column: 1 / -1; min-height: 180px; border: 1px dashed var(--line); border-radius: 12px; }
-.channel-note { margin: 24px 0 0; color: var(--muted); font-size: 12px; }
-@media (prefers-color-scheme: dark) { .channel-card details { background: transparent; } }
-@media (max-width: 760px) { .channel-grid { grid-template-columns: minmax(0,1fr); } }
-@media (max-width: 680px) { .channel-card { padding: 16px; } .settings-management .kada-titlebar #workspace { max-width: 100%; } }
+.settings-shell .settings-window { background: var(--inspector-bg); }
+#groups { display: grid; gap: 16px; }
+.channel-group h3 { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
+.channel-group .c1-row { gap: 12px; }
+.channel-group .c1-hero-icon { width: 32px; height: 32px; border-radius: 8px; font-size: 13px; }
+.channel-group .c1-row-copy { overflow-wrap: anywhere; }
+.channel-entry { margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
+.channel-entry + .channel-entry { border-top: 1px solid var(--line); }
+.channel-entry > summary.c1-row { margin: 0; padding: 10px 16px; border: 0; list-style: none; }
+.channel-entry > summary::-webkit-details-marker { display: none; }
+.channel-entry > summary:focus-visible { outline-offset: -2px; }
+.channel-entry[open] > summary, .channel-entry > summary:hover { background: var(--panel); }
+.channel-disclosure { color: var(--muted); font-size: 12px; font-weight: 400; }
+.channel-hint { margin: 0; padding: 10px 16px 14px 60px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; white-space: pre-wrap; }
+.channel-group .settings-empty { min-height: 132px; padding: 24px 16px; }
 </style>
 </head>
 <body class="kada-desktop kada-controls light-workspace product-ui workspace-settings settings-shell settings-management">
@@ -45,10 +34,14 @@ ${settingsProductRailMarkup({ panel: 'channels', active: 'settings' })}
 <main class="kada-window settings-window">
   <header class="kada-titlebar"><a class="settings-back" href="/workbench?view=settings">← 返回设置</a><h1>消息渠道与设备</h1><p id="workspace"></p></header>
   <div class="settings-content">
-    <header class="settings-page-head"><div><h2>消息渠道与设备</h2><p class="settings-subtitle">在熟悉的聊天工具与设备上，与 Kada 保持连接。</p></div><div class="actions"><button id="refresh" type="button" disabled>刷新</button></div></header>
-    <p id="status" role="status" aria-live="polite">正在读取渠道与设备状态…</p>
-    <div id="groups"></div>
-    <p class="channel-note">“已配置”表示已载入配置，并不代表连接已验证。密钥与配对令牌不会显示在此页面。</p>
+    <div class="c1-stack">
+      <header class="c1-hero">
+        <div class="c1-hero-main"><span class="c1-hero-icon" aria-hidden="true">⌁</span><div class="c1-hero-copy"><h2 class="c1-hero-title">消息渠道与设备</h2><p id="channel-overview" class="c1-hero-meta" aria-live="polite"></p></div></div>
+        <button id="refresh" type="button" disabled>刷新</button>
+      </header>
+      <p id="status" role="status" aria-live="polite">正在读取…</p>
+      <div id="groups"></div>
+    </div>
   </div>
 </main>
 <script nonce="__CHANNELS_NONCE__">${settingsSidebarScript}
@@ -75,56 +68,74 @@ async function request(path, method = 'GET', value) {
 }
 function section(title) {
   const group = element('section', undefined, 'channel-group');
-  const grid = element('div', undefined, 'channel-grid');
-  group.append(element('h3', title), grid); groups.append(group);
-  return grid;
+  const roster = element('div', undefined, 'c1-surface');
+  group.append(element('h3', title), roster); groups.append(group);
+  return roster;
 }
-function card(name, channel, summary, hint) {
-  const item = element('article', undefined, 'channel-card'), header = element('div', undefined, 'channel-header');
-  header.append(element('h4', name), element('span', channel.configured ? '已配置' : '未配置', 'channel-badge' + (channel.configured ? ' configured' : '')));
-  const details = element('details');
-  details.append(element('summary', '配置提示'), element('p', hint, 'channel-hint'));
-  item.append(header, element('p', summary, 'channel-summary'), details);
+function fillRow(row, mark, name, meta, ready, label) {
+  const icon = element('span', mark, 'c1-hero-icon');
+  icon.setAttribute('aria-hidden', 'true');
+  const copy = element('span', undefined, 'c1-row-copy');
+  copy.append(element('strong', name));
+  if (meta) copy.append(element('small', meta));
+  const controls = element('span', undefined, 'c1-row-control');
+  const dot = element('span', undefined, 'c1-dot');
+  dot.dataset.state = ready ? 'ready' : 'idle';
+  dot.title = label;
+  dot.setAttribute('role', 'img');
+  dot.setAttribute('aria-label', label);
+  controls.append(dot);
+  row.append(icon, copy, controls);
+  return controls;
+}
+function channelRow(mark, name, channel, meta, hint) {
+  const item = element('details', undefined, 'channel-entry');
+  const row = element('summary', undefined, 'c1-row');
+  const controls = fillRow(row, mark, name, meta, channel.configured, channel.configured ? '已载入配置，连接待验证' : '未配置');
+  const disclosure = element('span', '配置', 'channel-disclosure');
+  controls.append(disclosure);
+  item.addEventListener('toggle', () => { disclosure.textContent = item.open ? '收起' : '配置'; });
+  item.append(row, element('p', hint, 'channel-hint'));
   return item;
 }
 function render(state) {
   groups.replaceChildren();
   field('workspace').textContent = state.workspaceName; field('workspace').title = state.workspace;
+  const marks = { feishu:'飞', dingtalk:'钉', wecom:'企', telegram:'T', discord:'D', slack:'S', teams:'M' };
+  const active = [...Object.keys(marks), 'remoteWeb', 'nativeMobile', 'realtimeVoice', 'voiceNotes'].filter(key => state[key].configured).length;
+  field('channel-overview').textContent = state.devices.length + ' 台已配对设备 · ' + active + ' 个已配置渠道';
   const domestic = section('国内办公渠道');
   for (const key of ['feishu', 'dingtalk', 'wecom']) {
     const channel = state[key];
-    domestic.append(card(channel.name, channel, channel.configured ? '已载入渠道配置 · ' + channel.groupCount + ' 个群聊 · ' + channel.privateChatCount + ' 个专属会话' : '配置后，可在办公聊天中直接联系 Kada。',
+    domestic.append(channelRow(marks[key], channel.name, channel, channel.configured ? channel.groupCount + ' 个群聊 · ' + channel.privateChatCount + ' 个专属会话' : '',
       'config.json → ' + channel.configKey + '\n填写 appId、userId、secretEnv、pairingTokenEnv；可选 groups 与 privateChats。\n环境变量名称：' + channel.envVars.join('、')));
   }
   const global = section('国际即时通讯');
   for (const key of ['telegram', 'discord', 'slack', 'teams']) {
     const channel = state[key];
     const fields = key === 'teams' ? '填写 clientId、tenantId、userId、clientSecretEnv、pairingTokenEnv。' : key === 'slack' ? '填写 userId、appTokenEnv、botTokenEnv、pairingTokenEnv。' : '填写 userId、botTokenEnv、pairingTokenEnv。';
-    global.append(card(channel.name, channel, channel.configured ? '已载入机器人与私聊配对配置。' : '连接后，在常用聊天工具中继续对话。',
+    global.append(channelRow(marks[key], channel.name, channel, '',
       'config.json → ' + channel.configKey + '\n' + fields + '\n环境变量名称：' + channel.envVars.join('、')));
   }
   const mobile = section('手机远程与实时语音');
-  mobile.append(card('手机 Web 远程入口', state.remoteWeb, state.remoteWeb.configured ? state.remoteWeb.origin + '\n远程推送' + (state.remoteWeb.pushEnabled ? '已开启' : '未开启') : '设置远程入口后，可以用手机浏览器访问 Kada。',
+  mobile.append(channelRow('↗', '手机 Web 远程入口', state.remoteWeb, state.remoteWeb.configured ? state.remoteWeb.origin + ' · 推送' + (state.remoteWeb.pushEnabled ? '已开启' : '未开启') : '',
     'config.json → remoteOrigin（已配置的 HTTPS 来源）、remotePush（可选）。通过 Kada 的设备配对流程授权手机访问。'));
-  mobile.append(card('原生移动端', state.nativeMobile, state.nativeMobile.configured ? '主机名称：' + state.nativeMobile.name : '配置主机名称后，在 Kada 移动端发现并配对这台电脑。',
+  mobile.append(channelRow('▯', '原生移动端', state.nativeMobile, state.nativeMobile.configured ? state.nativeMobile.name : '',
     'config.json → nativeMobile.name；可选 discovery、relayOrigin、relayTokenEnv、pushRelayOrigin。使用中继时，将密钥存入 relayTokenEnv 指向的环境变量。'));
   const voice = state.realtimeVoice;
-  mobile.append(card('实时语音通话', voice, voice.configured ? (voice.provider === 'gemini' ? 'Gemini' : 'OpenAI') + ' · ' + voice.model + '\n音色：' + voice.voice : '连接语音模型后，使用手机与 Kada 实时交谈。',
+  mobile.append(channelRow('♪', '实时语音通话', voice, voice.configured ? (voice.provider === 'gemini' ? 'Gemini' : 'OpenAI') + ' · ' + voice.model + ' · ' + voice.voice : '',
     'config.json → realtimeVoice（provider、tokenEnv、model、voice、transcribeModel）。\n环境变量名称：' + voice.envVars.join('、')));
-  mobile.append(card('语音转写', state.voiceNotes, state.voiceNotes.configured ? '已检测到语音转写服务凭据配置。' : '设置语音服务后，可将语音消息转为文字交给 Kada。',
+  mobile.append(channelRow('≋', '语音转写', state.voiceNotes, '',
     '无需独立的 config.json 配置键。设置环境变量 SILICONFLOW_API_KEY，并在支持语音消息的已配对渠道中使用。'));
   const devices = section('已配对设备');
   if (!state.devices.length) {
     const empty = element('div', undefined, 'settings-empty');
-    empty.append(element('span', '⌁', 'settings-empty-icon'), element('strong', '把 Kada 带到身边'), element('p', '还没有已配对设备。从 Kada 的设备配对入口连接手机或其他设备，它们会出现在这里。')); devices.append(empty);
+    empty.append(element('strong', '暂无配对设备'), element('p', '从 Kada 的设备配对入口连接。')); devices.append(empty);
   }
   for (const device of state.devices) {
-    const item = element('article', undefined, 'channel-card device-card'), header = element('div', undefined, 'channel-header');
-    header.append(element('h4', device.deviceId), element('span', '已配对', 'channel-badge configured'));
-    const meta = element('dl');
-    meta.append(element('dt', '账号'), element('dd', device.accountId), element('dt', '设备'), element('dd', device.deviceId),
-      element('dt', '助手对话'), element('dd', device.hasAssistantChat ? '已关联' : '尚未关联'));
-    item.append(header, meta); devices.append(item);
+    const row = element('div', undefined, 'c1-row');
+    fillRow(row, '▯', device.deviceId, device.accountId + ' · ' + (device.hasAssistantChat ? '已关联助手' : '尚未关联助手'), true, '已配对');
+    devices.append(row);
   }
 }
 async function refresh() { render(await request('state')); }

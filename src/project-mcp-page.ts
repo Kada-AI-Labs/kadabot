@@ -5,7 +5,7 @@ import { workspaceSettingsScript, workspaceSettingsStyle } from './workspace-set
 import { workspaceFeedbackScript } from './workspace-feedback.js';
 import { settingsProductRailMarkup } from './workbench-product-shell.js';
 
-const connectionGuide = '<details class="binding-guide"><summary>连接配置指引</summary><p>在 Kada 终端运行 <code>npm run harness -- mcp connections</code>，登记并测试连接，再选择需要的只读工具。将这些工具加入当前项目范围并保存后，返回这里重新打开页面。</p><p>需要每次批准的工具不能用作后台只读来源；此页面不会替你启用连接或授予访问权限。</p></details>';
+const connectionGuide = '<details class="binding-guide"><summary>连接配置指引</summary><p>登记并测试连接后，启用所需的只读工具，再加入项目范围。后台来源不支持逐次批准的工具。</p></details>';
 
 export const projectMcpPage = String.raw`<!doctype html>
 <html lang="zh-CN">
@@ -31,54 +31,38 @@ export const projectMcpPage = String.raw`<!doctype html>
       border-radius: var(--control-radius); color: var(--ink); font-size: var(--workspace-font-size); text-decoration: none; }
     @media (hover: hover) { .scope-nav a:hover { background: var(--hover); } }
     .scope-nav a[aria-current] { background: var(--brand-soft); color: var(--brand-ink); }
-    label { display:flex; align-items:center; gap:8px; overflow-wrap:anywhere; }
-    .project-heading { margin-bottom: 24px; }
-    .project-heading h1 { margin: 0; font-size: 22px; line-height: 1.3; font-weight: 650; letter-spacing: -.02em; }
-    .project-heading p { margin: 6px 0 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
     .mcp-window .workspace-project:not(:has(#settings-threads:not([hidden]) > *)) .workspace-project-caption { display: none; }
-    #tool-scope-title { margin-top: clamp(15px, 1.8vw, 27px); }
-    .inherit-row { gap: 12px; min-height: 64px;
-      padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--panel-radius); background: var(--surface); }
-    .inherit-row small { display: block; color: var(--muted); font-size: .85em; }
-    #inherit { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--brand); }
-    #connections, .binding-list { border: 1px solid var(--line); border-radius: var(--panel-radius); background: var(--surface); padding-inline: clamp(11px, 1.1vw, 17px); }
-    #connections:not(:empty) { margin-top: 14px; }
-    #connections > p { margin: 10px 0; color: var(--muted); }
-    #connections fieldset { margin: 0; padding: 0; border: 0; border-radius: 0; min-inline-size: 0; background: transparent; }
-    .tool-row { display: grid; grid-template-columns: auto auto minmax(0, 1fr) minmax(0, 29%); gap: .65em;
-      min-height: clamp(44px, 3.35vw, 51px); padding-block: .35em; }
-    .tool-row + .tool-row, #connections fieldset + fieldset { border-top: 1px solid var(--line); }
-    .tool-row input { accent-color: var(--brand); width: 1.05em; height: 1.05em; margin: 0 4px 0 2px; }
-    .tool-row small { border-inline-start: 1px solid var(--line); padding-inline-start: .8em; color: var(--muted); }
+    .mcp-window .c1-stack, .mcp-window .c1-footer { width: min(100%, 780px); }
+    .mcp-window .c1-stack { display: grid; gap: 14px; }
+    .mcp-window .c1-hero-title, .mcp-window .c1-row-copy { overflow-wrap: anywhere; }
+    #connection-access { max-width: min(440px, calc(100% - 32px)); padding: 18px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); color: var(--ink); }
+    #connection-access p { overflow-wrap: anywhere; }
+    .mcp-window .c1-search-bar .workspace-icon { width: 16px; height: 16px; }
+    .mcp-window .c1-row > :is(select, input:not([type=checkbox])) { width: min(56%, 340px); min-width: 0; }
+    :is(#connections, .binding-list) > details, #connections fieldset {
+      margin: 0; padding: 0; border: 0; border-radius: 0; min-inline-size: 0; background: transparent;
+    }
+    :is(#connections, .binding-list) > details + details { border-top: 1px solid var(--line); }
+    :is(#connections, .binding-list) > details > summary { list-style: none; margin: 0; gap: 10px; padding: 11px 16px; min-height: 52px; }
+    :is(#connections, .binding-list) > details > summary::-webkit-details-marker { display: none; }
+    :is(#connections, .binding-list) > details > summary .workspace-icon:last-child { width: 16px; height: 16px; color: var(--muted); }
+    :is(#connections, .binding-list) > details[open] > summary .workspace-icon:last-child { rotate: 90deg; }
+    :is(#connections, .binding-list) > details[open] > summary { border-bottom: 1px solid var(--line); }
+    #connections fieldset, .binding-list form { background: var(--inspector-bg); }
     .scope-nav { margin-block-start: 0; }
     .mcp-window #navigation:not(:has(button:not([hidden]))),
     .mcp-window #navigation:has(button:not([hidden])) + .scope-nav { display: none; }
     #status, .binding-status { margin: 8px 0 0; color:var(--muted); overflow-wrap:anywhere; }
-    #status { min-height: 22px; }
-    #status.error, .binding-status.error { color:var(--error); }
-    h2 { margin: 0 0 8px; font-size: 16px; font-weight: 600; }
-    .section-hint { margin: 0 0 12px; font-size: .88em; color: var(--muted); }
-    #app-bindings { margin-block: clamp(17px, 2vw, 31px) 0; }
-    #app-bindings summary { display: flex; align-items: center; gap: .9em; min-height: clamp(44px, 3.4vw, 52px); padding: .55em .35em;
-      list-style: none; overflow-wrap: anywhere; }
-    #app-bindings summary::-webkit-details-marker { display: none; }
-    #app-bindings summary > .workspace-icon:last-child { width: 16px; height: 16px; color: var(--muted); }
-    #app-bindings details[open] summary > .workspace-icon:last-child { rotate: 90deg; }
-    #app-bindings .binding-list > details { padding: 0; border: 0; border-radius: 0; background: transparent; }
-    #app-bindings .binding-list > details + details { border-top: 1px solid var(--line); }
-    #app-bindings summary span { margin-inline-start: auto; font-size: .87em; font-weight: 400; color: var(--muted); }
-    #app-bindings form { padding: 0 10px 12px; }
-    .binding-label { display: grid; margin: 0; font-weight: 550; }
-    #app-bindings .binding-label { padding-inline: 0; border-width: 0 0 1px; border-radius: 0; }
-    .binding-label > :is(select, input) { font-weight: 400; }
-    .binding-action { display:flex; gap:10px; flex-wrap:wrap; }
-    .binding-help, .binding-guide { color: var(--muted); font-size: 13px; line-height: 1.8; }
-    .binding-guide code { overflow-wrap: anywhere; }
+    #scope-actions:not(:has(#save:not([hidden]), #status:not(:empty))) { display: none; }
+    #status { min-height: 22px; margin: 0; }
+    .mcp-window h2 { margin: 0; font-size: 15px; font-weight: 600; }
+    #app-bindings { margin-top: 20px; }
+    .binding-list summary > .binding-account { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+    .binding-action { display: flex; gap: 8px; flex-wrap: wrap; padding: 12px 16px; }
+    .binding-help, .binding-guide, .binding-status:not(:empty) { margin: 8px 16px; color: var(--muted); font-size: 13px; }
+    #status.error, .binding-status.error { color: var(--error); }
     .binding-guide p { margin-block: 8px; }
-    #app-bindings .binding-guide summary { font-size: 13px; min-height: 40px; }
-    .kada-action-row, .binding-action { margin-top:12px; }
-    .scope-actions { margin-top: 20px; padding-top: 0; }
-    .scope-actions button { min-height: 36px; min-width: min(100%, 160px); padding-inline: 1.2em; }
+    .binding-list button[name=discover] { margin: 8px 16px; }
     @media (min-width: 681px) {
       .settings-shell .mcp-window { min-height: 0; height: 100%; overflow: hidden; }
       .mcp-window > .workspace-sidebar { overflow: auto; }
@@ -87,12 +71,7 @@ export const projectMcpPage = String.raw`<!doctype html>
       .mcp-window { height: auto; min-height: 100dvh; }
       .mcp-window .workspace-sidebar { display: none; }
       .settings-main .kada-content { overflow: visible; }
-      .tool-row { grid-template-columns: auto auto minmax(0, 1fr); }
-      .tool-row small { grid-column: 3; border: 0; padding: 0; margin-top: -.45em; }
-      .binding-label { grid-template-columns: minmax(0,1fr); }
-      .binding-action button, #app-bindings .binding-guide summary { min-height: 44px; }
-      .scope-actions button { min-height: 44px; }
-      #app-bindings label:has([type=checkbox]) { min-height: 44px; }
+      .mcp-window .c1-hero { flex-wrap: wrap; }
     }
   </style>
 </head>
@@ -101,6 +80,7 @@ ${kadaBrandSymbol}
 ${workspaceIcons}
 ${settingsProductRailMarkup({ panel: 'mcp', includeBaseIcons: false, includeBrandSymbol: false })}
 <template id="tool-icon">${workspaceIcon('file')}</template>
+<template id="tool-chevron">${workspaceIcon('forward')}</template>
 <main class="kada-window workspace-frame settings-window mcp-window">
   <aside class="workspace-sidebar" aria-label="项目工具设置">
     <div class="workspace-brand">${kadaBrandMark}<span>Kada</span></div>
@@ -122,25 +102,33 @@ ${settingsProductRailMarkup({ panel: 'mcp', includeBaseIcons: false, includeBran
     ${workspaceToolbarActions()}
   </header>
   <div class="kada-content">
-  <section id="settings" aria-label="项目工具范围" hidden>
-    <header class="project-heading"><h1>项目 MCP 工具</h1><p><span id="project"></span> · <span id="scope"></span></p></header>
-    <label class="inherit-row"><input type="checkbox" id="inherit"><span><strong>继承已启用工具</strong><small>使用工作区中已启用的工具作为本项目的工具范围，保存工具范围后生效。</small></span></label>
-    <h2 id="tool-scope-title">来源与权限</h2>
-    <p class="section-hint">选择本项目可使用的 MCP 工具。</p>
-    <div id="connections"></div>
+  <section id="settings" class="c1-stack" aria-label="项目工具范围" hidden>
+    <header class="c1-hero">
+      <div class="c1-hero-main"><span class="c1-hero-icon">${workspaceIcon('globe')}</span><div class="c1-hero-copy"><h2 class="c1-hero-title" id="connection-count">项目连接</h2><p class="c1-hero-meta"><span id="project"></span> · <span id="scope"></span></p></div></div>
+      <button id="manage-connections" class="primary" type="button">管理连接</button>
+    </header>
+    <dialog id="connection-access" aria-labelledby="connection-access-title">
+      <h2 id="connection-access-title">打开 MCP 连接管理</h2>
+      <p>在 Kada 终端运行 <code>npm run harness -- mcp connections</code> 获取管理链接。</p>
+      <button id="close-connection-access" type="button">关闭</button>
+    </dialog>
+    <div class="c1-surface"><label class="c1-row"><span class="c1-row-copy"><strong>继承已启用工具</strong></span><input type="checkbox" id="inherit"></label></div>
+    <h2 id="tool-scope-title">项目工具范围</h2>
+    <label class="c1-search-bar">${workspaceIcon('search')}<input id="tool-search" type="search" aria-label="搜索连接或工具" placeholder="搜索连接或工具"></label>
+    <div id="connections" class="c1-surface"></div>
   </section>
-  <section id="app-bindings" aria-labelledby="app-bindings-title" hidden>
+  <div id="scope-actions" class="c1-footer"><p id="status" role="status" aria-live="polite"></p><button id="save" class="primary" type="button" hidden>保存工具范围</button></div>
+  <section id="app-bindings" class="c1-stack" aria-labelledby="app-bindings-title" hidden>
     <h2 id="app-bindings-title">应用连接</h2>
-    <p class="section-hint">管理此项目可访问的邮箱和日历。</p>
     <p id="bindings-status" class="binding-status error" role="status" hidden></p>
-    <div class="binding-list">
-    <details class="kada-disclosure">
-      <summary>${workspaceIcon('mail')}Gmail <span id="gmail-bound"></span>${workspaceIcon('forward')}</summary>
+    <div class="binding-list c1-surface">
+    <details>
+      <summary class="c1-row">${workspaceIcon('mail')}<span class="c1-row-copy"><strong>Gmail</strong></span><span id="gmail-bound" class="binding-account"></span><span class="c1-dot" id="gmail-state" role="img"></span>${workspaceIcon('forward')}</summary>
       <form id="gmail-binding">
-        <label class="binding-label kada-preference">Gmail MCP 连接<select name="connection" required></select></label>
+        <label class="c1-row"><span class="c1-row-copy">MCP 连接</span><select name="connection" required></select></label>
         <p id="gmail-help" class="binding-help" role="status" hidden></p>${connectionGuide}
-        <label class="binding-label kada-preference">邮箱地址<input name="email" type="email" maxlength="320" required></label>
-        <label><input name="allowAssistant" type="checkbox">允许助手访问 Gmail</label>
+        <label class="c1-row"><span class="c1-row-copy">邮箱地址</span><input name="email" type="email" maxlength="320" required></label>
+        <label class="c1-row"><span class="c1-row-copy">允许助手访问 Gmail</span><input name="allowAssistant" type="checkbox"></label>
         <div class="binding-action">
           <button type="submit" class="primary">保存 Gmail</button>
           <button type="button" class="secondary" name="clear">解除 Gmail 绑定</button>
@@ -148,17 +136,17 @@ ${settingsProductRailMarkup({ panel: 'mcp', includeBaseIcons: false, includeBran
         <p class="binding-status" role="status"></p>
       </form>
     </details>
-    <details class="kada-disclosure">
-      <summary>${workspaceIcon('calendar')}Google 日历 <span id="calendar-bound"></span>${workspaceIcon('forward')}</summary>
+    <details>
+      <summary class="c1-row">${workspaceIcon('calendar')}<span class="c1-row-copy"><strong>Google 日历</strong></span><span id="calendar-bound" class="binding-account"></span><span class="c1-dot" id="calendar-state" role="img"></span>${workspaceIcon('forward')}</summary>
       <form id="calendar-binding">
-        <label class="binding-label kada-preference">日历 MCP 连接<select name="connection" required></select></label>
+        <label class="c1-row"><span class="c1-row-copy">MCP 连接</span><select name="connection" required></select></label>
         <p id="calendar-help" class="binding-help" role="status" hidden></p>${connectionGuide}
-        <label class="binding-label kada-preference">账号别名<input name="account" maxlength="64" required></label>
+        <label class="c1-row"><span class="c1-row-copy">账号别名</span><input name="account" maxlength="64" required></label>
         <button type="button" class="secondary" name="discover" hidden>读取可用日历</button>
-        <label class="binding-label kada-preference" id="calendar-choices" hidden>可用日历<select name="selectedCalendar"></select></label>
-        <label class="binding-label kada-preference">日历 ID<input name="calendarId" placeholder="primary" maxlength="512" required></label>
-        <label class="binding-label kada-preference">IANA 时区<input name="timeZone" placeholder="Asia/Shanghai" maxlength="128" required></label>
-        <label><input name="allowAssistant" type="checkbox">允许助手访问 Google 日历</label>
+        <label class="c1-row" id="calendar-choices" hidden><span class="c1-row-copy">可用日历</span><select name="selectedCalendar"></select></label>
+        <label class="c1-row"><span class="c1-row-copy">日历 ID</span><input name="calendarId" placeholder="primary" maxlength="512" required></label>
+        <label class="c1-row"><span class="c1-row-copy">IANA 时区</span><input name="timeZone" placeholder="Asia/Shanghai" maxlength="128" required></label>
+        <label class="c1-row"><span class="c1-row-copy">允许助手访问日历</span><input name="allowAssistant" type="checkbox"></label>
         <div class="binding-action">
           <button type="submit" class="primary">保存 Google 日历</button>
           <button type="button" class="secondary" name="clear">解除日历绑定</button>
@@ -168,8 +156,6 @@ ${settingsProductRailMarkup({ panel: 'mcp', includeBaseIcons: false, includeBran
     </details>
     </div>
   </section>
-  <div id="scope-actions" class="kada-action-row scope-actions" hidden><button id="save" class="primary" type="button">保存工具范围</button></div>
-  <p id="status" role="status" aria-live="polite"></p>
   </div>
   </div>
 </main>
@@ -213,39 +199,76 @@ function controls() {
   for (const group of connections.querySelectorAll('fieldset')) group.disabled = busy || inherit.checked;
 }
 
+function filterTools(openMatches = false) {
+  const query = field('tool-search').value.trim().toLocaleLowerCase();
+  let matches = 0;
+  for (const group of connections.querySelectorAll('details')) {
+    const sourceMatches = group.dataset.connection.toLocaleLowerCase().includes(query);
+    const tools = group.querySelectorAll('.tool-row');
+    for (const row of tools) row.hidden = !sourceMatches && !row.dataset.tool.toLocaleLowerCase().includes(query);
+    group.hidden = !Array.from(tools).some(row => !row.hidden);
+    if (!group.hidden) {
+      matches++;
+      if (openMatches && query && !sourceMatches) group.open = true;
+    }
+  }
+  field('tools-empty').hidden = matches > 0;
+  field('tools-empty').textContent = query && entries.length ? '没有匹配的连接或工具' : '暂无已启用的 MCP 工具';
+}
+
 async function refresh() {
   const state = await request('state');
   field('project').textContent = state.project.split(/[\\/]/).filter(Boolean).at(-1) || state.project;
   field('project').title = state.project;
   field('sidebar-project').textContent = field('project').textContent;
-  field('scope').textContent = state.tools === null ? '当前范围 继承已启用工具' : '当前范围 项目允许 ' + state.tools.length + ' 项';
+  field('scope').textContent = state.tools === null ? '继承工具范围' : '允许 ' + state.tools.length + ' 项工具';
+  field('connection-count').textContent = state.connections.length + ' 个已启用连接';
   inherit.checked = state.tools === null;
   const selected = new Set((state.tools ?? []).map(item => JSON.stringify([item.id, item.tool])));
+  const openGroups = new Set(Array.from(connections.querySelectorAll('details[open]'), group => group.dataset.connection));
   connections.replaceChildren();
   entries = [];
   for (const connection of state.connections) {
-    const group = document.createElement('fieldset');
+    const disclosure = document.createElement('details'), heading = document.createElement('summary');
+    const group = document.createElement('fieldset'), dot = document.createElement('span');
+    const title = document.createElement('span'), name = document.createElement('strong'), count = document.createElement('small');
+    disclosure.dataset.connection = connection.id;
+    disclosure.open = openGroups.has(connection.id);
+    heading.className = 'c1-row';
+    title.className = 'c1-row-copy';
+    name.textContent = connection.id;
+    count.textContent = connection.tools.length + ' 项工具';
+    title.append(name, count);
+    dot.className = 'c1-dot';
+    dot.dataset.state = 'ready';
+    dot.title = '连接已启用';
+    dot.setAttribute('role', 'img');
+    dot.setAttribute('aria-label', dot.title);
+    heading.append(field('tool-icon').content.cloneNode(true), title, dot, field('tool-chevron').content.cloneNode(true));
+    disclosure.append(heading, group);
     group.setAttribute('aria-label', connection.id);
     for (const tool of connection.tools) {
       const row = document.createElement('label'), input = document.createElement('input');
-      const name = document.createElement('span'), source = document.createElement('small');
-      row.className = 'tool-row';
+      const name = document.createElement('span');
+      row.className = 'tool-row c1-row';
+      row.dataset.tool = tool;
       input.type = 'checkbox';
       input.checked = state.tools === null || selected.has(JSON.stringify([connection.id, tool]));
       name.textContent = tool;
-      source.textContent = '来源 · ' + connection.id;
-      row.append(input, field('tool-icon').content.cloneNode(true), name, source);
+      name.className = 'c1-row-copy';
+      row.append(name, input);
       group.append(row);
       entries.push({ id: connection.id, tool, input });
     }
-    connections.append(group);
+    connections.append(disclosure);
   }
-  if (!entries.length) {
-    const empty = document.createElement('p');
-    empty.textContent = '当前没有已启用的 MCP 工具。';
-    connections.append(empty);
-  }
-  field('scope-link').hidden = field('settings').hidden = field('scope-actions').hidden = false;
+  const empty = document.createElement('div');
+  empty.id = 'tools-empty';
+  empty.className = 'settings-empty';
+  empty.setAttribute('role', 'status');
+  connections.append(empty);
+  filterTools();
+  field('scope-link').hidden = field('settings').hidden = save.hidden = false;
   controls();
   scopeGuard.reset();
   return state.project;
@@ -300,7 +323,12 @@ function bindingEditor(kind, fields, display) {
       for (const name of fields) form.elements[name].value = source?.[name] ?? '';
       form.elements.allowAssistant.checked = source?.allowAssistant === true;
     }
-    current.textContent = source ? '· ' + display(source) : '· 未绑定';
+    current.textContent = source ? display(source) : '';
+    const dot = field(kind + '-state');
+    const available = source && candidates.some(item => identity(item) === identity(source));
+    dot.dataset.state = available ? 'ready' : source || candidates.length ? 'warn' : '';
+    dot.title = available ? '已绑定 · ' + display(source) : source ? '绑定的连接已变化，请重新选择' : candidates.length ? '未绑定' : '没有可用的只读连接';
+    dot.setAttribute('aria-label', dot.title);
     initialized = true;
     controls();
     if (resetGuard) guard.reset();
@@ -400,6 +428,15 @@ async function refreshBindings(initial = false) {
   field('bindings-link').hidden = field('app-bindings').hidden = false;
 }
 
+field('tool-search').addEventListener('input', () => filterTools(true));
+field('close-connection-access').addEventListener('click', () => field('connection-access').close());
+field('manage-connections').addEventListener('click', () => {
+  if (!sessionStorage.getItem('kada-mcp-connections-session')) {
+    field('connection-access').showModal();
+    return;
+  }
+  if (leave()) location.assign('/mcp-connections');
+});
 inherit.addEventListener('change', controls);
 save.addEventListener('click', async () => {
   if (busy) return;

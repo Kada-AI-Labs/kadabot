@@ -11,8 +11,7 @@ function budgetSummary(state) {
     limit: state.limitUsd === null ? '未设上限' : money(state.limitUsd),
     tokens: new Intl.NumberFormat('zh-CN').format(state.tokens),
     reset: new Intl.DateTimeFormat('zh-CN', { timeZone: state.timeZone, month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(state.resetsAt)) + ' · ' + state.timeZone,
-    status: state.blocked ? '已达每日上限，新模型工作已暂停。原任务记录保留。' : state.limitUsd === null ? '当前未设置每日总上限，每任务预算仍生效。' : '每日额度内，新模型工作可继续。每任务预算仍生效。',
-    pricing: state.priceKnown ? '费用为 Pi 使用量估算，不能限制供应商最终账单或已在途费用。' : '包含未定价模型，费用估算可能不完整，不能作为供应商最终账单或硬费用上限。',
+    pricing: state.priceKnown ? '按 Pi 使用量估算。供应商账单与在途费用可能不同。' : '含未定价模型，费用估算可能不完整。',
   };
 }
 `;
@@ -21,7 +20,16 @@ export const dailyBudgetScript = String.raw`
 ${budgetSummaryScript}
 const el = id => document.getElementById(id);
 let token = sessionStorage.getItem('kada-daily-budget'), busy = false, zoneReady = false;
-const guard = workspaceUnsaved(() => ({ limit: el('limit').value, zone: el('zone').value }));
+const limit = el('limit'), autoPause = el('budget-auto-pause');
+const guard = workspaceUnsaved(() => ({ limit: limit.value, autoPause: autoPause.checked, zone: el('zone').value }));
+autoPause.addEventListener('change', () => {
+  limit.required = autoPause.checked;
+  if (!autoPause.checked) limit.value = '';
+  else limit.focus();
+});
+limit.addEventListener('input', () => {
+  autoPause.checked = limit.required = limit.value !== '' || limit.validity.badInput;
+});
 document.querySelectorAll('#budget-back, .product-rail a[href], .settings-nav-item[href]').forEach(link => {
   link.addEventListener('click', event => {
     if (busy || !guard.allow()) event.preventDefault(); else guard.discard();
@@ -40,13 +48,20 @@ async function api(path, input) {
 async function load() {
   const state = await api('state'), summary = budgetSummary(state);
   for (const key of ['used','remaining','limit','tokens','reset','pricing']) el('budget-' + key).textContent = summary[key];
-  el('budget-state').textContent = summary.status;
-  el('budget-state').dataset.blocked = String(state.blocked);
+  const ratio = state.limitUsd === null ? 0 : state.usedUsd / state.limitUsd;
+  const nearLimit = ratio >= 0.8;
+  const tone = state.blocked ? 'error' : nearLimit || !state.priceKnown ? 'warn' : state.limitUsd === null ? '' : 'ready';
+  el('budget-dot').dataset.state = tone;
+  const status = el('budget-state');
+  status.textContent = state.blocked ? '已达上限，暂停新模型工作' : nearLimit ? '接近上限' : !state.priceKnown ? '费用估算不完整' : '';
+  status.dataset.blocked = String(state.blocked);
   const progress = el('budget-progress');
   progress.hidden = state.limitUsd === null;
-  progress.value = state.limitUsd === null ? 0 : Math.min(1, state.usedUsd / state.limitUsd);
+  progress.value = Math.min(1, ratio);
+  progress.dataset.state = tone;
   progress.dataset.blocked = String(state.blocked);
-  el('limit').value = state.limitUsd ?? ''; el('zone').value = state.timeZone;
+  autoPause.checked = limit.required = state.limitUsd !== null;
+  limit.value = state.limitUsd ?? ''; el('zone').value = state.timeZone;
   if (!zoneReady) { workspaceTimeZone(el('zone'), 'budget-time-zones'); zoneReady = true; }
   el('zone').dispatchEvent(new Event('input'));
   guard.reset(); el('budget-content').hidden = false;
@@ -56,8 +71,8 @@ el('form').addEventListener('submit', async event => {
   busy = true; workspaceButtonBusy(el('budget-save'), true); el('budget-fields').disabled = true;
   el('status').textContent = '正在保存…'; el('status').classList.remove('error');
   try {
-    await api('save', { limitUsd: el('limit').value ? Number(el('limit').value) : null, timeZone: el('zone').value });
-    await load(); el('status').textContent = '本机总预算已保存，原任务仍保留。';
+    await api('save', { limitUsd: limit.value ? Number(limit.value) : null, timeZone: el('zone').value });
+    await load(); el('status').textContent = '预算已保存。';
   } catch (error) { el('status').textContent = error.message; el('status').classList.add('error'); }
   finally { busy = false; el('budget-fields').disabled = false; workspaceButtonBusy(el('budget-save'), false); }
 });
@@ -69,41 +84,56 @@ el('form').addEventListener('submit', async event => {
 `;
 
 export const dailyBudgetPage = `<!doctype html><html lang="zh-CN"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>每日总预算 · Kada</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>每日预算 · Kada</title>
 <style>${kadaWebTheme}${workspaceSettingsStyle}
   .settings-shell .settings-window { display:flex; flex-direction:column; min-width:0; background:var(--inspector-bg); }
-  .budget-header { display:flex; align-items:center; gap:20px; }
-  .budget-header a { display:inline-flex; align-items:center; color:var(--muted); font-size:13px; text-decoration:none; }
-  .budget-content { flex:1; min-height:0; width:min(100%,860px); margin:0 auto; padding:28px; overflow:auto; }
-  .budget-overview,#budget-fields { background:var(--surface); box-shadow:var(--card-shadow); }
-  .budget-overview { padding:22px; }
-  #budget-state { margin:0 0 16px; }
-  #budget-progress { appearance:none; width:100%; height:7px; margin:0 0 20px; border:0; border-radius:999px; overflow:hidden; background:var(--panel); accent-color:var(--brand); }
-  #budget-progress:not([hidden]) { display:block; }
+  .settings-management .budget-content { flex:1; min-height:0; width:min(100%,844px); overflow:auto; }
+  .budget-overview { display:grid; justify-content:stretch; gap:10px; }
+  .budget-overview .c1-hero-main { flex-wrap:wrap; }
+  .budget-overview .c1-hero-copy { flex:1; }
+  .budget-overview .c1-hero-title { flex-wrap:wrap; gap:4px 8px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+  #budget-used { font-size:22px; }
+  #budget-limit { font-weight:500; color:var(--muted); }
+  #budget-progress { --budget-progress-color:var(--primary); appearance:none; display:block; width:100%; height:6px; border:0; border-radius:999px; overflow:hidden; background:var(--panel); accent-color:var(--budget-progress-color); }
   #budget-progress::-webkit-progress-bar { background:var(--panel); border-radius:999px; }
-  #budget-progress::-webkit-progress-value { background:var(--brand); border-radius:999px; }
-  #budget-progress::-moz-progress-bar { background:var(--brand); border-radius:999px; }
-  #budget-progress[data-blocked=true] { accent-color:var(--error); }
-  #budget-progress[data-blocked=true]::-webkit-progress-value { background:var(--error); }
-  #budget-progress[data-blocked=true]::-moz-progress-bar { background:var(--error); }
-  .budget-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0; margin:0 0 18px; padding:0 0 20px; border-bottom:1px solid var(--line); }
-  .budget-summary div + div { padding-left:20px; border-left:1px solid var(--line); }
-  .budget-summary div { min-width:0; } .budget-summary dt { color:var(--muted);font-size:12px; }
-  .budget-summary dd { margin:8px 0 0; font-size:22px; line-height:1.3; font-weight:600; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
-  .budget-meta { color:var(--muted);font-size:13px;line-height:1.8; }
-  #budget-state[data-blocked=true],#status.error { color:var(--error); }
-  #budget-state { line-height:1.8; } #form { margin-top:24px; }
-  #budget-fields { padding:20px;margin:0;display:grid;gap:18px;min-width:0; }
-  #budget-fields label { display:grid;gap:8px;font-weight:500; }
-  #budget-fields input { width:100%; } #budget-save { min-height:40px; }
-  #status { min-height:22px;margin-top:16px; } .budget-actions { display:flex;justify-content:end;margin-top:24px; }
+  #budget-progress::-webkit-progress-value { background:var(--budget-progress-color); border-radius:999px; }
+  #budget-progress::-moz-progress-bar { background:var(--budget-progress-color); border-radius:999px; }
+  #budget-progress[data-state=warn] { --budget-progress-color:var(--amber-ink); }
+  #budget-progress[data-state=error] { --budget-progress-color:var(--error); }
+  .budget-meta { display:flex; flex-wrap:wrap; gap:2px 16px; color:var(--muted); font-size:12px; }
+  .budget-indicator { display:flex; align-items:center; gap:7px; }
+  #budget-state { margin:0; }
+  #budget-state:empty { position:absolute; }
+  #budget-state[data-blocked=true], #status.error { color:var(--error); }
+  #budget-fields { min-width:0; margin:0; padding:0; }
+  .budget-control { display:grid; width:min(50%,240px); min-width:0; }
+  .budget-control input { width:100%; }
+  #budget-save { flex:none; min-width:82px; min-height:36px; margin-inline-start:auto; }
+  #budget-pricing, #status { margin:0; color:var(--muted); font-size:12px; }
+  #status:not(:empty) { margin-top:12px; }
   @media(min-width:681px) { .settings-shell .settings-window { min-height:0; height:100%; overflow:hidden; } }
-  @media(max-width:680px) { .budget-content { padding:20px 16px; } .budget-overview,#budget-fields { padding:16px; } .budget-summary { grid-template-columns:minmax(0,1fr);gap:14px; } .budget-summary div { display:flex;align-items:center;justify-content:space-between;gap:12px; } .budget-summary div + div { padding-left:0; border-left:0; } .budget-summary dd { margin:0;font-size:20px; } #budget-save { min-height:44px;width:100%; } }
-</style></head><body class="kada-controls light-workspace workspace-settings product-ui settings-shell">${settingsProductRailMarkup({ panel: 'dailyBudget' })}<main class="settings-window">
-<header class="kada-titlebar budget-header"><a id="budget-back" class="settings-back" href="/workbench?view=settings">← 返回设置</a><h1>每日总预算</h1></header>
-<div class="budget-content"><section id="budget-content" hidden aria-label="本机每日使用量">
-<div class="settings-card budget-overview"><p id="budget-state" role="status"></p><progress id="budget-progress" max="1" value="0" aria-label="每日预算使用进度" hidden></progress><dl class="budget-summary">
-<div><dt>今日已用（USD）</dt><dd id="budget-used"></dd></div><div><dt>今日剩余（USD）</dt><dd id="budget-remaining"></dd></div><div><dt>每日上限（USD）</dt><dd id="budget-limit"></dd></div></dl>
-<p class="budget-meta">已计量 Token：<span id="budget-tokens"></span></p><p class="budget-meta">下次重置：<span id="budget-reset"></span></p><p id="budget-pricing" class="budget-meta"></p></div>
-<form id="form"><fieldset id="budget-fields" class="settings-card"><label>每日 USD 上限（空白表示关闭）<input id="limit" type="number" min="0.000001" step="any"></label><label>时区<input id="zone" required></label></fieldset><div class="budget-actions"><button id="budget-save" class="primary" type="submit">保存本机总预算</button></div></form></section><p id="status" role="status"></p></div></main>
+  @media(max-width:680px) { .settings-management .budget-content { padding:20px 16px; } #budget-save { min-height:44px; } }
+</style></head><body class="kada-controls light-workspace workspace-settings product-ui settings-shell settings-management">${settingsProductRailMarkup({ panel: 'dailyBudget' })}<main class="settings-window">
+<header class="kada-titlebar"><a id="budget-back" class="settings-back" href="/workbench?view=settings">← 返回设置</a><h1>每日预算</h1></header>
+<div class="settings-content budget-content">
+  <section id="budget-content" class="c1-stack" hidden aria-label="本机每日使用量">
+    <div class="c1-hero budget-overview">
+      <div class="c1-hero-main"><div class="c1-hero-copy">
+        <div class="c1-hero-meta">今日支出 · USD</div>
+        <div class="c1-hero-title"><span id="budget-used"></span><span aria-hidden="true">/</span><span id="budget-limit"></span></div>
+      </div><div class="budget-indicator"><span id="budget-dot" class="c1-dot" aria-hidden="true"></span><p id="budget-state" class="c1-hero-meta" role="status"></p></div></div>
+      <progress id="budget-progress" max="1" value="0" aria-label="每日预算使用进度" hidden></progress>
+      <div class="budget-meta"><span>重置 <span id="budget-reset"></span></span><span>剩余 <span id="budget-remaining"></span></span><span><span id="budget-tokens"></span> Token</span></div>
+    </div>
+    <form id="form">
+      <fieldset id="budget-fields" class="c1-surface" aria-label="预算设置">
+        <div class="c1-row"><div class="c1-row-copy"><label for="limit">每日上限</label><small>美元（USD）</small></div><div class="c1-row-control budget-control"><input id="limit" type="number" min="0.000001" step="any" placeholder="不限"></div></div>
+        <div class="c1-row"><div class="c1-row-copy"><label for="budget-auto-pause">达到上限时暂停</label><small>暂停新的模型工作，保留原任务</small></div><div class="c1-row-control"><input id="budget-auto-pause" type="checkbox" role="switch"></div></div>
+        <div class="c1-row"><div class="c1-row-copy"><label for="zone">重置时区</label><small>每天 00:00</small></div><div class="c1-row-control budget-control"><input id="zone" required></div></div>
+      </fieldset>
+      <div id="save" class="c1-footer"><p id="budget-pricing"></p><button id="budget-save" class="primary" type="submit">保存</button></div>
+    </form>
+  </section>
+  <p id="status" role="status"></p>
+</div></main>
 <script nonce="__BUDGET_NONCE__">${workspaceSettingsScript}${workspaceFeedbackScript}${dailyBudgetScript}</script></body></html>`;

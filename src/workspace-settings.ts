@@ -50,7 +50,31 @@ export const workspaceSettingsStyle = String.raw`
   .settings-management .kada-titlebar h1::before { content: '/'; color: color-mix(in srgb, var(--muted) 55%, transparent); font-weight: 400; }
   .settings-management .kada-titlebar p { margin: 0 0 0 auto; min-width: 0; }
   .settings-management .kada-titlebar p:not(:empty) { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--muted); font-size: 12px; }
-  .settings-management .settings-content { width: 100%; max-width: 1120px; min-width: 0; margin-inline: auto; padding: 24px 28px 28px; }
+  .settings-management .settings-content { width: 100%; max-width: 1120px; min-width: 0; margin-inline: auto; padding: 24px 32px 32px; scrollbar-width: thin; }
+  .settings-management .settings-content > .c1-stack { width: min(100%, 780px); display: grid; gap: 14px; }
+  .c1-hero { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); box-shadow: var(--card-shadow); }
+  .c1-hero-main { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
+  .c1-hero-icon { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 10px; background: var(--panel); color: var(--ink); }
+  .c1-hero-icon svg, .c1-search-bar svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
+  .c1-hero-icon svg { width: 20px; height: 20px; }
+  .c1-hero-copy { min-width: 0; }
+  .c1-hero-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 16px; font-weight: 650; letter-spacing: -.02em; color: var(--ink); }
+  .c1-hero-meta { margin: 2px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+  .c1-surface { border: 1px solid var(--line); border-radius: 13px; background: var(--surface); box-shadow: var(--card-shadow); overflow: hidden; }
+  .c1-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; padding: 11px 16px; border-bottom: 1px solid var(--line); }
+  .c1-row:last-child { border-bottom: 0; }
+  .c1-row-copy { min-width: 0; flex: 1; }
+  .c1-row-copy strong, .c1-row-copy label { display: block; font-size: 13.5px; font-weight: 550; color: var(--ink); }
+  .c1-row-copy small { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+  .c1-row-control { flex: none; display: flex; align-items: center; gap: 8px; }
+  .c1-search-bar { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 11px; border-radius: 9px; background: var(--panel); color: var(--muted); }
+  .c1-search-bar:focus-within { outline: 2px solid var(--focus); outline-offset: 1px; }
+  .c1-search-bar input { flex: 1; min-width: 0; min-height: 0 !important; padding: 0 !important; border: 0 !important; background: transparent !important; outline: none !important; font-size: 13px; color: var(--ink); }
+  .c1-dot { display: inline-block; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--muted); opacity: .45; }
+  .c1-dot[data-state="ready"] { background: var(--mint-ink); opacity: 1; }
+  .c1-dot[data-state="warn"] { background: var(--amber-ink); opacity: 1; }
+  .c1-dot[data-state="error"] { background: var(--error); opacity: 1; }
+  .c1-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
   .settings-page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
   .settings-page-head > div { min-width: 0; }
   .settings-page-head h2 { margin: 0; font-size: 22px; line-height: 1.3; font-weight: 650; letter-spacing: -.02em; }
