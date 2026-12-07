@@ -24,21 +24,34 @@ const browserSources = [
   'src/ports/voice-call-link.ts',
   'src/ports/voice-search-result.ts',
 ];
+// Runtime assets kept beside dist/desktop-host.js (relative URLs resolve against dist/).
 const runtimeAssets = [
-  'dist', 'package.json', 'package-lock.json', 'LICENSE', 'THIRD_PARTY_NOTICES.md',
+  'package.json', 'package-lock.json', 'LICENSE', 'THIRD_PARTY_NOTICES.md',
   'skills', 'methods', 'docs/brand', 'third_party/Rakazo', 'third_party/noVNC',
   'scripts/document-extract.py', 'scripts/document-requirements.txt', ...browserSources,
 ];
+const externalRuntimeRoots = [
+  'esbuild',
+  '@esbuild/win32-x64',
+  '@silvia-odwyer/photon',
+  '@silvia-odwyer/photon-node',
+  'quickjs-wasi',
+  '@earendil-works/pi-tui',
+  'ajv',
+  'ajv-formats',
+  'undici',
+  'jsonc-parser',
+];
+const optionalDynamicExternals = [
+  '@larksuiteoapi/node-sdk',
+  'dingtalk-stream',
+  '@wecom/aibot-node-sdk',
+  'bonjour-service',
+];
 const nativeAssets = [
   '@esbuild/win32-x64/esbuild.exe',
-  '@earendil-works/pi-coding-agent/dist/index.js',
-  '@earendil-works/pi-coding-agent/dist/bundle/cli.js',
-  '@earendil-works/pi-coding-agent/dist/utils/image-resize-worker.js',
-  '@earendil-works/pi-coding-agent/dist/extensions/codemode/worker.js',
-  '@earendil-works/pi-coding-agent/dist/bundle/chunks/image-resize-worker.js',
-  '@earendil-works/pi-coding-agent/dist/bundle/chunks/codemode-worker.js',
-  '@earendil-works/pi-codemode/dist/runtime/worker.js',
   '@earendil-works/pi-tui/native/win32/prebuilds/win32-x64/win32-platform.node',
+  '@silvia-odwyer/photon/photon_rs_bg.wasm',
   '@silvia-odwyer/photon-node/photon_rs_bg.wasm',
   'quickjs-wasi/quickjs.wasm',
 ];
@@ -168,23 +181,134 @@ async function copyNotices(directory = 'third_party') {
   }
 }
 
+async function copyPrunedPackage(sourceDir, destinationDir) {
+  await mkdir(dirname(destinationDir), { recursive: true });
+  await cp(sourceDir, destinationDir, {
+    recursive: true,
+    dereference: false,
+    filter: async source => {
+      const info = await lstat(source);
+      if (info.isSymbolicLink()) throw new Error(`Runtime package must not contain symlinks: ${source}`);
+      const rel = relative(sourceDir, source).replaceAll('\\', '/');
+      if (!rel) return true;
+      const parts = rel.split('/');
+      const base = parts.at(-1) ?? '';
+      if (info.isDirectory()) {
+        if (['test', 'tests', '__tests__', 'docs', 'doc', 'example', 'examples', '.github', 'darwin', 'linux'].includes(base)) return false;
+        if (rel === 'native/win32/prebuilds/win32-arm64') return false;
+        return true;
+      }
+      if (/^(?:LICENSE|NOTICE|COPYING)/i.test(base)) return true;
+      if (/\.(?:d\.ts|d\.mts|d\.cts|map|ts|tsx|md|markdown|yml|yaml)$/i.test(base)) return false;
+      if (/^(?:README|CHANGELOG|HISTORY|CONTRIBUTING)/i.test(base)) return false;
+      return true;
+    },
+  });
+}
+
+async function collectPackageClosure(modulesDir, roots) {
+  const seen = new Set();
+  const queue = [...roots];
+  while (queue.length > 0) {
+    const pkg = queue.shift();
+    if (!pkg || seen.has(pkg)) continue;
+    const pkgDir = join(modulesDir, ...pkg.split('/'));
+    if (!await exists(pkgDir)) continue;
+    seen.add(pkg);
+    const manifestPath = join(pkgDir, 'package.json');
+    if (!await exists(manifestPath)) continue;
+    const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
+    const next = [
+      ...Object.keys(manifest.dependencies ?? {}),
+      ...Object.keys(manifest.peerDependencies ?? {}),
+      ...Object.keys(manifest.optionalDependencies ?? {}).filter(name => !name.startsWith('@esbuild/') || name === '@esbuild/win32-x64'),
+    ];
+    for (const dep of next) {
+      if (!seen.has(dep) && await exists(join(modulesDir, ...dep.split('/')))) queue.push(dep);
+    }
+  }
+  return [...seen].sort();
+}
+
+async function bundleBackend(modulesDir, externalPackages) {
+  const { pathToFileURL } = await import('node:url');
+  const { build, stop } = await import(pathToFileURL(join(modulesDir, 'esbuild', 'lib', 'main.js')).href);
+  const outDist = join(app, 'dist');
+  await mkdir(outDist, { recursive: true });
+  const banner = {
+    js: `import { createRequire as __kadaCreateRequire } from 'node:module'; const require = __kadaCreateRequire(import.meta.url);`,
+  };
+  const external = [...new Set([...externalPackages, ...optionalDynamicExternals])];
+  const shared = {
+    bundle: true,
+    platform: 'node',
+    target: 'node24',
+    format: 'esm',
+    minifySyntax: true,
+    minifyWhitespace: true,
+    external,
+    banner,
+    nodePaths: [modulesDir],
+  };
+  try {
+    // Bundle desktop-host + server + pure-JS SDKs into one fast file so NSIS extracts ~400 files instead of ~25,000.
+    await build({
+      ...shared,
+      entryPoints: [join(root, 'dist', 'desktop-host.js')],
+      outfile: join(outDist, 'desktop-host.js'),
+    });
+    // Bundle worker threads and lazy Node-only provider entries loaded relative to import.meta.url beside desktop-host.js.
+    const sideEntries = [
+      [join(modulesDir, '@earendil-works', 'pi-durable', 'dist', 'images', 'node-worker.js'), 'node-worker.js'],
+      [join(modulesDir, '@earendil-works', 'pi-codemode', 'dist', 'runtime', 'worker.js'), 'worker.js'],
+      [join(modulesDir, '@earendil-works', 'pi-coding-agent', 'dist', 'utils', 'image-resize-worker.js'), 'image-resize-worker.js'],
+      [join(modulesDir, '@earendil-works', 'pi-ai', 'dist', 'api', 'bedrock-converse-stream.js'), 'bedrock-converse-stream.js'],
+    ];
+    for (const [entry, name] of sideEntries) {
+      await requireFile(entry);
+      await build({
+        ...shared,
+        entryPoints: [entry],
+        outfile: join(outDist, name),
+      });
+    }
+  } finally {
+    await stop();
+  }
+}
+
 async function stageApplication(node, env) {
   for (const asset of runtimeAssets) await copyAsset(asset);
   await copyNotices();
-  // npm verifies lockfile integrity; keep optional platform binaries and all package-owned assets.
-  await run(node.executable, [node.npm, 'ci', '--omit=dev', '--include=optional', '--ignore-scripts', '--no-audit', '--no-fund'], app, env);
-  const lock = JSON.parse(await readFile(join(app, 'package-lock.json'), 'utf8'));
-  const modules = join(app, 'node_modules');
-  for (const [path, expected] of Object.entries(lock.packages)) {
-    if (expected.dev || !path.startsWith('node_modules/@earendil-works/')) continue;
-    const installed = JSON.parse(await readFile(join(app, path, 'package.json'), 'utf8'));
-    if (installed.version !== expected.version) throw new Error(`Staged Pi version differs from lockfile: ${path}`);
+  // Install into a build-only temp folder so npm verifies lockfile integrity without shipping 24k loose files.
+  const installDir = join(stage, 'npm-install');
+  await mkdir(installDir, { recursive: true });
+  await cp(join(root, 'package.json'), join(installDir, 'package.json'));
+  await cp(join(root, 'package-lock.json'), join(installDir, 'package-lock.json'));
+  await run(node.executable, [node.npm, 'ci', '--omit=dev', '--include=optional', '--ignore-scripts', '--no-audit', '--no-fund'], installDir, env);
+  const lock = JSON.parse(await readFile(join(installDir, 'package-lock.json'), 'utf8'));
+  const fullModules = join(installDir, 'node_modules');
+  for (const [pkgPath, expected] of Object.entries(lock.packages)) {
+    if (expected.dev || !pkgPath.startsWith('node_modules/@earendil-works/')) continue;
+    const installed = JSON.parse(await readFile(join(installDir, pkgPath, 'package.json'), 'utf8'));
+    if (installed.version !== expected.version) throw new Error(`Staged Pi version differs from lockfile: ${pkgPath}`);
   }
   for (const name of ['esbuild', '@esbuild/win32-x64']) {
-    const installed = JSON.parse(await readFile(join(modules, name, 'package.json'), 'utf8'));
+    const installed = JSON.parse(await readFile(join(fullModules, name, 'package.json'), 'utf8'));
     if (installed.version !== '0.28.2') throw new Error(`Need ${name}@0.28.2, received ${installed.version}`);
   }
-  for (const asset of nativeAssets) await requireFile(join(modules, asset));
+  const externalRuntimePackages = await collectPackageClosure(fullModules, externalRuntimeRoots);
+  await bundleBackend(fullModules, externalRuntimePackages);
+  const prunedModules = join(app, 'node_modules');
+  await mkdir(prunedModules, { recursive: true });
+  for (const pkg of externalRuntimePackages) {
+    const srcPkg = join(fullModules, ...pkg.split('/'));
+    if (!await exists(srcPkg)) continue;
+    await copyPrunedPackage(srcPkg, join(prunedModules, ...pkg.split('/')));
+  }
+  for (const asset of nativeAssets) await requireFile(join(prunedModules, asset));
+  await requireFile(join(app, 'dist', 'desktop-host.js'));
+  await rm(installDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 }
 
 async function main() {

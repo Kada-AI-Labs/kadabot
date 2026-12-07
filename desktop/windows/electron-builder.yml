@@ -4,6 +4,10 @@
 appId: "com.kada.desktop"
 productName: "Kada"
 asar: true
+electronLanguages:
+  - "zh-CN"
+  - "zh-TW"
+  - "en-US"
 # Backend native dependencies belong to the bundled Node ABI, never Electron's ABI.
 npmRebuild: false
 directories:
