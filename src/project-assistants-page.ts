@@ -118,7 +118,7 @@ function assistantsPage(shared: boolean) {
 <body class="kada-desktop kada-controls light-workspace workspace-settings product-ui${shared ? '' : ' settings-shell'}">
 ${kadaBrandSymbol}
 ${workspaceIcons}
-${shared ? '' : settingsProductRailMarkup({ includeBaseIcons: false, includeBrandSymbol: false, active: 'assistants' })}
+${shared ? '' : settingsProductRailMarkup({ panel: 'assistants', includeBaseIcons: false, includeBrandSymbol: false, active: 'assistants' })}
 <template id="assistant-avatar">${kadaBrandMark}</template>
 <main class="kada-window settings-window${shared ? '' : ' workspace-frame assistant-window'}">
   <header class="kada-titlebar kada-titlebar-actions${shared ? '' : ' workspace-toolbar'}">
@@ -204,10 +204,10 @@ const unsaved = workspaceUnsaved(() => ({ fields: [...field('editor').querySelec
   .filter(control => !['model-search','command','appearance-file'].includes(control.id))
   .map(control => [control.id, control.type === 'checkbox' ? control.checked : control.multiple ? [...control.selectedOptions].map(option => option.value) : control.value]), avatar: currentAvatar }));
 const leave = () => { if (busy || !unsaved.allow()) return false; unsaved.discard(); return true; };
-document.querySelectorAll('.product-rail a[href]').forEach(link => {
+document.querySelectorAll('.product-rail a[href], .settings-nav-sidebar a[href]').forEach(link => {
   link.addEventListener('click', event => { if (!leave()) event.preventDefault(); });
 });
-document.addEventListener('click', event => { const link = event.target.closest('a[href]'); if (link && !link.closest('.product-rail') && !leave()) event.preventDefault(); });
+document.addEventListener('click', event => { const link = event.target.closest('a[href]'); if (link && !link.closest('.product-rail, .settings-nav-sidebar') && !leave()) event.preventDefault(); });
 if (!shared) {
   field('forward').addEventListener('click', () => { if (leave()) history.forward(); });
   field('toggle-assistant-list').addEventListener('click', event => {

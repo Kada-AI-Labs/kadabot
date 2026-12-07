@@ -4,7 +4,7 @@ import { teamQuestionScript } from './team-question-page.js';
 import { kadaWebTheme } from './web-theme.js';
 import { kadaBrandSymbol } from './kada-brand.js';
 import { workspaceConversationScript, workspaceIcon, workspaceIcons, workspaceNavigation, workspaceShellStyle, workspaceToolbarActions, workspacePopoverScript } from './workspace-shell.js';
-import { workspaceSettingsStyle } from './workspace-settings.js';
+import { settingsSidebarScript, workspaceSettingsStyle } from './workspace-settings.js';
 import { settingsProductRailMarkup } from './workbench-product-shell.js';
 
 export const assistantTeamsPage=String.raw`<!doctype html>
@@ -246,7 +246,7 @@ ${workflowEditorStyle}
 }
 </style></head><body class="kada-desktop kada-controls light-workspace workspace-settings product-ui settings-shell">
 ${kadaBrandSymbol}${workspaceIcons}
-${settingsProductRailMarkup({ includeBaseIcons: false, includeBrandSymbol: false })}
+${settingsProductRailMarkup({ panel: 'teams', includeBaseIcons: false, includeBrandSymbol: false })}
 <svg hidden aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
   <symbol id="i-team-members" viewBox="0 0 24 24"><circle cx="9" cy="7" r="3"/><path d="M2 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2H2zM16 4a3 3 0 0 1 0 6m2 3a5 5 0 0 1 4 5v2h-4"/></symbol>
   <symbol id="i-team-flow" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="12" r="2"/><path d="M8 5h5v7m-5 7h5v-7h3"/></symbol>
@@ -345,14 +345,14 @@ ${teamRoutinesMarkup}
 <section id="intro" class="team-setup" hidden>${workspaceIcon('team-members')}<h2 id="intro-title">还没有团队</h2><p id="intro-note">创建一个团队，让助手协作完成工作。</p><div class="actions"><button id="setup-assistants" type="button" hidden>管理项目助手</button><button id="intro-create" class="primary" type="button">新建团队</button></div></section>
 <p id="status" role="status" aria-live="polite"></p>
 </div></div>
-</main><script nonce="__TEAMS_NONCE__">
+</main><script nonce="__TEAMS_NONCE__">${settingsSidebarScript}
 ${workspacePopoverScript}
 const el=id=>document.getElementById(id),key='kada-assistant-teams-session';
 for (const id of ['team-menu','routine-menu']) workspacePopover(el(id));
 let token,state,current,editing,pending,workPending,selectedId='',busy=false,refreshing=false,viewVersion=0,decisionSignature='',historyRows=[],runRows=new Map(),cursor;
 let teamView='workflow', teamListSignature='';
 const leave=()=>{if(busy)return false;if(editing||workflowEditing||routineEditing){report('先保存或取消当前编辑。',true);return false;}return true;};
-document.querySelectorAll('.product-rail a[href], .team-brand .settings-back').forEach(link=>{
+document.querySelectorAll('.product-rail a[href], .settings-nav-item[href], .team-brand .settings-back').forEach(link=>{
   link.addEventListener('click',event=>{if(!leave())event.preventDefault();});
 });
 const labels={idle:'尚无工作',active:'可用',paused:'已暂停',cancelled:'已取消',budget_limited:'预算已到限',pending:'待处理',queued:'排队中',running:'执行中',waiting_user:'等待你处理',answered:'已答复',unanswered:'未完成',interrupted:'已中断',failed:'失败',approved:'已批准',rejected:'已拒绝',completed:'已完成',expired:'已过期',stale:'已失效',uncertain:'效果待核实',allowed:'已批准',denied:'已拒绝',dispatching:'执行中'};

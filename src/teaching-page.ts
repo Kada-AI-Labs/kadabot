@@ -1,5 +1,5 @@
 import { kadaWebTheme } from "./web-theme.js";
-import { workspaceSettingsStyle } from "./workspace-settings.js";
+import { settingsSidebarScript, workspaceSettingsStyle } from "./workspace-settings.js";
 import { settingsProductRailMarkup } from "./workbench-product-shell.js";
 
 export function teachingPage(nonce: string) {
@@ -27,7 +27,7 @@ export function teachingPage(nonce: string) {
     </style>
   </head>
   <body class="kada-desktop kada-controls light-workspace workspace-settings settings-management product-ui settings-shell">
-    ${settingsProductRailMarkup()}
+    ${settingsProductRailMarkup({ panel: 'teaching' })}
     <main class="settings-window">
       <header class="kada-titlebar"><a class="settings-back" href="/workbench?view=settings">← 返回设置</a><h1>示范教助手</h1></header>
       <div class="settings-content">
@@ -62,7 +62,7 @@ export function teachingPage(nonce: string) {
       <p id="status" role="status" aria-live="polite"></p>
       </div>
     </main>
-    <script nonce="${nonce}">
+    <script nonce="${nonce}">${settingsSidebarScript}
       const el = id => document.getElementById(id);
       let ticket = location.hash.slice(1);
       let token = sessionStorage.getItem("kada-teaching");

@@ -12,18 +12,20 @@ export function chartPage(nonce: string, chart: unknown) {
 <title>Kada 图表</title>
 <style>
   ${kadaWebTheme}
-  body { display: grid; place-items: center; }
-  main { display: flex; flex-direction: column; min-height: min(860px, calc(100dvh - 2 * var(--window-block-gutter)));
-    max-height: calc(100dvh - 2 * var(--window-gutter)); overflow: hidden; margin-block-end: 12px; }
-  .kada-titlebar { display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, 2fr) minmax(max-content, 1fr);
-    align-items: center; gap: 12px; min-height: 54px; padding: 8px 18px; font-size: 13px;
+  body.kada-desktop { height: 100dvh; min-height: 0; padding: 0; overflow: hidden; background: var(--surface); }
+  main.kada-window { display: grid; grid-template-rows: auto minmax(0, 1fr); width: 100%; height: 100dvh; min-height: 0;
+    overflow: hidden; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
+  .kada-titlebar { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 52px; padding: 8px 20px;
+    padding-inline-end: calc(20px + var(--desktop-controls-inset)); border-radius: 0; font-size: 13px;
     background: var(--toolbar); border-bottom: 1px solid var(--line);
     -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3); }
-  .kada-titlebar h1 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    text-align: center; font-size: 14px; font-weight: 600; }
-  .kada-title-identity { font-weight: 650; width: max-content; border-right: 1px solid var(--line); padding-right: 16px; }
+  .viewer-heading { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+  .kada-titlebar h1 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 600; }
+  .viewer-source { flex: none; padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--muted); font-size: 11px; }
+  .kada-title-identity { flex: none; font-weight: 600; border-right: 1px solid var(--line); padding-right: 12px; }
   .kada-brand-mark { width: 28px; height: 28px; }
-  .kada-action-row button { padding-inline: 10px; min-height: 36px; font-size: 13px; }
+  .kada-action-row { flex: none; gap: 6px; }
+  .kada-action-row button { padding-inline: 10px; min-height: 34px; font-size: 13px; }
   #download { display: inline-flex; align-items: center; gap: .55em; }
   #download .workspace-icon { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor;
     stroke-width: 1.55; stroke-linecap: round; stroke-linejoin: round; }
@@ -32,8 +34,10 @@ export function chartPage(nonce: string, chart: unknown) {
   #show-data::after { content: ''; display: inline-block; width: .45em; height: .45em; margin-left: .65em;
     border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-.13em) rotate(45deg); }
   #show-data[aria-expanded=true]::after { transform: rotate(225deg); }
-  .kada-content { min-height: 0; overflow: auto; padding: 24px clamp(18px, 3vw, 36px) 28px; }
-  #chart-title { margin: 0; font-size: 24px; font-weight: 650;
+  .kada-content { min-height: 0; overflow: auto; padding: 24px; background: var(--inspector-bg); }
+  .chart-canvas { min-width: 0; width: min(100%, 1280px); margin-inline: auto; padding: 24px; border: 1px solid var(--line);
+    border-radius: 12px; background: var(--surface); box-shadow: var(--card-shadow); }
+  #chart-title { margin: 0; font-size: 22px; font-weight: 650;
     line-height: 1.3; letter-spacing: -.02em; overflow-wrap: anywhere; }
   .chart-summary { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 12px 20px;
     margin-top: 16px; color: var(--muted); }
@@ -59,13 +63,12 @@ export function chartPage(nonce: string, chart: unknown) {
   thead th { background: var(--panel); color: var(--muted); }
   td, th:not(:first-child) { text-align: end; }
   @media (max-width: 680px) {
-    body { align-items: start; }
-    main { min-height: 100dvh; max-height: none; margin-block-end: 0; }
-    .kada-titlebar { grid-template-columns: auto minmax(0, 1fr); padding-block: 9px; }
-    .kada-titlebar h1 { text-align: left; }
-    .kada-title-identity { padding-right: 12px; }
-    .kada-action-row { grid-column: 1 / -1; }
+    .kada-titlebar { flex-wrap: wrap; gap: 8px; padding: max(8px, env(safe-area-inset-top)) 12px 8px; padding-inline-end: calc(12px + var(--desktop-controls-inset)); }
+    .viewer-source { font-size: 11px; }
+    .kada-action-row { flex-basis: 100%; }
     .kada-action-row button { min-height: 44px; }
+    .kada-content { padding: 12px 12px max(12px, env(safe-area-inset-bottom)); }
+    .chart-canvas { padding: 16px; }
     #legend label { min-height: 44px; }
   }
 </style>
@@ -76,13 +79,14 @@ ${workspaceIcons}
 <main class="kada-window">
   <header class="kada-titlebar">
     <div class="kada-title-identity">${kadaBrandMark}<span>Kada</span></div>
-    <h1 id="heading"></h1>
+    <div class="viewer-heading"><h1 id="heading"></h1><span class="viewer-source">图表交付</span></div>
     <div class="kada-action-row">
       <button type="button" id="download">${workspaceIcon('download')}下载 PNG</button>
       <button type="button" id="show-data" aria-expanded="false" aria-controls="chart-data">图表数据</button>
     </div>
   </header>
   <div class="kada-content">
+    <section class="chart-canvas" aria-labelledby="chart-title">
     <h2 id="chart-title"></h2>
     <div class="chart-summary">
       <p id="chart-subtitle" hidden></p>
@@ -92,6 +96,7 @@ ${workspaceIcons}
       <canvas id="plot" width="1200" height="520" role="img" aria-labelledby="chart-title"></canvas>
     </div>
     <div id="chart-data" class="data" hidden><table aria-label="图表数据"></table></div>
+    </section>
   </div>
 </main>
 <script id="chart" type="application/json" nonce="${nonce}">${data}</script>

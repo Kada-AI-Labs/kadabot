@@ -57,3 +57,32 @@ test('original scoped Windows task observes after input, releases real driver co
   await bridge.returnControl();await invoke('computer_begin');assert.equal(bridge.status().observed,false);await invoke('computer_end');
   const records=(await readFile(effects,'utf8')).trim().split('\n').map(line=>JSON.parse(line) as {kind:string});assert.equal(records.filter(row=>row.kind==='Click').length,1);assert(records.filter(row=>row.kind==='release').length>=3);
 });
+
+test('Windows desktop main and child constructors declare matching integrated titlebar controls',async()=>{
+  const source=await readFile(new URL('../desktop/windows/main.cjs',import.meta.url),'utf8');
+  assert.match(source,/const \{[^}]*\bnativeTheme\b[^}]*\} = require\('electron'\)/);
+  assert.match(source,/function titleBarOverlayOptions\(\) \{\s*return \{ height: 52, color: '#00000000', symbolColor: nativeTheme.shouldUseDarkColors \? '#edf0f7' : '#17202e' \};/);
+  assert.match(source,/function windowBackgroundColor\(\) \{\s*return nativeTheme.shouldUseDarkColors \? '#0f1118' : '#eef2f7';/);
+  const constructors=source.match(/new BrowserWindow\(\{[\s\S]*?\}\);/g);
+  assert(constructors);
+  assert.equal(constructors.length,2);
+  for(const config of constructors){
+    assert.match(config,/process.platform === 'win32' \? \{ titleBarStyle: 'hidden', titleBarOverlay: titleBarOverlayOptions\(\) \} : \{\}/);
+    assert.match(config,/backgroundColor: windowBackgroundColor\(\)/);
+  }
+  assert.match(source,/minWidth: process.platform === 'win32' \? 681 : 640/);
+});
+
+test('Windows desktop source wires live theme updates and CSP-safe inset injection through the shared guard',async()=>{
+  const source=await readFile(new URL('../desktop/windows/main.cjs',import.meta.url),'utf8');
+  const updates=source.slice(source.indexOf("nativeTheme.on('updated'"),source.indexOf('guard(window.webContents, true);'));
+  assert.match(updates,/for \(const win of \[window, \.\.\.children\]\)/);
+  assert.match(updates,/if \(win.isDestroyed\(\)\) continue;/);
+  assert.match(updates,/win.setBackgroundColor\(windowBackgroundColor\(\)\)/);
+  assert.match(updates,/if \(process.platform === 'win32' && typeof win.setTitleBarOverlay === 'function'\) win.setTitleBarOverlay\(titleBarOverlayOptions\(\)\)/);
+  const guard=source.slice(source.indexOf('function guard('),source.indexOf('function trustedMedia('));
+  assert.match(guard,/if \(process.platform === 'win32'\) \{\s*contents.on\('dom-ready', async \(\) => \{/);
+  assert.match(guard,/if \(contents.isDestroyed\(\)\) return;/);
+  assert.match(guard,/try \{ await contents.insertCSS\(':root \{ --desktop-controls-inset: 144px; \}'\); \} catch \{\}/);
+  assert.match(guard,/guard\(child.webContents\)/);
+});

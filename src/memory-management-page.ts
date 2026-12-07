@@ -1,5 +1,5 @@
 import { kadaWebTheme } from './web-theme.js';
-import { workspaceSettingsStyle } from './workspace-settings.js';
+import { settingsSidebarScript, workspaceSettingsStyle } from './workspace-settings.js';
 import { settingsProductRailMarkup } from './workbench-product-shell.js';
 
 // Reuses Kada's Sequoia shell, adapted from Amuse AppShell @ a71da98873f0 (Apache-2.0).
@@ -57,7 +57,7 @@ html, body { min-width: 0; }
 </style>
 </head>
 <body class="kada-desktop kada-controls light-workspace product-ui workspace-settings settings-shell settings-management">
-${settingsProductRailMarkup({ active: 'settings' })}
+${settingsProductRailMarkup({ panel: 'memory', active: 'settings' })}
 <main class="kada-window settings-window">
   <header class="kada-titlebar"><a class="settings-back" href="/workbench?view=settings">← 返回设置</a><h1>长期记忆</h1><p id="workspace"></p></header>
   <div class="settings-content">
@@ -73,7 +73,7 @@ ${settingsProductRailMarkup({ active: 'settings' })}
     <p id="results" role="status"></p><div id="facts" aria-label="记忆列表"></div>
   </div>
 </main>
-<script nonce="__MEMORY_NONCE__">
+<script nonce="__MEMORY_NONCE__">${settingsSidebarScript}
 const field = id => document.getElementById(id);
 const status = field('status'), list = field('facts'), search = field('search');
 const sessionKey = 'kada-memory-management-session';
@@ -216,7 +216,7 @@ field('refresh').addEventListener('click', () => {
 });
 document.querySelectorAll('[data-filter]').forEach(button => button.addEventListener('click', () => { filter = button.dataset.filter; render(); controls(); }));
 search.addEventListener('input', () => { render(); controls(); });
-document.querySelectorAll('.product-rail a,.settings-back').forEach(link => link.addEventListener('click', event => {
+document.querySelectorAll('.product-rail a,.settings-nav-item[href],.settings-back').forEach(link => link.addEventListener('click', event => {
   if (busy || editing && !confirm('放弃尚未保存的纠正内容并离开？')) { event.preventDefault(); return; }
   editing = null;
 }));

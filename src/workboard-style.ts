@@ -8,7 +8,7 @@ export const workboardStyle = String.raw`
   .board-window { --board-inset: 28px; --board-content-width: 1040px; --board-detail-width: 320px; }
   .light-workspace .board-window .workspace-sidebar { background: var(--sidebar, var(--surface, Canvas)); backdrop-filter: blur(18px) saturate(1.3); }
   .board-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--surface, Canvas); color: var(--ink, CanvasText); font-size: 14px; }
-  .board-toolbar { display: flex; flex: none; align-items: center; justify-content: space-between; min-height: 52px; gap: 12px; padding: 0 20px; border-bottom: 1px solid var(--line, GrayText); background: var(--toolbar, var(--surface, Canvas)); backdrop-filter: blur(18px) saturate(1.3); }
+  .board-toolbar { display:flex; flex:none; align-items:center; justify-content:space-between; min-height:var(--toolbar-height); gap:12px; padding:0 20px; padding-inline-end:calc(20px + var(--desktop-controls-inset)); border-bottom:1px solid var(--line, GrayText); background:var(--toolbar, var(--surface, Canvas)); -webkit-backdrop-filter:blur(18px) saturate(1.3); backdrop-filter:blur(18px) saturate(1.3); }
   .board-identity, #toolbar, .actions, .board-actions { display: flex; align-items: center; gap: 9px; }
   .board-identity { min-width: 0; }
   .board-identity h1 { margin: 0; font-size: 15px; font-weight: 600; white-space: nowrap; }
@@ -33,21 +33,21 @@ export const workboardStyle = String.raw`
   .board-search input::placeholder { color: var(--muted, GrayText); opacity: 1; }
   .board-search:focus-within { outline: 2px solid var(--focus, Highlight); outline-offset: 2px; }
   .board-search input:focus-visible { outline: none; }
-  .board-filters { display: flex; align-items: center; gap: 22px; width: min(calc(100% - var(--board-inset) * 2), var(--board-content-width)); margin-inline: auto; padding: 0; border-bottom: 1px solid var(--line, GrayText); }
-  .board-filters button { min-height: 36px; border: 0; border-radius: 0; background: transparent; color: var(--muted, GrayText); padding: 6px 0 10px; font-size: 13px; border-bottom: 2px solid transparent; }
-  .board-filters button[aria-pressed=true] { color: var(--brand, var(--ink, CanvasText)); font-weight: 600; border-bottom-color: var(--brand, var(--ink, CanvasText)); }
-  .board-filters small { margin-left: 5px; font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; }
+  .board-filters { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; width: min(calc(100% - var(--board-inset) * 2), var(--board-content-width)); margin-inline: auto; padding: 0 0 12px; border-bottom: 1px solid var(--line, GrayText); }
+  .board-filters button { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; border: 1px solid transparent; border-radius: 999px; background: transparent; color: var(--muted, GrayText); padding: 5px 10px; font-size: 13px; white-space: nowrap; }
+  .board-filters button[aria-pressed=true] { color: var(--brand-ink, var(--ink, CanvasText)); background: var(--brand-soft, var(--panel, Canvas)); font-weight: 600; border-color: var(--brand-border, var(--line, GrayText)); }
+  .board-filters small { font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; }
   #status, #calendar-status { width: min(calc(100% - var(--board-inset) * 2), var(--board-content-width)); margin: 10px auto; font-size: 12px; color: var(--muted, GrayText); overflow-wrap: anywhere; }
   #status:empty, #calendar-status:empty { display: none; }
   #status.error, .dialog-error { color: var(--error, CanvasText); }
   .save-recovery { align-self: center; margin: 8px var(--board-inset); }
-  .board-stage { display: grid; grid-template-columns: minmax(0,1fr); flex: 1; min-height: 0; gap: 0; }
+  .board-stage { display: grid; grid-template-columns: minmax(0,1fr); flex: 1; min-width: 0; min-height: 0; gap: 0; }
   #board { min-width: 0; overflow: auto; padding: 0 var(--board-inset) 24px; }
   #board > * { width: min(100%, var(--board-content-width)); margin-inline: auto; }
   .board-list-head { display: grid; grid-template-columns: minmax(0,1fr) 104px 114px; gap: 10px; padding: 11px 10px 11px 36px; border-bottom: 1px solid var(--line, GrayText); font-size: 12px; color: var(--muted, GrayText); }
   .column { padding-bottom: 8px; }
   .column + .column { margin-top: 10px; }
-  .column h2 { margin: 16px 10px 5px; font-size: 12px; font-weight: 600; }
+  .column h2 { display: flex; align-items: center; min-width: 0; margin: 16px 10px 5px; padding-bottom: 8px; border-bottom: 1px solid var(--line, GrayText); font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
   .column.over { background: var(--brand-soft, var(--tint, Canvas)); border-radius: var(--control-radius, 8px); outline: 1px solid var(--brand-border, var(--control-line, GrayText)); }
   .count { font-size: 12px; color: var(--muted, GrayText); margin-left: 8px; font-weight: 400; font-variant-numeric: tabular-nums; }
   .cards { list-style: none; margin: 0; padding: 0; }
@@ -55,6 +55,7 @@ export const workboardStyle = String.raw`
   button.card, .day article.card { display: grid; grid-template-columns: 16px minmax(0,1fr) 104px 114px; align-items: center; width: 100%; min-height: 72px; gap: 10px; border: 1px solid transparent; border-bottom-color: var(--line, GrayText); border-radius: 0; padding: 12px 10px; background: transparent; color: var(--ink, CanvasText); text-align: start; }
   @media (hover: hover) {
     button.card:hover:not([aria-current=true]) { background: var(--hover, var(--panel, Canvas)); }
+    .board-view button:hover:not([aria-pressed=true]), .board-filters button:hover:not([aria-pressed=true]) { background: var(--hover, var(--panel, Canvas)); }
     #add-item:hover:not(:disabled), #prepare-item:hover:not(:disabled) { background: var(--primary-hover, var(--primary, CanvasText)); border-color: var(--primary-hover, var(--primary, CanvasText)); }
   }
   button.card[aria-current=true] { background: var(--brand-soft, var(--selected, Canvas)); border-color: var(--brand-border, var(--control-line, GrayText)); border-radius: var(--control-radius, 8px); }
@@ -62,18 +63,19 @@ export const workboardStyle = String.raw`
   .card-title { font-size: 14px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
   .card-summary { font-size: 12.5px; color: var(--muted, GrayText); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .card-assignee { font-size: 12px; color: var(--muted, GrayText); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .card .meta { display: grid; gap: 4px; color: var(--muted, GrayText); font-size: 12px; text-align: start; font-variant-numeric: tabular-nums; }
+  .card .meta { display: grid; min-width: 0; gap: 4px; color: var(--muted, GrayText); font-size: 12px; text-align: start; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
   .card-priority { display: inline-flex; justify-self: start; align-items: center; padding: 1px 6px; border-radius: 5px; background: var(--panel, Canvas); color: var(--muted, GrayText); font-size: 11px; line-height: 1.6; }
   .card:is([data-priority=high],[data-priority=urgent]) .card-priority { background: var(--amber-bg, var(--panel, Canvas)); color: var(--amber-ink, var(--ink, CanvasText)); }
   .card > svg { width: 15px; height: 15px; color: var(--muted, GrayText); }
   .card > .card-chevron { display: none; }
   [data-status=done] .card-title { color: var(--muted, GrayText); }
   .meta, .empty { color: var(--muted, GrayText); font-size: 12px; font-variant-numeric: tabular-nums; }
-  .board-empty { display: grid; justify-items: start; gap: 12px; padding: 42px 10px; }
-  .board-empty > span { color: var(--muted, GrayText); }
+  .board-empty { display: grid; justify-items: start; gap: 12px; padding: 42px 10px; overflow-wrap: anywhere; }
+  .board-empty > span { display: grid; place-items: center; padding: 10px; border: 1px solid var(--line, GrayText); border-radius: 10px; background: var(--panel, Canvas); color: var(--muted, GrayText); }
   .board-empty .workspace-icon { width: 30px; height: 30px; }
   .board-empty p { font-size: 15px; margin: 0; font-weight: 550; }
   .board-empty small { font-size: 12px; color: var(--muted, GrayText); }
+  #board > .empty { margin-top: 16px; padding: 24px 16px; border: 1px solid var(--line, GrayText); border-radius: 10px; background: var(--panel, Canvas); line-height: 1.7; overflow-wrap: anywhere; }
   .board-empty button { min-height: 44px; padding: 9px 15px; font-size: 13px; }
   .board-group-list { display: none; }
   #deadline-controls { width: min(calc(100% - var(--board-inset) * 2), var(--board-content-width)); margin: 16px auto 14px; padding: 10px 12px; gap: 6px; border: 1px solid var(--line, GrayText); border-radius: var(--control-radius, 8px); background: var(--toolbar, var(--surface, Canvas)); }
@@ -81,7 +83,7 @@ export const workboardStyle = String.raw`
   #deadline-controls button { min-height: 34px; min-width: 34px; padding: 5px 9px; font-size: 13px; border: 1px solid var(--control-line, GrayText); border-radius: var(--control-radius, 8px); background: var(--surface, Canvas); }
   .day { margin-top: 14px; border: 1px solid var(--line, GrayText); border-radius: var(--panel-radius, 12px); overflow: hidden; }
   .day:first-child { margin-top: 0; }
-  .day h2 { margin: 0; padding: 10px 12px; border-bottom: 1px solid var(--line, GrayText); background: var(--panel, Canvas); font-size: 13px; font-weight: 600; }
+  .day h2 { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px; margin: 0; padding: 10px 12px; border-bottom: 1px solid var(--line, GrayText); background: var(--panel, Canvas); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
   .day h2 time { font-size: 12px; font-weight: 400; color: var(--muted, GrayText); font-variant-numeric: tabular-nums; }
   .day article.card { grid-template-columns: 16px minmax(0,1fr) 114px; }
   .day .cards > li:last-child > .card { border-bottom-color: transparent; }
@@ -94,9 +96,9 @@ export const workboardStyle = String.raw`
   #editor-content[inert] { opacity: .7; }
   .dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
   .dialog-head h2 { font-size: 18px; margin: 0; }
-  #item-detail { background: var(--inspector-bg, var(--surface, Canvas)); border-color: var(--line, GrayText); border-radius: var(--panel-radius, 12px); }
+  #item-detail { padding: 0; max-height: calc(100dvh - 28px); background: var(--inspector-bg, var(--surface, Canvas)); border-color: var(--line, GrayText); border-radius: var(--panel-radius, 12px); -webkit-backdrop-filter: blur(24px) saturate(1.3); backdrop-filter: blur(24px) saturate(1.3); }
   #item-detail[open] { display: flex; flex-direction: column; overflow: hidden; }
-  #item-detail .workspace-inspector-bar { padding: 14px 20px 10px; background: var(--toolbar, var(--surface, Canvas)); border-bottom: 1px solid var(--line, GrayText); }
+  #item-detail .workspace-inspector-bar { flex: none; padding: 10px 20px; background: var(--toolbar, var(--surface, Canvas)); border-bottom: 1px solid var(--line, GrayText); }
   #item-detail .workspace-inspector-bar h2 { color: var(--muted, GrayText); font-size: 12px; font-weight: 500; }
   #item-detail .kada-brand-mark { display: none; }
   .detail-content { overflow: auto; min-height: 0; padding: 18px 20px; font-size: 13px; line-height: 1.6; }
@@ -167,14 +169,14 @@ export const workboardStyle = String.raw`
     .light-workspace .workspace-frame { grid-template-columns: minmax(0,1fr); }
     .light-workspace .workspace-sidebar { position: absolute; z-index: 4; inset: var(--workspace-header-height) auto 0 0; width: 214px; box-shadow: var(--dialog-shadow, none); }
     .board-window { --board-inset: 18px; }
-    .board-toolbar { padding: 0 12px; }
+    .board-toolbar { padding: 0 12px; padding-inline-end: calc(12px + var(--desktop-controls-inset)); }
     #project, .board-identity > svg { display: none; }
     #add-item { display: none; }
     #menu-add-item { display: flex; }
     .board-heading { padding-top: 22px; gap: 12px; flex-wrap: wrap; }
     .board-search { max-width: none; width: 100%; }
     .board-heading > div { flex: 1; }
-    .board-filters { gap: 18px; }
+    .board-filters { gap: 6px; }
     .board-list-head { grid-template-columns: minmax(0,1fr) 90px; }
     .board-list-head span:nth-child(2), .card-assignee { display: none; }
     button.card { grid-template-columns: 15px minmax(0,1fr) 90px; padding: 12px 7px; gap: 8px; }
@@ -187,15 +189,16 @@ export const workboardStyle = String.raw`
     #item-detail .actions button, .sharing-tools button { min-height: 44px; }
   }
   @media (min-width: 681px) {
-    .light-workspace .board-window, .light-workspace .board-window.sidebar-closed { grid-template-columns: 58px minmax(0, 1fr); }
+    .light-workspace .board-window, .light-workspace .board-window.sidebar-closed { grid-template-columns:var(--rail-width) minmax(0,1fr); }
     .light-workspace .board-window #sidebar, .light-workspace .board-window #toggle { display: none; }
   }
   @media (max-width: 680px) {
     .board-window { --board-inset: 16px; }
     .light-workspace .workspace-sidebar { inset-block-end: calc(61px + env(safe-area-inset-bottom)); }
-    .board-toolbar { flex-wrap: nowrap; gap: 4px; padding-inline: 8px; }
-    .board-identity { gap: 2px; }
-    .board-identity h1 { font-size: 16px; font-weight: 600; }
+    .board-toolbar { flex-wrap: nowrap; gap: 4px; padding-inline: 8px calc(8px + var(--desktop-controls-inset)); }
+    .board-identity { flex: 1; gap: 2px; }
+    .board-identity h1 { font-size: 16px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+    .board-toolbar .workspace-icon-button { width: 44px; height: 44px; }
     .board-view { gap: 2px; }
     .board-view button { min-height: 44px; padding-inline: 10px; font-size: 13px; }
     #toolbar { min-width: 0; gap: 1px; }
@@ -209,7 +212,7 @@ export const workboardStyle = String.raw`
     .board-search input { font-size: 16px; line-height: 1.5; }
     .board-search input::placeholder { color: var(--muted, GrayText); opacity: 1; }
     .board-filters { width: 100%; justify-content: space-between; gap: 5px; padding: 0 var(--board-inset) 8px; }
-    .board-filters button { min-height: 44px; font-size: 13px; padding-inline: 3px; }
+    .board-filters button { min-height: 44px; font-size: 13px; padding-inline: 8px; }
     .board-filters small { font-size: 11px; }
     .board-list-head { display: none; }
     .column h2 { margin: 15px 0 4px; font-size: 12px; }

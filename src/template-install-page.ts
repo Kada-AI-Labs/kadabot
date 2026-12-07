@@ -1,5 +1,5 @@
 import { kadaWebTheme } from './web-theme.js';
-import { workspaceSettingsStyle } from './workspace-settings.js';
+import { settingsSidebarScript, workspaceSettingsStyle } from './workspace-settings.js';
 import { settingsProductRailMarkup } from './workbench-product-shell.js';
 import { assistantAppearanceUi,assistantAppearanceCss } from './assistant-appearance-ui.js';
 
@@ -8,10 +8,10 @@ export function templateInstallDocument(owner: boolean, nonce: string) {
 <style>${kadaWebTheme}${workspaceSettingsStyle}
 section,form,fieldset{min-width:0}label{display:grid;gap:6px;margin:12px 0}input:not([type=checkbox]),select,textarea{width:100%;box-sizing:border-box}textarea{min-height:8rem}fieldset,details{margin:12px 0}.actions,.pair{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.pair label{flex:1;min-width:140px}.muted{color:var(--muted)}pre,p,code,button,summary{overflow-wrap:anywhere}pre{white-space:pre-wrap}[hidden]{display:none!important}
 </style></head>
-<body class="kada-desktop kada-controls light-workspace workspace-settings settings-management ${owner ? 'product-ui settings-shell' : ''}">${owner ? settingsProductRailMarkup() : ''}<main class="kada-window settings-window"><header class="kada-titlebar"><a class="settings-back" href="${owner ? '/workbench?view=settings' : '/remote'}">← ${owner ? '返回设置' : '返回会话'}</a><h1>${owner ? '模板安装与版本' : '共享模板与安装请求'}</h1><p id="project" class="muted"></p></header><div class="settings-content">
+<body class="kada-desktop kada-controls light-workspace workspace-settings settings-management ${owner ? 'product-ui settings-shell' : ''}">${owner ? settingsProductRailMarkup({ panel: 'templates' }) : ''}<main class="kada-window settings-window"><header class="kada-titlebar"><a class="settings-back" href="${owner ? '/workbench?view=settings' : '/remote'}">← ${owner ? '返回设置' : '返回会话'}</a><h1>${owner ? '模板安装与版本' : '共享模板与安装请求'}</h1><p id="project" class="muted"></p></header><div class="settings-content">
 <header class="settings-page-head"><div><h2>${owner ? '模板安装与版本' : '共享模板与安装请求'}</h2><p class="settings-subtitle">${owner ? '审阅安装请求，管理当前项目的模板与版本。' : '浏览共享模板，申请安装并查看请求进度。'}</p></div><div class="actions"><button id="reload" type="button">刷新列表</button></div></header><p id="notice" role="status" aria-live="polite"></p>
 <div class="layout"><nav id="catalog" aria-label="模板与安装请求"></nav><section id="detail"><div class="settings-empty"><span class="settings-empty-icon" aria-hidden="true">▦</span><strong>${owner ? '查看模板安装' : '选择共享模板'}</strong><p>${owner ? '选择请求后，确认当前项目、助手工具和每次任务预算。' : '选择一个共享模板申请安装，或查看原请求结果。'}</p></div></section></div></div></main>
-<script nonce="${nonce}">const OWNER=${owner};${assistantAppearanceUi}\n${templateInstallScript}</script></body></html>`;
+<script nonce="${nonce}">${settingsSidebarScript}const OWNER=${owner};${assistantAppearanceUi}\n${templateInstallScript}</script></body></html>`;
 }
 
 const templateInstallScript = String.raw`

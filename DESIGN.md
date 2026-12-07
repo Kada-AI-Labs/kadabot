@@ -22,7 +22,7 @@
 
 - **字体族**：优先 `-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Noto Sans SC", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif`。
 - **桌面字号阶梯**：页面主标题 `22px`（weight 650）、区块标题 `15–16px`（weight 600）、正文与消息 `14px / 1.6`、控件与表格 `13px`、次级元信息 `12px`、状态胶囊 `11px`。
-- **空间与架构**：桌面采用统一 macOS 分栏壳（56px 霜银图标轨 + 244px 可折叠分组侧栏 + 纯白主内容区 + 按需右侧浮动/停靠检查器）；所有管理页与偏好设置统一使用 macOS 嵌入式分组卡片（Inset Grouped Cards），消除跨页跳出时的视觉割裂。
+- **空间与架构**：桌面采用统一 macOS 分栏壳（58px 霜银图标轨 + 244px 可折叠分组侧栏 + 纯白主内容区 + 按需右侧浮动/停靠检查器）；设置侧栏宽 236px，所有工作台视图保留 52px 霜银工具栏。尺寸以 `web-theme.ts` 的共享变量为准，工具栏右侧预留 `--desktop-controls-inset` 宿主窗口控件边距。所有管理页与偏好设置统一使用 macOS 嵌入式分组卡片（Inset Grouped Cards），消除跨页跳出时的视觉割裂。
 
 ## 交互与产品边界
 

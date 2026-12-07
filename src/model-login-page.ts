@@ -1,5 +1,5 @@
 import { kadaWebTheme } from "./web-theme.js";
-import { workspaceSettingsStyle } from "./workspace-settings.js";
+import { settingsSidebarScript, workspaceSettingsStyle } from "./workspace-settings.js";
 import { settingsProductRailMarkup } from "./workbench-product-shell.js";
 
 export function modelLoginPage(nonce: string) {
@@ -36,7 +36,7 @@ export function modelLoginPage(nonce: string) {
     </style>
   </head>
   <body class="kada-desktop kada-controls light-workspace workspace-settings settings-management product-ui settings-shell">
-    ${settingsProductRailMarkup()}
+    ${settingsProductRailMarkup({ panel: 'modelLogin' })}
     <main class="settings-window">
       <header class="kada-titlebar"><a class="settings-back" href="/workbench?view=settings">← 返回设置</a><h1>模型账号登录</h1></header>
       <div class="settings-content">
@@ -67,7 +67,7 @@ export function modelLoginPage(nonce: string) {
       <p id="status" role="status" aria-live="polite"></p>
       </div>
     </main>
-    <script nonce="${nonce}">
+    <script nonce="${nonce}">${settingsSidebarScript}
       const el = id => document.getElementById(id);
       let ticket = location.hash.slice(1);
       let state;

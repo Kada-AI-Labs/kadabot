@@ -62,7 +62,7 @@ export const projectModelPage = String.raw`<!doctype html>
 <body class="kada-desktop kada-controls light-workspace workspace-settings product-ui settings-shell">
 ${kadaBrandSymbol}
 ${workspaceIcons}
-${settingsProductRailMarkup({ includeBaseIcons: false, includeBrandSymbol: false })}
+${settingsProductRailMarkup({ panel: 'model', includeBaseIcons: false, includeBrandSymbol: false })}
 <main class="kada-window settings-window">
   <header class="kada-titlebar"><a id="model-back" href="/workbench?view=settings" class="model-back">← 返回设置</a><h1>项目模型</h1>${workspaceToolbarActions()}</header>
   <div class="kada-content">
@@ -101,7 +101,7 @@ const modelSearch = workspaceSelectSearch(model, field('model-search'), field('m
 const unsaved = workspaceUnsaved(() => chosen() ? refOf(chosen()) : null);
 const leave = () => { if (busy || !unsaved.allow()) return false; unsaved.discard(); return true; };
 document.querySelector('.model-back').addEventListener('click', event => { if (!leave()) event.preventDefault(); });
-document.querySelectorAll('.product-rail a[href]').forEach(link => {
+document.querySelectorAll('.product-rail a[href], .settings-nav-item[href]').forEach(link => {
   link.addEventListener('click', event => { if (!leave()) event.preventDefault(); });
 });
 

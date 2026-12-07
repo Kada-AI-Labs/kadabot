@@ -1,5 +1,5 @@
 import { kadaWebTheme } from './web-theme.js';
-import { workspaceSettingsStyle } from './workspace-settings.js';
+import { settingsSidebarScript, workspaceSettingsStyle } from './workspace-settings.js';
 import { settingsProductRailMarkup } from './workbench-product-shell.js';
 
 // App/event/account/config editor and explicit lifecycle actions adapted from fixed OpenMausBot sources.
@@ -9,11 +9,11 @@ export function subscriptionDocument(nonce: string) {
 <style>${kadaWebTheme}${workspaceSettingsStyle}
 section,form,fieldset{min-width:0}label{display:grid;gap:6px;margin:12px 0}input:not([type=checkbox]),select,textarea{width:100%;box-sizing:border-box}textarea{min-height:6rem}fieldset,details{margin:12px 0}.actions,.pair{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.pair label{flex:1;min-width:140px}.muted{color:var(--muted)}pre,p,code,button,summary{overflow-wrap:anywhere}pre{white-space:pre-wrap}[hidden]{display:none!important}
 </style></head>
-<body class="kada-desktop kada-controls light-workspace workspace-settings settings-management product-ui settings-shell">${settingsProductRailMarkup()}<main class="kada-window settings-window"><header class="kada-titlebar"><a class="settings-back" href="/workbench?view=settings">← 返回设置</a><h1>应用事件订阅</h1><p id="project" class="muted"></p></header><div class="settings-content"><header class="settings-page-head"><div><h2>应用事件订阅</h2><p class="settings-subtitle">将已连接应用的事件交给已安排的任务处理。</p></div><div class="actions"><button id="reload" type="button">刷新本机状态</button><button id="rule" type="button">创建事件任务</button><button id="inventory" type="button">读取远端清单</button><button id="new" class="primary" type="button">新增订阅</button></div></header><p id="provider" class="muted"></p><p id="notice" role="status" aria-live="polite"></p>
+<body class="kada-desktop kada-controls light-workspace workspace-settings settings-management product-ui settings-shell">${settingsProductRailMarkup({ panel: 'subscriptions' })}<main class="kada-window settings-window"><header class="kada-titlebar"><a class="settings-back" href="/workbench?view=settings">← 返回设置</a><h1>应用事件订阅</h1><p id="project" class="muted"></p></header><div class="settings-content"><header class="settings-page-head"><div><h2>应用事件订阅</h2><p class="settings-subtitle">将已连接应用的事件交给已安排的任务处理。</p></div><div class="actions"><button id="reload" type="button">刷新本机状态</button><button id="rule" type="button">创建事件任务</button><button id="inventory" type="button">读取远端清单</button><button id="new" class="primary" type="button">新增订阅</button></div></header><p id="provider" class="muted"></p><p id="notice" role="status" aria-live="polite"></p>
 <section id="pending" aria-label="原请求结果" hidden></section>
 <details><summary>同步本机全部订阅</summary><form id="sync"><label class="check"><input id="sync-confirm" type="checkbox" required><span>使用当前已配置的服务与账户，维护订阅并向已批准的任务投递事件</span></label><button type="submit">确认同步</button></form></details>
 <div class="layout"><nav id="subscriptions" aria-label="订阅目录"></nav><section id="detail"><div class="settings-empty"><span class="settings-empty-icon" aria-hidden="true">◈</span><strong>查看应用订阅</strong><p>从左侧选择订阅，或先创建一个事件任务。</p></div></section></div></div></main>
-<script nonce="${nonce}">${subscriptionScript}</script></body></html>`;
+<script nonce="${nonce}">${settingsSidebarScript}${subscriptionScript}</script></body></html>`;
 }
 
 const subscriptionScript = String.raw`

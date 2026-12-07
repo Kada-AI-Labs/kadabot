@@ -1,7 +1,8 @@
 import { kadaWebTheme } from './web-theme.js';
-import { kadaBrandMark, kadaBrandSymbol } from './kada-brand.js';
-import { workspaceConversationScript, workspaceIcon, workspaceIcons, workspaceNavigation, workspaceShellStyle, workspaceToolbarActions, workspacePopoverScript } from './workspace-shell.js';
-import { workspaceSettingsStyle, workspaceSettingsScript } from './workspace-settings.js';
+import { kadaBrandSymbol } from './kada-brand.js';
+import { workspaceConversationScript, workspaceIcon, workspaceIcons, workspaceNavigation, workspaceToolbarActions, workspacePopoverScript } from './workspace-shell.js';
+import { settingsProductRailMarkup } from './workbench-product-shell.js';
+import { settingsSidebarScript, workspaceSettingsStyle, workspaceSettingsScript } from './workspace-settings.js';
 import { workspaceFeedbackScript } from './workspace-feedback.js';
 
 export const workspaceSnapshotPage = String.raw`<!doctype html>
@@ -12,116 +13,127 @@ export const workspaceSnapshotPage = String.raw`<!doctype html>
   <title>工作区快照 · Kada</title>
   <style>
     ${kadaWebTheme}
-    ${workspaceShellStyle}
     ${workspaceSettingsStyle}
-    .snapshot-main { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
-    .workspace-toolbar { display: grid; grid-template-columns: 1fr minmax(0, auto) 1fr; align-items: center;
-      column-gap: 8px; padding-inline: 18px; }
-    .snapshot-navigation { display: flex; align-items: center; gap: clamp(2px, .5vw, 8px); }
-    .snapshot-actions { justify-self: end; display: flex; align-items: center; gap: clamp(2px, .5vw, 8px); }
-    .snapshot-actions .workspace-toolbar-actions[hidden] { display: none; }
-    .snapshot-heading { text-align: center; }
+    .snapshot-main { min-width: 0; flex: 1; width: 100%; max-width: 1240px; margin-inline: auto; padding: 24px 28px; }
+    .snapshot-window .workspace-toolbar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center;
+      gap: 12px; min-height: 52px; }
+    .snapshot-navigation, .snapshot-actions, .workspace-toolbar-actions { display: flex; align-items: center; gap: 4px; }
+    .snapshot-actions { margin-inline-start: auto; }
+    .snapshot-heading { min-width: 0; }
     .snapshot-heading h1, .snapshot-heading p { margin: 0; overflow-wrap: anywhere; }
-    .snapshot-heading p { color: var(--muted); font-size: .86rem; }
-    .workspace-brand .kada-brand-mark { width: clamp(30px, 3vw, 46px); height: clamp(30px, 3vw, 46px); }
+    .snapshot-heading p { color: var(--muted); font-size: 12px; }
+    .workspace-icon { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
+    button.workspace-icon-button { display: inline-grid; place-items: center; width: 34px; min-height: 34px; flex: none; padding: 0;
+      border: 0; background: transparent; color: var(--muted); }
+    .settings-page-head h2 { margin: 0; font-size: 22px; font-weight: 650; }
+    .settings-subtitle { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
     #new-snapshot { justify-self: end; display: flex; align-items: center; gap: 7px; background: var(--primary); border-color: var(--primary); color: var(--primary-fg, #fff); }
     @media (hover: hover) { #new-snapshot:hover:not(:disabled) { background: var(--primary-hover); } }
+    #create { margin: 0; border: 1px solid var(--window-line); border-radius: 12px; background: var(--surface); color: var(--ink); box-shadow: var(--dialog-shadow); overflow: auto; }
     #create:popover-open { display: grid; gap: 10px; width: min(300px, calc(100vw - 28px)); padding: 14px; }
     #create #save { width: auto; padding-inline: 15px; background: var(--primary); }
     @media (hover: hover) { #create #save:hover:not(:disabled) { background: var(--primary-hover); } }
     #create label, .metadata { color: var(--muted); }
     #label { width: 100%; }
-    .snapshot-layout { display: grid; grid-template-columns: minmax(0, 1.16fr) minmax(0, .97fr); gap: clamp(14px, 2vw, 32px);
-      min-height: 0; overflow: auto; padding: 24px;
-      font-size: 14px; }
-    ul { margin: 0; padding: 0; list-style: none; }
-    #snapshots { padding: 5px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+    .snapshot-layout { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 20px; align-items: start; font-size: 14px; }
+    #settings { min-width: 0; }
+    #settings > h3 { margin: 0 12px 10px; color: var(--muted); font-size: 12px; font-weight: 600; }
+    #snapshots, #changes { margin: 0; padding: 0; list-style: none; }
+    #snapshots { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--card-shadow); overflow: hidden; }
     #snapshots li, #changes li { border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
     #snapshots li:last-child { border-bottom: 0; }
     #snapshots button { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
       gap: 5px 12px; width: 100%; min-height: 64px;
-      padding: 10px 14px; text-align: start; border: 0; background: transparent; }
+      padding: 12px 14px; text-align: start; border: 0; border-radius: 0; background: transparent; }
     @media (hover: hover) { #snapshots button:hover { background: var(--hover); } }
     #snapshots button[aria-current] { background: var(--brand-soft); color: var(--brand-ink); }
     #snapshots button strong { display: block; }
-    #snapshots .metadata { display: flex; align-items: center; gap: .38em; font-size: .86em; }
+    #snapshots .metadata { display: flex; flex-wrap: wrap; align-items: center; gap: .38em; font-size: 12px; font-variant-numeric: tabular-nums; }
     #snapshots .metadata .workspace-icon { width: 1em; height: 1em; }
     .snapshot-window #navigation:not(:has(button:not([hidden]))) { display: none; }
-    #preview { min-width: 0; align-self: start; padding: clamp(15px, 1.85vw, 28px);
-      border: 1px solid var(--line); border-radius: var(--panel-radius);
-      background: var(--inspector-bg); box-shadow: none; }
-    #preview-title { margin: 0; font-size: 20px; font-weight: 650; line-height: 1.3; overflow-wrap: anywhere; }
-    #preview-meta { margin: 2px 0 16px; color: var(--muted); font-size: .89em; }
-    #no-preview { color: var(--muted); padding: clamp(15px, 1.8vw, 28px); margin: 0; }
+    .snapshot-context { margin-top: 14px; padding-inline: 14px; }
+    .snapshot-context summary { font-size: 13px; color: var(--muted); }
+    .snapshot-project { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
+    .snapshot-context :is(.workspace-nav,.workspace-threads) { display: grid; gap: 3px; margin-bottom: 12px; }
+    .snapshot-context :is(.nav-button,.thread-button) { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 9px; border: 0; background: transparent; text-align: start; font-size: 13px; }
+    .snapshot-context :is(.nav-button,.thread-button) span { min-width: 0; overflow-wrap: anywhere; }
+    .snapshot-context #count { margin-inline-start: auto; }
+    #preview { min-width: 0; align-self: start; padding: 18px; border: 1px solid var(--line); border-radius: 12px;
+      background: var(--surface); box-shadow: var(--card-shadow); }
+    #preview-title { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+    #preview-meta { margin: 6px 0 16px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+    #no-preview { display: grid; place-content: center; min-height: 220px; padding: 24px; margin: 0; border: 1px dashed var(--control-line); border-radius: 12px; color: var(--muted); background: var(--panel); text-align: center; }
     .has-preview #no-preview { display: none; }
-    #changes { max-height: 48vh; overflow: auto; }
-    #changes li { display: flex; align-items: center; gap: 13px; min-height: clamp(45px, 4.25vw, 65px); padding-block: 6px; word-break: break-word; }
+    #changes { max-height: 48dvh; overflow: auto; overscroll-behavior: contain; }
+    #changes li { display: flex; align-items: center; gap: 10px; min-height: 44px; padding-block: 10px; word-break: break-word; }
     #changes li:first-child { border-top: 1px solid var(--line); }
-    .change-kind { padding: 2px 13px; border-radius: 30px; flex: none;
+    .change-kind { padding: 2px 8px; border-radius: 999px; flex: none;
       background: var(--brand-soft); color: var(--brand-ink); font-size: 12px; }
     .change-kind[data-kind="remove"] { color: var(--error); background: var(--error-bg); }
     #restore-note { margin: 16px 0; font-size: .87em; color: var(--muted); }
     #restore { width: 100%; min-height: 36px; }
-    #status { padding: 0 var(--content-gutter) 8px; color: var(--muted); }
-    #status { min-height: 26px; }
+    #status { margin: 18px 0 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; color: var(--muted); background: var(--panel); font-size: 13px; }
+    #status:empty { display: none; }
     #status.error { color:var(--error); }
-    .snapshot-empty { padding:24px 8px; color:var(--muted); line-height:1.8; }
+    .snapshot-empty { padding:24px 16px; color:var(--muted); line-height:1.8; }
     .snapshot-empty p { margin:0 0 12px; }
     .snapshot-window .primary.accent { background:var(--primary);border-color:var(--primary); }
     .snapshot-actions .workspace-toolbar-actions [data-workspace-view=search], .snapshot-actions .workspace-toolbar-actions [data-workspace-view=inbox] { display:none; }
-    @media (max-width: 920px) { .snapshot-layout { grid-template-columns: minmax(0, 1fr); } }
+    @media (min-width: 1021px) {
+      body.settings-shell:has(#snapshot-window.sidebar-closed) { grid-template-columns: var(--rail-width) minmax(0, 1fr); }
+      body:has(#snapshot-window.sidebar-closed) > .settings-nav-sidebar { display: none; }
+    }
+    @media (max-width: 1020px) { #toggle-sidebar { display: none; } }
+    @media (max-width: 1200px) { .snapshot-layout { grid-template-columns: minmax(0, 1fr); } }
     @media (max-width: 680px) {
-      body { align-items: start; }
-      .snapshot-window { height: auto; min-height: 100dvh; }
-      .snapshot-window .workspace-sidebar, #no-preview { display: none; }
-      .snapshot-layout { overflow: visible; }
-      .workspace-toolbar { grid-template-columns: auto minmax(0, 1fr) auto; gap: 3px; padding-inline: 6px; }
+      .snapshot-main { padding: 20px 16px max(20px, env(safe-area-inset-bottom)); }
+      .snapshot-window .workspace-toolbar { flex-wrap: wrap; gap: 8px; }
+      #no-preview { display: none; }
       .snapshot-navigation { gap: 0; }
-      #snapshot-forward, #toggle-sidebar { display: none; }
+      #snapshot-forward { display: none; }
       .snapshot-actions { gap: 0; }
       .snapshot-actions .workspace-toolbar-actions { gap: 0; }
       .snapshot-actions .workspace-icon-button { width: 44px; height: 44px; }
-      #snapshot-search { display: none; }
       #back { width: 44px; height: 44px; }
       #new-snapshot { padding-inline: 7px; }
       #new-snapshot, #restore { min-height: 44px; }
-      .snapshot-heading h1 { font-size:16px; }
-      #new-snapshot { font-size:12px; }
+      .snapshot-context :is(.nav-button,.thread-button) { min-height: 44px; }
+      #snapshots button { grid-template-columns: auto minmax(0, 1fr); }
+      #snapshots button > .metadata { grid-column: 2; }
     }
   </style>
 </head>
-<body class="kada-desktop kada-controls light-workspace workspace-settings">
+<body class="kada-desktop kada-controls light-workspace product-ui workspace-settings settings-shell">
 ${kadaBrandSymbol}
 ${workspaceIcons}
+${settingsProductRailMarkup({ includeBaseIcons: false, includeBrandSymbol: false })}
 <template id="snapshot-icon">${workspaceIcon('file')}</template>
 <template id="snapshot-stack-icon">${workspaceIcon('snapshot')}</template>
 <template id="snapshot-clock-icon">${workspaceIcon('clock')}</template>
-<main class="kada-window workspace-frame settings-window snapshot-window" id="snapshot-window">
-  <aside class="workspace-sidebar" aria-label="当前工作区">
-    <div class="workspace-brand">${kadaBrandMark}<span>Kada</span></div>
-    ${workspaceNavigation('settings')}
-    <div class="workspace-project">
-      <p class="workspace-project-caption">项目</p>
-      <p class="workspace-project-name">${workspaceIcon('folder')}<span id="sidebar-project"></span></p>
-      <nav id="settings-threads" class="workspace-threads" aria-label="最近会话" hidden></nav>
-    </div>
-  </aside>
-  <div class="snapshot-main">
+<main class="kada-window settings-window snapshot-window" id="snapshot-window">
   <header class="workspace-toolbar">
     <div class="snapshot-navigation" aria-label="页面导航">
       <button id="back" class="workspace-icon-button" type="button" aria-label="后退">${workspaceIcon('back')}</button>
       <button id="snapshot-forward" class="workspace-icon-button" type="button" aria-label="前进">${workspaceIcon('forward')}</button>
       <button id="toggle-sidebar" class="workspace-icon-button" type="button" aria-label="切换侧栏" aria-pressed="false">${workspaceIcon('pane')}</button>
     </div>
-    <div class="snapshot-heading"><h1>工作区快照</h1><p id="workspace"></p></div>
+    <div class="snapshot-heading"><h1>工作区快照</h1></div>
     <div class="snapshot-actions">
       <button id="new-snapshot" type="button" popovertarget="create" hidden>${workspaceIcon('add')}保存快照</button>
       ${workspaceToolbarActions()}
     </div>
   </header>
+  <div class="snapshot-main">
+    <header class="settings-page-head"><div><h2>工作区快照</h2><p id="workspace" class="settings-subtitle"></p></div></header>
     <div id="snapshot-layout" class="snapshot-layout" hidden>
       <section id="settings" aria-label="已有快照">
+        <h3>已保存的快照</h3>
         <ul id="snapshots"></ul>
+        <details class="snapshot-context"><summary>当前项目与会话</summary>
+          <p class="snapshot-project">${workspaceIcon('folder')}<span id="sidebar-project"></span></p>
+          ${workspaceNavigation('settings')}
+          <nav id="settings-threads" class="workspace-threads" aria-label="最近会话" hidden></nav>
+        </details>
       </section>
       <p id="no-preview">选中快照后查看恢复差异。</p>
       <section id="preview" aria-labelledby="preview-title" hidden>
@@ -142,7 +154,7 @@ ${workspaceIcons}
 </form>
 <script nonce="__SNAPSHOT_NONCE__">
 ${workspaceConversationScript}
-${workspaceSettingsScript}
+${workspaceSettingsScript.replace(settingsSidebarScript, '')}
 ${workspaceFeedbackScript}
 ${workspacePopoverScript}
 const field = id => document.getElementById(id);
@@ -152,6 +164,9 @@ let token, preview, busy = false, savedSnapshot;
 const guard = workspaceUnsaved(() => label.value);
 guard.reset();
 const leave = () => { if (busy || !guard.allow()) return false; guard.discard(); return true; };
+for (const link of document.querySelectorAll('.product-rail a, .settings-nav-sidebar a')) {
+  link.addEventListener('click', event => { if (!leave()) event.preventDefault(); });
+}
 workspacePopover(field('create'));
 const back = field('back');
 back.disabled = history.length < 2;
@@ -319,6 +334,9 @@ async function open() {
   void showWorkspaceConversations({ workspace }, leave).catch(() => {});
 }
 open().catch(error => { status.classList.add('error'); status.textContent = error.message; });
+document.addEventListener('DOMContentLoaded', () => {
+${settingsSidebarScript}
+}, { once: true });
 </script>
 </body>
 </html>`;

@@ -88,7 +88,7 @@ export const mcpConnectionsPage = String.raw`<!doctype html>
 <body class="kada-desktop kada-controls light-workspace workspace-settings product-ui settings-shell">
 ${kadaBrandSymbol}
 ${workspaceIcons}
-${settingsProductRailMarkup({ includeBaseIcons: false, includeBrandSymbol: false })}
+${settingsProductRailMarkup({ panel: 'mcp', includeBaseIcons: false, includeBrandSymbol: false })}
 <template id="connection-icon">${workspaceIcon('sliders')}</template>
 <main class="kada-window workspace-frame settings-window connections-window">
   <aside class="workspace-sidebar" aria-label="连接设置">
@@ -138,10 +138,10 @@ const approvedGuard = workspaceUnsaved(() => toolSelection('approved'));
 const toolGuards = [enabledGuard, approvedGuard];
 const confirmChanges = guards => !guards.some(guard => guard.dirty()) || confirm('工具选择尚未保存。放弃这些修改并继续？选择取消可保留编辑。');
 const leave = () => !busy && workspaceLeave([definitionGuard, ...toolGuards]);
-document.querySelectorAll('.product-rail a[href]').forEach(link => {
+document.querySelectorAll('.product-rail a[href], .settings-nav-sidebar a[href]').forEach(link => {
   link.addEventListener('click', event => { if (!leave()) event.preventDefault(); });
 });
-document.addEventListener('click', event => { const link = event.target.closest('a[href]'); if (link && !link.closest('.product-rail') && !link.getAttribute('href').startsWith('#') && !leave()) event.preventDefault(); });
+document.addEventListener('click', event => { const link = event.target.closest('a[href]'); if (link && !link.closest('.product-rail, .settings-nav-sidebar') && !link.getAttribute('href').startsWith('#') && !leave()) event.preventDefault(); });
 
 async function request(path, method = 'GET', input) {
   const response = await fetch('/mcp-connections/' + path, { method, headers: {

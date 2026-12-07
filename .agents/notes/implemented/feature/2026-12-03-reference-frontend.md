@@ -38,3 +38,5 @@ Status: implemented
 ## Related decisions
 
 本篇部分替代 [A 版工作台](2026-12-02-workbench-conversation-a.md) 的侧栏与输入布局，保留其原文件、任务和预算合同；[手机版布局](2026-12-03-mobile-workspace-layout.md) 的侧栏模态/背景隔离和手机点击规格继续使用；[预算/页面/快照](2026-12-03-kubai-pages-budget-snapshots.md) 独立管理页继续保留。其余原生端、组织、云设备笔记与此次主入口改造无关，没有完全吸收或归档。
+
+[Sequoia 导航与工具栏](2026-12-07-sequoia-navigation-toolbar.md) 部分接替本篇的壳层尺寸与导航布局；本篇记录的资源身份、草稿、审批及移植出处继续保留。

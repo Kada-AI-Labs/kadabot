@@ -38,6 +38,7 @@ export const reportViewStyle = String.raw`
   .report-source-tags { display: flex; flex-wrap: wrap; gap: 5px; grid-column: 1 / 3; }
   .report-source-status { display: inline-flex; align-items: center; padding: 3px 7px; border-radius: 6px; font-size: 11px; line-height: 1.4; background: var(--panel); color: var(--muted); }
   .report-source-status[data-state=verified] { background: var(--mint-bg, var(--panel)); color: var(--mint-ink, var(--ink)); }
+  .report-source-read { background: var(--brand-soft, var(--panel)); color: var(--brand-ink, var(--muted)); }
   .report-source-status[data-state=unavailable], .report-source-status[data-state=changed] { background: var(--amber-bg, var(--panel)); color: var(--amber-ink, var(--warning)); }
   .report-source button { grid-column: 3; border: 1px solid var(--control-line); border-radius: 7px; background: var(--surface); font-size: 12px; font-weight: 500; min-height: 28px; padding: 4px 8px; white-space: nowrap; }
   .report-scope { margin-top: 18px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
@@ -120,7 +121,9 @@ export const reportViewScript = String.raw`
       if(data.report.description)content.append(element('p',data.report.description,'report-quick-caption'));
       if(data.report.subtitle)content.append(element('p',data.report.subtitle,'report-quick-meta'));
       byId('open-file').setAttribute('aria-label','阅读完整报告');
+      byId('open-file-label').textContent='阅读完整报告';
       record.report=data;
+      inspectorReport=record;
     }
     function openReport(record,data) {
       reportView={record,data,section:data.report.sections[0].id,readSources:new Set()};
@@ -154,9 +157,9 @@ export const reportViewScript = String.raw`
     async function openReportSource(state,source,file){
       const read=++sourceRead,dialog=byId('report-source-dialog'),content=byId('report-source-content');byId('report-source-title').textContent=file.name;content.replaceChildren(element('p','正在读取…'));dialog.showModal();
       try {const result=await api(taskPath(state.record.id)+'/files/'+file.index+'/preview',fileIdentity(file));if(read!==sourceRead||!dialog.open)return;
-        if(result.kind==='text'||result.kind==='page'){state.readSources.add(file.index);const tags=byId('report-source-list').querySelector('[data-source-index="'+file.index+'"] .report-source-tags');if(reportView===state&&tags&&!tags.querySelector('.report-source-read'))tags.append(element('span','已读取','report-source-status report-source-read'));}
+        if(result.kind==='text'||result.kind==='page'){rememberInspectorFile({id:state.record.id,file},'read');state.readSources.add(file.index);const tags=byId('report-source-list').querySelector('[data-source-index="'+file.index+'"] .report-source-tags');if(reportView===state&&tags&&!tags.querySelector('.report-source-read'))tags.append(element('span','已读取','report-source-status report-source-read'));}
         if(result.kind==='text')content.replaceChildren(element('pre',result.text));else if(result.kind==='page'){const frame=element('iframe');frame.title=file.name;frame.setAttribute('sandbox','allow-scripts');frame.src=result.url;content.replaceChildren(frame);}else content.replaceChildren(element('p','请使用本机应用查看此文件。'),button('打开原文件',async()=>{try{await api(taskPath(state.record.id)+'/files/'+file.index+'/open',fileIdentity(file));}catch(failure){content.append(element('p',failure.message));}}));
-      }catch(failure){if(read===sourceRead&&dialog.open)content.replaceChildren(element('p',failure.message));}
+      }catch(failure){if(read===sourceRead&&dialog.open){if(failure.status===409)rememberInspectorFile({id:state.record.id,file},'changed');content.replaceChildren(element('p',failure.message));}}
     }
     byId('report-close-sources').append(icon('close'));byId('report-ask-icon').append(byId('send-icon').content.cloneNode(true));
     byId('report-close-sources').addEventListener('click',()=>byId('report-view').setAttribute('data-sources-closed',''));

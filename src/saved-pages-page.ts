@@ -42,10 +42,10 @@ const settingsGuard=workspaceUnsaved(()=>readFields(['settings-title','visibilit
 const commentGuard=workspaceUnsaved(()=>readFields(['comment-section','comment-body']));
 const pageGuards=[importGuard,settingsGuard,commentGuard];
 const leave=()=>!busy&&workspaceLeave(pageGuards);
-document.querySelectorAll('.product-rail a[href]').forEach(link=>{
+document.querySelectorAll('.product-rail a[href], .settings-nav-sidebar a[href]').forEach(link=>{
   link.addEventListener('click',event=>{if(!leave())event.preventDefault();});
 });
-document.addEventListener('click',event=>{const link=event.target.closest('a[href]');if(link&&!link.closest('.product-rail')&&link.target!=='_blank'&&!link.getAttribute('href').startsWith('#')&&!leave())event.preventDefault();});
+document.addEventListener('click',event=>{const link=event.target.closest('a[href]');if(link&&!link.closest('.product-rail, .settings-nav-sidebar')&&link.target!=='_blank'&&!link.getAttribute('href').startsWith('#')&&!leave())event.preventDefault();});
 const deliverySearch=workspaceSelectSearch(el('delivery'),el('delivery-search'),el('delivery-search-status'),'文件');
 let pageSubmitter;
 document.addEventListener('submit',event=>{pageSubmitter=event.submitter;queueMicrotask(()=>{pageSubmitter=undefined;});},true);
@@ -137,4 +137,4 @@ el('revision-refresh').onclick=()=>void perform(revisions);
 (async()=>{try{if(owner){const ticket=location.hash.slice(1);history.replaceState(null,'',location.pathname);if(ticket){const response=await fetch('/saved-pages/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket})}),data=await response.json();if(!response.ok)throw new Error(data.error||'请重新打开页面管理。');token=data.token;sessionStorage.setItem('kada-saved-pages',token);}else token=sessionStorage.getItem('kada-saved-pages')||'';}else{token=sessionStorage.getItem('kada-device-token')||'';if(!token)throw new Error('请先在原手机门户配对，再打开共享页面。');}await load();for(const guard of pageGuards)guard.reset();sync();}catch(error){report(error.message,true);}})();
 </script></body></html>`;
 
-export function pagesDocument(owner:boolean,nonce:string){return savedPagesPage.replace('__PAGES_NONCE__',nonce).replace('__OWNER_MODE__',String(owner)).replace('__PAGES_SHELL_CLASS__',owner?' settings-shell':'').replace('__PAGES_RAIL__',owner?settingsProductRailMarkup():'');}
+export function pagesDocument(owner:boolean,nonce:string){return savedPagesPage.replace('__PAGES_NONCE__',nonce).replace('__OWNER_MODE__',String(owner)).replace('__PAGES_SHELL_CLASS__',owner?' settings-shell':'').replace('__PAGES_RAIL__',owner?settingsProductRailMarkup({ panel: 'pages' }):'');}

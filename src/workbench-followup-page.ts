@@ -383,6 +383,11 @@ export const workbenchFollowupScript = String.raw`
       if (s.readError || s.conflict) actions.append(button('重新读取详情', () => loadFollowup(s)));
       for (const node of actions.querySelectorAll('button')) node.disabled = Boolean(s.busy);
     }
+    async function editFollowup(task, rule) {
+      await openFollowup(task, rule);
+      if (followup.command) return;
+      ++followup.read; followup.mode = 'edit'; fillFollowup(rule); paintFollowup(); void previewFollowup();
+    }
     async function openFollowup(task, rule, anchor) {
       const command = pendingFollowup(task.id);
       const existing = command?.rule || rule;

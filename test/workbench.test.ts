@@ -50,7 +50,7 @@ test('the scoped workbench reconnects to a real Pi conversation and opens its or
   const shell = await fetch(origin + '/workbench');
   assert.equal(shell.status, 200);
   assert.match(shell.headers.get('content-security-policy') ?? '', /script-src 'nonce-/);
-  assert.match(await shell.text(), /快速预览/);
+  assert.match(await shell.text(), /上下文检查器/);
   const { url } = await client.request<{ url: string }>('/v1/workbench/link', 'POST', { workspace: fixture.workspace });
   const ticket = new URL(url).hash.slice(1);
   const post = (path: string, value: unknown, token?: string, caller = origin) => fetch(origin + path, {

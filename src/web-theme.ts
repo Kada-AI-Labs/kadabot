@@ -49,6 +49,13 @@ export const kadaWebTheme = String.raw`
     --window-radius: 16px;
     --panel-radius: 12px;
     --control-radius: 8px;
+    --rail-width: 58px;
+    --sidebar-width: 244px;
+    --settings-sidebar-width: 236px;
+    --toolbar-height: 52px;
+    --content-max-width: 960px;
+    --reading-max-width: 780px;
+    --desktop-controls-inset: 0px;
     background: var(--backdrop);
     color: var(--ink);
     font: 14px/1.55 var(--ui-font);
@@ -85,6 +92,7 @@ export const kadaWebTheme = String.raw`
   }
   .kada-titlebar {
     padding: 11px var(--content-gutter);
+    padding-inline-end: calc(var(--content-gutter) + var(--desktop-controls-inset));
     border-radius: var(--window-radius) var(--window-radius) 0 0;
     border-bottom: 1px solid var(--line);
     background: var(--toolbar);
@@ -93,6 +101,7 @@ export const kadaWebTheme = String.raw`
   }
   .kada-titlebar h1 { margin: 0; font-size: 17px; font-weight: 670; letter-spacing: -.02em; overflow-wrap: anywhere; }
   .kada-titlebar p { margin: 3px 0 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+  :where(.workspace-toolbar, .toolbar, .preview-bar, .cloud-toolbar) { padding-inline-end: calc(var(--content-gutter) + var(--desktop-controls-inset)); }
   .kada-title-identity { display: flex; align-items: center; gap: 9px; min-width: 0; }
   .kada-title-identity > div { min-width: 0; }
   .kada-brand-mark { display: block; width: 29px; height: 29px; flex: none; }
@@ -158,6 +167,10 @@ export const kadaWebTheme = String.raw`
     border-radius: var(--control-radius);
     background: var(--surface);
   }
+  @media (min-width: 681px) {
+    :is(.kada-titlebar, .workspace-toolbar, .toolbar, .preview-bar, .cloud-toolbar) { -webkit-app-region: drag; }
+    :is(.kada-titlebar, .workspace-toolbar, .toolbar, .preview-bar, .cloud-toolbar) :is(button, a, input, select, textarea, summary, label, [role="tab"], [tabindex], [contenteditable=true], [role="button"]) { -webkit-app-region: no-drag; }
+  }
   @media (prefers-color-scheme: dark) {
     :root {
       --ink: #edf0f7;
@@ -208,6 +221,7 @@ export const kadaWebTheme = String.raw`
   }
   @media (prefers-contrast: more) {
     :root { --line: rgba(15, 23, 42, 0.3); --control-line: rgba(15, 23, 42, 0.45); --window-line: rgba(15, 23, 42, 0.35); }
+    :is(.workspace-toolbar,.product-rail) { -webkit-backdrop-filter:none; backdrop-filter:none; }
     :focus-visible { outline: 3px solid var(--focus) !important; outline-offset: 2px; }
   }
   @media (prefers-contrast: more) and (prefers-color-scheme: dark) {

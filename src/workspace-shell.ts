@@ -154,10 +154,11 @@ function workspacePopover(menu) {
 }
 `;
 
-export function workspaceSidebar(board = false) {
+export function workspaceSidebar(board = false, extraNavigation = '') {
   return `${kadaBrandSymbol}<aside class="workspace-sidebar" id="sidebar" aria-label="工作台导航">
     <div class="workspace-brand">${kadaBrandMark}<span>Kada</span><button type="button" id="sidebar-close" class="workspace-icon-button" aria-label="关闭侧栏">${workspaceIcon('close')}</button></div>
     ${workspaceNavigation(board ? 'workboard' : 'workbench')}
+    ${extraNavigation}
     <section class="workspace-project" id="workspace-project"${board ? ' hidden' : ''} aria-label="工作区">
       <p class="workspace-project-caption">项目</p>
       <p class="workspace-project-name">${workspaceIcon('folder')}<span id="sidebar-project">本机项目</span></p>
@@ -180,8 +181,8 @@ export function workspaceMobileNavigation(board = false) {
 
 export const workspaceShellStyle = String.raw`
   .workspace-frame {
-    --workspace-header-height: 52px;
-    --workspace-sidebar-width: 248px;
+    --workspace-header-height: var(--toolbar-height);
+    --workspace-sidebar-width: var(--sidebar-width);
     --workspace-font-size: 13px;
     --workspace-row: 36px;
     height: min(860px, calc(100dvh - 2 * var(--window-block-gutter)));
@@ -262,7 +263,7 @@ export const workspaceShellStyle = String.raw`
     .workspace-popover { position-anchor: --workspace-menu; top: calc(anchor(bottom) + 4px); right: anchor(right); }
   }
   @media (max-width: 900px) {
-    .workspace-frame { --workspace-sidebar-width: 176px; --window-block-gutter: 16px; }
+    .workspace-frame { --window-block-gutter: 16px; }
     .workspace-sidebar { padding-top: 0; }
   }
   @media (max-width: 680px) {

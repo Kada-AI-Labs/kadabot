@@ -1,6 +1,6 @@
 // Adapted from Suparagent desktop/main.js, f2ae9d0f5cc40e9acca9133be1b7abe9cb9af4fc (Apache-2.0).
 // Kada changes: existing Node/Pi service, one-time links, tray lifecycle and local-splash-only desktop IPC.
-const { app, BrowserWindow, Menu, Tray, nativeImage, dialog, ipcMain, session, shell, screen } = require('electron');
+const { app, BrowserWindow, Menu, Tray, nativeImage, nativeTheme, dialog, ipcMain, session, shell, screen } = require('electron');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -108,12 +108,22 @@ function preferences(withSplash) {
     preload: path.join(__dirname, 'preload.cjs'), additionalArguments: withSplash ? ['--kada-splash-url=' + splashUrl] : [] };
 }
 
+function titleBarOverlayOptions() {
+  return { height: 52, color: '#00000000', symbolColor: nativeTheme.shouldUseDarkColors ? '#edf0f7' : '#17202e' };
+}
+
+function windowBackgroundColor() {
+  return nativeTheme.shouldUseDarkColors ? '#0f1118' : '#eef2f7';
+}
+
 function guard(contents, allowSplash = false) {
   lockDown(contents, { getOrigin: () => origin, splashPath, allowSplash,
     openExternal: url => { void shell.openExternal(url).catch(() => runAction(() => showError(new Error('无法打开外部浏览器，请检查系统默认浏览器设置。')))); },
     openChild: options => {
-      const child = new BrowserWindow({ ...options, parent: window, width: 1080, height: 800, minWidth: 640, minHeight: 480,
-        show: false, icon: iconPath, autoHideMenuBar: true, webPreferences: { ...options.webPreferences, ...preferences(false) } });
+      // Keep Windows child windows within the draggable desktop layout.
+      const child = new BrowserWindow({ ...options, parent: window, width: 1080, height: 800, minWidth: process.platform === 'win32' ? 681 : 640, minHeight: 480,
+        ...(process.platform === 'win32' ? { titleBarStyle: 'hidden', titleBarOverlay: titleBarOverlayOptions() } : {}),
+        show: false, backgroundColor: windowBackgroundColor(), icon: iconPath, autoHideMenuBar: true, webPreferences: { ...options.webPreferences, ...preferences(false) } });
       children.add(child);
       child.setMenu(null);
       guard(child.webContents);
@@ -121,6 +131,13 @@ function guard(contents, allowSplash = false) {
       child.on('closed', () => children.delete(child));
       return child.webContents;
     } });
+  if (process.platform === 'win32') {
+    contents.on('dom-ready', async () => {
+      if (contents.isDestroyed()) return;
+      // Main-process CSS applies to every guarded route without relaxing its CSP.
+      try { await contents.insertCSS(':root { --desktop-controls-inset: 144px; }'); } catch {}
+    });
+  }
   contents.on('before-input-event', (_event, input) => { if (input.type === 'keyDown') gestures.set(contents, Date.now()); });
   contents.on('before-mouse-event', (_event, input) => { if (input.type === 'mouseDown') gestures.set(contents, Date.now()); });
   contents.on('did-navigate', () => gestures.delete(contents));
@@ -249,8 +266,16 @@ if (acquireSingleInstance(app, () => [window])) {
     const bounds = saved && saved.width >= 960 && saved.height >= 680 ? saved : { width: 1280, height: 860 };
     const visible = saved && screen.getAllDisplays().some(display => saved.x < display.workArea.x + display.workArea.width && saved.x + saved.width > display.workArea.x && saved.y < display.workArea.y + display.workArea.height && saved.y + saved.height > display.workArea.y);
     window = new BrowserWindow({ ...bounds, ...(!visible ? { x: undefined, y: undefined } : {}), minWidth: 960, minHeight: 680,
-      title: 'Kada', backgroundColor: '#edf0f5', icon: iconPath, show: false, autoHideMenuBar: true, webPreferences: preferences(true) });
+      ...(process.platform === 'win32' ? { titleBarStyle: 'hidden', titleBarOverlay: titleBarOverlayOptions() } : {}),
+      title: 'Kada', backgroundColor: windowBackgroundColor(), icon: iconPath, show: false, autoHideMenuBar: true, webPreferences: preferences(true) });
     window.setMenu(null);
+    nativeTheme.on('updated', () => {
+      for (const win of [window, ...children]) {
+        if (win.isDestroyed()) continue;
+        win.setBackgroundColor(windowBackgroundColor());
+        if (process.platform === 'win32' && typeof win.setTitleBarOverlay === 'function') win.setTitleBarOverlay(titleBarOverlayOptions());
+      }
+    });
     guard(window.webContents, true);
     installPermissions();
     registerIpc();

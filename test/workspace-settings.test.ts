@@ -3,6 +3,20 @@ import test from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { workspaceSettingsScript } from '../src/workspace-settings.js';
 import { workspacePopoverScript } from '../src/workspace-shell.js';
+import { settingsProductRailMarkup, settingsPanelGroups } from '../src/workbench-product-shell.js';
+
+test('each settings page keeps its searchable sidebar and marks only its current settings destination', () => {
+  for (const group of settingsPanelGroups) for (const panel of group.panels) {
+    const markup = settingsProductRailMarkup({ panel: panel.key });
+    const sidebar = /<aside[^>]*id="settings-nav-sidebar"[\s\S]*?<\/aside>/.exec(markup)?.[0];
+    assert(sidebar);
+    assert.match(sidebar, /aria-label="设置分组"/);
+    assert.match(sidebar, /id="settings-nav-filter" type="search"[^>]*aria-label="搜索设置"/);
+    assert.match(sidebar, new RegExp('data-settings-panel="' + panel.key + '"[^>]*aria-current="page"'));
+    assert.equal([...sidebar.matchAll(/aria-current="page"/g)].length, 1);
+    for (const otherGroup of settingsPanelGroups) for (const other of otherGroup.panels) assert(sidebar.includes('data-settings-panel="' + other.key + '"'));
+  }
+});
 
 test('model search narrows candidates without changing selection and keeps it visible on no match', () => {
   const listeners = new Map<string, () => void>();

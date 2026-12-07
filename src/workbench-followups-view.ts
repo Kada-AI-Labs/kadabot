@@ -20,29 +20,35 @@ export const followupsViewStyle = String.raw`
   #followups-view .followups-row[aria-current=true] { background: var(--brand-soft, var(--selected, Canvas)); border-color: var(--brand-border, var(--control-line, GrayText)); border-radius: var(--control-radius, 8px); }
   #followups-view .followups-row > svg:first-child { grid-row: 1 / span 2; margin-top: 3px; color: var(--muted, GrayText); }
   #followups-view .followups-row > svg:last-child { grid-column: 4; grid-row: 1 / span 2; align-self: center; width: 14px; color: var(--muted, GrayText); }
-  #followups-view .followups-copy { grid-column: 2; min-width: 0; }
+  #followups-view .followups-copy { grid-column: 2; grid-row: 1; min-width: 0; }
   #followups-view .followups-row strong { display: block; font-size: 14px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
   #followups-view .followups-row small { display: block; margin-top: 3px; color: var(--muted, GrayText); font-size: 12.5px; line-height: 1.6; overflow-wrap: anywhere; }
   #followups-view .followups-state { display: inline-flex; align-items: center; justify-self: start; padding: 2px 8px; border: 1px solid transparent; border-radius: 999px; font-size: 11px; font-weight: 500; line-height: 1.5; white-space: nowrap; background: var(--mint-bg, var(--panel, Canvas)); color: var(--mint-ink, var(--ink, CanvasText)); }
+  #followups-view .followups-row > .followups-state { grid-column: 3; grid-row: 1; justify-self: end; }
   #followups-view .followups-state[data-status=paused] { background: var(--panel, Canvas); color: var(--muted, GrayText); }
   #followups-view .followups-state:is([data-status=cancelled],[data-status=completed]) { background: transparent; border-color: var(--control-line, GrayText); color: var(--muted, GrayText); }
-  #followups-view .followups-next { display: block; grid-column: 2 / 4; padding: 0; border: 0; font-size: 12px; line-height: 1.5; font-variant-numeric: tabular-nums; color: var(--muted, GrayText); overflow-wrap: anywhere; }
-  #followups-inspector { background: var(--inspector-bg, var(--surface, Canvas)); }
+  #followups-view .followups-next { display: flex; flex-wrap: wrap; gap: 2px 6px; grid-column: 2 / 4; grid-row: 2; min-width: 0; padding: 0; border: 0; font-size: 12px; line-height: 1.5; font-variant-numeric: tabular-nums; color: var(--muted, GrayText); overflow-wrap: anywhere; }
+  #followups-view .followups-next-time { font-variant-numeric: tabular-nums; }
+  #followups-inspector { background: var(--inspector-bg, var(--surface, Canvas)); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
   #followups-view .followups-detail-heading { display: flex; align-items: start; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
   #followups-view .followups-inspector h2 { flex: 1; min-width: 0; margin: 0; font-size: 18px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
   #followups-view .followups-inspector > p { margin: 0; font-size: 13px; line-height: 1.65; color: var(--muted, GrayText); overflow-wrap: anywhere; }
   #followups-view .followups-inspector .actions { display: flex; gap: 8px; margin-block: 18px; }
   #followups-view .followups-inspector .actions:empty { display: none; }
-  #followups-view .followups-inspector .actions button { flex: 1; min-height: 34px; padding: 6px 10px; font-size: 13px; font-weight: 500; border: 1px solid var(--control-line, GrayText); border-radius: var(--control-radius, 8px); background: var(--surface, Canvas); color: var(--ink, CanvasText); }
+  #followups-view .followups-inspector .actions button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: 1; min-height: 34px; padding: 6px 10px; font-size: 13px; font-weight: 500; border: 1px solid var(--control-line, GrayText); border-radius: var(--control-radius, 8px); background: var(--surface, Canvas); color: var(--ink, CanvasText); }
   #followups-view .followups-inspector .actions button.primary { background: var(--primary, CanvasText); border-color: var(--primary, CanvasText); color: var(--primary-fg, Canvas); }
   #followups-view .followups-facts { margin: 0; padding: 0; border-top: 1px solid var(--line, GrayText); font-size: 13px; font-variant-numeric: tabular-nums; }
   #followups-view .followups-facts > div { display: grid; grid-template-columns: 68px minmax(0,1fr); gap: 12px; border-bottom: 1px solid var(--line, GrayText); }
   #followups-view .followups-facts dt { padding-block: 10px; color: var(--muted, GrayText); }
-  #followups-view .followups-facts dd { margin: 0; padding: 10px 0 10px 12px; border-left: 1px solid var(--line, GrayText); overflow-wrap: anywhere; }
-  #followups-view .followups-highlight { display: flex; align-items: start; gap: 9px; margin-top: 16px; padding: 12px; border-radius: var(--control-radius, 8px); background: var(--mint-bg, var(--panel, Canvas)); color: var(--mint-ink, var(--ink, CanvasText)); font-variant-numeric: tabular-nums; }
+  #followups-view .followups-facts dd { min-width: 0; margin: 0; padding: 10px 0; overflow-wrap: anywhere; }
+  #followups-view .followups-thread-link { display: inline-flex; align-items: center; gap: 5px; min-height: 30px; padding: 0; border: 0; background: transparent; color: var(--link, LinkText); font-size: 13px; text-align: start; overflow-wrap: anywhere; }
+  #followups-view .followups-thread-link .workspace-icon { flex: none; }
+  #followups-view .followups-highlight { display: flex; align-items: start; gap: 9px; margin-top: 16px; padding: 12px; border-radius: 10px; background: var(--mint-bg, var(--panel, Canvas)); color: var(--mint-ink, var(--ink, CanvasText)); font-variant-numeric: tabular-nums; }
   #followups-view .followups-highlight > svg { margin-top: 2px; }
-  #followups-view .followups-highlight strong { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
+  #followups-view .followups-highlight time { display: block; margin-top: 4px; font-size: 16px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
   #followups-view .followups-highlight small { display: block; font-size: 12px; color: inherit; }
+  #followups-view .followups-paused { display: flex; align-items: start; gap: 8px; margin-top: 16px; padding: 12px; border-radius: 10px; background: var(--amber-bg, var(--panel, Canvas)); color: var(--amber-ink, var(--muted, GrayText)); font-size: 13px; line-height: 1.65; }
+  #followups-view .followups-paused .workspace-icon { flex: none; margin-top: 2px; }
   #followups-view .followups-recent { margin-top: 20px; }
   #followups-view .followups-recent h3 { margin: 0 0 8px; font-size: 15px; font-weight: 600; }
   #followups-view .followups-recent > p { margin: 0; font-size: 13px; line-height: 1.65; overflow-wrap: anywhere; }
@@ -67,6 +73,10 @@ export const followupsViewStyle = String.raw`
     #followups-view .followups-report-link:hover { text-decoration: underline; }
   }
   @media (max-width: 1100px) { #followups-view .followups-layout { grid-template-columns: minmax(0,1fr); } }
+  @media (min-width: 760px) {
+    #followups-view .followups-copy { grid-row: 1 / span 2; }
+    #followups-view .followups-next { grid-column: 3; justify-content: end; justify-self: end; max-width: 170px; text-align: end; }
+  }
   @media (max-width: 680px) {
     #followups-view { padding: 16px; }
     #followups-view .followups-layout { min-height: 0; gap: 0; }
@@ -159,7 +169,11 @@ export const followupsViewScript = String.raw`
         const name = element('span', '', 'followups-copy'), title = element('strong', rule.sourceTitle);
         title.title = rule.sourceTitle; name.append(title, element('small', rule.objective));
         const state = element('span', routineGroupLabel(rule), 'followups-state'); state.dataset.status = rule.status;
-        const next = element('span', rule.status === 'scheduled' && rule.nextRunAt ? routineDate(rule.nextRunAt, rule.schedule.timeZone) : rule.status === 'paused' ? '已有报告保留' : '查看历史记录', 'followups-next');
+        const next = element('span', '', 'followups-next');
+        if (rule.status === 'scheduled' && rule.nextRunAt) {
+          const time = element('time', routineDate(rule.nextRunAt, rule.schedule.timeZone), 'followups-next-time');
+          time.dateTime = new Date(rule.nextRunAt).toISOString(); next.append(element('span', '下次', 'followups-next-label'), time);
+        } else next.textContent = rule.status === 'paused' ? '已暂停 · 记录保留' : rule.status === 'scheduled' ? '等待下次排期' : '查看历史记录';
         row.append(icon('calendar'), name, state, next, icon('forward')); list.append(row);
       }
       if (!rows.length) {
@@ -202,18 +216,28 @@ export const followupsViewScript = String.raw`
       state.dataset.status = rule.status;
       heading.append(element('h2', rule.sourceTitle), state);
       panel.replaceChildren(back, heading, element('p', rule.objective));
+      if (rule.status === 'scheduled' && rule.nextRunAt) {
+        const next = element('div', '', 'followups-highlight followups-next-run'), text = element('span'), time = element('time', routineDate(rule.nextRunAt, rule.schedule.timeZone), 'followups-next-time');
+        time.dateTime = new Date(rule.nextRunAt).toISOString(); text.append(element('small', '下次运行'), time); next.append(icon('calendar'), text); panel.append(next);
+      } else if (rule.status === 'paused') {
+        const paused = element('div', '', 'followups-paused'); paused.append(icon('clock'), element('span', '定时已暂停。恢复后按日程运行，已有报告和运行记录保留。')); panel.append(paused);
+      }
       const actions = element('div', '', 'actions');
-      if (rule.canEdit) actions.append(button('编辑日程', async () => { await openFollowup(routineTask(rule), rule); if(followup.command)return; ++followup.read; followup.mode = 'edit'; fillFollowup(rule); paintFollowup(); }, 'primary'));
-      if (['scheduled','paused'].includes(rule.status)) actions.append(button(rule.status === 'paused' ? '恢复定时' : '暂停定时', async () => {
+      if (rule.canEdit) { const edit = button('编辑日程', () => editFollowup(routineTask(rule), rule), 'primary'); edit.prepend(icon('queue-edit')); actions.append(edit); }
+      if (['scheduled','paused'].includes(rule.status)) { const toggle = button(rule.status === 'paused' ? '恢复定时' : '暂停定时', async () => {
         await openFollowup(routineTask(rule), rule);
         if(followup.command)return;
         const action = rule.status === 'paused' ? 'resume' : 'pause';
         followup.command = { path: routinePath(rule.sourceId, rule.id) + '/' + action, body: { requestId: crypto.randomUUID(), expectedRevision: rule.revision }, action, rule, title: rule.sourceTitle };
         void submitFollowup();
-      })); panel.append(actions);
+      }); toggle.prepend(icon(rule.status === 'paused' ? 'refresh' : 'clock')); actions.append(toggle); } panel.append(actions);
       const facts = element('dl', '', 'followups-facts');
-      for (const [label, value] of [['频率',scheduleLabel(rule.schedule).split(' · ')[0]],['时区',rule.schedule.timeZone||'按触发条件'],['每次上限','US$' + rule.budget.maxEstimatedCostUsd + ' · ' + rule.budget.maxDurationMs / 60000 + ' 分钟'],['归属会话',rule.sourceTitle]]) { const row = element('div'); row.append(element('dt', label), element('dd', value)); facts.append(row); } panel.append(facts);
-      if (rule.status === 'scheduled' && rule.nextRunAt) { const next = element('div', '', 'followups-highlight'), text = element('span'); text.append(element('small','下次运行'), element('strong', routineDate(rule.nextRunAt, rule.schedule.timeZone))); next.append(icon('calendar'),text); panel.append(next); }
+      const limits = [rule.budget.maxDurationMs / 60000 + ' 分钟'];
+      if (rule.budget.maxEstimatedCostUsd !== null) limits.unshift('US$' + rule.budget.maxEstimatedCostUsd);
+      if (rule.budget.maxTotalTokens) limits.push(rule.budget.maxTotalTokens + ' token');
+      for (const [label, value] of [['频率',scheduleLabel(rule.schedule).split(' · ')[0]],['时区',rule.schedule.timeZone||'按触发条件'],['每次上限',limits.join(' · ')]]) { const row = element('div'); row.append(element('dt', label), element('dd', value)); facts.append(row); }
+      const source = element('div'), destination = element('dd'), link = button(rule.sourceTitle, () => select(rule.sourceId), 'followups-thread-link');
+      link.prepend(icon('back')); destination.append(link); source.append(element('dt', '结果返回'), destination); facts.append(source); panel.append(facts);
       const recent = element('section', '', 'followups-recent'); recent.append(element('h3','最近运行'));
       if (!rule.history) recent.append(element('p','正在读取…','status-text'));
       else if (!rule.history.length) recent.append(element('p','尚无运行记录。','status-text'));

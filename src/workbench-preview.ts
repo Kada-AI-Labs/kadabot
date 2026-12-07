@@ -7,10 +7,8 @@ export const workbenchPreviewScript = String.raw`
       preview = record;
       byId('preview-name').textContent = (file.deliveryId ? '历史交付 · ' : '') + file.name;
       byId('open-file').setAttribute('aria-label','打开交付文件');
-      if (wide.matches) {
-        byId('stage').classList.add('preview-open');
-        quicklook.show();
-      } else quicklook.showModal();
+      byId('open-file-label').textContent = '打开文件';
+      openInspector('preview');
       await loadPreview(record);
     }
     async function loadPreview(record) {
@@ -33,9 +31,11 @@ export const workbenchPreviewScript = String.raw`
         if (file.deliveryId) {
           history.replaceChildren(icon('verified'), deliveryTime(file.completedAt), ' · 已验证'); history.hidden = false;
         }
+        if (['report', 'page', 'text'].includes(result.kind)) rememberInspectorFile(record, 'read');
         byId('open-file').disabled = false;
       } catch (failure) {
         if (preview !== record || !quicklook.open) return;
+        if (failure.status === 409) rememberInspectorFile(record, 'changed');
         const message = failure.status === 409 ? '文件已在验收后变化，请回到原会话核对交付。'
           : failure.status === 401 ? '工作台连接已失效，请从 Kada 重新打开。' : '暂时无法读取预览，请重试。原交付文件和任务记录保留。';
         const notice = element('p', message); notice.setAttribute('role', 'alert');

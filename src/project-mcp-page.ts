@@ -99,7 +99,7 @@ export const projectMcpPage = String.raw`<!doctype html>
 <body class="kada-desktop kada-controls light-workspace workspace-settings product-ui settings-shell">
 ${kadaBrandSymbol}
 ${workspaceIcons}
-${settingsProductRailMarkup({ includeBaseIcons: false, includeBrandSymbol: false })}
+${settingsProductRailMarkup({ panel: 'mcp', includeBaseIcons: false, includeBrandSymbol: false })}
 <template id="tool-icon">${workspaceIcon('file')}</template>
 <main class="kada-window workspace-frame settings-window mcp-window">
   <aside class="workspace-sidebar" aria-label="项目工具设置">
@@ -184,10 +184,10 @@ let token, entries = [], busy = false;
 const scopeGuard = workspaceUnsaved(() => ({ inherit: inherit.checked, tools: entries.filter(item => item.input.checked).map(({ id, tool }) => [id, tool]) }));
 const guards = [scopeGuard];
 const leave = () => !busy && !gmail.pending() && !calendar.pending() && workspaceLeave(guards);
-document.querySelectorAll('.product-rail a[href]').forEach(link => {
+document.querySelectorAll('.product-rail a[href], .settings-nav-sidebar a[href]').forEach(link => {
   link.addEventListener('click', event => { if (!leave()) event.preventDefault(); });
 });
-document.addEventListener('click', event => { const link = event.target.closest('a[href]'); if (link && !link.closest('.product-rail') && !link.getAttribute('href').startsWith('#') && !leave()) event.preventDefault(); });
+document.addEventListener('click', event => { const link = event.target.closest('a[href]'); if (link && !link.closest('.product-rail, .settings-nav-sidebar') && !link.getAttribute('href').startsWith('#') && !leave()) event.preventDefault(); });
 function markSection() {
   const link = field(location.hash === '#app-bindings' ? 'bindings-link' : 'scope-link');
   document.querySelector('.scope-nav [aria-current]')?.removeAttribute('aria-current');

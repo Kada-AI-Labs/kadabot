@@ -8,8 +8,9 @@ export const workspaceSettingsStyle = String.raw`
   ${productRailStyle}
   ${workspaceFeedbackStyle}
   body.workspace-settings { min-height: 100dvh; overflow: auto; font-size: 14px; line-height: 1.6; font-variant-numeric: tabular-nums; }
+  .workspace-settings .workspace-frame { --workspace-sidebar-width:var(--settings-sidebar-width); }
   .workspace-settings .settings-window { width: 100%; min-height: 100dvh; margin: 0; border: 0; border-radius: 0; box-shadow: none; background: var(--surface); }
-  .workspace-settings :is(.kada-titlebar,.workspace-toolbar) { min-height: 52px; flex: none; padding: 8px 20px; border-bottom: 1px solid var(--line); border-radius: 0; background: var(--toolbar); backdrop-filter: blur(18px) saturate(1.3); }
+  body.workspace-settings :is(.kada-titlebar,.workspace-toolbar) { min-height:var(--toolbar-height); flex:none; padding:8px 20px; padding-inline-end:calc(20px + var(--desktop-controls-inset)); border-bottom:1px solid var(--line); border-radius:0; background:var(--toolbar); backdrop-filter:blur(18px) saturate(1.3); }
   .workspace-settings :is(.kada-titlebar,.workspace-toolbar) h1 { margin: 0; font-size: 15px; line-height: 1.4; font-weight: 600; letter-spacing: -.01em; }
   .workspace-settings :is(.kada-titlebar,.workspace-toolbar) a:is(.model-back,.settings-back,[href="/workbench"],[href="/remote"],[href="/remote/"]) { display: inline-flex; align-items: center; flex: none; gap: 6px; min-height: 32px; padding: 5px 9px; border: 1px solid transparent; border-radius: var(--control-radius); background: transparent; color: var(--muted); font-size: 13px; font-weight: 500; text-decoration: none; }
   .workspace-settings :is(.workspace-sidebar,.kada-source-list) { background: var(--sidebar); border-right: 1px solid var(--line); backdrop-filter: blur(18px) saturate(1.2); }
@@ -85,9 +86,16 @@ export const workspaceSettingsStyle = String.raw`
   .workspace-model-search::placeholder { color: var(--muted); opacity: 1; }
   .workspace-model-status { margin: 0; color: var(--muted); font-size: 12px; font-weight: 400; line-height: 1.7; }
   .workspace-model-status:empty { display: none; }
+  .workspace-settings .settings-nav-sidebar { padding:12px 10px;background:var(--sidebar);border-right:1px solid var(--line);-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3); }
+  .settings-shell > .settings-nav-sidebar { position:fixed;inset:0 auto 0 var(--rail-width);z-index:101;width:var(--settings-sidebar-width);height:100dvh;min-height:0;overflow-y:auto;overscroll-behavior:contain;visibility:hidden;transform:translateX(calc(-100% - var(--rail-width)));box-shadow:var(--dialog-shadow);transition:transform .18s ease,visibility .18s; }
+  .settings-shell > .settings-nav-sidebar[data-open="true"] { visibility:visible;transform:translateX(0); }
+  .workspace-settings #settings-nav-close { display:inline-grid;place-items:center;flex:none;width:32px;min-height:32px;padding:6px;border:0;border-radius:8px;background:transparent;color:var(--muted); }
+  .settings-nav-dismiss { position:fixed;inset:0;z-index:100;margin:0;padding:0;border:0;border-radius:0;background:var(--window-veil); }
+  .workspace-settings #settings-nav-toggle { display:inline-flex;align-items:center;justify-content:center;flex:none;min-height:32px;margin:0;padding:5px 9px;border:1px solid var(--control-line);border-radius:8px;background:var(--surface);color:var(--ink);font-size:13px;white-space:nowrap; }
+  body.workspace-settings :is(.kada-titlebar,.workspace-toolbar):has(> #settings-nav-toggle:not([hidden])) { display:flex;align-items:center;flex-wrap:wrap;gap:8px; }
   @media (min-width: 681px) {
-    body.settings-shell { display: grid; grid-template-columns: 58px minmax(0,1fr); height: 100dvh; overflow: hidden; }
-    .settings-shell > .product-rail { width: 58px; height: 100dvh; }
+    body.settings-shell { display:grid; grid-template-columns:var(--rail-width) minmax(0,1fr); height:100dvh; overflow:hidden; }
+    .settings-shell > .product-rail { height:100dvh; }
     .settings-shell .settings-window { min-width: 0; min-height: 0; height: 100dvh; overflow-y: auto; background: var(--inspector-bg); }
     .settings-shell .settings-window:not(.workspace-frame) { display: flex; flex-direction: column; }
     .settings-shell .settings-content { flex: 1 0 auto; }
@@ -98,10 +106,22 @@ export const workspaceSettingsStyle = String.raw`
     .settings-management .layout { grid-template-columns: minmax(0,1fr); min-height: 0; }
     .settings-management .layout > nav, .settings-management .layout > section:first-child { border-right: 0; border-bottom: 1px solid var(--line); }
   }
+  @media (min-width: 1021px) {
+    body.settings-shell { grid-template-columns:var(--rail-width) var(--settings-sidebar-width) minmax(0,1fr); }
+    body.settings-shell:has(.workspace-frame) { grid-template-columns:var(--rail-width) minmax(0,1fr); }
+    .settings-shell:not(:has(.workspace-frame)) > .settings-nav-sidebar { position:sticky;inset:auto;top:0;width:auto;visibility:visible;transform:none;box-shadow:none;transition:none; }
+  }
+  @media (min-width: 1281px) {
+    body.settings-shell:has(.workspace-frame) { grid-template-columns:var(--rail-width) var(--settings-sidebar-width) minmax(0,1fr); }
+    .settings-shell:has(.workspace-frame) > .settings-nav-sidebar { position:sticky;inset:auto;top:0;width:auto;visibility:visible;transform:none;box-shadow:none;transition:none; }
+  }
   @media (max-width: 680px) {
     body.settings-shell { display: block; height: auto; overflow: auto; }
     .settings-shell > .product-rail { display: none; }
-    .workspace-settings :is(.kada-titlebar,.workspace-toolbar) { min-height: calc(56px + env(safe-area-inset-top)); padding: max(8px,env(safe-area-inset-top)) 12px 8px; }
+    body.workspace-settings :is(.kada-titlebar,.workspace-toolbar) { min-height: calc(56px + env(safe-area-inset-top)); padding: max(8px,env(safe-area-inset-top)) 12px 8px; padding-inline-end:calc(12px + var(--desktop-controls-inset)); }
+    .settings-shell > .settings-nav-sidebar { inset-inline-start:0;width:min(300px,calc(100vw - 32px));padding-top:max(12px,env(safe-area-inset-top));padding-bottom:max(12px,env(safe-area-inset-bottom)); }
+    .workspace-settings :is(#settings-nav-close,#settings-nav-toggle) { min-height:44px; }
+    .workspace-settings #settings-nav-close { width:44px; }
     .workspace-settings :is(input:not([type=checkbox]):not([type=radio]),select,textarea) { font-size: 16px; min-height: 44px; }
     .workspace-settings :is(button,.model-back,.settings-back,summary) { min-height: 44px; }
     .workspace-settings .kada-preference { grid-template-columns: minmax(0,1fr); }
@@ -112,11 +132,80 @@ export const workspaceSettingsStyle = String.raw`
     .settings-management .layout > nav button { min-height: 44px; }
   }
   @media (prefers-contrast: more) {
-    .workspace-settings :is(.kada-titlebar,.workspace-toolbar,.workspace-sidebar,.kada-source-list) { backdrop-filter: none; }
+    .workspace-settings :is(.kada-titlebar,.workspace-toolbar,.workspace-sidebar,.kada-source-list,.settings-nav-sidebar) { -webkit-backdrop-filter:none;backdrop-filter:none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .settings-shell > .settings-nav-sidebar { transition:none; } }
+`;
+
+export const settingsFilterScript = String.raw`
+  function filterSettingsDirectory(root, query) {
+    const search = query.trim().toLocaleLowerCase();
+    let matches = 0;
+    for (const group of root.querySelectorAll('[data-settings-group]')) {
+      let visible = 0;
+      for (const item of group.querySelectorAll('[data-settings-panel]')) {
+        item.hidden = !(item.textContent + ' ' + item.dataset.settingsKeywords).toLocaleLowerCase().includes(search);
+        if (!item.hidden) visible++;
+      }
+      group.hidden = visible === 0;
+      matches += visible;
+    }
+    return matches;
+  }
+`;
+
+export const settingsSidebarScript = String.raw`
+  ${settingsFilterScript}
+  function initSettingsSidebar() {
+    const sidebar = document.getElementById('settings-nav-sidebar');
+    if (!sidebar || sidebar.dataset.initialized === 'true') return;
+    sidebar.dataset.initialized = 'true';
+    const filter = document.getElementById('settings-nav-filter');
+    const empty = document.getElementById('settings-nav-empty');
+    const close = document.getElementById('settings-nav-close');
+    const dismiss = document.getElementById('settings-nav-dismiss');
+    const toolbar = document.querySelector('.settings-window :is(.kada-titlebar,.workspace-toolbar)');
+    let toggle = document.getElementById('settings-nav-toggle');
+    if (!toggle) {
+      toggle = document.createElement('button');
+      toggle.type = 'button'; toggle.id = 'settings-nav-toggle'; toggle.textContent = '设置目录';
+      if (toolbar) toolbar.prepend(toggle);
+    }
+    toggle.setAttribute('aria-controls', 'settings-nav-sidebar');
+    const narrow = matchMedia(document.querySelector('body.settings-shell .workspace-frame') ? '(max-width: 1280px)' : '(max-width: 1020px)');
+    const setOpen = (open, restoreFocus = false) => {
+      const expanded = narrow.matches && open;
+      sidebar.dataset.open = String(expanded);
+      sidebar.inert = narrow.matches && !expanded;
+      sidebar.setAttribute('aria-hidden', String(sidebar.inert));
+      toggle.setAttribute('aria-expanded', String(expanded));
+      dismiss.hidden = !expanded;
+      if (expanded) filter.focus();
+      else if (restoreFocus) toggle.focus();
+    };
+    const syncViewport = () => {
+      toggle.hidden = close.hidden = !narrow.matches;
+      setOpen(false, narrow.matches && sidebar.contains(document.activeElement));
+    };
+    const applyFilter = () => { empty.hidden = filterSettingsDirectory(sidebar, filter.value) > 0; };
+    filter.addEventListener('input', applyFilter);
+    toggle.addEventListener('click', () => setOpen(sidebar.dataset.open !== 'true'));
+    close.addEventListener('click', () => setOpen(false, true));
+    dismiss.addEventListener('click', () => setOpen(false, true));
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && sidebar.dataset.open === 'true') { event.preventDefault(); setOpen(false, true); }
+    });
+    narrow.addEventListener('change', syncViewport);
+    applyFilter(); syncViewport();
+  }
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initSettingsSidebar, { once: true });
+    else initSettingsSidebar();
   }
 `;
 
 export const workspaceSettingsScript = String.raw`
+  ${settingsSidebarScript}
   function workspaceSelectSearch(select, input, status, noun = '模型') {
     let rows;
     const filter = () => {

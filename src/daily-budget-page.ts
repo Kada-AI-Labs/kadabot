@@ -22,7 +22,7 @@ ${budgetSummaryScript}
 const el = id => document.getElementById(id);
 let token = sessionStorage.getItem('kada-daily-budget'), busy = false, zoneReady = false;
 const guard = workspaceUnsaved(() => ({ limit: el('limit').value, zone: el('zone').value }));
-document.querySelectorAll('#budget-back, .product-rail a[href]').forEach(link => {
+document.querySelectorAll('#budget-back, .product-rail a[href], .settings-nav-item[href]').forEach(link => {
   link.addEventListener('click', event => {
     if (busy || !guard.allow()) event.preventDefault(); else guard.discard();
   });
@@ -99,7 +99,7 @@ export const dailyBudgetPage = `<!doctype html><html lang="zh-CN"><head>
   #status { min-height:22px;margin-top:16px; } .budget-actions { display:flex;justify-content:end;margin-top:24px; }
   @media(min-width:681px) { .settings-shell .settings-window { min-height:0; height:100%; overflow:hidden; } }
   @media(max-width:680px) { .budget-content { padding:20px 16px; } .budget-overview,#budget-fields { padding:16px; } .budget-summary { grid-template-columns:minmax(0,1fr);gap:14px; } .budget-summary div { display:flex;align-items:center;justify-content:space-between;gap:12px; } .budget-summary div + div { padding-left:0; border-left:0; } .budget-summary dd { margin:0;font-size:20px; } #budget-save { min-height:44px;width:100%; } }
-</style></head><body class="kada-controls light-workspace workspace-settings product-ui settings-shell">${settingsProductRailMarkup()}<main class="settings-window">
+</style></head><body class="kada-controls light-workspace workspace-settings product-ui settings-shell">${settingsProductRailMarkup({ panel: 'dailyBudget' })}<main class="settings-window">
 <header class="kada-titlebar budget-header"><a id="budget-back" class="settings-back" href="/workbench?view=settings">← 返回设置</a><h1>每日总预算</h1></header>
 <div class="budget-content"><section id="budget-content" hidden aria-label="本机每日使用量">
 <div class="settings-card budget-overview"><p id="budget-state" role="status"></p><progress id="budget-progress" max="1" value="0" aria-label="每日预算使用进度" hidden></progress><dl class="budget-summary">

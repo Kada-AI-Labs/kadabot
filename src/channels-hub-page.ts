@@ -1,5 +1,5 @@
 import { kadaWebTheme } from './web-theme.js';
-import { workspaceSettingsStyle } from './workspace-settings.js';
+import { settingsSidebarScript, workspaceSettingsStyle } from './workspace-settings.js';
 import { settingsProductRailMarkup } from './workbench-product-shell.js';
 
 // Reuses Kada's Sequoia shell, adapted from Amuse AppShell @ a71da98873f0 (Apache-2.0).
@@ -41,7 +41,7 @@ html, body { min-width: 0; }
 </style>
 </head>
 <body class="kada-desktop kada-controls light-workspace product-ui workspace-settings settings-shell settings-management">
-${settingsProductRailMarkup({ active: 'settings' })}
+${settingsProductRailMarkup({ panel: 'channels', active: 'settings' })}
 <main class="kada-window settings-window">
   <header class="kada-titlebar"><a class="settings-back" href="/workbench?view=settings">← 返回设置</a><h1>消息渠道与设备</h1><p id="workspace"></p></header>
   <div class="settings-content">
@@ -51,7 +51,7 @@ ${settingsProductRailMarkup({ active: 'settings' })}
     <p class="channel-note">“已配置”表示已载入配置，并不代表连接已验证。密钥与配对令牌不会显示在此页面。</p>
   </div>
 </main>
-<script nonce="__CHANNELS_NONCE__">
+<script nonce="__CHANNELS_NONCE__">${settingsSidebarScript}
 const field = id => document.getElementById(id);
 const status = field('status'), groups = field('groups');
 const sessionKey = 'kada-channels-hub-session';

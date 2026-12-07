@@ -12,17 +12,20 @@ function fixture() {
   const nodes = new Map<string, any>([['preview-content', content], ['preview-history', { replaceChildren() {} }]]);
   const byId = (id: string) => { if (!nodes.has(id)) nodes.set(id, { setAttribute() {}, classList: { add() {} } }); return nodes.get(id); };
   const calls: unknown[] = [];
+  const fileStates: { taskId: string; fileIndex: number; state: string }[] = [];
   let request = async () => { throw new Error('Temporary local failure'); };
   const quicklook = { open: false, show() { this.open = true; }, showModal() { this.open = true; } };
   const api = runInNewContext('let preview;\n' + workbenchPreviewScript + '\n({showPreview})', {
     byId, quicklook, wide: { matches: true }, closePreview() { quicklook.open = false; },
+    openInspector() { quicklook.show(); },
+    rememberInspectorFile(record: { id: string; file: { index: number } }, state: string) { fileStates.push({ taskId: record.id, fileIndex: record.file.index, state }); },
     element: (tag: string, text: string) => ({ tag, textContent: text, children: [] as unknown[], setAttribute() {}, append(...children: unknown[]) { this.children.push(...children); } }),
     button: (text: string, click: () => Promise<void>) => ({ textContent: text, click }),
     api: async (path: string, body: unknown) => { calls.push([path, body]); return request(); },
     taskPath: (id: string) => '/threads/' + id,
     icon: () => ({}), deliveryTime: () => ({}),
   });
-  return { api, content, quicklook, nodes, calls, respond: (next: typeof request) => { request = next; } };
+  return { api, content, quicklook, nodes, calls, fileStates, respond: (next: typeof request) => { request = next; } };
 }
 
 test('preview retry keeps the same verified file identity and restores content without reopening the panel', async () => {
@@ -32,11 +35,22 @@ test('preview retry keeps the same verified file identity and restores content w
   const retry = f.content.children.find(row => row.textContent === '重试预览');
   assert(retry);
   assert.match(f.content.children[0].textContent, /原交付文件和任务记录保留/);
+  assert.deepEqual(f.fileStates, []);
   f.respond(async () => ({ kind: 'text', text: '原交付内容' }) as never);
   await retry.click();
   assert.equal(f.content.children[0].textContent, '原交付内容');
   assert.deepEqual(f.calls[0], f.calls[1]);
   assert.equal(f.content.attributes.has('aria-busy'), false);
+  assert.deepEqual(f.fileStates, [{ taskId: 'task-1', fileIndex: 2, state: 'read' }]);
+});
+
+test('a changed-file response is recorded as changed without claiming that its content was read', async () => {
+  const f = fixture();
+  f.respond(async () => { throw Object.assign(new Error('Changed after verification'), { status: 409 }); });
+  await f.api.showPreview('task-1', { index: 2, sha256: 'original-digest', name: '资料.txt' });
+  assert.deepEqual(f.fileStates, [{ taskId: 'task-1', fileIndex: 2, state: 'changed' }]);
+  assert.equal(f.nodes.get('open-file').disabled, true);
+  assert.match(f.content.children[0].textContent, /文件已在验收后变化/);
 });
 
 test('a previous preview response cannot replace a later selected delivery', async () => {

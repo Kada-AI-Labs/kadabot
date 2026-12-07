@@ -2,8 +2,8 @@ import { kadaWebTheme } from './web-theme.js';
 import { workboardStyle } from './workboard-style.js';
 import { workspaceFeedbackStyle, workspaceFeedbackScript } from './workspace-feedback.js';
 import { kadaBrandMark } from './kada-brand.js';
-import { workboardProductRailMarkup } from './workbench-product-shell.js';
-import { workspaceIcon, workspaceIcons, workspaceShellStyle, workspaceSidebar, workspaceMobileNavigation, workspacePopoverScript } from './workspace-shell.js';
+import { workboardProductRailMarkup, productMobileMarkup, productMobileLinksMarkup } from './workbench-product-shell.js';
+import { workspaceIcon, workspaceIcons, workspaceShellStyle, workspaceSidebar, workspacePopoverScript } from './workspace-shell.js';
 
 export const workboardPage = String.raw`<!doctype html>
 <html lang="zh-CN">
@@ -38,7 +38,7 @@ export const workboardPage = String.raw`<!doctype html>
   <template id="board-shield-icon">${workspaceIcon('board-shield')}</template>
   <div class="kada-window workspace-frame board-window" id="app">
     ${workboardProductRailMarkup}
-    ${workspaceSidebar(true)}
+    ${workspaceSidebar(true, productMobileLinksMarkup)}
     <main class="board-main">
       <header class="workspace-toolbar board-toolbar">
         <div class="board-identity">
@@ -47,7 +47,7 @@ export const workboardPage = String.raw`<!doctype html>
         </div>
         <div id="toolbar" hidden>
           <div class="board-view" role="group" aria-label="看板视图">
-            <button id="items-view" type="button" aria-pressed="true" aria-controls="board">任务</button>
+            <button id="items-view" type="button" aria-pressed="true" aria-controls="board">工作项</button>
             <button id="deadlines" type="button" aria-pressed="false" aria-controls="board">日历</button>
           </div>
           <div class="board-actions">
@@ -94,7 +94,7 @@ export const workboardPage = String.raw`<!doctype html>
           </div>
         </dialog>
       </div>
-      ${workspaceMobileNavigation(true)}
+      ${productMobileMarkup}
     </main>
     <dialog id="editor" aria-labelledby="editor-title">
       <div class="dialog-head"><h2 id="editor-title"></h2><button id="close-editor" class="workspace-icon-button" type="button" aria-label="关闭编辑">${workspaceIcon('close')}</button></div>
@@ -776,11 +776,15 @@ export const workboardPage = String.raw`<!doctype html>
   for (const control of document.querySelectorAll('[data-rail-link]')) control.addEventListener('click', () => {
     if (!busy && !launching) location.assign(control.dataset.railLink);
   });
-  for (const control of get('mobile-navigation').querySelectorAll('[data-mobile-view]')) control.addEventListener('click', () => {
-    const destination = control.dataset.mobileView;
-    if (destination === 'tasks') { setView(false); if (narrow.matches) setSidebar(false); }
-    else location.assign('/workbench?view=' + destination);
-  });
+  get('mobile-navigation').hidden = false;
+  for (const control of [...get('mobile-navigation').querySelectorAll('[data-mobile-view]'), ...document.querySelectorAll('.product-mobile-links [data-mobile-view]')]) {
+    if (control.dataset.mobileView === 'tasks') control.setAttribute('aria-current', 'page');
+    control.addEventListener('click', () => {
+      const destination = control.dataset.mobileView;
+      if (destination === 'tasks') { setView(false); if (narrow.matches) setSidebar(false); }
+      else location.assign('/workbench?view=' + destination);
+    });
+  }
   for (const [id, view] of [['new', 'new'], ['inbox', 'inbox'], ['dashboard', 'dashboard'], ['sidebar-settings', 'settings']]) {
     get(id).addEventListener('click', () => location.assign('/workbench?view=' + view));
   }

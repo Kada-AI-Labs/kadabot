@@ -10,6 +10,7 @@ import { workspaceFeedbackStyle, workspaceFeedbackScript } from './workspace-fee
 import { workbenchPreviewScript } from './workbench-preview.js';
 import { productShellMarkup, productMobileMarkup, productSettingsMarkup } from './workbench-product-shell.js';
 import { productPagesMarkup, productPagesStyle, productPagesScript } from './workbench-product-pages.js';
+import { settingsFilterScript } from './workspace-settings.js';
 import { kadaCompanionHeaderMarkup, kadaCompanionScript, kadaCompanionStyle, kadaCompanionSvg } from './kada-companion.js';
 
 export const workbenchPage = String.raw`<!doctype html>
@@ -47,19 +48,6 @@ export const workbenchPage = String.raw`<!doctype html>
     .toolbar .workspace-icon-button { width: 40px; height: 40px; color: var(--ink); }
     .toolbar-mark { display: none; }
     #close-docked { display: none; }
-    .toolbar #refresh { display: none; }
-    #app[data-view=inbox] :is(#refresh, #toggle) { display: inline-grid; }
-    #app[data-view=inbox] :is(#back:disabled, #forward:disabled, #search, #notifications, #settings) { display: none; }
-    #app:is([data-view=new], [data-view=inbox]) .toolbar { padding-inline-start: clamp(18px, 2.4vw, 37px); }
-    #app:is([data-view=new], [data-view=inbox]) .toolbar h1 { grid-column: 1; grid-row: 1; text-align: start; }
-    #app:is([data-view=new], [data-view=inbox]) .toolbar { grid-template-columns: minmax(0, 1fr) auto auto; }
-    #app[data-view=new] .toolbar { background: var(--window-surface); }
-    @media (min-width: 901px) {
-      .toolbar { grid-template-columns: minmax(160px, 1fr) minmax(0, 3fr) minmax(160px, 1fr); }
-      #app[data-view=thread] .toolbar h1 { translate: -2.1vw 0; }
-      #app:is([data-view=new], [data-view=inbox]):not(.sidebar-closed) .toolbar-start { order: 1; justify-self: end; }
-      #app:is([data-view=new], [data-view=inbox]) :is(#back:disabled, #forward:disabled, #search, #notifications) { display: none; }
-    }
     @media (hover: hover) { .subtle:hover:not(:disabled) { background: var(--hover); } }
     .stage {
       --chat-gutter: clamp(20px, 1.8vw, 28px);
@@ -69,11 +57,11 @@ export const workbenchPage = String.raw`<!doctype html>
       --avatar-size: clamp(30px, 2.7vw, 42px);
       --preview-width: clamp(320px, 29.5vw, 454px);
       --preview-inset: clamp(20px, 2.34vw, 36px);
-      --reading-width: 1090px;
+      --reading-width: var(--reading-max-width);
       position: relative; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto;
     }
     .scroll { overflow: auto; min-width: 0; padding: var(--chat-top) var(--chat-gutter) 22px; }
-    .column, .composer, .form-error, .reference { width: min(100%, var(--reading-width, 1090px)); margin-inline: auto; }
+    .column, .composer, .form-error, .reference { width: min(100%, var(--reading-width)); margin-inline: auto; }
     .column { display: flex; flex-direction: column; gap: clamp(20px, 2.55vw, 39px); }
     .message { display: flex; align-items: flex-start; gap: var(--message-gap); }
     .message.user { justify-content: flex-end; }
@@ -349,7 +337,7 @@ export const workbenchPage = String.raw`<!doctype html>
     .queue-actions .queue-stop { color: var(--error); }
     @media (hover: hover) { .queue-pages .subtle:hover:not(:disabled), .queue-actions .subtle:hover:not(:disabled) { background: var(--hover); } }
     @media (min-width: 1000px) {
-      #app[data-docked][data-view=thread] { --window-width: 1400px; --workspace-header-height: 60px; }
+      #app[data-docked][data-view=thread] { --window-width: 1400px; }
       #reference-dialog { inset-block-start: 30px; }
       .stage.preview-open .scroll { margin-inline-end: calc(var(--preview-width) + var(--preview-inset) + 23px); }
       .stage.preview-open .composer-area { margin-inline-end: calc(var(--preview-width) + var(--preview-inset) - 12px); }
@@ -381,14 +369,12 @@ export const workbenchPage = String.raw`<!doctype html>
     }
     @media (max-width: 680px) {
       .kada-desktop:has(.workspace-frame) { --compact-block-gutter: clamp(8px, calc(19vw - 66px), 32px); }
-      #app { --workspace-header-height: 51px; }
       .toolbar { padding-inline: 7px; gap: 3px; }
       .toolbar .workspace-icon-button { width: 32px; height: 44px; }
       .toolbar h1 { font-size: clamp(13px, 2.8vw, 17px); }
       .toolbar-mark { display: flex; align-items: center; gap: 4px; padding: 0 7px 0 4px;
         border-inline-end: 1px solid var(--line); font-size: 14px; line-height: 1; font-weight: 620; }
       .toolbar-mark img { width: 24px; }
-      .toolbar #refresh { display: none; }
       .toolbar-start, .toolbar-end { gap: 0; }
       .stage { --chat-gutter: clamp(14px, 4.8vw, 25px); --avatar-size: 27px; --message-font: 14px; --message-gap: 8px; }
       .stage .column { gap: 18px; }
@@ -441,6 +427,9 @@ export const workbenchPage = String.raw`<!doctype html>
     ${productPagesStyle}
     ${kadaCompanionStyle}
     ${feedViewStyle}
+    .workbench-desktop :is(.overview-heading,.product-page-heading,.followups-heading,.feed-heading) h2 { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+    .workbench-desktop :is(.overview-heading,.product-page-heading) p { margin-top:0; }
+    #app :is(.followups-heading,.feed-heading) { justify-content:flex-end; }
     #app .brief { min-width: 0; width: min(calc(100% - var(--avatar-size) - var(--message-gap)), 620px); box-shadow: none; }
     #app .brief .state-card-head { flex-wrap: wrap; align-items: flex-start; gap: 7px 12px; padding: 0; border: 0; }
     #app .brief .state-card-head h2 { min-width: 0; margin: 0; padding: 0; border: 0; overflow-wrap: anywhere; font-size: 15px; line-height: 1.5; font-weight: 600; }
@@ -519,7 +508,6 @@ export const workbenchPage = String.raw`<!doctype html>
     @media (hover: hover) { #app .composer #voice-input:hover:not(:disabled), .onboarding-dismiss:hover, .onboarding-shortcut:hover { background: var(--hover); color: var(--ink); } }
     @media (prefers-color-scheme: dark) { #app #voice-input[data-recording="true"] { background: color-mix(in srgb, var(--brand) 22%, var(--surface)); } }
     @media (prefers-reduced-motion: reduce) { #app #voice-input[data-recording="true"] { animation: none; } }
-    #app[data-view=inbox] #title { visibility: hidden; }
     #execution-mode-toggle { display: inline-flex; align-items: center; justify-content: center; flex: none; gap: 5px; min-height: 32px; padding: 6px 11px; border: 1px solid var(--line); border-radius: 999px; background: color-mix(in srgb, var(--panel) 82%, transparent); color: var(--muted); font-size: 12px; font-weight: 500; line-height: 1.4; white-space: nowrap; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
     #execution-mode-toggle svg { width: 14px; height: 14px; }
     #execution-mode-toggle[data-mode=direct] svg { color: var(--brand-ink); }
@@ -560,6 +548,8 @@ export const workbenchPage = String.raw`<!doctype html>
   <template id="feed-sliders-icon">${workspaceIcon('sliders')}</template>
   <template id="quicklook-icon">${workspaceIcon('eye')}</template>
   <template id="calendar-icon">${workspaceIcon('calendar')}</template>
+  <template id="back-icon">${workspaceIcon('back')}</template>
+  <template id="refresh-icon">${workspaceIcon('refresh')}</template>
   <template id="forward-icon">${workspaceIcon('forward')}</template>
   <template id="folder-icon">${workspaceIcon('folder')}</template>
   <template id="search-icon">${workspaceIcon('search')}</template>
@@ -583,16 +573,18 @@ export const workbenchPage = String.raw`<!doctype html>
           <button type="button" class="workspace-icon-button" id="back" aria-label="返回上一页" disabled>${workspaceIcon('back')}</button>
           <button type="button" class="workspace-icon-button" id="forward" aria-label="前往下一页" disabled>${workspaceIcon('forward')}</button>
           <button type="button" class="workspace-icon-button" id="toggle" aria-label="切换侧栏" aria-controls="sidebar" aria-expanded="true">${workspaceIcon('pane')}</button>
+          ${kadaCompanionHeaderMarkup}
         </div>
         <h1 id="title">Kada 工作台</h1>
-        ${kadaCompanionHeaderMarkup}
         <div class="toolbar-end">
           <label class="assistant-select" id="assistant-select-label"><span class="sr-only">本次会话助手</span><select id="chat-assistant" aria-label="本次会话助手"><option value="">通用助手</option></select></label>
           <button type="button" id="execution-mode-toggle" aria-label="切换执行模式" hidden></button>
           <button type="button" class="workspace-icon-button" id="voice-call-btn" aria-label="发起实时语音通话" title="实时语音通话" hidden>${workspaceIcon('phone')}</button>
-          <button type="button" class="workspace-icon-button" id="refresh" aria-label="刷新">${workspaceIcon('refresh')}</button>
+          <button type="button" class="workspace-icon-button" id="toolbar-new" aria-label="新对话" title="新对话">${workspaceIcon('new')}</button>
+          <button type="button" class="workspace-icon-button" id="inspector-toggle" aria-label="上下文检查器" aria-controls="quicklook" aria-expanded="false" title="上下文检查器 (⌘.)" hidden>${workspaceIcon('pane')}</button>
+          <button type="button" class="workspace-icon-button" id="refresh" aria-label="刷新" title="刷新" hidden>${workspaceIcon('refresh')}</button>
           <button type="button" class="subtle" id="report-export" popovertarget="report-export-menu" hidden>${workspaceIcon('external')}导出</button>
-          <button type="button" class="workspace-icon-button" id="search" aria-label="搜索会话" aria-haspopup="dialog">${workspaceIcon('search')}</button>
+          <button type="button" class="workspace-icon-button" id="search" aria-label="搜索会话" aria-haspopup="dialog">${workspaceIcon('search')}<kbd id="toolbar-search-shortcut" aria-hidden="true">⌘K</kbd></button>
           <button type="button" class="workspace-icon-button" id="notifications" aria-label="收件箱">${workspaceIcon('bell')}</button>
           <button type="button" class="workspace-icon-button" id="settings" aria-label="项目设置" popovertarget="settings-popover">${workspaceIcon('sliders')}</button>
           <button type="button" class="workspace-icon-button" id="close-docked" aria-label="切回浮动快览" title="切回浮动快览">${workspaceIcon('pane')}</button>
@@ -624,15 +616,29 @@ export const workbenchPage = String.raw`<!doctype html>
           <div id="reference" class="composer-note reference" hidden><span id="reference-name"></span><button type="button" id="reference-remove" aria-label="移除所选文件">${workspaceIcon('close')}</button></div>
           <p id="upload-state" class="composer-note" role="status" hidden></p>
         </div>
-        <dialog class="quicklook workspace-inspector" id="quicklook" aria-labelledby="quicklook-title preview-name">
+        <dialog class="quicklook workspace-inspector" id="quicklook" aria-labelledby="quicklook-title">
           <div class="workspace-inspector-bar">
-            <p id="quicklook-title">快速预览</p>
-            <button type="button" class="subtle" id="open-file">${workspaceIcon('external')}打开</button>
-            <button type="button" class="workspace-icon-button" id="close-quicklook" aria-label="关闭快览" autofocus>${workspaceIcon('close')}</button>
+            <p class="sr-only" id="quicklook-title">上下文检查器</p>
+            <div class="inspector-tabs" role="tablist" aria-label="上下文检查器">
+              <button type="button" role="tab" id="inspector-tab-preview" data-inspector-tab="preview" aria-controls="inspector-preview" aria-selected="true" tabindex="0">快览</button>
+              <button type="button" role="tab" id="inspector-tab-sources" data-inspector-tab="sources" aria-controls="inspector-sources" aria-selected="false" tabindex="-1">依据</button>
+              <button type="button" role="tab" id="inspector-tab-followup" data-inspector-tab="followup" aria-controls="inspector-followup" aria-selected="false" tabindex="-1">跟进</button>
+            </div>
+            <button type="button" class="workspace-icon-button" id="close-quicklook" aria-label="关闭上下文检查器">${workspaceIcon('close')}</button>
           </div>
-          <h2 class="file-preview-title" id="preview-name"></h2>
-          <div class="preview-content" id="preview-content"></div>
-          <p id="preview-history" hidden></p>
+          <section class="inspector-panel inspector-preview" id="inspector-preview" role="tabpanel" aria-labelledby="inspector-tab-preview" tabindex="0">
+            <h2 class="file-preview-title" id="preview-name"></h2>
+            <div class="preview-content" id="preview-content"></div>
+            <p id="preview-history" hidden></p>
+            <div class="inspector-preview-actions"><button type="button" class="subtle" id="open-file" disabled>${workspaceIcon('external')}<span id="open-file-label">打开文件</span></button></div>
+          </section>
+          <section class="inspector-panel inspector-context" id="inspector-sources" role="tabpanel" aria-labelledby="inspector-tab-sources" tabindex="0" hidden>
+            <h2>文件与报告来源</h2><div id="inspector-source-list"></div>
+            <div class="inspector-verification" id="inspector-verification" hidden></div>
+            <p class="inspector-scope">核验范围：只显示本会话已记录的实际文件与交付状态，不自动推断未提供的依据</p>
+            <p class="inspector-scope">已核验表示文件与验收时一致；已读取表示已在此处打开内容，不代表每项结论都已核实。</p>
+          </section>
+          <section class="inspector-panel inspector-context" id="inspector-followup" role="tabpanel" aria-labelledby="inspector-tab-followup" tabindex="0" hidden><h2>会话跟进</h2><div id="inspector-followup-content"></div></section>
         </dialog>
       </section>
       <section id="notices" class="inbox" hidden aria-label="动态"><div class="column" id="inbox-content"></div></section>
@@ -747,6 +753,7 @@ export const workbenchPage = String.raw`<!doctype html>
   <script nonce="__WORKBENCH_NONCE__">
     ${workspaceFeedbackScript}
     ${workspacePopoverScript}
+    ${settingsFilterScript}
     const route = '/workbench';
     const key = 'kada.workbench';
     const byId = id => document.getElementById(id);
@@ -792,6 +799,8 @@ export const workbenchPage = String.raw`<!doctype html>
     let voiceInput;
     let voiceHintTimer;
     let preview;
+    let inspectorTab = 'preview', inspectorDismissed = false, inspectorReport;
+    const inspectorFileStates = new Map();
     const deliveryDate = new Intl.DateTimeFormat('zh-CN', {
       month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
     });
@@ -1046,6 +1055,8 @@ export const workbenchPage = String.raw`<!doctype html>
       const project = byId('sidebar-project');
       project.textContent = directory.workspace.split(/[\\/]/).filter(Boolean).at(-1) || directory.workspace;
       project.title = directory.workspace;
+      byId('product-settings-project').textContent = project.textContent;
+      byId('product-settings-project').title = directory.workspace;
       let colleagues = byId('sidebar-assistants');
       if (!colleagues) {
         colleagues = element('section', '', 'sidebar-assistants');
@@ -1092,11 +1103,7 @@ export const workbenchPage = String.raw`<!doctype html>
       if (focusedThread) threads.querySelector('[data-thread-id="' + CSS.escape(focusedThread) + '"]')?.focus({ preventScroll: true });
       byId('count').textContent = directory.feedUnread || '';
       byId('mobile-navigation').hidden = !token;
-      for (const control of byId('mobile-navigation').querySelectorAll('[data-mobile-view]')) {
-        const active = control.dataset.mobileView === (view === 'chat' || view === 'report' ? 'new' : view);
-        if (active) control.setAttribute('aria-current', 'page');
-        else control.removeAttribute('aria-current');
-      }
+      renderMobileNavigation();
       for (const [id, active] of [['dashboard', view === 'dashboard'], ['inbox', view === 'inbox'], ['new', view === 'chat' && !selected], ['followups',view==='followups']]) {
         if (active) byId(id).setAttribute('aria-current', 'page');
         else byId(id).removeAttribute('aria-current');
@@ -1106,6 +1113,13 @@ export const workbenchPage = String.raw`<!doctype html>
         if (active) byId(id).setAttribute('aria-current','page');
       }
       byId('inbox').setAttribute('data-unread', String(directory.feedUnread ?? 0));
+    }
+    function renderMobileNavigation() {
+      for (const control of document.querySelectorAll('[data-mobile-view]')) {
+        const active = control.dataset.mobileView === (view === 'chat' || view === 'report' ? 'new' : view);
+        if (active) control.setAttribute('aria-current', 'page');
+        else control.removeAttribute('aria-current');
+      }
     }
     ${feedViewScript}
     async function refreshDirectory() {
@@ -1132,12 +1146,15 @@ export const workbenchPage = String.raw`<!doctype html>
       byId('product-settings-view').hidden = name !== 'settings';
       byId('report-back').hidden = name !== 'report';
       byId('report-export').hidden = name !== 'report';
+      byId('toolbar-new').hidden = name !== 'chat';
+      byId('refresh').hidden = !['inbox','dashboard','followups'].includes(name);
+      renderMobileNavigation();
       renderTitle();
       if (narrow.matches) sidebar(false);
       if (directory) renderSidebar();
     }
     function renderTitle() {
-      const title = view === 'dashboard' ? '工作面板' : view === 'report' ? reportView?.data.report.title : view === 'followups' ? '跟进' : view === 'inbox' ? '动态' : view === 'library' ? '资源库' : view === 'ideas' ? '点子' : view === 'settings' ? '设置' : current?.assistant?.name || 'Kada';
+      const title = view === 'dashboard' ? '工作面板' : view === 'report' ? reportView?.data.report.title : view === 'followups' ? '跟进' : view === 'inbox' ? '动态' : view === 'library' ? '资源库' : view === 'ideas' ? '点子' : view === 'settings' ? '设置' : current?.title || current?.assistant?.name || 'Kada';
       const heading = byId('thread-heading');
       heading.hidden = !app.hasAttribute('data-docked') || !selected || view !== 'chat';
       heading.textContent = title;
@@ -1159,6 +1176,7 @@ export const workbenchPage = String.raw`<!doctype html>
       control.title = selected ? '当前会话保留原助手；新对话可重新选择。' : '选择本次新对话的助手';
       byId('assistant-select-label').hidden = !token || view !== 'chat';
       byId('voice-call-btn').hidden = !(token && view === 'chat' && selected && directory?.voiceCallAvailable);
+      byId('inspector-toggle').hidden = view !== 'chat' || !current;
       const modeControl = byId('execution-mode-toggle');
       const mode = selected ? current?.executionMode || executionMode : executionMode;
       const direct = mode === 'direct';
@@ -1223,6 +1241,11 @@ export const workbenchPage = String.raw`<!doctype html>
       if (followupDialog.open) followupDialog.close();
       if (remember) rememberView('settings',null);
       changeView('settings'); updateAddress({view:'settings'});
+    }
+    function filterProductSettings() {
+      const matches = filterSettingsDirectory(byId('product-settings-view'), byId('product-settings-filter').value);
+      byId('product-settings-empty').hidden = matches > 0;
+      byId('product-settings-home-empty').hidden = matches > 0;
     }
     function returnToProductChat() {
       if (view === 'chat') return;
@@ -1944,6 +1967,7 @@ export const workbenchPage = String.raw`<!doctype html>
       syncVoiceInput();
       field.placeholder = current?.userQuestion ? '答复 Kada…' : current ? '继续交代…' : '给 Kada 发消息…';
       syncQuestionChoices();
+      renderInspector();
       syncDockedPreview();
       if (scrollToEnd || pinned) scroll.scrollTop = scroll.scrollHeight;
       else scroll.scrollTop = previousScroll;
@@ -1963,6 +1987,7 @@ export const workbenchPage = String.raw`<!doctype html>
       reportView=undefined;
       if (followupDialog.open) followupDialog.close();
       closePreview();
+      inspectorDismissed = false; inspectorReport = undefined;
       if (remember) rememberView('chat', id);
       selected = id;
       current = undefined;
@@ -2013,7 +2038,13 @@ export const workbenchPage = String.raw`<!doctype html>
       }
       if (preview && !next.files.some(file => file.index === preview.file.index &&
           file.deliveryId === preview.file.deliveryId && file.sha256 === preview.file.sha256)) closePreview();
-      if (JSON.stringify(next) === JSON.stringify(current)) { renderWorkQueue(); return; }
+      if (inspectorReport && !next.files.some(file => file.index === inspectorReport.file.index &&
+          file.deliveryId === inspectorReport.file.deliveryId && file.sha256 === inspectorReport.file.sha256 && file.state === 'verified')) inspectorReport = undefined;
+      for (const file of next.files) {
+        const identity = inspectorFileKey(id, file);
+        if (file.state === 'verified' && inspectorFileStates.get(identity) === 'changed') inspectorFileStates.delete(identity);
+      }
+      if (JSON.stringify(next) === JSON.stringify(current)) { renderWorkQueue(); if (quicklook.open) renderInspector(); return; }
       current = next;
       renderChat(end);
       return true;
@@ -2106,24 +2137,129 @@ export const workbenchPage = String.raw`<!doctype html>
       }
     }
     function closePreview() {
+      inspectorDismissed = true;
       if (quicklook.open) quicklook.close();
+      byId('inspector-toggle').setAttribute('aria-expanded', 'false');
+      byId('stage').classList.remove('preview-open');
+    }
+    function selectInspectorTab(name, focus = false) {
+      inspectorTab = name;
+      for (const tab of quicklook.querySelectorAll('[data-inspector-tab]')) {
+        const active = tab.dataset.inspectorTab === name;
+        tab.setAttribute('aria-selected', String(active)); tab.tabIndex = active ? 0 : -1;
+        byId(tab.getAttribute('aria-controls')).hidden = !active;
+        if (active && focus) tab.focus({ preventScroll: true });
+      }
+    }
+    function openInspector(name = inspectorTab) {
+      inspectorDismissed = false;
+      selectInspectorTab(name); renderInspector();
+      if (!quicklook.open) {
+        if (wide.matches) quicklook.show(); else quicklook.showModal();
+      }
+      byId('stage').classList.toggle('preview-open', wide.matches);
+      byId('inspector-toggle').setAttribute('aria-expanded', 'true');
+    }
+    function toggleInspector() {
+      if (view !== 'chat' || !current || document.querySelector('dialog:modal:not(#quicklook)')) return;
+      if (quicklook.open) { closePreview(); return; }
+      const file = current.files.find(file => file.state === 'verified' && !file.deliveryId) ?? current.files.find(file => file.state === 'verified');
+      if (inspectorTab === 'preview' && file) void showPreview(current.id, file, byId('inspector-toggle'));
+      else {
+        byId('preview-name').textContent = ''; byId('open-file').disabled = true;
+        byId('preview-content').replaceChildren(element('p', '交付文件会显示在这里。也可以查看本会话的依据或跟进。'));
+        openInspector();
+      }
+    }
+    const inspectorFileKey = (id, file) => JSON.stringify([id, file.deliveryId, file.index, file.sha256]);
+    function rememberInspectorFile(record, state) {
+      inspectorFileStates.set(inspectorFileKey(record.id, record.file), state);
+      if (quicklook.open) renderInspector();
+    }
+    function inspectorFiles(task, report, deliveryId) {
+      const files = task.files.map(file => ({ file, name: file.name, note: file.deliveryId ? '历史交付文件' : '本会话记录的文件' }));
+      for (const source of report?.sources || []) {
+        const file = { ...source, ...(deliveryId ? { deliveryId } : {}) };
+        const reference = report.report.sections.flatMap(section => section.sources || []).find(reference => reference.artifact === source.index);
+        const existing = files.find(row => row.file.index === file.index && row.file.deliveryId === file.deliveryId);
+        if (existing) existing.note = reference?.note || '报告引用的来源文件';
+        else files.push({ file, name: source.name || reference?.name || '未提供的来源文件', note: reference?.note || '报告引用的来源文件' });
+      }
+      return files;
+    }
+    function renderInspector() {
+      if (!current) return;
+      const focused = quicklook.contains(document.activeElement) ? document.activeElement.dataset.inspectorAction : undefined;
+      const list = byId('inspector-source-list'); list.replaceChildren();
+      const report = inspectorReport?.id === current.id ? inspectorReport.report : undefined;
+      for (const { file, name, note } of inspectorFiles(current, report, inspectorReport?.file.deliveryId)) {
+        const recorded = inspectorFileStates.get(inspectorFileKey(current.id, file));
+        const state = recorded === 'changed' ? 'changed' : file.state;
+        const row = element('article', '', 'inspector-source'), copy = element('div', '', 'inspector-source-copy');
+        copy.append(element('strong', name), element('small', note)); row.append(icon('file'), copy);
+        const tags = element('div', '', 'inspector-source-tags'), status = element('span', ({ verified: '已核验', changed: '已变化', unverified: '未核验' })[state] || '未提供', 'report-source-status');
+        status.dataset.state = state === 'verified' ? 'verified' : state === 'changed' ? 'changed' : 'unavailable'; tags.append(status);
+        if (state === 'verified' && recorded === 'read') tags.append(element('span', '已读取', 'report-source-status report-source-read'));
+        row.append(tags);
+        if (state === 'verified') {
+          const open = button('快览', () => showPreview(current.id, file, byId('inspector-toggle')));
+          open.dataset.inspectorAction = inspectorFileKey(current.id, file); row.append(open);
+        }
+        list.append(row);
+      }
+      if (!list.childNodes.length) list.append(element('p', '还没有记录的文件或报告来源。交付完成后，可在这里核对实际文件与来源。', 'inspector-empty'));
+      const verification = byId('inspector-verification'); verification.hidden = !current.delivery?.verification;
+      verification.replaceChildren(element('h3', '交付核验记录'), element('p', current.delivery?.verification || ''));
+      const followups = byId('inspector-followup-content'); followups.replaceChildren();
+      const rules = current.followUp ? current.followUp.routines : projectRoutines.filter(rule => rule.sourceId === current.id);
+      for (const rule of rules) {
+        const card = element('article', '', 'inspector-routine'), head = element('div', '', 'inspector-routine-head'), status = element('span', routineStatus(rule), 'report-source-status');
+        status.dataset.state = rule.status === 'scheduled' ? 'verified' : rule.status === 'paused' ? 'unavailable' : 'ended';
+        head.append(element('h3', rule.objective), status); card.append(head);
+        const facts = element('dl', '', 'inspector-facts');
+        const limits = [rule.budget.maxDurationMs / 60000 + ' 分钟'];
+        if (rule.budget.maxEstimatedCostUsd !== null) limits.unshift('US$' + rule.budget.maxEstimatedCostUsd);
+        if (rule.budget.maxTotalTokens) limits.push(rule.budget.maxTotalTokens + ' token');
+        for (const [label, value] of [['频率', scheduleLabel(rule.schedule).split(' · ')[0]], ['时区', rule.schedule.timeZone || '按触发条件'], ['每次上限', limits.join(' · ')]]) {
+          const row = element('div'); row.append(element('dt', label), element('dd', value)); facts.append(row);
+        }
+        card.append(facts);
+        if (rule.status === 'scheduled' && rule.nextRunAt) {
+          const next = element('div', '', 'inspector-next-run'), time = element('time', routineDate(rule.nextRunAt, rule.schedule.timeZone));
+          time.dateTime = new Date(rule.nextRunAt).toISOString(); next.append(icon('calendar'), element('small', '下次运行'), time); card.append(next);
+        } else if (rule.status === 'paused') card.append(element('p', '定时已暂停，原会话与运行记录保留。', 'inspector-paused'));
+        if (rule.canEdit) {
+          const edit = button('编辑日程', () => { const task = current.followUp ? current : routineTask(rule); closePreview(); void editFollowup(task, rule); });
+          edit.prepend(icon('queue-edit')); edit.dataset.inspectorAction = 'edit-' + rule.id; card.append(edit);
+        }
+        followups.append(card);
+      }
+      if (!rules.length) followups.append(element('p', '本会话尚未设置定时跟进。选择日程后，仍需在表单中确认创建。', 'inspector-empty'));
+      const actions = element('div', '', 'inspector-actions');
+      if (!rules.length && current.followUp && !current.archived) {
+        const setup = button('设置定时', () => { const task = current; closePreview(); void openFollowup(task); });
+        setup.prepend(icon('calendar')); setup.dataset.inspectorAction = 'setup'; actions.append(setup);
+      }
+      const all = button('查看全部跟进', () => void openFollowups());
+      all.dataset.inspectorAction = 'all-followups'; actions.append(all); followups.append(actions, element('p', '选择不会创建定时，也不会批准执行。', 'inspector-scope'));
+      if (focused) quicklook.querySelector('[data-inspector-action="' + CSS.escape(focused) + '"]')?.focus({ preventScroll: true });
     }
     function layoutPreview() {
       const active = docked && wide.matches;
       app.toggleAttribute('data-docked', active);
-      byId('quicklook-title').textContent = active ? '交付预览' : '快速预览';
       byId('dock-preview').setAttribute('aria-pressed', String(docked));
       renderTitle();
       syncDockedPreview();
     }
     function togglePreviewLayout() {
       docked = !docked;
+      inspectorDismissed = false;
       layoutPreview();
       if (!docked && !preview) closePreview();
       updateAddress(view === 'inbox' ? { view: 'inbox' } : selected ? { task: selected } : { view: 'new' });
     }
     function syncDockedPreview() {
-      if (!app.hasAttribute('data-docked') || view !== 'chat' || !current || quicklook.open && preview) return;
+      if (!app.hasAttribute('data-docked') || view !== 'chat' || !current || quicklook.open || inspectorDismissed) return;
       const file = current.files.find(file => file.state === 'verified' && !file.deliveryId)
         ?? current.files.find(file => file.state === 'verified');
       const focus = document.activeElement;
@@ -2132,8 +2268,7 @@ export const workbenchPage = String.raw`<!doctype html>
         byId('preview-name').textContent = '';
         byId('open-file').disabled = true;
         byId('preview-content').replaceChildren(element('p', '暂无可预览的交付文件。'));
-        quicklook.show();
-        byId('stage').classList.add('preview-open');
+        openInspector();
       }
       if (focus instanceof HTMLElement && focus !== document.body) focus.focus({ preventScroll: true });
     }
@@ -2167,43 +2302,42 @@ export const workbenchPage = String.raw`<!doctype html>
     }
     byId('toggle').addEventListener('click', () => sidebar(byId('app').classList.contains('sidebar-closed')));
     narrow.addEventListener('change', () => sidebar(!narrow.matches));
-    wide.addEventListener('change', () => { closePreview(); layoutPreview(); });
+    wide.addEventListener('change', () => { closePreview(); inspectorDismissed = false; layoutPreview(); });
     sidebar(!narrow.matches);
     byId('back').addEventListener('click', () => moveNavigation(-1));
     byId('forward').addEventListener('click', () => moveNavigation(1));
     byId('new').addEventListener('click', () => select(null));
-    byId('product-new').addEventListener('click', () => select(null));
+    byId('toolbar-new').addEventListener('click', () => select(null));
+    byId('product-new')?.addEventListener('click', () => select(null));
     byId('product-chat').addEventListener('click',returnToProductChat);
     const isApplePlatform = /Mac|iPhone|iPad|iPod/i.test(navigator.userAgentData?.platform || navigator.platform || navigator.userAgent);
     const searchShortcutText = isApplePlatform ? '⌘K' : 'Ctrl K';
     const searchShortcutEl = byId('search-shortcut');
     if (searchShortcutEl) searchShortcutEl.textContent = searchShortcutText;
+    byId('toolbar-search-shortcut').textContent = searchShortcutText;
     const searchShortcutLabel = isApplePlatform ? '⌘K' : 'Ctrl+K';
+    byId('inspector-toggle').title = '上下文检查器 (' + (isApplePlatform ? '⌘.' : 'Ctrl+.') + ')';
+    byId('inspector-toggle').setAttribute('aria-keyshortcuts', isApplePlatform ? 'Meta+.' : 'Control+.');
     byId('product-search')?.setAttribute('title', '搜索 (' + searchShortcutLabel + ')');
     byId('search')?.setAttribute('title', '搜索会话 (' + searchShortcutLabel + ')');
-    byId('product-search').addEventListener('click',()=>byId('search').click());
+    byId('product-search')?.addEventListener('click',()=>byId('search').click());
     byId('context-search').addEventListener('input',renderSidebar);
     byId('product-ideas').addEventListener('click',()=>openProductPage('ideas'));
     byId('product-library').addEventListener('click',()=>openProductPage('library'));
     byId('product-settings').addEventListener('click',()=>openProductSettings());
+    byId('product-settings-filter').addEventListener('input',filterProductSettings);
     byId('open-product-settings').addEventListener('click',()=>{byId('settings-popover').hidePopover();openProductSettings();});
     byId('open-dashboard').addEventListener('click',()=>{byId('settings-popover').hidePopover();void openOverview();});
     byId('open-followups').addEventListener('click',()=>{byId('settings-popover').hidePopover();void openFollowups();});
-    for (const control of byId('mobile-navigation').querySelectorAll('[data-mobile-view]')) control.addEventListener('click', () => {
+    for (const control of document.querySelectorAll('[data-mobile-view]')) control.addEventListener('click', () => {
       const destination = control.dataset.mobileView;
       if (destination === 'tasks') void openLink('workboard');
       else if (destination === 'dashboard') void openOverview();
       else if (destination === 'followups') void openFollowups();
       else if (destination === 'inbox') openInbox();
+      else if (destination === 'settings') openProductSettings();
       else if (['library','ideas'].includes(destination)) void openProductPage(destination);
-      else if (view !== 'chat') {
-        closePreview();
-        rememberView('chat', selected || null);
-        changeView('chat');
-        updateAddress(selected ? { task: selected } : { view: 'new' });
-        renderChat();
-        if (selected) void refreshTask(selected, selectionVersion).catch(failure => error(failure.message));
-      }
+      else returnToProductChat();
     });
     byId('inbox').addEventListener('click', () => openInbox());
     byId('notifications').addEventListener('click', () => openInbox());
@@ -2333,22 +2467,37 @@ export const workbenchPage = String.raw`<!doctype html>
       if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) { event.preventDefault(); byId('compose').requestSubmit(); }
     });
     byId('close-quicklook').addEventListener('click', closePreview);
+    byId('inspector-toggle').addEventListener('click', toggleInspector);
+    for (const tab of quicklook.querySelectorAll('[data-inspector-tab]')) {
+      tab.addEventListener('click', () => selectInspectorTab(tab.dataset.inspectorTab));
+      tab.addEventListener('keydown', event => {
+        const tabs = [...quicklook.querySelectorAll('[data-inspector-tab]')], index = tabs.indexOf(tab);
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+        event.preventDefault();
+        const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+        selectInspectorTab(tabs[next].dataset.inspectorTab, true);
+      });
+    }
     document.addEventListener('keydown', event => {
+      if (!event.defaultPrevented && !event.isComposing && (isApplePlatform ? event.metaKey : event.ctrlKey) && !event.altKey && !event.shiftKey && event.key === '.' && view === 'chat' && current) {
+        event.preventDefault(); toggleInspector(); return;
+      }
       if (!event.defaultPrevented && !event.isComposing && (event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === 'k') {
         event.preventDefault(); byId('search').click(); return;
       }
       if (!event.defaultPrevented && event.key === 'Escape' && searchDialog.open) {
         event.preventDefault(); searchDialog.close(); return;
       }
-      if (!event.defaultPrevented && event.key === 'Escape' && quicklook.open && !app.hasAttribute('data-docked') && !quicklook.matches(':modal') &&
-          !byId('settings-popover').matches(':popover-open') && !byId('reference-dialog').open &&
-          !searchDialog.open && !queueEditDialog.open) closePreview();
+      if (!event.defaultPrevented && event.key === 'Escape' && quicklook.open && !quicklook.matches(':modal') && !followupDialog.open &&
+          !document.querySelector('dialog:modal, [popover]:popover-open')) { event.preventDefault(); closePreview(); }
     });
     quicklook.addEventListener('close', () => {
       if (quicklook.open) return;
-      const anchor = preview?.anchor;
+      const anchor = preview?.anchor || byId('inspector-toggle');
+      inspectorDismissed = true;
       preview = undefined;
       byId('stage').classList.remove('preview-open');
+      byId('inspector-toggle').setAttribute('aria-expanded', 'false');
       byId('preview-content').replaceChildren();
       byId('preview-history').hidden = true;
       if (anchor?.isConnected && view === 'chat') anchor.focus();
