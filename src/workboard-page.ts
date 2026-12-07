@@ -17,7 +17,6 @@ export const workboardPage = String.raw`<!doctype html>
     ${workboardStyle}
     ${workspaceFeedbackStyle}
     .board-main .card[data-priority=urgent] .card-priority { background: var(--error-bg); color: var(--error); }
-    @media (min-width: 681px) { .board-identity h1 { display: none; } }
   </style>
 </head>
 <body class="kada-desktop kada-controls light-workspace product-ui">
@@ -43,7 +42,7 @@ export const workboardPage = String.raw`<!doctype html>
       <header class="workspace-toolbar board-toolbar">
         <div class="board-identity">
           <button id="toggle" class="workspace-icon-button" type="button" aria-label="切换侧栏" aria-controls="sidebar" aria-expanded="true"><svg class="workspace-icon board-pane-icon" aria-hidden="true"><use href="#i-pane"/></svg><svg class="workspace-icon board-menu-icon" aria-hidden="true"><use href="#i-board-menu"/></svg></button>
-          <h1>我的任务</h1>${workspaceIcon('folder')}<p id="project"></p>
+          <h1>我的任务</h1><span class="board-project-pill">${workspaceIcon('folder')}<span id="project"></span></span>
         </div>
         <div id="toolbar" hidden>
           <div class="board-view" role="group" aria-label="看板视图">
@@ -56,13 +55,16 @@ export const workboardPage = String.raw`<!doctype html>
           </div>
         </div>
       </header>
-      <div class="board-heading"><div><h2>我的任务</h2><p>把要做的事交给 Kada，随时回来查看进展。</p></div><label class="board-search">${workspaceIcon('search')}<input id="task-search" type="search" placeholder="搜索任务" aria-label="搜索任务"></label></div>
-      <nav class="board-filters" aria-label="任务筛选" id="task-filters">
-        <button type="button" data-filter="all" aria-pressed="true">全部<small id="filter-all">0</small></button>
-        <button type="button" data-filter="open" aria-pressed="false">待办<small id="filter-open">0</small></button>
-        <button type="button" data-filter="parked" aria-pressed="false">搁置<small id="filter-parked">0</small></button>
-        <button type="button" data-filter="done" aria-pressed="false">已完成<small id="filter-done">0</small></button>
-      </nav>
+      <div class="board-heading"><div><h2>我的任务</h2><p>把要做的事交给 Kada，随时回来查看进展。</p></div></div>
+      <div class="board-tools">
+        <nav class="board-filters" aria-label="任务筛选" id="task-filters">
+          <button type="button" data-filter="all" aria-pressed="true">全部<small id="filter-all">0</small></button>
+          <button type="button" data-filter="open" aria-pressed="false">待办<small id="filter-open">0</small></button>
+          <button type="button" data-filter="parked" aria-pressed="false">搁置<small id="filter-parked">0</small></button>
+          <button type="button" data-filter="done" aria-pressed="false">已完成<small id="filter-done">0</small></button>
+        </nav>
+        <label class="board-search">${workspaceIcon('search')}<input id="task-search" type="search" placeholder="搜索任务" aria-label="搜索任务"></label>
+      </div>
       <p id="status" role="status">正在打开看板</p>
       <button id="save-retry" class="save-recovery" type="button" hidden>确认保存结果</button>
       <div id="deadline-controls" class="actions" hidden>

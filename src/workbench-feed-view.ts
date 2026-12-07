@@ -3,17 +3,18 @@
 // File previews reuse Kada's verified artifact identity and existing quicklook.
 export const feedViewStyle = String.raw`
   #notices.inbox { min-width: 0; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 0; background: var(--inspector-bg); scrollbar-gutter: stable; }
-  #notices #inbox-content { box-sizing: border-box; width: 100%; max-width: 680px; margin-inline: auto; padding: 38px 24px 64px; display: block; }
-  #notices .feed-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 30px; }
-  #notices .feed-heading h2 { margin: 0; font-size: 30px; line-height: 1.3; font-weight: 650; letter-spacing: -.035em; }
-  #notices .feed-settings-button { display: grid; place-items: center; flex: none; width: 42px; height: 42px; border: 1px solid var(--line); border-radius: 50%; background: color-mix(in srgb, var(--surface) 78%, transparent); color: var(--ink); box-shadow: var(--card-shadow); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
-  #notices .feed-settings-button svg { width: 18px; height: 18px; }
+  #notices #inbox-content { box-sizing: border-box; width: 100%; max-width: var(--content-max-width); margin-inline: auto; padding: 24px 32px 48px; display: block; }
+  #notices .feed-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+  #notices .feed-heading h2 { margin: 0; font-size: 22px; line-height: 1.3; font-weight: 650; letter-spacing: -.02em; }
+  #notices .feed-subtitle { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.55; }
+  #notices .feed-settings-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none; min-height: 34px; padding: 6px 12px; border: 1px solid var(--control-line); border-radius: var(--control-radius); background: var(--surface); color: var(--ink); font-size: 13px; font-weight: 500; box-shadow: var(--card-shadow); }
+  #notices .feed-settings-button svg { width: 15px; height: 15px; color: var(--muted); }
   #notices .feed-discuss svg { width: 15px; height: 15px; }
-  #notices .feed-day + .feed-day { margin-top: 28px; }
-  #notices .feed-day-title { margin: 0 0 4px; color: var(--muted); font-size: 12px; line-height: 1.7; font-weight: 550; }
-  #notices .feed-post { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; padding-block: 20px; min-width: 0; }
-  #notices .feed-post + .feed-post { border-top: 1px solid var(--line); }
-  #notices .feed-post-emoji { display: grid; place-items: center; width: 34px; height: 34px; margin-top: 2px; border-radius: 11px; background: var(--panel); font-size: 19px; }
+  #notices .feed-day + .feed-day { margin-top: 24px; }
+  #notices .feed-day-title { margin: 0 0 10px 4px; color: var(--muted); font-size: 12px; line-height: 1.6; font-weight: 600; letter-spacing: .02em; }
+  #notices .feed-post { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 14px; padding: 18px 20px; min-width: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: var(--card-shadow); }
+  #notices .feed-post + .feed-post { margin-top: 12px; }
+  #notices .feed-post-emoji { display: grid; place-items: center; width: 36px; height: 36px; margin-top: 1px; border-radius: 10px; background: var(--panel); font-size: 18px; }
   #notices .feed-post-content { min-width: 0; }
   #notices .feed-post-head { display: grid; grid-template-columns: minmax(0, 1fr) auto 32px; align-items: center; gap: 8px; min-width: 0; }
   #notices .feed-post-head h4 { margin: 0; color: var(--ink); font-size: 15px; font-weight: 600; line-height: 1.55; overflow-wrap: anywhere; }
@@ -35,11 +36,11 @@ export const feedViewStyle = String.raw`
   #notices .feed-menu-options { position: absolute; inset: 40px 0 auto auto; z-index: 8; box-sizing: border-box; width: min(184px, calc(100vw - 86px)); padding: 5px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--dialog-shadow); }
   #notices .feed-menu-options button { display: block; width: 100%; min-height: 40px; padding: 8px 10px; border-radius: 7px; color: var(--ink); font-size: 12px; text-align: start; }
   #notices .feed-notice { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; color: var(--muted); font-size: 12px; line-height: 1.7; overflow-wrap: anywhere; }
-  #notices .feed-empty { display: grid; justify-items: start; gap: 13px; padding: 30px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
-  #notices .feed-empty-emoji { font-size: 27px; }
-  #notices .feed-empty h3 { margin: 0; font-size: 17px; font-weight: 600; }
-  #notices .feed-empty p { color: var(--muted); font-size: 14px; line-height: 1.8; }
-  #notices .feed-empty-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+  #notices .feed-empty { display: grid; align-content: center; justify-items: center; text-align: center; min-height: 320px; gap: 10px; padding: 48px 28px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: var(--card-shadow); }
+  #notices .feed-empty-emoji { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); font-size: 22px; }
+  #notices .feed-empty h3 { margin: 4px 0 0; font-size: 16px; font-weight: 600; }
+  #notices .feed-empty p { max-width: 420px; color: var(--muted); font-size: 13px; line-height: 1.65; }
+  #notices .feed-empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
   :is(#notices, .feed-settings-modal) .feed-button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; box-sizing: border-box; min-height: 42px; padding: 9px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font-size: 13px; font-weight: 500; line-height: 1.5; }
   :is(#notices, .feed-settings-modal) .feed-button-primary { border-color: transparent; background: var(--brand); color: var(--primary-fg, white); }
   :is(#notices, .feed-settings-modal) button:disabled { cursor: default; opacity: .6; }
@@ -87,7 +88,8 @@ export const feedViewStyle = String.raw`
     #notices .feed-post-time { grid-column: 1; grid-row: 2; }
     #notices .feed-menu { grid-column: 2; grid-row: 1 / span 2; align-self: start; }
     #notices :is(.feed-settings-button, .feed-like, .feed-discuss, .feed-more, .feed-menu-options button), :is(#notices, .feed-settings-modal) .feed-button { min-height: 44px; }
-    #notices :is(.feed-more, .feed-settings-button) { width: 44px; height: 44px; }
+    #notices :is(.feed-more) { width: 44px; height: 44px; }
+    #notices .feed-settings-button { min-height: 44px; }
     #notices .feed-menu-options { inset-block-start: 44px; }
     #notices .feed-source { min-height: 44px; }
     #notices .feed-empty { padding: 24px 20px; }
@@ -319,10 +321,10 @@ export const feedViewScript = String.raw`
       closeFeedMenu();
       const heading = element('header', '', 'feed-heading');
       const settings = button('', () => void openFeedSettings(), 'feed-settings-button');
-      settings.append(icon('feed-sliders'));
+      settings.append(icon('feed-sliders'), element('span', '关注偏好'));
       settings.dataset.feedKey = 'settings'; settings.setAttribute('aria-label', '设置关注偏好');
       settings.setAttribute('aria-haspopup', 'dialog'); settings.setAttribute('aria-controls', 'feed-settings-dialog');
-      heading.append(element('h2', '动态'), settings);
+      heading.append(element('h2', '动态'), element('p', '定时产出、每日简报与交付进展会自动汇总在这里。', 'feed-subtitle'), settings);
       const list = element('div', '', 'feed-stream'); list.id = 'feed-stream';
       const days = new Map();
       for (const post of [...feedPosts].sort((a, b) => b.createdAt - a.createdAt)) {

@@ -214,7 +214,7 @@ export const workbenchBrandStyle = String.raw`
   .workbench-desktop #reference-dialog :is(label,input,button) { font-size: 14px; min-height: 36px; }
   .workbench-desktop .followup-choices h2 { font-size: 16px; }
   .workbench-desktop .followup-option label { font-size: 14px; }
-  .workbench-desktop .followups-layout { grid-template-columns: minmax(0,1.4fr) minmax(235px,1fr); gap: 23px; }
+  .workbench-desktop .followups-layout { grid-template-columns: minmax(360px,440px) minmax(0,1fr); gap: 0; }
   .workbench-desktop .followups-heading h2, .workbench-desktop .followups-inspector h2 { font-size: 22px; }
   .workbench-desktop .followups-heading button, .workbench-desktop .followups-tabs button, .workbench-desktop .followups-search input { font-size: 13px; }
   .workbench-desktop .followups-row { grid-template-columns: 23px minmax(0,1fr) auto 16px; gap: 6px 10px; padding-inline: 6px; }
@@ -280,10 +280,9 @@ export const workbenchBrandStyle = String.raw`
     .workbench-desktop .brief .actions button, .workbench-desktop .question-choice { min-height: 44px; }
     .workbench-desktop .file-row { flex-wrap: wrap; }
     .workbench-desktop .composer-area { padding-bottom: 15px; }
-    .workbench-desktop .followups-layout { grid-template-columns: 1fr; }
-    .workbench-desktop .followups-view { padding: 16px 16px 24px; }
-    .workbench-desktop .followups-layout { min-height: 0; gap: 0; }
-    .workbench-desktop .followups-heading { justify-content: end; margin-bottom: 15px; }
+    .workbench-desktop .followups-layout { grid-template-columns: 1fr; min-height: 0; gap: 0; }
+    .workbench-desktop .followups-view { padding: 0; }
+    .workbench-desktop .followups-heading { justify-content: space-between; margin-bottom: 14px; }
     .workbench-desktop .followups-heading h2 { display: none; }
     .workbench-desktop .followups-heading button { min-height: 44px; font-size: 13px; padding-inline: 14px; }
     .workbench-desktop .followups-tabs { gap: 0; padding: 3px; border-radius: 10px; }

@@ -428,8 +428,7 @@ export const workbenchPage = String.raw`<!doctype html>
     ${kadaCompanionStyle}
     ${feedViewStyle}
     .workbench-desktop :is(.overview-heading,.product-page-heading,.followups-heading,.feed-heading) h2 { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
-    .workbench-desktop :is(.overview-heading,.product-page-heading) p { margin-top:0; }
-    #app :is(.followups-heading,.feed-heading) { justify-content:flex-end; }
+    .workbench-desktop :is(.overview-heading,.product-page-heading,.followups-heading,.feed-heading) p { margin-top:0; }
     #app .brief { min-width: 0; width: min(calc(100% - var(--avatar-size) - var(--message-gap)), 620px); box-shadow: none; }
     #app .brief .state-card-head { flex-wrap: wrap; align-items: flex-start; gap: 7px 12px; padding: 0; border: 0; }
     #app .brief .state-card-head h2 { min-width: 0; margin: 0; padding: 0; border: 0; overflow-wrap: anywhere; font-size: 15px; line-height: 1.5; font-weight: 600; }

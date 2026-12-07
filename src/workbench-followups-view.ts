@@ -1,10 +1,13 @@
 export const followupsViewStyle = String.raw`
-  #followups-view { min-height: 0; overflow: auto; padding: 28px 30px 40px; color: var(--ink, CanvasText); }
-  #followups-view .followups-layout { width: min(100%, 1040px); margin-inline: auto; display: grid; grid-template-columns: minmax(0,1fr) minmax(280px,340px); align-items: start; min-height: 100%; gap: 20px; }
-  #followups-view .followups-main, #followups-inspector { min-width: 0; border: 1px solid var(--line, GrayText); border-radius: var(--panel-radius, 12px); padding: 20px; background: var(--surface, Canvas); }
-  #followups-view .followups-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
-  #followups-view .followups-heading h2 { margin: 0; font-size: 22px; font-weight: 650; line-height: 1.3; letter-spacing: -.02em; }
-  #followups-view .followups-heading button { flex: none; min-height: 34px; padding: 6px 13px; font-size: 13px; }
+  #followups-view { display: flex; flex-direction: column; min-height: 0; height: 100%; overflow: hidden; padding: 0; background: var(--inspector-bg, var(--surface, Canvas)); color: var(--ink, CanvasText); }
+  #followups-view .followups-layout { flex: 1; min-height: 0; width: 100%; margin: 0; display: grid; grid-template-columns: minmax(360px,440px) minmax(0,1fr); align-items: stretch; gap: 0; }
+  #followups-view .followups-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow-y: auto; border: 0; border-right: 1px solid var(--line, GrayText); border-radius: 0; padding: 18px 20px 28px; background: var(--surface, Canvas); }
+  #followups-inspector { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow-y: auto; border: 0; border-radius: 0; padding: 28px 36px 40px; background: var(--inspector-bg, var(--surface, Canvas)); }
+  #followups-view .followups-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  #followups-view .followups-heading h2 { margin: 0; font-size: 20px; font-weight: 650; line-height: 1.3; letter-spacing: -.02em; }
+  #followups-view .followups-subtitle { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted, GrayText); }
+  #followups-view .followups-heading button { flex: none; min-height: 34px; padding: 6px 13px; font-size: 13px; font-weight: 600; border-radius: var(--control-radius, 8px); }
+  #followups-list { flex: 1; display: flex; flex-direction: column; min-height: 0; }
   #followups-view button.primary, #new-followup-dialog button.primary { background: var(--primary, CanvasText); color: var(--primary-fg, Canvas); border-color: var(--primary, CanvasText); }
   #followups-view .followups-tabs { display: flex; gap: 3px; padding: 3px; border: 1px solid var(--line, GrayText); border-radius: var(--control-radius, 8px); background: var(--panel, Canvas); }
   #followups-view .followups-tabs button { flex: 1; min-width: 0; min-height: 30px; padding: 5px 8px; border: 1px solid transparent; border-radius: 6px; background: transparent; font-size: 13px; font-weight: 500; color: var(--muted, GrayText); white-space: nowrap; }
@@ -29,7 +32,7 @@ export const followupsViewStyle = String.raw`
   #followups-view .followups-state:is([data-status=cancelled],[data-status=completed]) { background: transparent; border-color: var(--control-line, GrayText); color: var(--muted, GrayText); }
   #followups-view .followups-next { display: flex; flex-wrap: wrap; gap: 2px 6px; grid-column: 2 / 4; grid-row: 2; min-width: 0; padding: 0; border: 0; font-size: 12px; line-height: 1.5; font-variant-numeric: tabular-nums; color: var(--muted, GrayText); overflow-wrap: anywhere; }
   #followups-view .followups-next-time { font-variant-numeric: tabular-nums; }
-  #followups-inspector { background: var(--inspector-bg, var(--surface, Canvas)); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+  #followups-inspector { background: var(--inspector-bg, var(--surface, Canvas)); }
   #followups-view .followups-detail-heading { display: flex; align-items: start; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
   #followups-view .followups-inspector h2 { flex: 1; min-width: 0; margin: 0; font-size: 18px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
   #followups-view .followups-inspector > p { margin: 0; font-size: 13px; line-height: 1.65; color: var(--muted, GrayText); overflow-wrap: anywhere; }
@@ -58,9 +61,14 @@ export const followupsViewStyle = String.raw`
   #followups-view .followups-run small { font-size: 12px; color: var(--muted, GrayText); }
   #followups-view .followups-run[data-status=completed] small { color: var(--mint-ink, var(--ink, CanvasText)); }
   #followups-view .followups-report-link { min-height: 30px; padding: 4px 0 4px 8px; border: 0; background: transparent; color: var(--link, LinkText); font-size: 12px; white-space: nowrap; }
-  #followups-view .followups-empty { padding: 24px 10px; color: var(--muted, GrayText); font-size: 13px; line-height: 1.65; }
+  #followups-view .followups-empty { flex: 1; display: grid; align-content: center; justify-items: center; text-align: center; gap: 8px; padding: 48px 20px; color: var(--muted, GrayText); font-size: 13px; line-height: 1.65; }
+  #followups-view .followups-empty-icon { display: grid; place-items: center; width: 46px; height: 46px; border: 1px solid var(--line, GrayText); border-radius: 12px; background: var(--panel, Canvas); color: var(--muted, GrayText); margin-bottom: 4px; }
+  #followups-view .followups-empty-icon svg { width: 20px; height: 20px; }
+  #followups-view .followups-empty strong { color: var(--ink, CanvasText); font-size: 15px; font-weight: 600; }
+  #followups-view .followups-empty p { margin: 0; max-width: 300px; }
+  #followups-view .followups-empty button { margin-top: 6px; min-height: 34px; padding: 6px 14px; border: 1px solid var(--control-line, GrayText); border-radius: var(--control-radius, 8px); background: var(--surface, Canvas); color: var(--ink, CanvasText); font-size: 13px; font-weight: 500; }
   #followups-view .followups-mobile-back { display: none; }
-  #followups-error { color: var(--error, CanvasText); margin-bottom: 12px; font-size: 13px; }
+  #followups-error { color: var(--error, CanvasText); margin: 12px 20px 0; font-size: 13px; }
   #new-followup-dialog { background: var(--surface, Canvas); color: var(--ink, CanvasText); }
   #new-followup-title { font-size: 18px; font-weight: 600; }
   #new-followup-dialog label { display: block; margin-block: 14px 8px; font-size: 13px; }
@@ -72,7 +80,7 @@ export const followupsViewStyle = String.raw`
     #followups-view button.primary:hover, #new-followup-dialog button.primary:hover { background: var(--primary-hover, var(--primary, CanvasText)); }
     #followups-view .followups-report-link:hover { text-decoration: underline; }
   }
-  @media (max-width: 1100px) { #followups-view .followups-layout { grid-template-columns: minmax(0,1fr); } }
+  @media (max-width: 900px) { #followups-view .followups-layout { grid-template-columns: minmax(0,1fr); } #followups-view .followups-main { border-right: 0; } #followups-inspector { display: none; } #followups-view[data-detail] .followups-main { display: none; } #followups-view[data-detail] .followups-inspector { display: flex; } }
   @media (min-width: 760px) {
     #followups-view .followups-copy { grid-row: 1 / span 2; }
     #followups-view .followups-next { grid-column: 3; justify-content: end; justify-self: end; max-width: 170px; text-align: end; }
@@ -107,7 +115,7 @@ export const followupsViewMarkup = String.raw`
   <section id="followups-view" class="followups-view" hidden aria-label="跟进">
     <p id="followups-error" role="alert" hidden></p>
     <div class="followups-layout">
-      <section class="followups-main"><div class="followups-heading"><h2>跟进</h2><button class="primary" id="new-followup" type="button">新建跟进</button></div>
+      <section class="followups-main"><div class="followups-heading"><h2>跟进</h2><p class="followups-subtitle">按周期自动核对进展并同步结果</p><button class="primary" id="new-followup" type="button">新建跟进</button></div>
         <nav class="followups-tabs" id="followups-tabs" aria-label="跟进状态"></nav>
         <label class="followups-search"><span id="followups-search-icon"></span><input type="search" id="followups-search" placeholder="搜索跟进" aria-label="搜索跟进"></label>
         <div id="followups-list"></div>
@@ -178,21 +186,22 @@ export const followupsViewScript = String.raw`
       }
       if (!rows.length) {
         const empty = element('div', '', 'followups-empty');
+        const badge = element('span', '', 'followups-empty-icon'); badge.append(icon(query ? 'search' : 'calendar'));
+        empty.append(badge, element('strong', query ? '没有匹配的跟进' : projectRoutines.length ? '当前状态下没有跟进' : '还没有设置跟进'));
         empty.append(element('p', query ? '没有找到“' + byId('followups-search').value.trim() + '”相关的跟进。'
-          : projectRoutines.length ? '当前状态下没有跟进。' : '还没有设置跟进。'));
+          : projectRoutines.length ? '切换到其他状态标签，或清除筛选条件。' : '先开始一个对话，再为它安排周期性定时跟进。'));
         if (query || routineFilter !== 'all') empty.append(button('清除筛选', () => {
           routineFilter = 'all'; byId('followups-search').value = ''; renderFollowups(); void loadRoutineInspector();
         }, 'subtle'));
-        else {
-          if (!directory.threads.length) empty.append(element('p', '先开始一个对话，再为它设置定时跟进。'));
-          empty.append(button(directory.threads.length ? '新建跟进' : '开始新对话', () => byId('new-followup').click(), 'subtle'));
-        }
         list.append(empty);
       }
       const rule = projectRoutines.find(rule => rule.id === selectedRoutine);
       if (!rule) {
         delete byId('followups-view').dataset.detail;
-        byId('followups-inspector').replaceChildren(element('p', '选择一项跟进查看详情。', 'followups-empty'));
+        const emptyDetail = element('div', '', 'followups-empty');
+        const badge = element('span', '', 'followups-empty-icon'); badge.append(icon('calendar'));
+        emptyDetail.append(badge, element('strong', '选择一项跟进查看详情'), element('p', '点击左侧列表中的任意跟进，查看日程、预算与历史运行记录。'));
+        byId('followups-inspector').replaceChildren(emptyDetail);
       }
     }
     function routineTask(rule) { return { id: rule.sourceId, title: rule.sourceTitle, followUp: { executor: rule.executor, routines: [rule] }, delivery: null }; }

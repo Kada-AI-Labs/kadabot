@@ -5,14 +5,15 @@ export const workboardStyle = String.raw`
   ${lightWorkspaceStyle}
   ${productThemeStyle}
   ${productRailStyle}
-  .board-window { --board-inset: 28px; --board-content-width: 1040px; --board-detail-width: 320px; }
+  .board-window { --board-inset: 32px; --board-content-width: 960px; --board-detail-width: 340px; }
   .light-workspace .board-window .workspace-sidebar { background: var(--sidebar, var(--surface, Canvas)); backdrop-filter: blur(18px) saturate(1.3); }
-  .board-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--surface, Canvas); color: var(--ink, CanvasText); font-size: 14px; }
+  .board-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--inspector-bg, var(--surface, Canvas)); color: var(--ink, CanvasText); font-size: 14px; }
   .board-toolbar { display:flex; flex:none; align-items:center; justify-content:space-between; min-height:var(--toolbar-height); gap:12px; padding:0 20px; padding-inline-end:calc(20px + var(--desktop-controls-inset)); border-bottom:1px solid var(--line, GrayText); background:var(--toolbar, var(--surface, Canvas)); -webkit-backdrop-filter:blur(18px) saturate(1.3); backdrop-filter:blur(18px) saturate(1.3); }
   .board-identity, #toolbar, .actions, .board-actions { display: flex; align-items: center; gap: 9px; }
-  .board-identity { min-width: 0; }
+  .board-identity { min-width: 0; gap: 10px; }
   .board-identity h1 { margin: 0; font-size: 15px; font-weight: 600; white-space: nowrap; }
-  .board-identity > svg { width: 15px; height: 15px; margin-left: 7px; color: var(--muted, GrayText); }
+  .board-project-pill { display: inline-flex; align-items: center; gap: 5px; min-width: 0; max-width: 220px; padding: 3px 9px; border: 1px solid var(--line, GrayText); border-radius: 999px; background: var(--panel, Canvas); color: var(--muted, GrayText); font-size: 12px; line-height: 1.4; }
+  .board-project-pill > svg { width: 13px; height: 13px; flex: none; color: var(--muted, GrayText); }
   #project { font-size: 12px; color: var(--muted, GrayText); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #toolbar { justify-content: end; }
   .board-view { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid var(--line, GrayText); border-radius: var(--control-radius, 8px); background: var(--panel, Canvas); }
@@ -24,19 +25,20 @@ export const workboardStyle = String.raw`
   #board-menu { --popover-top: 60px; }
   .action { white-space: nowrap; }
   button.quiet { border-color: transparent; background: transparent; }
-  .board-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; width: min(100%, calc(var(--board-content-width) + var(--board-inset) * 2)); margin-inline: auto; padding: 24px var(--board-inset) 18px; }
-  .board-heading h2 { font-size: 22px; font-weight: 650; line-height: 1.3; letter-spacing: -.02em; margin: 0 0 7px; }
-  .board-heading p { color: var(--muted, GrayText); font-size: 12px; margin: 0; }
-  .board-search { display: flex; align-items: center; gap: 7px; min-height: 34px; border: 1px solid var(--control-line, GrayText); border-radius: var(--control-radius, 8px); background: var(--panel, Canvas); padding: 6px 10px; max-width: 230px; box-shadow: inset 0 1px 2px color-mix(in srgb, var(--ink, CanvasText) 4%, transparent); }
+  .board-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: min(100%, calc(var(--board-content-width) + var(--board-inset) * 2)); margin-inline: auto; padding: 24px var(--board-inset) 18px; }
+  .board-heading h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
+  .board-heading p { color: var(--muted, GrayText); font-size: 13.5px; line-height: 1.55; margin: 0; }
+  .board-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; width: min(100%, calc(var(--board-content-width) + var(--board-inset) * 2)); margin: 0 auto 20px; padding-inline: var(--board-inset); }
+  .board-search { display: flex; align-items: center; gap: 8px; min-height: 34px; border: 1px solid var(--control-line, GrayText); border-radius: var(--control-radius, 8px); background: var(--surface, Canvas); padding: 6px 10px; width: 260px; max-width: 100%; box-shadow: inset 0 1px 2px color-mix(in srgb, var(--ink, CanvasText) 4%, transparent); }
   .board-search .workspace-icon { width: 15px; height: 15px; color: var(--muted, GrayText); }
   .board-search input { min-width: 0; width: 100%; border: 0; background: transparent; color: var(--ink, CanvasText); font-size: 13px; line-height: 1.5; padding: 0; }
   .board-search input::placeholder { color: var(--muted, GrayText); opacity: 1; }
   .board-search:focus-within { outline: 2px solid var(--focus, Highlight); outline-offset: 2px; }
   .board-search input:focus-visible { outline: none; }
-  .board-filters { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; width: min(calc(100% - var(--board-inset) * 2), var(--board-content-width)); margin-inline: auto; padding: 0 0 12px; border-bottom: 1px solid var(--line, GrayText); }
-  .board-filters button { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; border: 1px solid transparent; border-radius: 999px; background: transparent; color: var(--muted, GrayText); padding: 5px 10px; font-size: 13px; white-space: nowrap; }
-  .board-filters button[aria-pressed=true] { color: var(--brand-ink, var(--ink, CanvasText)); background: var(--brand-soft, var(--panel, Canvas)); font-weight: 600; border-color: var(--brand-border, var(--line, GrayText)); }
-  .board-filters small { font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; }
+  .board-filters { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 3px; padding: 3px; border: 1px solid var(--line, GrayText); border-radius: 9px; background: var(--panel, Canvas); }
+  .board-filters button { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--muted, GrayText); padding: 4px 12px; font-size: 13px; font-weight: 500; white-space: nowrap; }
+  .board-filters button[aria-pressed=true] { color: var(--ink, CanvasText); background: var(--surface, Canvas); font-weight: 600; border-color: var(--line, GrayText); box-shadow: 0 1px 3px color-mix(in srgb, var(--ink, CanvasText) 10%, transparent); }
+  .board-filters small { font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; color: var(--muted, GrayText); }
   #status, #calendar-status { width: min(calc(100% - var(--board-inset) * 2), var(--board-content-width)); margin: 10px auto; font-size: 12px; color: var(--muted, GrayText); overflow-wrap: anywhere; }
   #status:empty, #calendar-status:empty { display: none; }
   #status.error, .dialog-error { color: var(--error, CanvasText); }
@@ -45,9 +47,9 @@ export const workboardStyle = String.raw`
   #board { min-width: 0; overflow: auto; padding: 0 var(--board-inset) 24px; }
   #board > * { width: min(100%, var(--board-content-width)); margin-inline: auto; }
   .board-list-head { display: grid; grid-template-columns: minmax(0,1fr) 104px 114px; gap: 10px; padding: 11px 10px 11px 36px; border-bottom: 1px solid var(--line, GrayText); font-size: 12px; color: var(--muted, GrayText); }
-  .column { padding-bottom: 8px; }
-  .column + .column { margin-top: 10px; }
-  .column h2 { display: flex; align-items: center; min-width: 0; margin: 16px 10px 5px; padding-bottom: 8px; border-bottom: 1px solid var(--line, GrayText); font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
+  .column { padding: 4px 12px 10px; border: 1px solid var(--line, GrayText); border-radius: 14px; background: var(--surface, Canvas); box-shadow: var(--card-shadow, none); }
+  .column + .column { margin-top: 14px; }
+  .column h2 { display: flex; align-items: center; min-width: 0; margin: 10px 6px 4px; padding-bottom: 8px; border-bottom: 1px solid var(--line, GrayText); font-size: 12px; font-weight: 600; color: var(--muted, GrayText); overflow-wrap: anywhere; }
   .column.over { background: var(--brand-soft, var(--tint, Canvas)); border-radius: var(--control-radius, 8px); outline: 1px solid var(--brand-border, var(--control-line, GrayText)); }
   .count { font-size: 12px; color: var(--muted, GrayText); margin-left: 8px; font-weight: 400; font-variant-numeric: tabular-nums; }
   .cards { list-style: none; margin: 0; padding: 0; }
@@ -70,13 +72,13 @@ export const workboardStyle = String.raw`
   .card > .card-chevron { display: none; }
   [data-status=done] .card-title { color: var(--muted, GrayText); }
   .meta, .empty { color: var(--muted, GrayText); font-size: 12px; font-variant-numeric: tabular-nums; }
-  .board-empty { display: grid; justify-items: start; gap: 12px; padding: 42px 10px; overflow-wrap: anywhere; }
-  .board-empty > span { display: grid; place-items: center; padding: 10px; border: 1px solid var(--line, GrayText); border-radius: 10px; background: var(--panel, Canvas); color: var(--muted, GrayText); }
-  .board-empty .workspace-icon { width: 30px; height: 30px; }
-  .board-empty p { font-size: 15px; margin: 0; font-weight: 550; }
-  .board-empty small { font-size: 12px; color: var(--muted, GrayText); }
-  #board > .empty { margin-top: 16px; padding: 24px 16px; border: 1px solid var(--line, GrayText); border-radius: 10px; background: var(--panel, Canvas); line-height: 1.7; overflow-wrap: anywhere; }
-  .board-empty button { min-height: 44px; padding: 9px 15px; font-size: 13px; }
+  .board-empty { display: grid; align-content: center; justify-items: center; text-align: center; min-height: 320px; gap: 10px; padding: 52px 24px; border: 1px solid var(--line, GrayText); border-radius: 14px; background: var(--surface, Canvas); box-shadow: var(--card-shadow, none); overflow-wrap: anywhere; }
+  .board-empty > span { display: grid; place-items: center; width: 48px; height: 48px; border: 1px solid var(--line, GrayText); border-radius: 12px; background: var(--panel, Canvas); color: var(--muted, GrayText); }
+  .board-empty .workspace-icon { width: 22px; height: 22px; }
+  .board-empty p { font-size: 16px; margin: 4px 0 0; font-weight: 600; }
+  .board-empty small { max-width: 360px; font-size: 13px; line-height: 1.65; color: var(--muted, GrayText); }
+  #board > .empty { margin-top: 16px; padding: 32px 20px; border: 1px solid var(--line, GrayText); border-radius: 14px; background: var(--surface, Canvas); text-align: center; line-height: 1.7; overflow-wrap: anywhere; }
+  .board-empty button { margin-top: 6px; min-height: 36px; padding: 7px 16px; font-size: 13px; font-weight: 600; }
   .board-group-list { display: none; }
   #deadline-controls { width: min(calc(100% - var(--board-inset) * 2), var(--board-content-width)); margin: 16px auto 14px; padding: 10px 12px; gap: 6px; border: 1px solid var(--line, GrayText); border-radius: var(--control-radius, 8px); background: var(--toolbar, var(--surface, Canvas)); }
   #deadline-controls h2 { font-size: 16px; font-weight: 600; margin: 0 auto 0 0; font-variant-numeric: tabular-nums; }
@@ -170,7 +172,7 @@ export const workboardStyle = String.raw`
     .light-workspace .workspace-sidebar { position: absolute; z-index: 4; inset: var(--workspace-header-height) auto 0 0; width: 214px; box-shadow: var(--dialog-shadow, none); }
     .board-window { --board-inset: 18px; }
     .board-toolbar { padding: 0 12px; padding-inline-end: calc(12px + var(--desktop-controls-inset)); }
-    #project, .board-identity > svg { display: none; }
+    .board-project-pill, #project, .board-identity > svg { display: none; }
     #add-item { display: none; }
     #menu-add-item { display: flex; }
     .board-heading { padding-top: 22px; gap: 12px; flex-wrap: wrap; }
@@ -205,14 +207,13 @@ export const workboardStyle = String.raw`
     .board-actions { gap: 1px; }
     #add-item { display: inline-flex; align-items: center; justify-content: center; width: 44px; min-height: 44px; padding: 0; background: var(--primary, CanvasText); color: var(--primary-fg, Canvas); }
     #add-item > span { display: none; }
-    .board-heading { padding: 10px var(--board-inset) 13px; align-items: center; flex-wrap: nowrap; }
-    .board-heading h2, .board-heading > div > p { display: none; }
-    .board-heading > div { display: none; }
-    .board-search { width: 100%; border: 1px solid var(--control-line, GrayText); background: var(--panel, Canvas); border-radius: var(--control-radius, 8px); min-height: 44px; padding-inline: 12px; }
+    .board-heading { display: none; }
+    .board-tools { margin-bottom: 12px; padding: 12px var(--board-inset) 0; gap: 10px; }
+    .board-search { width: 100%; border: 1px solid var(--control-line, GrayText); background: var(--surface, Canvas); border-radius: var(--control-radius, 8px); min-height: 44px; padding-inline: 12px; }
     .board-search input { font-size: 16px; line-height: 1.5; }
     .board-search input::placeholder { color: var(--muted, GrayText); opacity: 1; }
-    .board-filters { width: 100%; justify-content: space-between; gap: 5px; padding: 0 var(--board-inset) 8px; }
-    .board-filters button { min-height: 44px; font-size: 13px; padding-inline: 8px; }
+    .board-filters { width: 100%; justify-content: space-between; gap: 3px; }
+    .board-filters button { flex: 1; justify-content: center; min-height: 40px; font-size: 13px; padding-inline: 6px; }
     .board-filters small { font-size: 11px; }
     .board-list-head { display: none; }
     .column h2 { margin: 15px 0 4px; font-size: 12px; }
