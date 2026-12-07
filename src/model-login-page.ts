@@ -1,6 +1,7 @@
 import { kadaWebTheme } from "./web-theme.js";
 import { settingsSidebarScript, workspaceSettingsStyle } from "./workspace-settings.js";
 import { settingsProductRailMarkup } from "./workbench-product-shell.js";
+import { providerBrandIcons, providerBrandIconScript, providerBrandStyle } from "./provider-brand-icons.js";
 
 export function modelLoginPage(nonce: string) {
   return String.raw`<!doctype html>
@@ -12,69 +13,106 @@ export function modelLoginPage(nonce: string) {
     <style>
       ${kadaWebTheme}
       ${workspaceSettingsStyle}
-      .settings-management .settings-content > .model-login-ready { width: min(100%, 680px); margin: 24px auto; padding: 48px 24px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
-      .model-login-ready { display: grid; justify-items: center; gap: 16px; text-align: center; }
-      .model-login-ready .settings-empty-icon { margin: 0; }
-      .model-login-ready h3 { margin: 0; font-size: 20px; line-height: 1.4; }
-      .model-login-ready .settings-help { max-width: 48ch; margin: 0; }
-      .model-login-ready .actions { justify-content: center; margin: 4px 0 0; }
-      .model-login-ready a { display: inline-flex; align-items: center; min-height: 36px; padding: 7px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font-size: 13px; font-weight: 500; text-decoration: none; }
+      ${providerBrandStyle}
+      .settings-shell .settings-window { background: var(--inspector-bg); }
+      .settings-management .settings-content { max-width: 860px; }
+      .model-login-ready { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 14px; border-radius: 13px; background: var(--panel); }
+      .model-login-ready .settings-empty-icon { flex: none; width: 40px; height: 40px; margin: 0; border: 0; background: var(--surface); color: var(--ink); box-shadow: var(--card-shadow); }
+      .model-login-ready .settings-help { flex: 1 1 220px; margin: 0; }
       .settings-content:has(#panel:not([hidden])) > .model-login-ready { display: none; }
-      #panel { margin-top: 20px; }
-      label { display: grid; gap: 6px; margin: 14px 0; }
-      input:not([type=checkbox]), select { width: 100%; box-sizing: border-box; }
+      #panel { padding: 9px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); box-shadow: var(--card-shadow); }
+      .login-vendor + .login-vendor { border-top: 1px solid var(--line); }
+      .login-provider { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px; border-color: transparent; background: transparent; text-align: start; }
+      .login-provider[aria-expanded="true"] { background: var(--brand-soft); }
+      .login-provider:disabled { opacity: 1; }
+      .login-provider-name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 550; }
+      .login-chevron { flex: none; width: 16px; height: 16px; color: var(--muted); }
+      .login-provider[aria-expanded="true"] .login-chevron { transform: rotate(90deg); color: var(--brand-ink); }
+      @media (hover: hover) { .login-provider[aria-expanded="false"]:hover:not(:disabled) { background: var(--panel); } }
+      #login-auth { display: grid; gap: 12px; padding: 12px 8px 12px 54px; }
+      #login-ways { display: inline-flex; justify-self: start; gap: 3px; padding: 3px; border-radius: 9px; background: var(--panel); }
+      #login-ways button { padding-inline: 12px; border-color: transparent; background: transparent; }
+      #login-ways button[aria-pressed="true"] { border-color: var(--brand-border); background: var(--brand-soft); color: var(--brand-ink); }
+      .login-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+      #cancel, #done { border-color: transparent; background: transparent; color: var(--muted); }
+      @media (hover: hover) { :is(#cancel,#done):hover:not(:disabled) { background: var(--hover); } }
       #events { white-space: pre-wrap; overflow-wrap: anywhere; }
-      #events:not(:empty) { margin: 16px 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); font-size: 13px; }
-      #question { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
-      .actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0; }
-      a { overflow-wrap: anywhere; }
-      .error { color: var(--error); }
+      #events:empty { display: none; }
+      #events:not(:empty) { padding: 10px 12px; border-radius: 8px; background: var(--panel); font-size: 13px; }
+      #events p { margin: 0; }
+      #question { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+      #question button { justify-self: start; }
+      #prompt { margin: 0; overflow-wrap: anywhere; }
+      #answer, #choices { width: 100%; }
+      .settings-management #status:not(:empty) { margin: 12px 0 0; }
       @media (max-width: 680px) {
-        .settings-management .settings-content > .model-login-ready { margin: 16px auto; padding: 36px 20px; }
-        .model-login-ready :is(button,a) { min-height: 44px; }
+        #login-auth { padding-inline: 8px; }
       }
     </style>
   </head>
   <body class="kada-desktop kada-controls light-workspace workspace-settings settings-management product-ui settings-shell">
     ${settingsProductRailMarkup({ panel: 'modelLogin' })}
+    ${providerBrandIcons}
     <main class="settings-window">
       <header class="kada-titlebar"><a class="settings-back" href="/workbench?view=settings">← 返回设置</a><h1>模型账号登录</h1></header>
       <div class="settings-content">
-      <header class="settings-page-head"><div><h2>模型账号登录</h2><p class="settings-subtitle">通过这台电脑的 Pi 连接模型账号。</p></div></header>
-      <section class="settings-card model-login-ready">
+      <header class="settings-page-head"><h2>模型账号登录</h2></header>
+      <section class="model-login-ready">
         <span class="settings-empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="5"/><path d="m11.5 11.5 9-9m-3 3 3 3m-6 0 3 3"/></svg></span>
-        <h3>连接此电脑的模型账号</h3>
-        <p class="settings-help">通过本机 Pi 完成模型供应商授权后，此电脑上的助手即可直接调用对应模型；密钥与验证码不会进入对话记录。</p>
-        <div class="actions"><button id="begin" class="primary" type="button">接回原登录链接</button><a class="secondary" href="/workbench?view=settings">返回设置</a></div>
+        <p id="login-ready-copy" class="settings-help">使用 Kada 提供的登录链接连接此电脑的模型账号。</p>
+        <button id="begin" class="primary" type="button">继续登录</button>
       </section>
-      <section id="panel" class="settings-card" hidden>
-        <label>Provider<select id="provider"></select></label>
-        <label>登录方式<select id="way"></select></label>
-        <label><input id="replace" type="checkbox"> 允许替换这台电脑的原 Pi 模型凭据</label>
-        <div class="actions">
-          <button id="start" class="primary" type="button">开始本次登录</button>
-          <button id="cancel" class="secondary" type="button">取消当前登录</button>
-          <button id="done" class="secondary" type="button">结束此链接</button>
+      <section id="panel" aria-label="供应商" hidden>
+        <select id="provider" hidden aria-hidden="true"></select>
+        <select id="way" hidden aria-hidden="true"></select>
+        <div id="login-vendors"></div>
+        <template id="login-vendor">
+          <div class="login-vendor">
+            <button type="button" class="login-provider" aria-expanded="false">
+              <span class="login-provider-name"></span>
+              <span class="provider-dot"></span>
+              <svg class="login-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+            </button>
+          </div>
+        </template>
+        <p id="login-empty" class="settings-list-empty" hidden>没有可用的供应商</p>
+        <div id="login-auth" hidden>
+          <div id="login-ways" role="group" aria-label="登录方式">
+            <button type="button" value="oauth" aria-pressed="false">账号 / 订阅</button>
+            <button type="button" value="api_key" aria-pressed="false">API key</button>
+          </div>
+          <label id="login-replace"><input id="replace" type="checkbox"> 允许替换本机 Pi 凭据</label>
+          <div class="login-actions">
+            <button id="start" class="primary" type="button">开始登录</button>
+            <button id="cancel" type="button">取消</button>
+            <button id="done" type="button">结束</button>
+          </div>
+          <div id="events"></div>
+          <form id="question" hidden>
+            <p id="prompt"></p>
+            <input id="answer" aria-labelledby="prompt" autocomplete="off" autocapitalize="none" spellcheck="false">
+            <select id="choices" aria-labelledby="prompt" hidden></select>
+            <button class="primary" type="submit">提交</button>
+          </form>
         </div>
-        <div id="events"></div>
-        <form id="question" hidden>
-          <p id="prompt"></p>
-          <input id="answer" autocomplete="off" autocapitalize="none" spellcheck="false">
-          <select id="choices" hidden></select>
-          <button class="primary" type="submit">提交原问题</button>
-        </form>
       </section>
       <p id="status" role="status" aria-live="polite"></p>
       </div>
     </main>
-    <script nonce="${nonce}">${settingsSidebarScript}
+    <script nonce="${nonce}">${settingsSidebarScript}${providerBrandIconScript}
       const el = id => document.getElementById(id);
+      const roster = el("login-vendors"), auth = el("login-auth");
+      const providerSelect = el("provider"), waySelect = el("way");
+      const methods = [...el("login-ways").children];
       let ticket = location.hash.slice(1);
       let state;
       let questionId;
+      let rosterKey;
+      let expanded = false;
       let stopped = false;
       let busy = false;
       history.replaceState(null, "", location.pathname);
+      if (ticket) el("login-ready-copy").textContent = "通过本机 Pi 授权。密钥与验证码不会进入对话记录。";
 
       async function api(action, input) {
         const response = await fetch("/remote/model-login/" + action, {
@@ -115,51 +153,119 @@ export function modelLoginPage(nonce: string) {
       }
 
       function ways() {
-        const provider = state?.providers.find(row => row.id === el("provider").value);
-        el("way").replaceChildren();
-        for (const [id, label] of [["oauth", "账号 / 订阅"], ["api_key", "API key"]]) {
-          if (!provider?.[id === "oauth" ? "oauth" : "apiKey"]) continue;
+        const provider = state?.providers.find(row => row.id === providerSelect.value);
+        const prior = waySelect.value;
+        const options = methods.filter(button => provider?.[button.value === "oauth" ? "oauth" : "apiKey"]).map(button => {
           const option = document.createElement("option");
-          option.value = id;
-          option.textContent = label;
-          el("way").append(option);
-        }
+          option.value = button.value;
+          option.textContent = button.textContent;
+          return option;
+        });
+        waySelect.replaceChildren(...options);
+        if (options.some(option => option.value === prior)) waySelect.value = prior;
+        updateControls();
       }
 
-      function render(value) {
-        state = value;
-        el("begin").hidden = true;
-        el("panel").hidden = false;
-        const prior = el("provider").value;
-        el("provider").replaceChildren();
-        for (const provider of value.providers) {
-          const option = document.createElement("option");
-          option.value = provider.id;
-          option.textContent = provider.name + (provider.replaces ? " · 会替换原凭据" : "");
-          el("provider").append(option);
+      function updateControls() {
+        el("begin").disabled = busy;
+        if (!state) return;
+        const locked = busy || !!state.running;
+        providerSelect.disabled = waySelect.disabled = locked;
+        for (const button of methods) {
+          button.disabled = locked || ![...waySelect.options].some(option => option.value === button.value);
+          button.setAttribute("aria-pressed", String(waySelect.value === button.value));
         }
-        if (value.providers.some(row => row.id === prior)) el("provider").value = prior;
+        el("start").disabled = locked || !waySelect.value;
+        el("cancel").disabled = busy || !state.running;
+        el("done").disabled = busy;
+        el("replace").disabled = locked || !waySelect.value;
+        for (const row of roster.children) row.firstElementChild.disabled = locked;
+      }
 
-        const selectedWay = el("way").value;
+      function placeAuth() {
+        let active;
+        for (const row of roster.children) {
+          const button = row.firstElementChild;
+          const open = expanded && button.value === providerSelect.value;
+          button.setAttribute("aria-expanded", String(open));
+          if (open) {
+            active = row;
+            button.setAttribute("aria-controls", "login-auth");
+          } else button.removeAttribute("aria-controls");
+        }
+        const parent = active || el("panel");
+        if (auth.parentElement !== parent) parent.append(auth);
+        auth.hidden = !active && !!state.providers.length;
+        el("login-ways").hidden = el("login-replace").hidden = el("start").hidden = !state.providers.length;
+      }
+
+      function renderRoster() {
+        const key = JSON.stringify(state.providers.map(provider => [provider.id, provider.name]));
+        if (key !== rosterKey) {
+          const prior = providerSelect.value;
+          rosterKey = key;
+          el("panel").append(auth);
+          providerSelect.replaceChildren();
+          roster.replaceChildren();
+          for (const provider of state.providers) {
+            const option = document.createElement("option");
+            option.value = provider.id;
+            option.textContent = provider.name;
+            providerSelect.append(option);
+            const row = el("login-vendor").content.firstElementChild.cloneNode(true);
+            const button = row.firstElementChild;
+            button.value = provider.id;
+            button.prepend(providerBrandIcon(provider.id));
+            button.querySelector(".login-provider-name").textContent = provider.name;
+            roster.append(row);
+          }
+          if (state.providers.some(provider => provider.id === prior)) providerSelect.value = prior;
+          else {
+            const supported = state.providers.find(provider => provider.oauth || provider.apiKey);
+            if (supported) providerSelect.value = supported.id;
+            expanded = !!providerSelect.value;
+          }
+        }
+        if (state.running) {
+          providerSelect.value = state.running;
+          expanded = true;
+        }
+        state.providers.forEach((provider, index) => {
+          const running = state.running === provider.id;
+          const failed = state.result?.provider === provider.id && !state.result.ok;
+          const dot = roster.children[index].querySelector(".provider-dot");
+          providerDot(dot, failed ? "warn" : provider.replaces ? "ready" : "idle",
+            running ? "正在登录" : failed ? "登录未完成" : provider.replaces ? "本机已有凭据" : "本机暂无凭据");
+        });
+        el("login-empty").hidden = !!state.providers.length;
+        placeAuth();
         ways();
-        if ([...el("way").options].some(row => row.value === selectedWay)) el("way").value = selectedWay;
+      }
 
-        el("start").disabled = !!value.running || busy;
-        el("provider").disabled = !!value.running;
-        el("way").disabled = !!value.running;
-        el("events").replaceChildren();
+      function renderEvents(value) {
+        const events = el("events");
+        events.replaceChildren();
         for (const event of value.events) {
           const paragraph = document.createElement("p");
           paragraph.textContent = event.type === "device_code"
             ? "设备码：" + event.userCode
             : event.message || event.instructions || "";
-          el("events").append(paragraph);
-          if (event.type === "auth_url") link(event.url, "打开原 Provider 授权页", el("events"));
-          if (event.type === "device_code") link(event.verificationUri, "打开设备码页面", el("events"));
+          events.append(paragraph);
+          if (event.type === "auth_url") link(event.url, "打开供应商授权页", events);
+          if (event.type === "device_code") link(event.verificationUri, "打开设备码页面", events);
           if (event.type === "info") {
-            for (const item of event.links || []) link(item.url, item.label, el("events"));
+            for (const item of event.links || []) link(item.url, item.label, events);
           }
         }
+      }
+
+      function render(value) {
+        if (state && value.sequence < state.sequence) return;
+        if (state?.sequence !== value.sequence) renderEvents(value);
+        state = value;
+        el("begin").hidden = true;
+        el("panel").hidden = false;
+        renderRoster();
 
         if (value.question?.id !== questionId) {
           questionId = value.question?.id;
@@ -185,30 +291,35 @@ export function modelLoginPage(nonce: string) {
         }
 
         if (value.result) show(value.result.message, !value.result.ok);
-        else if (value.running) show("原 Pi 正在登录。链接到期或关闭后不自动重启登录。");
+        else if (value.running) show("正在登录…");
       }
 
       async function poll() {
         while (!stopped) {
+          await new Promise(resolve => setTimeout(resolve, 1200));
+          if (stopped) return;
           try {
-            render(await api("state"));
+            const value = await api("state");
+            if (!stopped && !busy) render(value);
           } catch (error) {
+            if (stopped) return;
             show(error.message, true);
             if (!ticket) stopped = true;
           }
-          if (!stopped) await new Promise(resolve => setTimeout(resolve, 1200));
         }
       }
 
       async function perform(work) {
         if (busy) return;
         busy = true;
+        updateControls();
         try {
           await work();
         } catch (error) {
           show(error.message, true);
         } finally {
           busy = false;
+          updateControls();
         }
       }
 
@@ -219,10 +330,26 @@ export function modelLoginPage(nonce: string) {
           await api("session", { id: ticket.slice(0, separator), ticket: ticket.slice(separator + 1) });
           ticket = "";
         }
+        render(await api("state"));
         stopped = false;
         void poll();
       });
-      el("provider").onchange = ways;
+      roster.onclick = event => {
+        const button = event.target.closest(".login-provider");
+        if (!button || button.disabled) return;
+        const switched = providerSelect.value !== button.value;
+        if (switched) el("replace").checked = false;
+        providerSelect.value = button.value;
+        expanded = switched || !expanded;
+        placeAuth();
+        ways();
+      };
+      el("login-ways").onclick = event => {
+        const button = event.target.closest("button");
+        if (!button || button.disabled) return;
+        waySelect.value = button.value;
+        updateControls();
+      };
       el("start").onclick = () => void perform(async () => {
         if (!el("replace").checked) throw new Error("请先确认本机 Pi 凭据替换范围。");
         await api("start", { provider: el("provider").value, way: el("way").value, replace: true });

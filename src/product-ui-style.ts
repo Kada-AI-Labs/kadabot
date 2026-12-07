@@ -9,7 +9,7 @@ export const productThemeStyle = String.raw`
   .settings-nav-head { position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:6px;padding-bottom:12px;background:var(--sidebar); }
   .product-ui .settings-nav-search { display:flex;align-items:center;gap:7px;flex:1;min-width:0;min-height:32px;padding:5px 9px;margin:0;border:1px solid var(--control-line);border-radius:8px;background:var(--surface);color:var(--muted);box-shadow:inset 0 1px 2px var(--line); }
   .product-ui .settings-nav-search > .workspace-icon { width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round; }
-  .product-ui .settings-nav-search input { min-width:0;min-height:0;width:100%;padding:0;border:0;border-radius:0;background:transparent;font-size:13px;box-shadow:none; }
+  .product-ui .settings-nav-search input { min-width:0;min-height:0 !important;width:100%;margin:0 !important;padding:0 !important;border:0 !important;border-radius:0 !important;background:transparent !important;font-size:13px;box-shadow:none !important; }
   .product-ui .settings-nav-search input:focus-visible { outline:none; }
   .product-ui .settings-nav-search input::placeholder { color:var(--muted);opacity:1; }
   .settings-nav-search:focus-within { outline:2px solid var(--focus);outline-offset:1px; }

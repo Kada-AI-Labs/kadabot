@@ -30,8 +30,13 @@ export const workspaceSettingsStyle = String.raw`
   .workspace-settings :where(details[open]) > summary { margin-bottom: 12px; border-bottom: 1px solid var(--line); }
   .workspace-settings :where(legend) { padding-inline: 5px; color: var(--muted); font-size: 13px; font-weight: 600; }
   .workspace-settings :where(button,input,select,textarea) { color: var(--ink); border-color: var(--control-line); background: var(--surface); font-family: inherit; font-size: 13px; font-variant-numeric: tabular-nums; }
-  .workspace-settings :is(input:not([type=checkbox]):not([type=radio]),select,textarea) { min-height: 36px; }
-  .workspace-settings :is(input[type=checkbox],input[type=radio]) { accent-color: var(--brand); }
+  .workspace-settings :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea) { min-height: 36px; }
+  .workspace-settings select { appearance: none; -webkit-appearance: none; min-height: 36px; padding: 6px 30px 6px 10px; background-color: var(--surface); background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%), linear-gradient(45deg, var(--muted) 50%, transparent 50%), linear-gradient(135deg, transparent 50%, var(--muted) 50%); background-position: calc(100% - 14px) calc(50% + 2.5px), calc(100% - 10px) calc(50% + 2.5px), calc(100% - 10px) calc(50% - 3.5px), calc(100% - 14px) calc(50% - 3.5px); background-size: 4px 4px; background-repeat: no-repeat; cursor: pointer; }
+  .workspace-settings input[type=checkbox] { appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 38px; height: 22px; min-height: 22px; margin: 0; padding: 0; border: 0; border-radius: 999px; background: color-mix(in srgb,var(--ink) 18%,transparent); box-shadow: inset 0 1px 2px rgba(15,23,42,.12); cursor: pointer; vertical-align: middle; transition: background-color .16s ease; }
+  .workspace-settings input[type=checkbox]::before { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #ffffff; box-shadow: 0 1px 3px rgba(15,23,42,.24); transition: transform .18s cubic-bezier(.25,.8,.25,1); }
+  .workspace-settings input[type=checkbox]:checked { background: var(--brand); }
+  .workspace-settings input[type=checkbox]:checked::before { transform: translateX(16px); }
+  .workspace-settings input[type=radio] { accent-color: var(--brand); }
   .workspace-settings :is(.workspace-icon-button,.secondary) { background: var(--panel); }
   .workspace-settings :is(.kada-titlebar,.workspace-toolbar) .workspace-icon-button { background: transparent; }
   .workspace-settings button.primary, .settings-management #new.primary { background: var(--primary); border-color: var(--primary); color: var(--primary-fg); }
@@ -68,8 +73,8 @@ export const workspaceSettingsStyle = String.raw`
   .settings-empty p { max-width: 360px; margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
   .settings-list-empty { margin: 0; padding: 24px 12px; text-align: center; color: var(--muted); font-size: 13px; line-height: 1.6; }
   .settings-management .settings-content > section + section { margin-top: 20px; }
-  .settings-management :is(.check,label:has(> input[type=checkbox])) { display: flex; align-items: start; gap: 8px; font-weight: 400; }
-  .settings-management input[type=checkbox] { width: auto; flex: none; margin-top: 4px; }
+  .settings-management :is(.check,label:has(> input[type=checkbox])) { display: flex; align-items: center; gap: 10px; font-weight: 450; }
+  .settings-management input[type=checkbox] { flex: none; margin: 0; }
   .settings-management :is(#notice,#status):empty { display: none; }
   .settings-management :is(#notice,#status):not(:empty) { margin: 0 0 18px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--muted); font-size: 13px; }
   .settings-management :is(#notice,#status).error { background: var(--error-bg); color: var(--error); }
@@ -111,7 +116,7 @@ export const workspaceSettingsStyle = String.raw`
     body.settings-shell:has(.workspace-frame) { grid-template-columns:var(--rail-width) minmax(0,1fr); }
     .settings-shell:not(:has(.workspace-frame)) > .settings-nav-sidebar { position:sticky;inset:auto;top:0;width:auto;visibility:visible;transform:none;box-shadow:none;transition:none; }
   }
-  @media (min-width: 1281px) {
+  @media (min-width: 1180px) {
     body.settings-shell:has(.workspace-frame) { grid-template-columns:var(--rail-width) var(--settings-sidebar-width) minmax(0,1fr); }
     .settings-shell:has(.workspace-frame) > .settings-nav-sidebar { position:sticky;inset:auto;top:0;width:auto;visibility:visible;transform:none;box-shadow:none;transition:none; }
   }
@@ -172,7 +177,7 @@ export const settingsSidebarScript = String.raw`
       if (toolbar) toolbar.prepend(toggle);
     }
     toggle.setAttribute('aria-controls', 'settings-nav-sidebar');
-    const narrow = matchMedia(document.querySelector('body.settings-shell .workspace-frame') ? '(max-width: 1280px)' : '(max-width: 1020px)');
+    const narrow = matchMedia(document.querySelector('body.settings-shell .workspace-frame') ? '(max-width: 1179px)' : '(max-width: 1020px)');
     const setOpen = (open, restoreFocus = false) => {
       const expanded = narrow.matches && open;
       sidebar.dataset.open = String(expanded);

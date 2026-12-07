@@ -15,8 +15,9 @@ ${workspaceShellStyle}
 ${workspaceSettingsStyle}
 .team-shell { --window-width: 1460px; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
 .settings-shell .team-shell { min-width: 0; background: var(--inspector-bg); }
-.team-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.team-title { flex: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; min-width: 0; gap: 12px; padding: 0; }
+.team-toolbar { display: flex; flex-wrap: nowrap; align-items: center; gap: 10px; min-height: var(--toolbar-height); padding-block: 6px; }
+.team-title { flex: 1; display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; min-width: 0; gap: 10px; padding: 0; }
+.team-title .toolbar { flex: none; padding-inline-end: 0; }
 .team-title h1 { min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .team-title p { margin: 0 0 0 9px; }
 .team-title-copy { display: flex; align-items: center; min-width: 0; }
@@ -64,7 +65,7 @@ fieldset { border: 0; padding: 0; margin: 0; min-inline-size: 0; }
 .team-heading h2, .team-heading p { margin: 0; }
 .team-heading p { margin-top: 4px; }
 .team-heading button { display: inline-flex; align-items: center; gap: 7px; min-width: 86px; }
-#team-toolbar button:not(.workspace-icon-button), .team-heading button { min-height: 36px; font-size: 13px; }
+#team-toolbar button:not(.workspace-icon-button), .team-heading button { min-height: 32px; font-size: 13px; }
 #detail { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 100%; }
 #detail[data-inspector] { grid-template-columns: minmax(0, 1fr) clamp(310px, 29.3vw, 450px); }
 .team-overview, .team-inspector { min-width: 0; }
@@ -229,14 +230,12 @@ summary, .badge { color: var(--link); }
 }
 ${workflowEditorStyle}
 .workspace-settings .team-shell { grid-template-columns: minmax(0,1fr); }
-.team-setup { width: calc(100% - 60px); max-width: 650px; margin: 28px auto; padding: 48px 24px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); text-align: center; }
-.team-setup > .workspace-icon { display: block; width: 40px; height: 40px; margin: 0 auto 18px; color: var(--muted); }
-.team-setup h2 { margin: 0 0 8px; font-size: 20px; }
-.team-setup p { max-width: 42ch; margin: 0 auto; color: var(--muted); line-height: 1.8; }
-.team-setup .actions { justify-content: center; margin: 20px 0 0; }
-.team-setup button { min-height: 40px; }
-.team-shell .primary.accent { background: var(--primary); border-color: var(--primary); }
-@media (hover: hover) { .team-shell .primary.accent:hover:not(:disabled) { background: var(--primary-hover); } }
+.team-setup { width: calc(100% - 48px); max-width: 560px; margin: 36px auto; padding: 48px 32px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: var(--card-shadow); text-align: center; }
+.team-setup > .workspace-icon { display: block; width: 48px; height: 48px; padding: 11px; margin: 0 auto 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--muted); }
+.team-setup h2 { margin: 0 0 8px; font-size: 18px; font-weight: 600; }
+.team-setup p { max-width: 440px; margin: 0 auto; color: var(--muted); font-size: 13px; line-height: 1.7; text-wrap: balance; }
+.team-setup .actions { justify-content: center; margin: 18px 0 0; }
+.team-setup button { min-height: 34px; }
 @media (min-width:681px) { .settings-shell .team-shell { min-height: 0; height: 100%; overflow: hidden; } }
 @media (max-width:680px) {
   .team-title .workspace-toolbar-actions [data-workspace-view=search], .team-title .workspace-toolbar-actions [data-workspace-view=inbox] { display: none; }
