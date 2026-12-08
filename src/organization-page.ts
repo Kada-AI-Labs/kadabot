@@ -4,55 +4,155 @@ import { settingsProductRailMarkup } from './workbench-product-shell.js';
 import { resourcePermissions } from './organizations.js';
 
 // Adapted from Rakazo OrganizationMembersSettings/OrganizationSettingsPanel; sources retained in ORGANIZATION-SOURCES.json.
+// rakazo@e64d732 (Apache-2.0): apps/web/src/components/spaces/OrganizationMembersSettings.tsx,
+// apps/web/src/pages/settings/OrganizationSettingsPanel.tsx and apps/web/src/components/settings/SettingsRows.tsx
+// (PersonRow member list, inline invite card and organization header).
+// OpenMausBot@3aec210 (Apache-2.0): src/components/OrganizationSettings.tsx and
+// src/components/SettingsPrimitives.tsx (grouped hairline cards and confirmation disclosures).
+// suparagent@f2ae9d0 (Apache-2.0): frontend/components/chat/TeamPanel.tsx (underline tabs and KPI strip).
 export function organizationDocument(owner: boolean, nonce: string) {
   return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>组织与权限 · Kada</title>
 <style>${kadaWebTheme}${workspaceSettingsStyle}
-section, form, fieldset { min-width: 0; }
-.settings-shell .settings-window { background: var(--inspector-bg); }
-.org-page { display: grid; gap: 14px; }
-.org-page .c1-hero, .org-page .actions { flex-wrap: wrap; }
-.org-page .actions { display: flex; gap: 8px; }
-.org-page #notice:not(:empty), .org-page #pending:not([hidden]) { margin: 0; }
-.org-page #invitations:empty { display: none; }
-.org-page .layout { min-height: min(580px, 70dvh); }
-.settings-management .org-page .layout > nav { gap: 0; padding: 8px; }
-.settings-management .org-page .layout > nav .c1-row { display: flex; min-height: 52px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; box-shadow: none; }
-.settings-management .org-page .layout > nav .c1-row:last-child { border-bottom: 0; }
-.settings-management .org-page .layout > nav .c1-row:is(:hover,[aria-current=true]) { border-radius: 8px; background: var(--brand-soft); color: var(--brand-ink); }
-.org-page .layout > section > .settings-empty:only-child { min-height: min(440px, 55dvh); }
-.org-page details { margin: 12px 0; }
-.org-page #detail > details { border-radius: 0; border-width: 0 0 1px; padding-inline: 0; }
-.org-page #detail > details > summary { min-height: 48px; }
-.org-page #detail > details > :last-child { margin-bottom: 12px; }
-.org-page .card { padding: 12px 0; border-bottom: 1px solid var(--line); }
-.org-page .card > p:first-child { margin-top: 0; }
-.org-page #invitations > .card { padding: 12px 16px; }
-.org-form { margin: 12px 0; padding: 0; border: 0; background: transparent; }
-.org-form legend { padding: 0 0 6px; }
-.org-form .c1-footer { justify-content: flex-end; }
-.org-page .c1-row-copy { font-size: 13px; }
-.org-page .c1-row > :is(input:not([type=checkbox]),select) { width: min(52%, 24rem); min-width: 0; box-sizing: border-box; }
-.org-page .c1-surface > :is(p,div:not(.c1-row) > p) { margin: 10px 16px; }
-.org-page .access-fields { margin: 12px 16px; padding: 0; }
-.org-members > details { margin: 0; padding: 0; border: 0; border-radius: 0; }
-.org-members > :not(:last-child) { border-bottom: 1px solid var(--line); }
-.org-members > details > summary { list-style: none; }
-.org-members > details > summary::-webkit-details-marker { display: none; }
-.org-members > details > summary:focus-visible { outline-offset: -2px; }
-.org-members > details[open] > summary, .org-members > details > summary:hover { background: var(--panel); }
-.org-members .member-actions { padding: 0 16px; }
-.org-page :is(p,code,button,summary,.c1-row-copy) { overflow-wrap: anywhere; }
-.muted { color: var(--muted); }
-[hidden] { display: none !important; }
+.workspace-settings .settings-window { min-width: 0; background: var(--inspector-bg, #f7f8fa); }
+.settings-management .kada-titlebar .org-crumb { color: var(--muted, #556274); font-size: 12.5px; font-weight: 500; }
+.org-separator { color: color-mix(in srgb, var(--muted, #556274) 55%, transparent); }
+.settings-management .kada-titlebar #identity { max-width: min(240px, 45vw); }
+.org-page { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 14px; font-size: 13.5px; }
+.org-page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.org-page-head p { margin: 3px 0 0; color: var(--muted, #556274); font-size: 12.5px; }
+.org-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.org-page button { min-height: 31px; padding: 4px 11px; font-size: 12.5px; }
+.org-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; font-variant-numeric: tabular-nums; }
+.org-kpi { padding: 11px 14px; border: 1px solid var(--line, rgba(15, 23, 42, .09)); border-radius: 11px; background: var(--surface, #fff); box-shadow: var(--card-shadow); }
+.org-kpi span { display: block; color: var(--muted, #556274); font-size: 11.5px; }
+.org-kpi strong { display: block; margin-top: 2px; font-size: 18px; line-height: 1.25; font-weight: 650; }
+.org-page #notice:empty { display: none; }
+.org-page #notice { margin: 0; padding: 8px 12px; border: 1px solid var(--brand-border); border-radius: 9px; background: var(--brand-soft); color: var(--brand-ink); font-size: 12px; }
+.org-page #notice.error { border-color: color-mix(in srgb, var(--error, #b42318) 22%, transparent); background: var(--error-bg, #feecec); color: var(--error, #b42318); }
+.org-page #pending { display: grid; gap: 7px; padding: 11px 13px; border: 1px solid color-mix(in srgb, var(--amber-ink, #9a4d09) 28%, transparent); border-radius: 10px; background: var(--amber-bg, #fef7e6); color: var(--amber-ink, #9a4d09); }
+.settings-management .org-page #invitations { display: grid; gap: 10px; margin: 0; }
+.org-page :is(#pending, #invitations) h2 { margin: 0; font-size: 13px; font-weight: 650; }
+
+.settings-management .org-page .layout { grid-template-columns: minmax(152px, min(30%, 204px)) minmax(0, 1fr); min-height: 410px; border-radius: 12px; }
+.settings-management .org-page #directory { gap: 0; padding: 0; overflow: visible; background: var(--inspector-bg, #f7f8fa); }
+.settings-management .org-page #directory h2 { margin: 0; padding: 10px 12px; border-bottom: 1px solid var(--line); font-size: 11.5px; }
+.settings-management .org-page #directory button { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border: 0; border-bottom: 1px solid var(--line); border-inline-start: 2px solid transparent; border-radius: 0; background: transparent; box-shadow: none; }
+.settings-management .org-page #directory button[aria-current=true] { border-inline-start-color: var(--brand, #7040bf); background: var(--brand-soft); }
+.org-page #directory button[aria-current=true] strong { color: var(--brand-ink, #572da6); }
+.org-page #directory .c1-dot { margin-top: 6px; }
+.org-page #directory .c1-row-copy :is(strong, small) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.org-page #directory .c1-row-copy strong { font-size: 13px; }
+.org-page #directory .c1-row-copy small { margin: 0; font-size: 11.5px; }
+.settings-management .org-page #detail { display: flex; flex-direction: column; min-width: 0; padding: 0; overflow: visible; }
+.org-page #detail > .settings-empty { flex: 1; }
+.org-page #detail > form { margin: 14px 16px 16px; }
+.org-detail-head { display: flex; align-items: center; gap: 11px; padding: 13px 16px 11px; border-bottom: 1px solid var(--line); }
+.org-detail-title { min-width: 0; flex: 1; }
+.org-title-line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.org-title-line h2 { margin: 0; font-size: 15.5px; font-weight: 650; }
+.org-page .org-detail-head p { margin: 1px 0 0; color: var(--muted, #556274); font-size: 11.5px; }
+.org-initial { display: inline-grid; place-items: center; flex: none; width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 50%; background: var(--panel, #f3f5f8); color: var(--muted, #556274); font-size: 12px; font-weight: 650; }
+.org-detail-head .org-initial { width: 34px; height: 34px; border-radius: 9px; font-size: 13px; }
+.org-badge { display: inline-flex; align-items: center; flex: none; min-height: 19px; padding: 0 7px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel, #f3f5f8); color: var(--muted, #556274); font-size: 11px; font-weight: 550; }
+.org-page :is(.org-initial, .org-badge).accent { border-color: var(--brand-border); background: var(--brand-soft); color: var(--brand-ink); }
+.org-badge.mint { border-color: color-mix(in srgb, var(--mint-ink, #0f764b) 20%, transparent); background: var(--mint-bg, #e7f8ef); color: var(--mint-ink, #0f764b); }
+.org-badge.danger { border-color: color-mix(in srgb, var(--error, #b42318) 20%, transparent); background: var(--error-bg, #feecec); color: var(--error, #b42318); }
+.org-tabs { display: flex; gap: 2px; padding: 2px 14px 0; overflow-x: auto; border-bottom: 1px solid var(--line); background: var(--inspector-bg, #f7f8fa); }
+.org-tabs button { display: inline-flex; align-items: center; gap: 5px; flex: none; min-height: 35px; padding: 0 9px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--muted, #556274); white-space: nowrap; }
+.org-tabs button:hover, .org-tabs button[aria-selected=true] { color: var(--ink, #17202e); }
+.org-tabs button[aria-selected=true] { border-bottom-color: var(--brand, #7040bf); font-weight: 600; }
+.org-page :is(.org-tabs button, #directory button, summary):focus-visible { outline-offset: -2px; }
+.org-tab-body { display: grid; align-content: start; gap: 12px; padding: 14px 16px 16px; }
+.org-page :is(form, fieldset, label) { min-width: 0; }
+.org-page :is(h3, p) { margin: 0; }
+.org-page h3 { font-size: 13px; }
+.org-page :is(p, strong, button, summary, .c1-row-copy) { overflow-wrap: anywhere; }
+.org-page .muted { color: var(--muted, #556274); }
+.org-page .settings-list-empty { padding: 10px 12px; }
+
+.org-page :is(.card, form, .org-disclosure) { border: 1px solid var(--line); border-radius: 10px; background: var(--surface, #fff); }
+.org-page :is(.card, form) { padding: 11px 13px; }
+.org-page .card { display: grid; gap: 6px; }
+.org-page form { background: var(--inspector-bg, #f7f8fa); }
+.org-form { margin: 0; padding: 0; border: 0; }
+.org-form > legend { max-width: 100%; padding: 0 0 7px; font-size: 12.5px; font-weight: 650; overflow-wrap: anywhere; }
+.org-fields { display: grid; gap: 8px; }
+.org-fields > p { font-size: 12px; }
+.org-form > .org-actions { justify-content: flex-end; margin-top: 9px; }
+.org-invite-line { display: flex; align-items: center; gap: 8px; }
+.org-invite-line > label { flex: 1; }
+.org-page .c1-row { min-height: 0; padding: 7px 10px; gap: 10px; }
+.org-page label.c1-row { border: 1px solid var(--line); border-radius: 7px; background: var(--surface, #fff); font-size: 12.5px; }
+.org-page label.c1-row > :is(input:not([type=checkbox]), select) { width: min(60%, 24rem); min-height: 31px; padding: 4px 8px; font-size: 12.5px; }
+.org-page label:has(.switch input:enabled) { cursor: pointer; }
+.org-page .switch { display: inline-flex; align-items: center; position: relative; flex: none; width: 32px; height: 18px; }
+.org-page .switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.org-switch-track { width: 100%; height: 100%; border: 1px solid var(--control-line); border-radius: 999px; background: var(--panel, #f3f5f8); pointer-events: none; }
+.org-switch-track::after { content: ''; display: block; width: 12px; height: 12px; margin: 2px; border-radius: 50%; background: var(--muted, #556274); }
+.org-page .switch input:checked + .org-switch-track { border-color: var(--brand, #7040bf); background: var(--brand, #7040bf); }
+.org-page .switch input:checked + .org-switch-track::after { margin-inline-start: 16px; background: #fff; }
+.org-page .switch input:focus-visible + .org-switch-track { outline: 2px solid var(--focus); outline-offset: 2px; }
+.org-page .switch input:disabled + .org-switch-track { opacity: .45; }
+.org-page .access-fields { margin: 0; padding: 8px; box-shadow: none; }
+.org-page .access-fields > legend { max-width: 100%; padding: 0 4px; font-size: 12px; }
+.org-page .access-fields > label + label { margin-top: 5px; }
+
+.org-page :is(.org-disclosure, .org-members > details) { margin: 0; padding: 0; }
+.org-page .org-disclosure > summary { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 9px; font-size: 12.5px; font-weight: 550; }
+.org-page :is(.org-disclosure, .org-members) summary { list-style: none; }
+.org-page :is(.org-disclosure, .org-members) summary::-webkit-details-marker { display: none; }
+.org-disclosure > summary::before { content: ''; flex: none; width: 6px; height: 6px; border: solid var(--muted, #556274); border-width: 0 1px 1px 0; transform: rotate(-45deg); }
+.org-disclosure[open] > summary::before { transform: rotate(45deg); }
+.org-page :is(.org-disclosure, .org-members) summary:hover { background: var(--hover); }
+.org-page .org-disclosure[open] > summary { margin-bottom: 10px; border-bottom: 1px solid var(--line); border-radius: 9px 9px 0 0; }
+.org-page .org-disclosure > :not(summary) { margin: 0 12px 10px; }
+.org-page .org-disclosure > label.c1-row { border-bottom: 1px solid var(--line); }
+.org-page .org-members { border-radius: 10px; }
+.org-page .org-members > details { border: 0; border-radius: 0; }
+.org-page .org-members > :not(:last-child) { border-bottom: 1px solid var(--line); }
+.org-page .org-members .c1-row { padding: 10px 13px; }
+.org-page .org-members .member-actions { display: grid; gap: 8px; padding: 0 13px 10px; }
+.org-page .org-manage { padding: 3px 8px; border: 1px solid var(--control-line); border-radius: 7px; color: var(--muted, #556274); font-size: 12px; }
+@media (max-width: 760px) {
+  .settings-management .org-page .layout { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .settings-management .org-page #directory { border-inline-end: 0; border-bottom: 1px solid var(--line); }
+}
+@media (max-width: 660px) {
+  .org-kpis { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 520px) {
-  .org-page .c1-row:has(> :is(select,input:not([type=checkbox]))) { align-items: stretch; flex-direction: column; gap: 6px; }
-  .org-page .c1-row > :is(input:not([type=checkbox]),select) { width: 100%; }
+  .org-invite-line { align-items: stretch; flex-direction: column; }
+  .org-invite-line .org-actions { justify-content: flex-end; }
+  .org-page label.c1-row:has(> :is(select, input:not([type=checkbox]))) { align-items: stretch; flex-direction: column; gap: 6px; }
+  .org-page label.c1-row > :is(input:not([type=checkbox]), select) { width: 100%; font-size: 16px; }
 }
 </style></head>
-<body class="kada-desktop kada-controls light-workspace workspace-settings settings-management ${owner ? 'product-ui settings-shell' : ''}">${owner ? settingsProductRailMarkup({ panel: 'organizations' }) : ''}<main class="kada-window settings-window"><header class="kada-titlebar"><a class="settings-back" href="${owner ? '/workbench?view=settings' : '/remote'}">← ${owner ? '返回设置' : '返回会话'}</a><h1>组织与权限</h1><p id="identity" class="muted"></p></header><div class="settings-content org-page">
-<header class="c1-hero"><div class="c1-hero-main"><span class="c1-hero-icon" aria-hidden="true">◎</span><div class="c1-hero-copy"><h2 class="c1-hero-title">组织与权限</h2><p id="organization-count" class="c1-hero-meta" aria-live="polite"></p></div></div><div class="actions"><button id="reload" type="button">刷新</button>${owner ? '<button id="create" class="primary" type="button" disabled>创建组织</button>' : ''}</div></header>
-<p id="notice" role="status" aria-live="polite"></p><section id="pending" aria-label="原操作结果" hidden></section>
-<section id="invitations" aria-label="我的组织邀请"></section><div class="layout"><nav id="directory" aria-label="组织目录"></nav><section id="detail"><div class="settings-empty"><span class="settings-empty-icon" aria-hidden="true">◎</span><strong>选择组织</strong><p>查看成员、部门和资源权限。</p></div></section></div></div></main>
+<body class="kada-desktop kada-controls light-workspace workspace-settings settings-management ${owner ? 'product-ui settings-shell' : ''}">${owner ? settingsProductRailMarkup({ panel: 'organizations' }) : ''}
+<main class="kada-window settings-window">
+  <header class="kada-titlebar">
+    <a class="settings-back" href="${owner ? '/workbench?view=settings' : '/remote'}">← ${owner ? '返回设置' : '返回会话'}</a>
+    <span class="org-separator" aria-hidden="true">/</span><span class="org-crumb">组织与权限</span>
+    <p id="identity"></p>
+  </header>
+  <div class="settings-content org-page">
+    <header class="org-page-head">
+      <div><h1 class="settings-page-title">组织与权限</h1><p>管理组织成员、部门、项目、访客与资源权限<span id="organization-count" aria-live="polite"></span></p></div>
+      <div class="org-actions"><button id="reload" type="button">刷新</button>${owner ? '<button id="create" class="primary" type="button" disabled>+ 创建组织</button>' : ''}</div>
+    </header>
+    <div class="org-kpis" role="group" aria-label="组织概览">
+      <div class="org-kpi"><span>已登记组织</span><strong id="kpi-organizations">—</strong></div>
+      <div class="org-kpi"><span>启用中</span><strong id="kpi-active">—</strong></div>
+      <div class="org-kpi"><span>${owner ? '成员席位合计' : '待接受邀请'}</span><strong id="kpi-seats-or-invites">—</strong></div>
+    </div>
+    <p id="notice" role="status" aria-live="polite"></p>
+    <section id="pending" aria-label="原操作结果" hidden></section>
+    <section id="invitations" aria-label="我的组织邀请" hidden></section>
+    <div class="layout">
+      <nav id="directory" aria-label="组织目录"><h2>组织目录</h2></nav>
+      <section id="detail"><div class="settings-empty"><strong>选择组织</strong><p>查看成员、部门和资源权限。</p></div></section>
+    </div>
+  </div>
+</main>
 <script nonce="${nonce}">${settingsSidebarScript}const OWNER=${owner},PERMISSIONS=${JSON.stringify(resourcePermissions)};${organizationScript}</script></body></html>`;
 }
 
@@ -63,6 +163,7 @@ const scopes={'shared-threads':'会话','shared-rooms':'团队','shared-work-ite
 const flags={files:'文件与源码',controls:'任务控制',edits:'编辑数据',queue:'排队工作',assistantInput:'向具名助手发送新指令',approvals:'参与逐次动作审批'};
 const roles={owner:'所有者',admin:'管理员',member:'成员',guest:'访客'};
 let token=sessionStorage.getItem(OWNER?'kada-organizations':'kada-device-token')||'',state,identity,storageKey,currentId=null,sequence=0,busy=false;
+let activeTab=0;
 function el(tag,text,parent){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(parent)parent.append(node);return node;}
 function notice(message,error=false){byId('notice').textContent=message;byId('notice').classList.toggle('error',error);}
 function button(parent,title,run){const control=el('button',title,parent);control.type='button';control.addEventListener('click',()=>Promise.resolve().then(run).catch(error=>notice(error.message,true)));return control;}
@@ -73,7 +174,12 @@ function fieldLabel(parent,title){
   return wrap;
 }
 function input(parent,title,value=''){const control=el('input',undefined,fieldLabel(parent,title));control.value=value;return control;}
-function check(parent,title,checked=false){const control=el('input',undefined,fieldLabel(parent,title));control.type='checkbox';control.checked=checked;return control;}
+function check(parent,title,checked=false){
+  const wrap=el('span',undefined,fieldLabel(parent,title));wrap.className='switch';
+  const control=el('input',undefined,wrap);control.type='checkbox';control.checked=checked;
+  const track=el('span',undefined,wrap);track.className='org-switch-track';track.setAttribute('aria-hidden','true');
+  return control;
+}
 function select(parent,title,rows,value){const control=el('select',undefined,fieldLabel(parent,title));for(const row of rows){const option=el('option',row.label,control);option.value=row.id;}if(value!==undefined)control.value=value;return control;}
 function archiveDot(archived){
   const dot=el('span');dot.className='c1-dot';dot.dataset.state=archived?'idle':'ready';
@@ -81,30 +187,49 @@ function archiveDot(archived){
   return dot;
 }
 function renderDirectory(){
-  const nav=byId('directory');nav.replaceChildren();
+  const nav=byId('directory');nav.replaceChildren();el('h2','组织目录',nav);
   for(const row of state.organizations){
     const control=button(nav,undefined,()=>openOrganization(row.id));
-    control.className='c1-row';control.dataset.id=row.id;
+    control.dataset.id=row.id;control.title=row.name;control.append(archiveDot(row.archived));
     const copy=el('span',undefined,control);copy.className='c1-row-copy';
     el('strong',row.name,copy);
     el('small',row.memberCount+' 人'+(row.role?' · '+roles[row.role]:''),copy);
-    control.append(archiveDot(row.archived));
   }
   selectOrganization(currentId);
-  byId('organization-count').textContent=state.organizations.length+' 个组织';
+  const count=state.organizations.length;
+  byId('organization-count').textContent=' · '+count+' 个组织';
+  byId('kpi-organizations').textContent=count;
+  byId('kpi-active').textContent=state.organizations.filter(row=>!row.archived).length;
+  byId('kpi-seats-or-invites').textContent=OWNER
+    ?state.organizations.reduce((sum,row)=>sum+(row.memberCount||0),0)
+    :(state.invitations??[]).length;
   if(!state.organizations.length)el('p','暂无组织',nav).className='settings-list-empty';
 }
-function details(parent,title){const box=el('details',undefined,parent);el('summary',title,box);return box;}
+function badge(parent,title,kind){const node=el('span',title,parent);node.className='org-badge'+(kind?' '+kind:'');}
+function initial(parent,name,accent){
+  const node=el('span',Array.from(name)[0]?.toUpperCase(),parent);
+  node.className=accent?'org-initial accent':'org-initial';node.setAttribute('aria-hidden','true');
+}
+function details(parent,title){
+  const box=el('details',undefined,parent);box.className='org-disclosure';el('summary',title,box);return box;
+}
+function disclosureRow(parent,title,subtitle,badgeText,kind){
+  const box=details(parent),summary=box.firstElementChild;
+  const copy=el('span',undefined,summary);copy.className='c1-row-copy';
+  el('strong',title,copy);if(subtitle)el('small',subtitle,copy);
+  if(badgeText)badge(summary,badgeText,kind);
+  return box;
+}
 function pending(){const value=storageKey&&sessionStorage.getItem(storageKey);return value?JSON.parse(value):null;}
 function lock(){const disabled=busy||!!pending();for(const fields of document.querySelectorAll('[data-mutation]'))fields.disabled=disabled;if(OWNER)byId('create').disabled=disabled||!state;}
 function form(parent,title,submitTitle,run){
   const node=el('form',undefined,parent),fields=el('fieldset',undefined,node);fields.dataset.mutation='';fields.className='org-form';
   el('legend',title,fields);
-  const content=el('div',undefined,fields);content.className='c1-surface';
-  const footer=el('div',undefined,fields);footer.className='c1-footer';
-  const submit=el('button',submitTitle,footer);submit.type='submit';
+  const content=el('div',undefined,fields);content.className='org-fields';
+  const footer=el('div',undefined,fields);footer.className='org-actions';
+  const submit=el('button',submitTitle,footer);submit.type='submit';submit.className='primary';
   node.addEventListener('submit',event=>{event.preventDefault();if(busy||pending())return;Promise.resolve().then(run).catch(error=>notice(error.message,true));});
-  return {content};
+  return {content,footer};
 }
 function fieldBefore(form,build){return build(form.content);}
 function departmentName(org,id){if(!id)return '未分配部门';const names=[];let current=org.departments.find(row=>row.id===id);while(current){names.unshift(current.name);current=current.parentId?org.departments.find(row=>row.id===current.parentId):null;}return names.join(' / ');}
@@ -128,7 +253,8 @@ async function api(path,body){
 function showPending(){
   const panel=byId('pending'),intent=pending();panel.replaceChildren();panel.hidden=!intent;
   if(intent){el('h2','原操作结果尚未确认',panel);el('p',intent.title,panel);el('p','保留原内容与请求编号，先确认结果再提交下一次修改。',panel);
-    button(panel,'重试原操作',()=>send(intent,true));button(panel,'读取原操作回执',()=>settle(intent));}
+    const actions=el('div',undefined,panel);actions.className='org-actions';
+    button(actions,'重试原操作',()=>send(intent,true));button(actions,'读取原操作回执',()=>settle(intent));}
   lock();
 }
 async function finish(intent,result){
@@ -166,31 +292,47 @@ function createOrganization(){
   fieldBefore(f,parent=>{name=input(parent,'组织名称');name.required=true;name.maxLength=80;owner=accountsInput(parent,'所有者账户 ID');el('p','使用现有配对账户的精确 ID。组织角色用于管理成员，资源访问由规则单独授予。',parent).className='muted';});lock();
 }
 function renderMembers(org,parent){
+  if(org.canManage){
+    let accountId,departments;
+    const f=form(parent,'邀请成员','创建邀请',()=>change(org,{action:'invite',accountId:accountId.value.trim(),departmentIds:departments.filter(row=>row.control.checked).map(row=>row.id)},'邀请成员'));
+    fieldBefore(f,fields=>{
+      const line=el('div',undefined,fields);line.className='org-invite-line';
+      accountId=accountsInput(line,'受邀账户 ID');line.append(f.footer);
+      departments=org.departments.map(row=>({id:row.id,control:check(fields,departmentName(org,row.id))}));
+      el('p','邀请仅由指定账户接受，有效期七天；同一账户的新邀请替换旧待接受邀请。',fields).className='muted';
+    });
+  }
   const members=org.members.filter(row=>row.role!=='guest');
   if(!members.length)el('p','暂无成员',parent).className='settings-list-empty';
   const roster=el('div',undefined,parent);roster.className='c1-surface org-members';roster.hidden=!members.length;
   for(const member of members){
     const entry=el(member.manageable?'details':'div',undefined,roster);
     const row=el(member.manageable?'summary':'div',undefined,entry);row.className='c1-row';
-    const copy=el('span',undefined,row);copy.className='c1-row-copy';
     const departments=org.departments.filter(row=>row.members.includes(member.accountId));
-    el('strong',member.accountId,copy);
-    el('small',[roles[member.role],...departments.map(row=>departmentName(org,row.id))].join(' · '),copy);
+    personRow(row,member.accountId,roles[member.role],departments.map(row=>departmentName(org,row.id)).join(' · ')||'未分配部门',member.role==='owner');
     if(member.manageable){
-      const action=el('span','管理',row);action.className='c1-row-control muted';
+      const action=el('span','管理',row);action.className='org-manage';
       const box=el('div',undefined,entry);box.className='member-actions';
       const role=member.role==='admin'?'member':'admin';confirmChange(box,org,'设为'+roles[role],role==='member'?'降级后，该成员发出的待接受邀请将被撤回。':'授予组织成员、部门和规则管理权限。',{action:'set-member-role',accountId:member.accountId,role});
       confirmChange(box,org,'移除成员','撤回其项目、部门和账户专属规则；若其拥有项目，交由仍在项目的最早成员承接，无其他成员时由本次组织管理者承接。本机移除则由组织 owner 承接。已有工作、凭据和历史不搬移。',{action:'remove-member',accountId:member.accountId});
     }
   }
   if(!org.canManage)return;
-  let accountId,departments;const f=form(parent,'邀请成员','创建邀请',()=>change(org,{action:'invite',accountId:accountId.value.trim(),departmentIds:departments.filter(row=>row.control.checked).map(row=>row.id)},'邀请成员'));
-  fieldBefore(f,parent=>{accountId=accountsInput(parent,'受邀账户 ID');departments=org.departments.map(row=>({id:row.id,control:check(parent,departmentName(org,row.id))}));el('p','邀请仅由指定账户接受，有效期七天；同一账户的新邀请替换旧待接受邀请。',parent).className='muted';});
-  for(const row of org.invitations.filter(row=>row.kind!=='guest')){const box=el('div',undefined,parent);box.className='card';el('p',row.accountId+' · 待接受 · '+new Date(row.expiresAt).toLocaleString(),box);
+  for(const row of org.invitations.filter(row=>row.kind!=='guest')){
+    const box=el('div',undefined,parent);box.className='card';
+    const title=el('div',undefined,box);title.className='org-title-line';el('strong',row.accountId,title);badge(title,'待接受邀请');
+    el('p','有效期至 '+new Date(row.expiresAt).toLocaleString(),box).className='muted';
     const command=input(box,'邀请信息（可自行交付）','/join '+org.id+' '+row.id);command.readOnly=true;
     el('p','该账户也可在远程门户的组织邀请中接受。',box).className='muted';
     confirmChange(box,org,'撤回邀请','此链接将不能再加入组织。',{action:'cancel-invitation',invitationId:row.id});
   }
+}
+function personRow(row,accountId,role,subtitle,owner){
+  initial(row,accountId,owner);
+  const copy=el('span',undefined,row);copy.className='c1-row-copy';
+  const line=el('span',undefined,copy);line.className='org-title-line';
+  el('strong',accountId,line);if(role)badge(line,role,owner?'accent':undefined);
+  el('small',subtitle,copy);
 }
 function renderGuests(org,parent){
   el('h3','限定范围访客',parent);
@@ -221,8 +363,9 @@ function departmentForm(org,parent,department){
     members=org.members.filter(row=>row.role!=='guest').map(row=>({id:row.accountId,control:check(parent,row.accountId,department?.members.includes(row.accountId))}));});
 }
 function renderDepartments(org,parent){
-  el('h3','部门',parent);if(!org.departments.length)el('p','尚未设置部门。',parent);
-  for(const row of org.departments){const box=details(parent,departmentName(org,row.id)+' · '+row.members.length+' 人');
+  if(!org.departments.length)el('p','尚未设置部门。',parent);
+  for(const row of org.departments){
+    const box=disclosureRow(parent,departmentName(org,row.id),row.members.length+' 名成员');
     if(org.canManage){departmentForm(org,box,row);confirmChange(box,org,'移除部门','先移走子部门和资源；该部门规则与相关待接受邀请会一并撤回。',{action:'remove-department',id:row.id});}
     else el('p',row.members.join('、')||'暂无成员',box);
   }
@@ -253,7 +396,13 @@ function grantForm(org,parent,grant){
     audience=select(parent,'受众',[{id:'organization',label:'整个组织'},{id:'department',label:'部门'},{id:'account',label:'指定成员'}],grant?.audience.kind??'organization');if(grant)audience.disabled=true;
     member=select(parent,'成员账户',grant?.decision==='deny'?[...memberChoices(org),...org.members.filter(row=>row.role==='guest').map(row=>({id:row.accountId,label:row.accountId+' · 访客（仅拒绝）'}))]:memberChoices(org),grant?.audience.accountId);department=select(parent,'部门',org.departments.map(row=>({id:row.id,label:departmentName(org,row.id)})),grant?.audience.departmentId);
     if(grant){member.disabled=true;department.disabled=true;}descendants=check(parent,'包含下级部门',!!grant?.audience.descendants);
-    function showAudience(){member.parentElement.hidden=audience.value!=='account';department.parentElement.hidden=descendants.parentElement.hidden=audience.value!=='department';member.required=audience.value==='account';department.required=audience.value==='department';}
+    function showAudience(){
+      const accountAudience=audience.value==='account',departmentAudience=audience.value==='department';
+      member.closest('.c1-row').hidden=!accountAudience;
+      department.closest('.c1-row').hidden=!departmentAudience;
+      descendants.closest('.c1-row').hidden=!departmentAudience;
+      member.required=accountAudience;department.required=departmentAudience;
+    }
     audience.addEventListener('change',showAudience);showAudience();
     decision=select(parent,'规则决定',[{id:'allow',label:'允许'},{id:'deny',label:'拒绝'}],grant?.decision??'allow');const access=el('div',undefined,parent);
     function choose(){const selected=org.resources.find(row=>resourceKey(row)===resource.value);access.replaceChildren();access.hidden=decision.value!=='allow';if(selected&&decision.value==='allow')readAccess=accessFields(access,selected.scope,grant?.access,selected.maximum);}
@@ -264,8 +413,9 @@ function grantForm(org,parent,grant){
 function renderResources(org,parent){
   el('h3',org.canManage?'资源与权限上限':'我能访问的资源',parent);
   if(!org.resources.length)el('p','暂无资源。',parent);
-  for(const row of org.resources){const box=details(parent,scopes[row.scope]+' · '+row.label+(row.archived?'（已停用）':''));
-    el('p',departmentName(org,row.departmentId),box);el('p','资源 ID：'+row.id,box).className='muted';
+  for(const row of org.resources){
+    const box=disclosureRow(parent,row.label+(row.archived?'（已停用）':''),departmentName(org,row.departmentId),scopes[row.scope]);
+    el('p','资源 ID：'+row.id,box).className='muted';
     if(!OWNER)el('p','当前账户：'+accessText(row.access),box);
     if(row.projectId)el('p','归属项目：'+(org.projects.find(project=>project.id===row.projectId)?.name||row.projectId),box);
     if(org.canManage||row.canManage)el('p','本机委派上限：'+accessText(row.maximum),box);
@@ -276,7 +426,9 @@ function renderResources(org,parent){
   const managed={...org,resources:org.resources.filter(row=>row.canManage)};
   el('h3','访问规则',parent);
   for(const row of org.grants){const resource=org.resources.find(item=>item.scope===row.scope&&item.id===row.resourceId),to=row.audience.kind==='organization'?'整个组织':row.audience.kind==='account'?row.audience.accountId:departmentName(org,row.audience.departmentId)+(row.audience.descendants?'及下级部门':'');
-    const box=details(parent,(resource?.label??row.resourceId)+' → '+to+' · '+(row.decision==='deny'?'拒绝':'允许'));grantForm(managed,box,row);
+    const deny=row.decision==='deny';
+    const box=disclosureRow(parent,scopes[row.scope]+' · '+(resource?.label??row.resourceId)+' → '+to,deny?'同层拒绝优先':accessText(row.access),deny?'拒绝':'允许',deny?'danger':'mint');
+    grantForm(managed,box,row);
     confirmChange(box,org,'移除此规则','移除后重新按当前更广范围的规则计算权限。',{action:'remove-grant',id:row.id});
   }
   if(managed.resources.length)grantForm(managed,details(parent,'新增访问规则'));
@@ -286,9 +438,16 @@ function renderResources(org,parent){
 }
 function projectChange(org,row,value,title){return change(org,{projectId:row.id,projectRevision:row.revision,...value},title);}
 function renderProjects(org,parent){
-  el('h3','项目归属与成员',parent);el('p','项目成员身份是资源访问的额外边界；权限仍由当前组织规则和本机委派上限决定。项目交接不会替换正在执行的任务、模型账户或凭据。',parent).className='muted';
-  for(const row of org.projects||[]){const box=details(parent,row.name+' · owner '+row.ownerAccountId+(row.archived?'（已归档）':''));el('p','项目修订 '+row.revision+' · '+row.id,box).className='muted';if(OWNER)el('p','原工作区：'+row.workspace,box);
-    for(const member of row.members){const slot=el('div',undefined,box);slot.className='card';el('p',member.accountId+(member.accountId===row.ownerAccountId?' · 项目所有者':''),slot);el('p','当前成员代次：'+member.joinId,slot).className='muted';
+  el('p','项目成员身份是资源访问的额外边界；权限仍由当前组织规则和本机委派上限决定。项目交接不会替换正在执行的任务、模型账户或凭据。',parent).className='muted';
+  if(!(org.projects||[]).length)el('p','暂无项目。',parent);
+  for(const row of org.projects||[]){
+    const box=disclosureRow(parent,row.name,'所有者 '+row.ownerAccountId+' · '+row.members.length+' 名成员 · 修订 '+row.revision,row.archived?'已归档':'启用中',row.archived?undefined:'mint');
+    el('p','项目 ID：'+row.id,box).className='muted';if(OWNER)el('p','原工作区：'+row.workspace,box);
+    for(const member of row.members){
+      const slot=el('div',undefined,box);slot.className='card';
+      const person=el('div',undefined,slot);person.className='c1-row';
+      const owner=member.accountId===row.ownerAccountId;
+      personRow(person,member.accountId,owner?'项目所有者':'项目成员','当前成员代次：'+member.joinId,owner);
       if(row.canManage&&member.accountId!==row.ownerAccountId)confirmChange(slot,org,'移除此项目成员','撤回这个项目的访问与账户专属规则；组织及其他项目资格不变。',{action:'remove-project-member',projectId:row.id,projectRevision:row.revision,accountId:member.accountId,joinId:member.joinId});
       if(!OWNER&&member.accountId===identity.accountId&&member.accountId!==row.ownerAccountId)confirmChange(slot,org,'退出此项目','停止本项目后续资源访问；原任务和历史保留。',{action:'leave-project',projectId:row.id,projectRevision:row.revision,joinId:member.joinId});
     }
@@ -303,28 +462,81 @@ function renderProjects(org,parent){
   }
   if(!OWNER)return;let name,account;const f=form(parent,'登记当前工作区为组织项目','登记项目',()=>change(org,{action:'register-project',name:name.value.trim(),workspace:state.workspace,ownerAccountId:account.value},'登记组织项目'));fieldBefore(f,parent=>{el('p','工作区：'+state.workspace,parent);name=input(parent,'项目显示名称');name.required=true;name.maxLength=80;account=select(parent,'项目 owner',[{id:'',label:'明确选择当前组织成员'},...memberChoices(org)]);account.required=true;el('p','只登记归属，不自动分享整个文件夹或加入现有资源。随后在资源登记中明确绑定项目。',parent).className='muted';});
 }
+function renderGuestSettings(org,parent){
+  renderGuests(org,parent);
+  if(OWNER||org.members.find(row=>row.accountId===identity?.accountId)?.role==='owner'){
+    let name;const f=form(parent,'组织名称','保存名称',()=>change(org,{action:'rename',name:name.value.trim()},'修改组织名称'));fieldBefore(f,parent=>{name=input(parent,'名称',org.name);name.required=true;name.maxLength=80;});
+    confirmChange(parent,org,org.archived?'恢复组织':'归档组织',org.archived?'按现有成员和规则恢复后续访问。':'撤回组织资源后续访问，保留配置、历史和已确认工作。',{action:'archive',archived:!org.archived});
+  }
+}
+function renderOrganizationTabs(org,parent){
+  const tabs=[
+    ['members','成员与邀请',renderMembers,org.members.filter(row=>row.role!=='guest').length],
+    ['departments','部门',renderDepartments,org.departments.length],
+    ['projects','项目',renderProjects,(org.projects||[]).length],
+    ['resources','资源与规则',renderResources,org.resources.length],
+    ['guests','访客与设置',renderGuestSettings],
+  ];
+  const bar=el('div',undefined,parent);bar.className='org-tabs';bar.setAttribute('role','tablist');bar.setAttribute('aria-label','组织详情');
+  const entries=tabs.map(([key,title,render,count],index)=>{
+    const tab=el('button',title,bar);tab.type='button';tab.id='org-tab-'+key;tab.setAttribute('role','tab');
+    if(count!==undefined)badge(tab,count);
+    const panel=el('div',undefined,parent);panel.className='org-tab-body';panel.id='org-panel-'+key;panel.tabIndex=0;
+    panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby',tab.id);tab.setAttribute('aria-controls',panel.id);
+    tab.addEventListener('click',()=>activate(index));
+    render(org,panel);
+    return {tab,panel};
+  });
+  function activate(index){
+    activeTab=index;
+    for(const [position,{tab,panel}] of entries.entries()){
+      const selected=position===index;tab.setAttribute('aria-selected',String(selected));tab.tabIndex=selected?0:-1;panel.hidden=!selected;
+    }
+  }
+  bar.addEventListener('keydown',event=>{
+    let index=activeTab;
+    switch(event.key){
+      case 'ArrowLeft':index=(index+entries.length-1)%entries.length;break;
+      case 'ArrowRight':index=(index+1)%entries.length;break;
+      case 'Home':index=0;break;
+      case 'End':index=entries.length-1;break;
+      default:return;
+    }
+    event.preventDefault();activate(index);entries[index].tab.focus();
+  });
+  activate(activeTab);
+}
 async function openOrganization(id){
   if(busy)return;const version=++sequence;currentId=id;const org=await api('/organizations/'+id);if(version!==sequence)return;
   selectOrganization(id);const panel=byId('detail');panel.replaceChildren();
-  const title=el('h2',org.name,panel);title.className='c1-hero-title';title.append(archiveDot(org.archived));
-  el('p','修订 '+org.revision+' · '+org.id,panel).className='muted';
-  if(OWNER||org.members.find(row=>row.accountId===identity?.accountId)?.role==='owner'){
-    let name;const f=form(panel,'组织名称','保存名称',()=>change(org,{action:'rename',name:name.value.trim()},'修改组织名称'));fieldBefore(f,parent=>{name=input(parent,'名称',org.name);name.required=true;name.maxLength=80;});
-    confirmChange(panel,org,org.archived?'恢复组织':'归档组织',org.archived?'按现有成员和规则恢复后续访问。':'撤回组织资源后续访问，保留配置、历史和已确认工作。',{action:'archive',archived:!org.archived});
-  }
-  renderMembers(org,details(panel,'成员与邀请'));renderGuests(org,details(panel,'访客与限定资源'));renderDepartments(org,details(panel,'部门结构'));renderProjects(org,details(panel,'项目归属与成员'));renderResources(org,details(panel,'资源与跨部门权限'));lock();
+  const head=el('header',undefined,panel);head.className='org-detail-head';initial(head,org.name,true);
+  const copy=el('div',undefined,head);copy.className='org-detail-title';
+  const title=el('div',undefined,copy);title.className='org-title-line';el('h2',org.name,title);
+  badge(title,org.archived?'已归档':'启用中',org.archived?undefined:'mint');
+  el('p','修订 '+org.revision+' · '+org.id+' · '+org.departments.length+' 个部门 · '+org.resources.length+' 项登记资源',copy);
+  renderOrganizationTabs(org,panel);lock();
 }
 async function refresh(reopen=false){
   if(busy)return;const version=++sequence;
-  if(OWNER){state=await api('/state');byId('identity').title=state.workspace;byId('identity').textContent=state.workspace.split(/[\\/]/).filter(Boolean).pop()||state.workspace;}
-  else{identity=await api('/session');if(!identity.organizations)throw new Error('此宿主尚未提供组织管理。');const [organizations,invitations]=await Promise.all([api('/organizations'),api('/organization-invitations')]);state={organizations,invitations};byId('identity').textContent=identity.accountId+' / '+identity.deviceId;}
-  if(version!==sequence)return;storageKey='kada-organization-intent:'+(OWNER?'owner:'+state.workspace:identity.pairingId);showPending();
+  const pill=byId('identity');
+  if(OWNER){
+    const nextState=await api('/state');if(version!==sequence)return;
+    state=nextState;pill.title=state.workspace;pill.textContent=state.workspace.split(/[\\/]/).filter(Boolean).pop()||state.workspace;
+  }else{
+    const session=await api('/session');if(version!==sequence)return;
+    if(!session.organizations)throw new Error('此宿主尚未提供组织管理。');
+    const [organizations,invitations]=await Promise.all([api('/organizations'),api('/organization-invitations')]);
+    if(version!==sequence)return;
+    identity=session;state={organizations,invitations};pill.title=pill.textContent=identity.accountId+' / '+identity.deviceId;
+  }
+  storageKey='kada-organization-intent:'+(OWNER?'owner:'+state.workspace:identity.pairingId);showPending();
   let datalist=byId('paired-accounts');if(OWNER){if(!datalist){datalist=el('datalist',undefined,document.body);datalist.id='paired-accounts';}datalist.replaceChildren();for(const account of state.accounts)el('option',account,datalist).value=account;}
   renderDirectory();
-  const invites=byId('invitations');invites.replaceChildren();for(const invitation of state.invitations??[]){const box=el('div',undefined,invites);box.className='card';el('h2','邀请加入 '+invitation.organizationName,box);el('p','有效期至 '+new Date(invitation.expiresAt).toLocaleString()+(invitation.departments.length?' · '+invitation.departments.map(row=>row.name).join('、'):''),box);
+  const invites=byId('invitations'),invitations=state.invitations??[];invites.replaceChildren();invites.hidden=!invitations.length;
+  for(const invitation of invitations){const box=el('div',undefined,invites);box.className='card';el('h2','邀请加入 '+invitation.organizationName,box);el('p','有效期至 '+new Date(invitation.expiresAt).toLocaleString()+(invitation.departments.length?' · '+invitation.departments.map(row=>row.name).join('、'):''),box);
     if(invitation.kind==='guest'){el('p','限定访客访问到期：'+new Date(invitation.accessExpiresAt).toLocaleString(),box);for(const resource of invitation.resources)el('p',resource.label+'：'+accessText(resource.access),box);el('p','接受不会授予整个组织、部门、项目管理或本机目录访问。',box).className='muted';}
-    const f=form(box,'以当前账户加入','接受邀请',()=>send({organizationId:invitation.organizationId,path:'/organizations/'+invitation.organizationId+'/accept',title:'接受组织邀请',body:{invitationId:invitation.invitationId,requestId:crypto.randomUUID()}}));}
-  lock();if(reopen&&currentId){if(state.organizations.some(row=>row.id===currentId))await openOrganization(currentId);else{currentId=null;selectOrganization(null);byId('detail').replaceChildren();el('p','此组织当前不可访问。',byId('detail')).className='settings-list-empty';}}
+    form(box,'以当前账户加入','接受邀请',()=>send({organizationId:invitation.organizationId,path:'/organizations/'+invitation.organizationId+'/accept',title:'接受组织邀请',body:{invitationId:invitation.invitationId,requestId:crypto.randomUUID()}}));}
+  lock();if(reopen&&currentId){if(state.organizations.some(row=>row.id===currentId))await openOrganization(currentId);else{currentId=null;selectOrganization(null);const empty=el('div');empty.className='settings-empty';el('strong','此组织当前不可访问。',empty);byId('detail').replaceChildren(empty);}}
 }
 byId('reload').addEventListener('click',()=>refresh(true).catch(error=>notice(error.message,true)));
 if(OWNER)byId('create').addEventListener('click',createOrganization);

@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>技能目录 · 参照 cankao（OpenMausBot + suparagent + rakazo）设计稿</title>
+<style>
+  html, body { margin: 0; padding: 0; background: transparent; border: 0; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+
+  .stage {
+    --bg: #f7f8fa;
+    --surface: #ffffff;
+    --inset: #f3f5f8;
+    --ink: #17202e;
+    --muted: #556274;
+    --subtle: #828e9f;
+    --line: rgba(15, 23, 42, 0.09);
+    --control-line: rgba(15, 23, 42, 0.14);
+    --primary: #1f242d;
+    --primary-hover: #323946;
+    --brand: #7040bf;
+    --brand-ink: #572da6;
+    --brand-soft: rgba(112, 64, 191, 0.09);
+    --brand-border: rgba(112, 64, 191, 0.24);
+    --mint: #0f764b;
+    --mint-bg: #e7f8ef;
+    --danger: #b42318;
+    --danger-bg: #feecec;
+    --danger-border: rgba(180, 35, 24, 0.22);
+    --hover: rgba(15, 23, 42, 0.036);
+    --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    font: 13.5px/1.55 var(--font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Noto Sans SC", "Segoe UI", system-ui, sans-serif);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--bg);
+    overflow: hidden;
+  }
+
+  .stage :is(button, input) { font: inherit; color: inherit; }
+  .stage :is(button, input):focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+  .icon { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Topbar */
+  .topbar {
+    display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 18px;
+    background: rgba(255, 255, 255, 0.92); border-bottom: 1px solid var(--line);
+  }
+  .topbar-back {
+    display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; margin-left: -8px;
+    border: 0; border-radius: 7px; background: transparent; color: var(--muted); font-size: 12.5px; cursor: pointer;
+  }
+  .topbar-back:hover { background: var(--hover); color: var(--ink); }
+  .topbar-sep { color: rgba(15, 23, 42, 0.24); font-size: 12.5px; }
+  .topbar-crumb { font-size: 12.5px; font-weight: 500; color: var(--muted); }
+  .project-pill {
+    margin-left: auto; padding: 3px 10px; border: 1px solid var(--line);
+    border-radius: 999px; background: var(--inset); color: var(--muted); font-size: 12px;
+  }
+
+  .canvas { padding: 18px 20px 22px; display: flex; flex-direction: column; gap: 16px; }
+  .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+  .page-head h1 { margin: 0; font-size: 20px; line-height: 1.25; font-weight: 650; letter-spacing: -0.02em; }
+  .page-head p { margin: 3px 0 0; color: var(--muted); font-size: 12.5px; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 31px; padding: 0 12px; border: 1px solid var(--control-line); border-radius: 8px;
+    background: var(--surface); color: var(--ink); font-size: 12.5px; font-weight: 500; cursor: pointer;
+  }
+  .btn:hover { background: var(--inset); }
+
+  /* 3-col KPI strip */
+  .kpi-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .kpi-card {
+    padding: 11px 14px; border: 1px solid var(--line); border-radius: 11px;
+    background: var(--surface); box-shadow: var(--card-shadow);
+  }
+  .kpi-card.has-issue { border-color: var(--danger-border); background: var(--danger-bg); }
+  .kpi-label { display: block; font-size: 11.5px; color: var(--muted); }
+  .kpi-value { display: block; margin-top: 2px; font-size: 19px; line-height: 1.2; font-weight: 650; }
+  .kpi-card.has-issue .kpi-label, .kpi-card.has-issue .kpi-value { color: var(--danger); }
+
+  /* Main surface */
+  .surface {
+    border: 1px solid var(--line); border-radius: 12px; background: var(--surface);
+    box-shadow: var(--card-shadow); overflow: hidden;
+  }
+  .tab-bar {
+    display: flex; align-items: center; gap: 4px; padding: 6px 16px 0;
+    border-bottom: 1px solid var(--line); overflow-x: auto;
+  }
+  .tab-btn {
+    display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 10px;
+    border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px;
+    background: transparent; color: var(--muted); font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap;
+  }
+  .tab-btn:hover { color: var(--ink); }
+  .tab-btn[aria-selected="true"] { border-bottom-color: var(--brand); color: var(--ink); font-weight: 600; }
+
+  .badge {
+    display: inline-flex; align-items: center; height: 18px; padding: 0 6px;
+    border-radius: 999px; font-size: 10.5px; font-weight: 550;
+    background: var(--inset); color: var(--muted); border: 1px solid var(--line);
+  }
+  .badge.accent { background: var(--brand-soft); color: var(--brand-ink); border-color: var(--brand-border); }
+  .badge.danger { background: var(--danger-bg); color: var(--danger); border-color: var(--danger-border); }
+
+  .toolbar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 11px 16px; border-bottom: 1px solid var(--line); background: var(--bg);
+  }
+  .pill-group { display: flex; flex-wrap: wrap; gap: 5px; }
+  .pill-btn {
+    height: 27px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px;
+    background: var(--surface); color: var(--muted); font-size: 12px; cursor: pointer;
+  }
+  .pill-btn:hover { background: var(--inset); color: var(--ink); }
+  .pill-btn[aria-pressed="true"] { border-color: var(--brand-border); background: var(--brand-soft); color: var(--brand-ink); font-weight: 550; }
+  .search-box {
+    display: flex; align-items: center; gap: 7px; height: 29px; flex: 1 1 180px; max-width: 240px;
+    padding: 0 9px; border: 1px solid var(--control-line); border-radius: 8px; background: var(--surface); color: var(--subtle);
+  }
+  .search-box input { width: 100%; min-width: 0; border: 0; background: transparent; font-size: 12px; color: var(--ink); outline: none; }
+
+  /* Skill rows (OpenMausBot SkillsSection.tsx) */
+  .skill-item { border-bottom: 1px solid var(--line); }
+  .skill-item:last-child { border-bottom: 0; }
+  .skill-row {
+    display: flex; align-items: center; gap: 12px; padding: 12px 16px;
+  }
+  .skill-row:hover { background: var(--hover); }
+  .skill-ic {
+    display: inline-grid; place-items: center; width: 32px; height: 32px; flex: none;
+    border-radius: 8px; background: var(--inset); color: var(--muted);
+  }
+  .skill-open {
+    flex: 1; min-width: 0; border: 0; background: transparent; padding: 0;
+    text-align: left; cursor: pointer;
+  }
+  .skill-title-line { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .skill-name {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px; font-weight: 600; color: var(--ink);
+  }
+  .skill-open:hover .skill-name { color: var(--brand-ink); }
+  .skill-desc {
+    display: block; margin-top: 2px; font-size: 12px; color: var(--muted);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .skill-item[data-open="true"] .skill-desc { display: none; }
+  .skill-ctrl { display: flex; align-items: center; gap: 10px; flex: none; color: var(--subtle); }
+
+  .switch {
+    position: relative; width: 34px; height: 20px; border: 0; border-radius: 999px;
+    background: rgba(15, 23, 42, 0.16); padding: 0; cursor: pointer; flex: none; transition: background 0.15s ease;
+  }
+  .switch::after {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px;
+    border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.22); transition: transform 0.15s ease;
+  }
+  .switch[aria-checked="true"] { background: var(--brand); }
+  .switch[aria-checked="true"]::after { transform: translateX(14px); }
+  .switch:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .chev { transition: transform 0.14s ease; }
+  .skill-item[data-open="true"] .chev { transform: rotate(90deg); }
+
+  .skill-detail {
+    padding: 11px 16px 14px 60px; border-top: 1px solid var(--line); background: var(--bg);
+    display: flex; flex-direction: column; gap: 7px; font-size: 12.5px;
+  }
+  .skill-detail p { margin: 0; color: var(--ink); line-height: 1.55; }
+  .skill-meta { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 11.5px; color: var(--muted); }
+  .skill-meta code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; color: var(--ink); }
+  .skill-error {
+    padding: 8px 10px; border: 1px solid var(--danger-border); border-radius: 8px;
+    background: var(--danger-bg); color: var(--danger); font-size: 12px;
+  }
+
+  .empty { padding: 34px 18px; text-align: center; color: var(--muted); font-size: 12.5px; }
+  .empty strong { display: block; color: var(--ink); font-size: 14px; margin-bottom: 4px; }
+  .toast { padding: 8px 12px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+
+  @media (max-width: 580px) {
+    .kpi-grid { grid-template-columns: 1fr; }
+    .skill-detail { padding-left: 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <header class="topbar">
+    <button type="button" class="topbar-back">← 返回设置</button>
+    <span class="topbar-sep">/</span>
+    <span class="topbar-crumb">技能目录</span>
+    <span class="project-pill">jiahuanl</span>
+  </header>
+
+  <main class="canvas">
+    <div class="page-head">
+      <div>
+        <h1>技能目录</h1>
+        <p>查看当前项目发现与内置的全部技能，按来源筛选并在项目中启停。</p>
+      </div>
+      <button type="button" class="btn" id="btn-refresh">刷新</button>
+    </div>
+
+    <section class="kpi-grid" id="kpi-grid"></section>
+    <section class="surface" id="catalog-card"></section>
+    <div class="toast" id="toast" hidden></div>
+  </main>
+</div>
+
+<script>
+(() => {
+  const SRC_LABEL = { project: '项目技能', user: '本机发现', bundled: '内置技能', managed: '本地沉淀' };
+  const skills = [
+    { name: 'weekly-research-brief', source: 'project', version: 'a81f39c4d021', enabled: true, issue: '', desc: '检索本周行业资料并按固定模板生成带来源链接的中文简报。' },
+    { name: 'browser-takeover-verify', source: 'bundled', version: '4d92e0b19c7a', enabled: true, issue: '', desc: '通过本机 agent-browser 接管测试网页并在操作完成后自动回交。' },
+    { name: 'release-notes-draft', source: 'managed', version: '7c3a91e5b204', enabled: false, issue: '', desc: '汇总近期提交记录并整理面向用户的更新说明草稿。' },
+    { name: 'custom-erp-sync', source: 'user', version: '19e2f0a8c511', enabled: false, issue: '缺少必需的 SKILL.md frontmatter 字段 description，修复后刷新生效。', desc: '从本机用户目录发现的外部技能，当前校验未通过。' }
+  ];
+
+  let srcTab = ''; // '' | 'project' | 'user' | 'bundled' | 'managed'
+  let statusFilter = 'all'; // 'all' | 'enabled' | 'disabled'
+  let query = '';
+  let openName = 'weekly-research-brief';
+
+  const kpiEl = document.getElementById('kpi-grid');
+  const cardEl = document.getElementById('catalog-card');
+  const toastEl = document.getElementById('toast');
+
+  function showToast(msg) { toastEl.textContent = msg; toastEl.hidden = !msg; }
+
+  function renderKpis() {
+    const enabledCount = skills.filter(s => s.enabled).length;
+    const issueCount = skills.filter(s => Boolean(s.issue)).length;
+    kpiEl.innerHTML = `
+      <div class="kpi-card"><span class="kpi-label">全部技能</span><span class="kpi-value">${skills.length}</span></div>
+      <div class="kpi-card"><span class="kpi-label">当前已启用</span><span class="kpi-value">${enabledCount}</span></div>
+      <div class="kpi-card ${issueCount ? 'has-issue' : ''}"><span class="kpi-label">来源异常</span><span class="kpi-value">${issueCount}</span></div>
+    `;
+  }
+
+  function renderCard() {
+    const q = query.trim().toLowerCase();
+    const visible = skills
+      .filter(s => !srcTab || s.source === srcTab)
+      .filter(s => statusFilter === 'all' || (statusFilter === 'enabled' ? s.enabled : !s.enabled))
+      .filter(s => !q || `${s.name} ${s.desc} ${SRC_LABEL[s.source]}`.toLowerCase().includes(q));
+
+    const tabs = [['', '全部'], ['project', '项目'], ['user', '本机'], ['bundled', '内置'], ['managed', '沉淀']];
+    cardEl.innerHTML = `
+      <nav class="tab-bar" role="tablist" aria-label="按来源筛选">
+        ${tabs.map(([k, label]) => {
+          const cnt = k ? skills.filter(s => s.source === k).length : skills.length;
+          return `<button type="button" class="tab-btn" role="tab" data-src="${k}" aria-selected="${srcTab === k}">${label} <span class="badge">${cnt}</span></button>`;
+        }).join('')}
+      </nav>
+
+      <div class="toolbar">
+        <div class="pill-group">
+          ${[['all', '全部状态'], ['enabled', '已启用'], ['disabled', '已停用']].map(([k, label]) => `
+            <button type="button" class="pill-btn" data-filter="${k}" aria-pressed="${statusFilter === k}">${label}</button>
+          `).join('')}
+        </div>
+        <label class="search-box">
+          <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="skill-search" type="search" value="${query}" placeholder="搜索技能名称或说明…">
+        </label>
+      </div>
+
+      <div>
+        ${visible.length ? visible.map(s => {
+          const isOpen = openName === s.name;
+          return `
+            <article class="skill-item" data-open="${isOpen}">
+              <div class="skill-row">
+                <span class="skill-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg></span>
+                <button type="button" class="skill-open" data-open-skill="${s.name}" aria-expanded="${isOpen}">
+                  <span class="skill-title-line">
+                    <span class="skill-name">${s.name}</span>
+                    <span class="badge ${s.source === 'project' ? 'accent' : ''}">${SRC_LABEL[s.source]}</span>
+                    ${s.issue ? '<span class="badge danger">不可用</span>' : ''}
+                  </span>
+                  <span class="skill-desc">${s.desc}</span>
+                </button>
+                <div class="skill-ctrl">
+                  <button type="button" class="switch" data-toggle="${s.name}" aria-checked="${s.enabled}" ${s.issue ? 'disabled title="来源异常，无法启用"' : ''}></button>
+                  <svg class="icon chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
+                </div>
+              </div>
+              ${isOpen ? `
+                <div class="skill-detail">
+                  <p>${s.desc}</p>
+                  <div class="skill-meta">
+                    <span>来源：${SRC_LABEL[s.source]}</span>
+                    <span>版本：<code>${s.version}</code></span>
+                    <span>状态：${s.issue ? '异常停用' : s.enabled ? '已在当前项目启用' : '已停用'}</span>
+                  </div>
+                  ${s.issue ? `<div class="skill-error">${s.issue}</div>` : ''}
+                </div>
+              ` : ''}
+            </article>
+          `;
+        }).join('') : `<div class="empty"><strong>没有匹配的技能</strong>调整来源页签、状态筛选或搜索关键词后重试。</div>`}
+      </div>
+    `;
+
+    cardEl.querySelectorAll('[data-src]').forEach(b => b.addEventListener('click', () => { srcTab = b.dataset.src; renderCard(); }));
+    cardEl.querySelectorAll('[data-filter]').forEach(b => b.addEventListener('click', () => { statusFilter = b.dataset.filter; renderCard(); }));
+    cardEl.querySelector('#skill-search')?.addEventListener('input', e => { query = e.target.value; renderCard(); });
+    cardEl.querySelectorAll('[data-open-skill]').forEach(b => b.addEventListener('click', () => {
+      openName = openName === b.dataset.openSkill ? '' : b.dataset.openSkill;
+      renderCard();
+    }));
+    cardEl.querySelectorAll('[data-toggle]').forEach(sw => sw.addEventListener('click', () => {
+      const s = skills.find(x => x.name === sw.dataset.toggle);
+      if (s && !s.issue) { s.enabled = !s.enabled; showToast(`已${s.enabled ? '启用' : '停用'} ${s.name}（离线示例）。`); render(); }
+    }));
+  }
+
+  function render() { renderKpis(); renderCard(); }
+  document.getElementById('btn-refresh').addEventListener('click', () => showToast('技能目录已刷新（离线示例）。'));
+  render();
+})();
+</script>
+</body>
+</html>

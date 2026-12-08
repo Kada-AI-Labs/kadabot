@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gmail 邮箱事件 · 参照 cankao（OpenMausBot + rakazo + suparagent）设计稿</title>
+<style>
+  html, body { margin: 0; padding: 0; background: transparent; border: 0; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+
+  .stage {
+    --bg: #f7f8fa;
+    --surface: #ffffff;
+    --inset: #f3f5f8;
+    --ink: #17202e;
+    --muted: #556274;
+    --subtle: #828e9f;
+    --line: rgba(15, 23, 42, 0.09);
+    --control-line: rgba(15, 23, 42, 0.14);
+    --primary: #1f242d;
+    --primary-hover: #323946;
+    --brand: #7040bf;
+    --brand-ink: #572da6;
+    --brand-soft: rgba(112, 64, 191, 0.09);
+    --brand-border: rgba(112, 64, 191, 0.24);
+    --mint: #0f764b;
+    --mint-bg: #e7f8ef;
+    --amber: #9a4d09;
+    --amber-bg: #fef7e6;
+    --amber-border: rgba(217, 119, 6, 0.28);
+    --danger: #b42318;
+    --danger-bg: #feecec;
+    --hover: rgba(15, 23, 42, 0.036);
+    --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    font: 13.5px/1.55 var(--font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Noto Sans SC", "Segoe UI", system-ui, sans-serif);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--bg);
+    overflow: hidden;
+  }
+
+  .stage :is(button, input, select) { font: inherit; color: inherit; }
+  .stage :is(button, input, select):focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+  .icon { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+  .topbar {
+    display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 18px;
+    background: rgba(255, 255, 255, 0.92); border-bottom: 1px solid var(--line);
+  }
+  .topbar-back {
+    display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; margin-left: -8px;
+    border: 0; border-radius: 7px; background: transparent; color: var(--muted); font-size: 12.5px; cursor: pointer;
+  }
+  .topbar-back:hover { background: var(--hover); color: var(--ink); }
+  .topbar-sep { color: rgba(15, 23, 42, 0.24); font-size: 12.5px; }
+  .topbar-crumb { font-size: 12.5px; font-weight: 500; color: var(--muted); }
+  .project-pill {
+    margin-left: auto; padding: 3px 10px; border: 1px solid var(--line);
+    border-radius: 999px; background: var(--inset); color: var(--muted); font-size: 12px;
+  }
+
+  .canvas { padding: 18px 20px 22px; display: flex; flex-direction: column; gap: 14px; }
+  .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .page-head h1 { margin: 0; font-size: 20px; line-height: 1.25; font-weight: 650; letter-spacing: -0.02em; display: inline-flex; align-items: center; gap: 8px; }
+  .page-head p { margin: 3px 0 0; color: var(--muted); font-size: 12.5px; }
+  .head-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    height: 30px; padding: 0 10px; border: 1px solid var(--control-line); border-radius: 8px;
+    background: var(--surface); color: var(--ink); font-size: 12px; font-weight: 500; cursor: pointer;
+  }
+  .btn:hover:not(:disabled) { background: var(--inset); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn.primary { border-color: var(--primary); background: var(--primary); color: #fff; }
+  .btn.primary:hover:not(:disabled) { background: var(--primary-hover); }
+  .btn.sm { height: 26px; padding: 0 9px; font-size: 11.5px; border-radius: 7px; }
+  .btn.danger-ghost { border-color: transparent; background: transparent; color: var(--danger); }
+  .btn.danger-ghost:hover { background: var(--danger-bg); }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .kpi-card {
+    padding: 11px 14px; border: 1px solid var(--line); border-radius: 11px;
+    background: var(--surface); box-shadow: var(--card-shadow);
+  }
+  .kpi-label { display: block; font-size: 11.5px; color: var(--muted); }
+  .kpi-value { display: block; margin-top: 2px; font-size: 18px; line-height: 1.25; font-weight: 650; }
+
+  .surface {
+    border: 1px solid var(--line); border-radius: 12px; background: var(--surface);
+    box-shadow: var(--card-shadow); overflow: hidden;
+  }
+
+  .source-strip {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    padding: 10px 15px;
+  }
+  .strip-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .lead-tile {
+    display: inline-grid; place-items: center; width: 32px; height: 32px; flex: none;
+    border-radius: 8px; background: var(--brand-soft); border: 1px solid var(--brand-border); color: var(--brand-ink);
+  }
+  .strip-copy strong { display: block; font-size: 13px; font-weight: 600; }
+  .strip-copy small { display: block; font-size: 11.5px; color: var(--muted); }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px; height: 19px; padding: 0 7px;
+    border-radius: 999px; font-size: 11px; font-weight: 550;
+    background: var(--inset); color: var(--muted); border: 1px solid var(--line);
+  }
+  .badge.mint { background: var(--mint-bg); color: var(--mint); border-color: rgba(15, 118, 75, 0.2); }
+  .badge.warn { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-border); }
+  .badge.danger { background: var(--danger-bg); color: var(--danger); border-color: rgba(180, 35, 24, 0.2); }
+
+  .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--mint); }
+  .dot.warn { background: #d97706; }
+  .dot.danger { background: var(--danger); }
+  .dot.idle { background: var(--subtle); }
+
+  /* Split master-detail */
+  .split { display: grid; grid-template-columns: 222px minmax(0, 1fr); min-height: 365px; }
+  .watch-rail { border-right: 1px solid var(--line); background: var(--bg); display: flex; flex-direction: column; }
+  .rail-head {
+    padding: 9px 11px; border-bottom: 1px solid var(--line);
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .rail-title { font-size: 11.5px; font-weight: 600; color: var(--subtle); }
+  .pill-row { display: flex; gap: 4px; }
+  .pill-btn {
+    flex: 1; height: 23px; padding: 0 5px; border: 1px solid var(--line); border-radius: 999px;
+    background: var(--surface); color: var(--muted); font-size: 11px; cursor: pointer;
+  }
+  .pill-btn[aria-pressed="true"] { border-color: var(--brand-border); background: var(--brand-soft); color: var(--brand-ink); font-weight: 600; }
+
+  .watch-item {
+    display: flex; align-items: flex-start; gap: 8px; width: 100%; padding: 10px 12px;
+    border: 0; border-bottom: 1px solid var(--line); border-left: 2px solid transparent;
+    background: transparent; text-align: left; cursor: pointer;
+  }
+  .watch-item:hover { background: var(--hover); }
+  .watch-item[aria-current="true"] { background: var(--brand-soft); border-left-color: var(--brand); }
+  .watch-item[aria-current="true"] .w-name { color: var(--brand-ink); }
+  .watch-item .dot { margin-top: 6px; }
+  .w-copy { min-width: 0; flex: 1; }
+  .w-name { display: block; font-size: 13px; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .w-sub { display: block; font-size: 11px; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .detail { padding: 15px 17px 17px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .detail-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .head-left { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+  .title-line { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .title-line h2 { margin: 0; font-size: 15.5px; font-weight: 650; }
+  .meta-line { margin: 2px 0 0; font-size: 11.5px; color: var(--muted); }
+  .head-btns { display: flex; gap: 6px; flex: none; }
+
+  .kv-card { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; }
+  .kv-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 9px 13px; border-bottom: 1px solid var(--line); font-size: 12.5px;
+  }
+  .kv-row:last-child { border-bottom: 0; }
+  .kv-label { color: var(--muted); font-size: 12px; flex: none; }
+  .kv-val { font-weight: 500; text-align: right; min-width: 0; overflow-wrap: anywhere; }
+  .code-pill {
+    display: inline-block; padding: 1px 7px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg);
+    font: 11.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--ink);
+  }
+
+  .routine-box {
+    padding: 11px 13px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg);
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .routine-box strong { font-size: 12.5px; font-weight: 600; }
+  .routine-box p { margin: 0; font-size: 12px; color: var(--muted); }
+
+  .life-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    padding-top: 9px; border-top: 1px solid var(--line); margin-top: auto;
+  }
+  .life-box {
+    padding: 11px 13px; border: 1px solid var(--amber-border); border-radius: 10px; background: var(--amber-bg);
+    display: flex; flex-direction: column; gap: 8px; font-size: 12px; color: var(--amber);
+  }
+  .switch-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--ink); }
+  .switch { position: relative; display: inline-flex; width: 34px; height: 19px; flex: none; cursor: pointer; }
+  .switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+  .switch-track { width: 100%; height: 100%; border-radius: 999px; background: #cbd5e1; transition: background 0.15s ease; }
+  .switch-thumb {
+    position: absolute; top: 2px; left: 2px; width: 15px; height: 15px; border-radius: 50%;
+    background: #fff; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.2); transition: transform 0.15s ease;
+  }
+  .switch input:checked + .switch-track { background: var(--brand); }
+  .switch input:checked + .switch-track .switch-thumb { transform: translateX(15px); }
+
+  .toast {
+    padding: 8px 12px; border-radius: 9px; border: 1px solid var(--brand-border);
+    background: var(--brand-soft); color: var(--brand-ink); font-size: 12px;
+  }
+
+  @media (max-width: 660px) {
+    .kpi-grid, .split { grid-template-columns: 1fr; }
+    .watch-rail { border-right: 0; border-bottom: 1px solid var(--line); }
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <header class="topbar">
+    <button type="button" class="topbar-back">
+      <svg class="icon" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
+      返回设置
+    </button>
+    <span class="topbar-sep">/</span>
+    <span class="topbar-crumb">Gmail 邮箱事件</span>
+    <span class="project-pill">kada-workspace</span>
+  </header>
+
+  <div class="canvas">
+    <div class="page-head">
+      <div>
+        <h1>Gmail 邮箱事件 <span class="dot"></span></h1>
+        <p>接收 Gmail Pub/Sub 通知并触发本机事件任务（仅传消息编号）。</p>
+      </div>
+      <div class="head-actions">
+        <button type="button" class="btn" id="btn-refresh">刷新</button>
+        <button type="button" class="btn" id="btn-rule">创建事件任务</button>
+        <button type="button" class="btn primary" id="btn-new">+ 登记邮箱通知</button>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <span class="kpi-label">已登记通知</span>
+        <span class="kpi-value">1</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">已配置邮箱来源</span>
+        <span class="kpi-value">2</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">已安排事件任务</span>
+        <span class="kpi-value">2</span>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" hidden></div>
+
+    <section class="surface">
+      <div class="source-strip">
+        <div class="strip-left">
+          <span class="lead-tile"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span>
+          <div class="strip-copy">
+            <strong>宿主已配置的 Gmail 来源 · 2 组 OAuth / Pub/Sub</strong>
+            <small>ops@acme.dev · billing@acme.dev（仅使用本机已配置来源，不做自动云端设置）</small>
+          </div>
+        </div>
+        <button type="button" class="btn sm" id="btn-profiles">查看已配置来源</button>
+      </div>
+    </section>
+
+    <section class="surface">
+      <div class="split">
+        <aside class="watch-rail">
+          <div class="rail-head">
+            <span class="rail-title">本项目 Gmail watch</span>
+            <div class="pill-row">
+              <button type="button" class="pill-btn" data-filter="all" aria-pressed="true">全部</button>
+              <button type="button" class="pill-btn" data-filter="active" aria-pressed="false">已登记</button>
+              <button type="button" class="pill-btn" data-filter="other" aria-pressed="false">其他</button>
+            </div>
+          </div>
+          <nav id="watch-list">
+            <button type="button" class="watch-item" data-id="w1" data-state="active" aria-current="true">
+              <span class="dot"></span>
+              <span class="w-copy">
+                <span class="w-name">重要客户收件箱监控</span>
+                <span class="w-sub">ops@acme.dev</span>
+              </span>
+            </button>
+            <button type="button" class="watch-item" data-id="w2" data-state="other" aria-current="false">
+              <span class="dot danger"></span>
+              <span class="w-copy">
+                <span class="w-name">账单与发票提醒</span>
+                <span class="w-sub">billing@acme.dev</span>
+              </span>
+            </button>
+          </nav>
+        </aside>
+
+        <section class="detail" id="detail"></section>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+const watches = {
+  w1: {
+    name: '重要客户收件箱监控', badge: '已登记', badgeCls: 'mint',
+    source: 'ops@acme.dev · gmail-ops',
+    expiry: '2026/12/15 10:30:00 · 游标 9842104',
+    stats: '受理 26 · 过滤 9 · 修订 4',
+    routine: '检测来自 VIP 域名的新邮件消息编号，整理摘要并推送到工作台待办。',
+    routineMeta: '固定原任务 gmail-watch-rule-vip · 修订 2 · 每次预算 $0.50 / 10 分钟',
+    enabled: true, problem: ''
+  },
+  w2: {
+    name: '账单与发票提醒', badge: '原历史游标已过期', badgeCls: 'danger',
+    source: 'billing@acme.dev · gmail-billing',
+    expiry: '2026/12/06 08:00:00 · 游标已过期',
+    stats: '受理 11 · 过滤 2 · 修订 3',
+    routine: '识别账单类新邮件事件并仅发本机通知。',
+    routineMeta: '固定原任务 gmail-watch-rule-bill · 修订 1 · 仅通知',
+    enabled: false, problem: 'Gmail 已拒绝旧历史游标。此处不自动清空、前移或猜测遗漏邮件；需在原主人入口明确处理后续工作。'
+  }
+};
+let cur = 'w1';
+let openAction = null;
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.hidden = false;
+}
+
+function renderDetail() {
+  const w = watches[cur];
+  document.getElementById('detail').innerHTML = `
+    <div class="detail-head">
+      <div class="head-left">
+        <span class="lead-tile"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span>
+        <div>
+          <div class="title-line"><h2>${w.name}</h2><span class="badge ${w.badgeCls}">${w.badge}</span></div>
+          <p class="meta-line">${w.stats}</p>
+        </div>
+      </div>
+      <div class="head-btns">
+        <button type="button" class="btn sm" id="btn-toggle">${w.enabled ? '暂停本机接收' : '恢复本机接收'}</button>
+      </div>
+    </div>
+    ${w.problem ? `<div style="padding:9px 12px;border-radius:9px;border:1px solid rgba(180,35,24,0.22);background:var(--danger-bg);color:var(--danger);font-size:12px">${w.problem}</div>` : ''}
+    <div class="kv-card">
+      <div class="kv-row"><span class="kv-label">邮箱来源</span><span class="kv-val"><span class="code-pill">${w.source}</span></span></div>
+      <div class="kv-row"><span class="kv-label">有效期与游标</span><span class="kv-val">${w.expiry}</span></div>
+    </div>
+    <div class="routine-box">
+      <strong>关联原生 Gmail 事件任务</strong>
+      <p>${w.routine}</p>
+      <p style="font-size:11.5px">${w.routineMeta}</p>
+    </div>
+    ${openAction ? `
+      <div class="life-box">
+        <strong>${openAction === 'renew' ? '明确续期原邮箱 watch' : '停止整个邮箱的远端 watch'}</strong>
+        <div class="switch-line">
+          <span>${openAction === 'renew' ? '已确认仍由本机管理此原账号；续期保留原历史游标。' : '我明确授权 Gmail users.stop：会停止此邮箱全部 watch，保留原任务和历史。'}</span>
+          <label class="switch"><input type="checkbox" id="ack-chk"><span class="switch-track"><span class="switch-thumb"></span></span></label>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:6px">
+          <button type="button" class="btn sm" id="btn-cancel-act">取消</button>
+          <button type="button" class="btn sm primary" id="btn-confirm-act" disabled>${openAction === 'renew' ? '确认邮箱级续期' : '确认停止整个邮箱 watch'}</button>
+        </div>
+      </div>
+    ` : ''}
+    <div class="life-bar">
+      <span style="font-size:11.5px;color:var(--muted)">本机暂停期间，远端邮箱通知仍有效。</span>
+      <div class="head-btns">
+        <button type="button" class="btn sm" id="btn-renew">明确续期…</button>
+        <button type="button" class="btn sm danger-ghost" id="btn-stop">停止邮箱 watch…</button>
+      </div>
+    </div>
+  `;
+  document.getElementById('btn-toggle').onclick = () => {
+    w.enabled = !w.enabled;
+    w.badge = w.enabled ? '已登记' : '本机暂停接收';
+    w.badgeCls = w.enabled ? 'mint' : '';
+    renderDetail();
+    toast('演示：已' + (w.enabled ? '恢复' : '暂停') + '「' + w.name + '」的本机接收。');
+  };
+  document.getElementById('btn-renew').onclick = () => { openAction = openAction === 'renew' ? null : 'renew'; renderDetail(); };
+  document.getElementById('btn-stop').onclick = () => { openAction = openAction === 'stop' ? null : 'stop'; renderDetail(); };
+  if (openAction) {
+    document.getElementById('ack-chk').onchange = e => { document.getElementById('btn-confirm-act').disabled = !e.target.checked; };
+    document.getElementById('btn-cancel-act').onclick = () => { openAction = null; renderDetail(); };
+    document.getElementById('btn-confirm-act').onclick = () => {
+      const msg = openAction === 'renew' ? '演示：已提交原邮箱 watch 续期请求（保留原游标）。' : '演示：已提交 Gmail users.stop 停止请求。';
+      openAction = null;
+      renderDetail();
+      toast(msg);
+    };
+  }
+}
+
+document.querySelectorAll('.watch-item').forEach(btn => {
+  btn.onclick = () => {
+    cur = btn.dataset.id;
+    openAction = null;
+    document.querySelectorAll('.watch-item').forEach(b => b.setAttribute('aria-current', String(b === btn)));
+    renderDetail();
+  };
+});
+
+document.querySelectorAll('.pill-btn').forEach(btn => {
+  btn.onclick = () => {
+    const f = btn.dataset.filter;
+    document.querySelectorAll('.pill-btn').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+    document.querySelectorAll('.watch-item').forEach(el => {
+      el.hidden = f !== 'all' && (f === 'active' ? el.dataset.state !== 'active' : el.dataset.state === 'active');
+    });
+  };
+});
+
+document.getElementById('btn-profiles').onclick = () => toast('演示：已展开宿主配置的 2 组 Gmail Pub/Sub 来源。');
+document.getElementById('btn-rule').onclick = () => toast('演示：已打开「创建本机 Gmail 事件任务」表单。');
+document.getElementById('btn-new').onclick = () => toast('演示：已打开「登记邮箱 watch」授权表单。');
+document.getElementById('btn-refresh').onclick = () => toast('Gmail 邮箱通知状态已刷新。');
+
+renderDetail();
+</script>
+</body>
+</html>

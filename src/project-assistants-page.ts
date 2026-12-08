@@ -1,16 +1,17 @@
+// UI patterns adapted from suparagent f2ae9d0 (Apache-2.0), frontend/components/chat/AgentsPanel.tsx
+// and agents/AgentEditorFooter.tsx (search, archive filter, tabs, dirty save bar), and OpenMausBot
+// 3aec210 (Apache-2.0), src/components/BotProfileAvatarCard.tsx and SettingsPrimitives.tsx
+// (avatar controls and grouped rows). Adapted to Kada's HTML forms, theme and existing APIs.
 import { kadaWebTheme } from './web-theme.js';
 import { assistantAppearanceUi, assistantAppearanceCss } from './assistant-appearance-ui.js';
 import { kadaBrandMark, kadaBrandSymbol } from './kada-brand.js';
-import { workspaceConversationScript, workspaceIcon, workspaceIcons, workspaceShellStyle, workspaceToolbarActions } from './workspace-shell.js';
+import { workspaceIcon, workspaceIcons, workspaceShellStyle } from './workspace-shell.js';
 import { workspaceSettingsScript, workspaceSettingsStyle } from './workspace-settings.js';
 import { workspaceFeedbackScript } from './workspace-feedback.js';
 import { settingsProductRailMarkup } from './workbench-product-shell.js';
 import { providerBrandIcons, providerBrandIconScript, providerBrandStyle } from './provider-brand-icons.js';
 
 function assistantsPage(shared: boolean) {
-  const actions = '<div class="c1-footer assistant-actions"><label id="archive" hidden><input id="archived" type="checkbox"> 归档</label>' +
-    (shared ? '' : '<a id="chat-with-assistant" href="/workbench?view=new" hidden>用此助手聊天</a>') +
-    '<button id="save" class="primary" type="submit">保存</button></div>';
   return String.raw`<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -23,181 +24,219 @@ function assistantsPage(shared: boolean) {
     ${workspaceShellStyle}
     ${workspaceSettingsStyle}
     ${providerBrandStyle}
-    .settings-shell .settings-window { min-width: 0; background: var(--inspector-bg); }
-    .assistant-window { grid-template-rows: auto minmax(0, 1fr) auto; }
-    .assistant-window .kada-titlebar { display: grid; grid-column: 1 / -1; grid-row: 1; grid-template-columns: auto minmax(0, 1fr) auto;
-      align-items: center; gap: 12px; border-radius: 0; }
-    .assistant-window .kada-titlebar h1 { grid-column: 2; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: start; }
-    .assistant-toolbar-leading, .assistant-toolbar-trailing { display: flex; align-items: center; gap: 4px; min-width: 0; }
-    .assistant-toolbar-leading { grid-column: 1; }
-    .assistant-window .kada-titlebar .toolbar { grid-column: 3; justify-self: end; padding-inline-end: 0; }
-    .assistant-window #settings { display: contents; }
-    .assistant-window .kada-source-list { grid-column: 1; grid-row: 2 / -1; min-height: 0; overflow: auto;
-      padding: 16px 12px 24px; background: var(--sidebar); }
-    .assistant-window .assistant-list-actions { display: flex; align-items: center; gap: 6px; }
-    .assistant-window .assistant-list-actions #new-role { flex: 1; min-width: 0; width: auto; }
-    .assistant-window .assistant-list-actions #search-roles { margin-top: 0; }
-    .assistant-window #new-role { display: flex; align-items: center; gap: 10px; padding-inline: 13px; min-height: var(--workspace-row);
-      font-size: var(--workspace-font-size); border-color: var(--control-line); background: var(--surface); }
-    @media (hover: hover) { .assistant-window #new-role:hover { background: var(--panel); } }
-    .assistant-window #role-choices { padding-top: 16px; }
-    .assistant-window #role-choices button { display: flex; align-items: center; gap: 10px; min-height: var(--workspace-row);
-      padding: 5px 10px; font-size: var(--workspace-font-size); }
-    .assistant-window #role-choices .kada-brand-mark { width: 28px; height: 28px; }
-    .assistant-window #role-choices .assistant-choice-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .assistant-window #role-search-box { margin: 10px 4px 0; }
-    .assistant-window #role-search { width: 100%; }
-    .assistant-window.assistant-list-hidden { grid-template-columns: minmax(0, 1fr); }
-    .assistant-window.assistant-list-hidden :is(.kada-titlebar, #assistant-details, #status) { grid-column: 1; }
-    .assistant-window.assistant-list-hidden .kada-source-list { display: none; }
-    .assistant-window #assistant-details { grid-column: 2; grid-row: 2; min-height: 0; overflow: auto;
-      padding: 24px 32px 32px; font-size: 14px; }
-    .assistant-window #assistant-details:has(#assistant-empty:not([hidden])) { display: grid; align-content: center; }
-    .assistant-window #status { grid-column: 2; grid-row: 3; }
-    .assistant-window .kada-source-list .settings-empty { min-height: 100px; padding: 14px 8px; }
-    #assistant-details { min-width: 0; width: min(100%, 844px); margin-inline: auto; }
-    #fields { display: grid; gap: 14px; margin: 0; padding: 0; border: 0; background: transparent; }
-    #fields .c1-row:has(#instructions) { align-items: start; }
-    #fields .assistant-control { width: min(68%, 500px); min-width: 0; margin-inline-start: auto; }
-    #fields :is(input:not([type=checkbox]), select, textarea) { width: 100%; min-width: 0; }
-    #fields :is(input:not([type=checkbox]), textarea) { min-height: 36px; }
-    #fields #description { min-height: 40px; }
-    #fields #instructions { min-height: 120px; }
-    #fields .assistant-avatar canvas { display: block; width: 56px; height: 56px; }
+    .settings-shell .settings-window.assistant-window, .assistant-window { background: var(--inspector-bg); }
+    .assistant-window .settings-page-head { margin-bottom: 14px; }
+    .assistant-window .settings-subtitle { margin-top: 3px; }
+    .assistant-window .settings-page-head .actions { align-items: center; }
+    #new-role { display: inline-flex; align-items: center; gap: 6px; }
+    #new-role .workspace-icon { width: 15px; height: 15px; }
+    #settings { display: grid; grid-template-columns: 208px minmax(0, 1fr); min-height: 610px;
+      border: 1px solid var(--line); border-radius: 13px; background: var(--surface); box-shadow: var(--card-shadow); overflow: hidden; }
+    #settings > .kada-source-list { min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 12px 10px; }
+    #role-search-box { background: var(--surface); border: 1px solid var(--line); min-height: 32px; }
+    #role-choices { display: flex; flex-direction: column; gap: 3px; flex: 1; min-height: 0; overflow-y: auto; }
+    #role-choices button { display: flex; align-items: center; gap: 9px; flex: none; margin: 0; padding: 8px 9px;
+      border: 1px solid transparent; border-radius: 9px; text-align: start; }
+    #role-choices button[aria-current] { border-color: var(--brand-border); }
+    .assistant-choice-copy, .assistant-identity-copy { flex: 1; min-width: 0; }
+    .assistant-choice-top, .assistant-identity-name { display: flex; align-items: center; gap: 5px; min-width: 0; }
+    .assistant-choice-label, .assistant-choice-meta { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .assistant-choice-label { font-weight: 550; font-size: 13px; }
+    .assistant-choice-meta { color: var(--muted); font-size: 11.5px; font-weight: 400; }
+    .assistant-badge { display: inline-flex; align-items: center; flex: none; padding: 0 6px; border: 1px solid var(--line);
+      border-radius: 999px; color: var(--muted); background: var(--panel); font-size: 11px; font-weight: 500; white-space: nowrap; }
+    .assistant-avatar-box { display: inline-grid; place-items: center; width: 30px; height: 30px; flex: none; }
+    .assistant-avatar-box :is(.assistant-avatar,.kada-brand-mark,canvas) { display: grid; place-items: center; width: 100%; height: 100%; }
+    .assistant-avatar-box .assistant-avatar { font-size: 13px; border-radius: 9px; }
+    #identity-avatar { width: 38px; height: 38px; }
+    #identity-avatar .assistant-avatar { font-size: 15px; }
+    #archive-filter { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 4px 0;
+      border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+    #role-search-empty { margin: 0; padding: 12px 4px; color: var(--muted); text-align: center; font-size: 12px; }
+    #assistant-details { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+    #editor, #fields { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; background: transparent; }
+    .assistant-identity { display: flex; align-items: center; gap: 11px; padding: 14px 18px 0; }
+    .assistant-identity-name h3 { margin: 0; font-size: 16px; font-weight: 650; overflow-wrap: anywhere; }
+    #identity-meta { margin: 2px 0 0; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+    #chat-with-assistant { display: inline-flex; align-items: center; flex: none; min-height: 32px; padding: 5px 10px;
+      border: 1px solid var(--control-line); border-radius: 8px; background: var(--surface); color: var(--ink); text-decoration: none; font-size: 12px; }
+    #chat-with-assistant:hover { background: var(--hover); }
+    .assistant-tabs { display: flex; gap: 4px; padding: 8px 18px 0; border-bottom: 1px solid var(--line); overflow-x: auto; }
+    .assistant-tabs button { flex: none; padding: 0 10px; min-height: 36px; margin-bottom: -1px; border: 0;
+      border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--muted); white-space: nowrap; }
+    .assistant-tabs button[aria-selected="true"] { border-bottom-color: var(--brand); color: var(--ink); font-weight: 600; }
+    .assistant-tab-panel { flex: 1; display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 16px 18px; }
+    .assistant-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+    .assistant-field label { font-size: 13px; font-weight: 550; }
+    .assistant-field small, .assistant-hint { color: var(--muted); font-size: 12px; }
+    #fields :is(input:not([type=checkbox],[type=file]),select,textarea) { width: 100%; min-width: 0; }
     #fields textarea { resize: vertical; }
-    .workspace-model-options .workspace-icon { color: var(--muted); }
+    #instructions { min-height: 160px; }
+    #tools { min-height: 74px; }
+    #fields :is(#command,#tools) { font-family: ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size: 12px; }
+    .assistant-group-title { margin: 0 0 6px 2px; font-size: 12px; font-weight: 600; color: var(--muted); }
+    .assistant-tab-panel .c1-surface { border-radius: 11px; box-shadow: none; }
+    .assistant-tab-panel .c1-row { min-height: 50px; padding: 10px 14px; gap: 14px; }
+    .assistant-tab-panel .assistant-control { width: min(55%, 340px); min-width: 0; }
+    .assistant-row-stack { flex-direction: column; align-items: stretch; gap: 8px; }
+    .workspace-model-options { display: grid; gap: 6px; }
     .assistant-model-choice { min-width: 0; }
-    .assistant-model-choice .provider-brand { width: 36px; height: 36px; }
-    #fields :is(.advanced, .assistant-appearance, #launch) { padding: 0; }
-    #fields :is(.advanced, .assistant-appearance, #launch) > summary { margin: 0; padding: 12px 16px; }
-    #fields :is(.assistant-appearance, #launch) { border-width: 0 0 1px; border-radius: 0; }
-    #fields .assistant-look { margin: 0; }
-    .assistant-actions { flex-wrap: wrap; justify-content: end; margin: 0; }
-    #archive { display: inline-flex; align-items: center; gap: 8px; margin-inline-end: auto; color: var(--muted); font-size: 13px; }
-    #save { min-height: 36px; min-width: 82px; }
-    #chat-with-assistant { display: inline-flex; align-items: center; justify-content: center; min-height: 36px;
-      border: 1px solid var(--control-line); border-radius: 8px; background: var(--surface); color: var(--ink);
-      text-decoration: none; padding: 5px 12px; font-size: 13px; font-weight: 500; }
-    #role-picker { display: none; }
-    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
-    .kada-titlebar .kada-action-row { margin: 0; }
-    #portal { display: inline-flex; align-items: center; min-height: 34px; }
-    #blocked-settings { margin: 12px 0; color: var(--muted); }
-    .launch-body { padding: 12px 16px; }
-    #launch label { color: var(--muted); font-size: 13px; }
-    .launch-command { display: flex; gap: 8px; margin-top: 6px; }
-    #command { width: 100%; }
+    .assistant-model-choice .provider-brand { width: 32px; height: 32px; }
+    .assistant-model-choice select { flex: 1; }
+    .avatar-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 9px 14px; border-bottom: 1px solid var(--line); background: var(--inset); }
+    .avatar-card-body { display: flex; flex-direction: column; gap: 14px; padding: 14px; }
+    .avatar-preview-row { display: flex; align-items: center; gap: 14px; }
+    #appearance-preview .assistant-look { margin: 0; }
+    #appearance-preview .assistant-look > span:not(.assistant-avatar) { display: none; }
+    #appearance-preview :is(.assistant-avatar,.kada-brand-mark,canvas) { width: 68px; height: 68px; }
+    #appearance-preview .assistant-avatar { font-size: 26px; overflow: hidden; }
+    #appearance-preview canvas { display: block; }
+    .avatar-upload-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 5px; }
+    .appearance-segments { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: hidden;
+      border: 1px solid var(--control-line); border-radius: 8px; }
+    .appearance-segments button { margin: 0; border: 0; border-radius: 0; border-right: 1px solid var(--line); color: var(--muted); }
+    .appearance-segments button:last-child { border-right: 0; }
+    .appearance-segments button[aria-pressed="true"] { background: var(--brand-soft); color: var(--brand-ink); font-weight: 600; }
+    #appearance-swatches { display: flex; flex-wrap: wrap; gap: 10px; padding: 4px; }
+    #appearance-swatches button { width: 28px; height: 28px; min-height: 28px; padding: 0; border: 1px solid var(--control-line); border-radius: 50%; }
+    #appearance-swatches button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--brand); }
+    .appearance-two-col { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+    .launch-command { display: flex; align-items: center; gap: 8px; }
+    #command { background: var(--inset); }
     #copy { flex: none; }
-    #status { margin: 0; padding: 8px 32px; color: var(--muted); overflow-wrap: anywhere; font-size: 13px; }
-    #status:empty { display: none; }
-    #status.error { color: var(--error); }
+    .assistant-editor-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      position: sticky; bottom: 0; padding: 11px 18px; border-top: 1px solid var(--line); background: var(--inspector-bg); }
+    .assistant-window #status:not(:empty) { margin: 0; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+    .assistant-window #status.dirty { color: var(--amber-ink); font-weight: 550; }
+    .assistant-window #status.error { color: var(--error); }
+    #save { margin-inline-start: auto; min-width: 82px; }
+    #role-picker { display: none; padding: 12px 18px 0; }
+    #role-picker select { width: 100%; }
+    #blocked-settings { margin: 16px 18px; color: var(--muted); }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
     @media (min-width: 681px) {
-      .settings-shell .settings-window { min-height: 0; height: 100%; overflow: auto; }
       .settings-shell .assistant-window { overflow: hidden; }
-      body.workspace-settings .assistant-window .kada-titlebar { height: var(--toolbar-height); }
+      .settings-shell .assistant-window .settings-content { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+      .settings-shell #settings { flex: 1; min-height: 0; }
+      .settings-shell .assistant-tab-panel { overflow-y: auto; min-height: 0; }
     }
-    @media (max-width: 1000px) {
-      .workspace-settings .assistant-window { --workspace-sidebar-width: clamp(168px, 22vw, 236px); }
-      body.workspace-settings .assistant-window .kada-titlebar { gap: 4px; padding-inline-start: 8px; padding-inline-end: calc(8px + var(--desktop-controls-inset)); }
-      .assistant-window .kada-titlebar .settings-back { padding-inline: 7px; }
-      .assistant-window .settings-back span { display: none; }
+    @media (max-width: 900px) {
+      #settings { grid-template-columns: 180px minmax(0,1fr); }
+      .assistant-tab-panel .c1-row:has(.assistant-control) { flex-direction: column; align-items: stretch; }
+      .assistant-tab-panel .assistant-control { width: 100%; }
     }
     @media (max-width: 680px) {
-      body { align-items: start; }
-      .assistant-window { height: auto; min-height: 100dvh; grid-template-rows: auto 1fr auto; }
-      .assistant-window :is(.kada-titlebar, #assistant-details, #status) { grid-column: 1; }
-      .assistant-window #assistant-details { overflow: visible; padding: 20px; }
-      #settings .kada-source-list { display: none; }
-      .assistant-toolbar-leading :is(#toggle-assistant-list,#forward), .assistant-toolbar-trailing #advanced-settings { display: none; }
-      #role-picker { display: block; }
-      #fields :is(input:not([type=checkbox]),select,textarea,#save,#chat-with-assistant) { min-height: 44px; }
-      #role-picker select { display: block; width: 100%; margin: 5px 0 10px; }
-      #portal { min-height: 44px; }
-    }
-    @media (max-width: 480px) {
-      #fields .c1-row:has(.assistant-control) { flex-direction: column; align-items: stretch; gap: 6px; }
-      #fields .assistant-control { width: 100%; }
-      .assistant-toolbar-leading, .assistant-toolbar-trailing, .assistant-window .workspace-toolbar-actions { gap: 0; }
+      #settings { grid-template-columns: minmax(0,1fr); min-height: 0; overflow: clip; }
+      #settings > .kada-source-list { display: none; }
+      #role-picker:not([hidden]) { display: block; }
+      .assistant-identity { flex-wrap: wrap; }
+      .assistant-tabs { padding-inline: 8px; }
+      .assistant-tabs button { min-height: 44px; padding-inline: 8px; }
+      .assistant-tab-panel { padding: 14px; }
+      .assistant-editor-footer { padding: 10px 14px max(10px,env(safe-area-inset-bottom)); }
+      #fields :is(input:not([type=checkbox],[type=file]),select,textarea,button), #save, #chat-with-assistant { min-height: 44px; }
+      #appearance-swatches button { min-height: 32px; width: 32px; height: 32px; }
+      .appearance-two-col { grid-template-columns: 1fr; }
+      .launch-command { flex-wrap: wrap; }
     }
   </style>
 </head>
-<body class="kada-desktop kada-controls light-workspace workspace-settings product-ui${shared ? '' : ' settings-shell'}">
+<body class="kada-desktop kada-controls light-workspace workspace-settings settings-management product-ui${shared ? '' : ' settings-shell'}">
 ${kadaBrandSymbol}
 ${workspaceIcons}
 ${providerBrandIcons}
 ${shared ? '' : settingsProductRailMarkup({ panel: 'assistants', includeBaseIcons: false, includeBrandSymbol: false, active: 'assistants' })}
 <template id="assistant-avatar">${kadaBrandMark}</template>
-<main class="kada-window settings-window${shared ? '' : ' workspace-frame assistant-window'}">
-  <header class="kada-titlebar kada-titlebar-actions${shared ? '' : ' workspace-toolbar'}">
-    ${shared ? '<div class="kada-title-identity">' + kadaBrandMark + '<div><h1>项目助手</h1><p id="project"></p></div></div>' :
-      '<div class="assistant-toolbar-leading"><button id="settings-nav-toggle" type="button" aria-label="设置目录">目录</button>' +
-        '<a id="back" class="workspace-icon-button settings-back" href="/workbench?view=settings" aria-label="返回设置">' + workspaceIcon('back') + '<span>返回设置</span></a>' +
-        '<button id="forward" class="workspace-icon-button" type="button" aria-label="前进" hidden>' + workspaceIcon('forward') + '</button>' +
-        '<button id="toggle-assistant-list" class="workspace-icon-button" type="button" aria-label="切换助手列表" aria-expanded="true">' + workspaceIcon('pane') + '</button></div><h1>我的助手</h1>'}
-    ${shared ? '<div class="kada-action-row"><a id="portal" href="/remote/">返回手机入口</a><button id="refresh" type="button" hidden>重新读取</button></div>' :
-      '<div class="assistant-toolbar-trailing toolbar">' + workspaceToolbarActions() +
-        '<button id="advanced-settings" class="workspace-icon-button" type="button" aria-label="工具与方法" title="工具与方法">' + workspaceIcon('sliders') + '</button>' +
-        '<button id="refresh" class="workspace-icon-button" type="button" aria-label="重新读取" title="重新读取" hidden>' + workspaceIcon('refresh') + '</button></div>'}
+<main class="kada-window settings-window assistant-window">
+  <header class="kada-titlebar">
+    ${shared ? '<a id="portal" href="/remote/">返回手机入口</a><h1>项目助手</h1>' :
+      '<button id="settings-nav-toggle" type="button" aria-label="设置目录">目录</button><a id="back" class="settings-back" href="/workbench?view=settings">← 返回设置</a><h1>我的助手</h1>'}
+    <p id="project"></p>
   </header>
-  <section id="settings" class="kada-split-layout" hidden aria-label="助手设置">
-    <aside class="kada-source-list" aria-label="项目助手列表">
-      <div class="assistant-list-actions">
-        <button id="new-role" type="button">${workspaceIcon('add')}新建助手</button>
-        ${shared ? '' : '<button id="search-roles" class="workspace-icon-button" type="button" aria-label="搜索助手" aria-expanded="false" title="搜索助手">' + workspaceIcon('search') + '</button>'}
+  <div class="settings-content">
+    <header class="settings-page-head">
+      <div><h2>我的助手</h2><p class="settings-subtitle">为当前项目配置专属助手的指令、模型能力、外观与工具范围。</p></div>
+      <div class="actions"><button id="refresh" type="button" hidden>刷新</button><button id="new-role" class="primary" type="button" disabled>${workspaceIcon('add')}新建助手</button></div>
+    </header>
+    <p id="status" role="status" aria-live="polite"></p>
+    <section id="settings" hidden aria-label="助手设置">
+      <aside class="kada-source-list" aria-label="项目助手列表">
+        <label id="role-search-box" class="c1-search-bar">${workspaceIcon('search')}<span class="sr-only">搜索助手</span><input id="role-search" type="search" placeholder="搜索助手…"></label>
+        <nav id="role-choices" aria-label="已保存的助手"></nav>
+        <p id="role-search-empty" role="status" hidden>没有匹配的助手</p>
+        <label id="archive-filter" hidden>显示已归档<input id="show-archived" type="checkbox"></label>
+      </aside>
+      <div id="assistant-details">
+        <div id="role-picker"><label for="roles">助手</label><select id="roles"></select></div>
+        <p id="blocked-settings" role="status" hidden>此助手的配置包含本机保护值。请在本机编辑。</p>
+        <div id="assistant-empty" class="settings-empty" hidden><strong>暂无助手</strong><button id="assistant-empty-new" class="primary" type="button">新建助手</button></div>
+        <form id="editor">
+          <fieldset id="fields">
+            <div class="assistant-identity">
+              <span id="identity-avatar" class="assistant-avatar-box"></span>
+              <div class="assistant-identity-copy"><div class="assistant-identity-name"><h3 id="identity-name"></h3><span id="identity-archived" class="assistant-badge" hidden>已归档</span></div><p id="identity-meta"></p></div>
+              ${shared ? '' : '<a id="chat-with-assistant" href="/workbench?view=new" hidden>用此助手聊天</a>'}
+            </div>
+            <nav class="assistant-tabs" role="tablist" aria-label="助手设置分栏">
+              <button type="button" id="tab-basics" role="tab" aria-selected="true" aria-controls="panel-basics">基础与指令</button>
+              <button type="button" id="tab-model" role="tab" aria-selected="false" aria-controls="panel-model" tabindex="-1">模型与能力</button>
+              <button type="button" id="tab-appearance" role="tab" aria-selected="false" aria-controls="panel-appearance" tabindex="-1">外观</button>
+              <button type="button" id="tab-manage" role="tab" aria-selected="false" aria-controls="panel-manage" tabindex="-1">启动与管理</button>
+            </nav>
+            <div id="panel-basics" class="assistant-tab-panel" role="tabpanel" aria-labelledby="tab-basics">
+              <div class="assistant-field"><label for="name">名称</label><input id="name" required maxlength="80"></div>
+              <div class="assistant-field"><label for="description">说明</label><textarea id="description" rows="${shared ? 2 : 1}" maxlength="1000" placeholder="一句话说明这个助手擅长做什么"></textarea></div>
+              <div class="assistant-field"><label for="instructions">指令</label><textarea id="instructions" required maxlength="16000" placeholder="描述该助手的工作方式、输出标准与边界约束…" aria-describedby="instructions-hint"></textarea><small id="instructions-hint">每次用此助手开启新对话时都会自动注入这段指令。</small></div>
+            </div>
+            <div id="panel-model" class="assistant-tab-panel" role="tabpanel" aria-labelledby="tab-model" hidden>
+              <section><h4 class="assistant-group-title">模型与推理</h4><div class="c1-surface">
+                <div class="c1-row"><div class="c1-row-copy"><label for="model">模型</label><small>留空时沿用当前项目的默认模型。</small></div><div class="workspace-model-options assistant-control">
+                  <div class="c1-search-bar">${workspaceIcon('search')}<input id="model-search" class="workspace-model-search" type="search" aria-label="搜索模型" placeholder="搜索模型或供应商" aria-describedby="model-search-status"></div>
+                  <div class="c1-row-control assistant-model-choice"><span id="assistant-model-brand" hidden></span><select id="model" aria-describedby="model-search-status"></select></div>
+                  <p id="model-search-status" class="workspace-model-status" role="status"></p></div></div>
+                <div class="c1-row"><div class="c1-row-copy"><label for="thinking-level">推理级别</label><small>控制复杂任务时的思考深度。</small></div><div class="assistant-control"><select id="thinking-level"></select></div></div>
+              </div></section>
+              <section><h4 class="assistant-group-title">能力与工作范围</h4><div class="c1-surface">
+                <div class="c1-row"><div class="c1-row-copy"><label for="browser-profile">默认浏览器</label><small>网页任务优先使用的登录资料。</small></div><div class="assistant-control"><select id="browser-profile"></select></div></div>
+                <div class="c1-row"><div class="c1-row-copy"><label for="memoryScope">记忆范围</label><small>选择共享项目记忆或独立保存记忆。</small></div><div class="assistant-control"><select id="memoryScope"><option value="shared">共享项目记忆</option><option value="isolated">此助手的私有记忆</option></select></div></div>
+                <div class="c1-row"><div class="c1-row-copy"><label for="skill-mode">Skills</label><small>沿用项目默认技能，或锁定指定版本。</small></div><div class="assistant-control"><select id="skill-mode"><option value="project">项目默认</option><option value="assigned">选择固定版本</option></select></div></div>
+                <div id="skill-selection" class="c1-row" hidden><div class="c1-row-copy"><label for="skills">固定的 Skills</label><small id="skills-hint">可多选</small></div><div class="assistant-control"><select id="skills" multiple size="5" aria-describedby="skills-hint"></select></div></div>
+                <div class="c1-row assistant-row-stack"><div class="c1-row-copy"><label for="tools">允许的工具</label><small id="tools-hint">每行一个工具名</small></div><textarea id="tools" spellcheck="false" aria-describedby="tools-hint"></textarea></div>
+              </div></section>
+            </div>
+            <div id="panel-appearance" class="assistant-tab-panel" role="tabpanel" aria-labelledby="tab-appearance" hidden>
+              <section class="c1-surface">
+                <header class="avatar-card-head"><strong>头像与形象</strong><button id="appearance-clear" type="button">恢复默认外观</button></header>
+                <div class="avatar-card-body">
+                  <div class="avatar-preview-row"><div id="appearance-preview"></div><div>
+                    <div class="avatar-upload-actions"><input id="appearance-file" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="appearance-file-hint" hidden><button id="appearance-upload" type="button">上传头像</button><button id="appearance-remove-avatar" type="button">移除头像</button></div>
+                    <small id="appearance-file-hint" class="assistant-hint">PNG、JPEG 或 WebP，最多 64 KiB</small></div></div>
+                  <div class="assistant-field"><label for="appearance-crop">头像裁剪</label><select id="appearance-crop" hidden><option value="circle">圆形</option><option value="rounded">圆角</option><option value="square">方形</option></select>
+                    <div class="appearance-segments" role="group" aria-label="头像裁剪"><button type="button" data-crop="circle">圆形</button><button type="button" data-crop="rounded">圆角</button><button type="button" data-crop="square">方形</button></div></div>
+                  <div class="assistant-field"><label for="appearance-color">主题色</label><select id="appearance-color" hidden><option value="">默认外观</option></select><div id="appearance-swatches" role="group" aria-label="主题色"></div></div>
+                  <div class="appearance-two-col"><div class="assistant-field"><label for="appearance-expression">形象表情</label><input id="appearance-expression" maxlength="80" placeholder="默认"></div><div class="assistant-field"><label for="appearance-body">形象身体</label><input id="appearance-body" maxlength="40" placeholder="默认"></div></div>
+                </div>
+              </section>
+            </div>
+            <div id="panel-manage" class="assistant-tab-panel" role="tabpanel" aria-labelledby="tab-manage" hidden>
+              <section id="launch" hidden><h4 class="assistant-group-title">终端启动</h4><div class="c1-surface"><div class="c1-row assistant-row-stack">
+                <div class="c1-row-copy"><label id="command-label" for="command">在 Kada 目录运行</label><small>直接从终端以当前助手身份启动交互会话。</small></div>
+                <div class="launch-command"><input id="command" readonly><button id="copy" type="button">复制命令</button></div>
+              </div></div></section>
+              <section id="archive" hidden><h4 class="assistant-group-title">归档状态</h4><div class="c1-surface"><div class="c1-row">
+                <div class="c1-row-copy"><label for="archived">归档此助手</label><small>归档后不会出现在新对话选择中，历史对话与记录仍会保留。</small></div><input id="archived" type="checkbox">
+              </div></div></section>
+            </div>
+          </fieldset>
+        </form>
+        <footer id="editor-footer" class="assistant-editor-footer"><button id="save" class="primary" type="submit" form="editor" hidden disabled>保存</button></footer>
       </div>
-      <label id="role-search-box" class="c1-search-bar" hidden>${workspaceIcon('search')}<span class="sr-only">搜索助手</span><input id="role-search" type="search" placeholder="搜索助手"></label>
-      <nav id="role-choices" aria-label="已保存的助手"></nav>
-      <p id="role-search-empty" class="settings-empty" role="status" hidden>没有匹配的助手</p>
-    </aside>
-    <div id="assistant-details" class="kada-content">
-      <div id="role-picker"><label for="roles">助手</label><select id="roles"></select></div>
-      <p id="blocked-settings" role="status" hidden>此助手的配置包含本机保护值。请在本机编辑。</p>
-      <div id="assistant-empty" class="settings-empty" hidden><strong>暂无助手</strong><button id="assistant-empty-new" class="primary" type="button">新建助手</button></div>
-      <form id="editor">
-        <fieldset id="fields" class="c1-stack">
-          <div class="c1-surface">
-            <div class="c1-row"><div class="c1-row-copy"><label for="name">名称</label></div><div class="c1-row-control assistant-control"><input id="name" required maxlength="80"></div></div>
-            <div class="c1-row"><div class="c1-row-copy"><label for="description">说明</label></div><div class="c1-row-control assistant-control"><textarea id="description" rows="${shared ? 2 : 1}" maxlength="1000"></textarea></div></div>
-            <div class="c1-row"><div class="c1-row-copy"><label for="instructions">指令</label></div><div class="c1-row-control assistant-control"><textarea id="instructions" required maxlength="16000"></textarea></div></div>
-            <div class="c1-row"><div class="c1-row-copy"><label for="model">模型</label></div><div class="workspace-model-options assistant-control">
-              <div class="c1-search-bar">${workspaceIcon('search')}<input id="model-search" class="workspace-model-search" type="search" aria-label="搜索模型" placeholder="搜索模型或供应商" aria-describedby="model-search-status"></div>
-              <div class="c1-row-control assistant-model-choice"><span id="assistant-model-brand" hidden></span><select id="model" aria-describedby="model-search-status"></select></div>
-              <p id="model-search-status" class="workspace-model-status" role="status"></p>
-            </div></div>
-          </div>
-          <details class="c1-surface advanced">
-            <summary>工具与方法</summary>
-            <details class="assistant-appearance"><summary>助手外观</summary>
-              <div class="c1-row" id="appearance-preview"></div>
-              <div class="c1-row"><div class="c1-row-copy"><label for="appearance-color">颜色</label></div><div class="c1-row-control assistant-control"><select id="appearance-color"><option value="">默认外观</option></select></div></div>
-              <div class="c1-row"><div class="c1-row-copy"><label for="appearance-expression">形象表情</label></div><div class="c1-row-control assistant-control"><input id="appearance-expression" maxlength="80"></div></div>
-              <div class="c1-row"><div class="c1-row-copy"><label for="appearance-body">形象身体</label></div><div class="c1-row-control assistant-control"><input id="appearance-body" maxlength="40"></div></div>
-              <div class="c1-row"><div class="c1-row-copy"><label for="appearance-file">头像</label><small id="appearance-file-hint">PNG、JPEG 或 WebP，最多 64 KiB</small></div><div class="c1-row-control assistant-control"><input id="appearance-file" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="appearance-file-hint"></div></div>
-              <div class="c1-row"><div class="c1-row-copy"><label for="appearance-crop">头像裁剪</label></div><div class="c1-row-control assistant-control"><select id="appearance-crop"><option value="circle">圆形</option><option value="rounded">圆角</option><option value="square">方形</option></select></div></div>
-              <div class="c1-row assistant-actions"><button id="appearance-remove-avatar" type="button">移除头像</button><button id="appearance-clear" type="button">恢复默认外观</button></div>
-            </details>
-            <div class="c1-row"><div class="c1-row-copy"><label for="thinking-level">推理级别</label></div><div class="c1-row-control assistant-control"><select id="thinking-level"></select></div></div>
-            <div class="c1-row"><div class="c1-row-copy"><label for="browser-profile">默认浏览器</label></div><div class="c1-row-control assistant-control"><select id="browser-profile"></select></div></div>
-            <div class="c1-row"><div class="c1-row-copy"><label for="memoryScope">记忆范围</label></div><div class="c1-row-control assistant-control"><select id="memoryScope"><option value="shared">共享项目记忆</option><option value="isolated">此助手的私有记忆</option></select></div></div>
-            <div class="c1-row"><div class="c1-row-copy"><label for="tools">允许的工具</label><small id="tools-hint">每行一个</small></div><div class="c1-row-control assistant-control"><textarea id="tools" spellcheck="false" aria-describedby="tools-hint"></textarea></div></div>
-            <div class="c1-row"><div class="c1-row-copy"><label for="skill-mode">Skills</label></div><div class="c1-row-control assistant-control"><select id="skill-mode"><option value="project">项目默认</option><option value="assigned">选择固定版本</option></select></div></div>
-            <div id="skill-selection" class="c1-row" hidden><div class="c1-row-copy"><label for="skills">固定的 Skills</label><small id="skills-hint">可多选</small></div><div class="c1-row-control assistant-control"><select id="skills" multiple size="5" aria-describedby="skills-hint"></select></div></div>
-            <details id="launch" hidden>
-              <summary>从终端启动</summary>
-              <div class="launch-body"><label id="command-label" for="command">在 Kada 目录运行</label>
-                <div class="launch-command"><input id="command" readonly><button id="copy" type="button">复制命令</button></div></div>
-            </details>
-          </details>
-          ${actions}
-        </fieldset>
-      </form>
-    </div>
-  </section>
-  <p id="status" role="status" aria-live="polite"></p>
+    </section>
+  </div>
 </main>
 <script nonce="__ASSISTANTS_NONCE__">
 ${assistantAppearanceUi}
-${workspaceConversationScript}
 ${workspaceSettingsScript}
 ${workspaceFeedbackScript}
 ${providerBrandIconScript}
@@ -209,6 +248,26 @@ const key = shared ? 'kada-device-token' : 'kada-project-assistants-session';
 const requestRoot = shared ? '/remote/api/assistant-projects/' + encodeURIComponent(sharedProject ?? '') : '/project-assistants';
 let token, current, catalog = [], skillCatalog = [], browserProfiles = [], defaultModel, pending, workspaceArgument, currentAvatar = null, busy = false;
 const modelSearch = workspaceSelectSearch(models, field('model-search'), field('model-search-status'));
+const colorSelect = field('appearance-color');
+for (const [value, color] of [['', 'var(--panel)'], ...Object.entries(appearanceColors)]) {
+  if (value) option(colorSelect, value, value);
+  const swatch = document.createElement('button');
+  swatch.type = 'button';
+  swatch.dataset.color = value;
+  swatch.style.backgroundColor = color;
+  swatch.title = value || '使用默认外观';
+  swatch.setAttribute('aria-label', swatch.title);
+  if (!value) swatch.textContent = '↺';
+  field('appearance-swatches').append(swatch);
+}
+for (const [selector, id, key] of [['[data-crop]', 'appearance-crop', 'crop'], ['[data-color]', 'appearance-color', 'color']]) {
+  for (const button of field('fields').querySelectorAll(selector)) {
+    button.addEventListener('click', () => {
+      field(id).value = button.dataset[key];
+      field(id).dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  }
+}
 const unsaved = workspaceUnsaved(() => ({ fields: [...field('editor').querySelectorAll('input,select,textarea')]
   .filter(control => !['model-search','command','appearance-file'].includes(control.id))
   .map(control => [control.id, control.type === 'checkbox' ? control.checked : control.multiple ? [...control.selectedOptions].map(option => option.value) : control.value]), avatar: currentAvatar }));
@@ -217,46 +276,46 @@ document.querySelectorAll('.product-rail a[href], .settings-nav-sidebar a[href]'
   link.addEventListener('click', event => { if (!leave()) event.preventDefault(); });
 });
 document.addEventListener('click', event => { const link = event.target.closest('a[href]'); if (link && !link.closest('.product-rail, .settings-nav-sidebar') && !leave()) event.preventDefault(); });
-if (!shared) {
-  field('forward').addEventListener('click', () => { if (leave()) history.forward(); });
-  field('toggle-assistant-list').addEventListener('click', event => {
-    const collapsed = document.querySelector('.assistant-window').classList.toggle('assistant-list-hidden');
-    event.currentTarget.setAttribute('aria-expanded', String(!collapsed));
-  });
-  const searchButton = field('search-roles'), searchBox = field('role-search-box'), searchInput = field('role-search');
-  function closeSearch() {
-    searchBox.hidden = true;
-    searchButton.setAttribute('aria-expanded', 'false');
-    searchInput.value = '';
-    filterRoles();
-    searchButton.focus();
+const tabs = [...field('editor').querySelectorAll('[role="tab"]')];
+function selectTab(tab) {
+  for (const button of tabs) {
+    const active = button === tab;
+    button.setAttribute('aria-selected', String(active));
+    button.tabIndex = active ? 0 : -1;
+    field(button.getAttribute('aria-controls')).hidden = !active;
   }
-  searchButton.addEventListener('click', () => {
-    searchBox.hidden = !searchBox.hidden;
-    searchButton.setAttribute('aria-expanded', String(!searchBox.hidden));
-    if (searchBox.hidden) closeSearch();
-    else searchInput.focus();
-  });
-  searchInput.addEventListener('input', filterRoles);
-  searchInput.addEventListener('keydown', event => { if (event.key === 'Escape') closeSearch(); });
-  field('advanced-settings').addEventListener('click', () => {
-    const advanced = field('editor').querySelector('.advanced');
-    advanced.open = !advanced.open;
-    if (advanced.open) {
-      advanced.scrollIntoView({ block: 'nearest' });
-      advanced.querySelector('summary').focus();
-    }
+}
+for (const tab of tabs) {
+  tab.addEventListener('click', () => selectTab(tab));
+  tab.addEventListener('keydown', event => {
+    const index = tabs.indexOf(tab);
+    const next = event.key === 'ArrowLeft' ? (index + tabs.length - 1) % tabs.length :
+      event.key === 'ArrowRight' ? (index + 1) % tabs.length :
+      event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : -1;
+    if (next < 0) return;
+    event.preventDefault();
+    selectTab(tabs[next]);
+    tabs[next].focus();
   });
 }
+field('editor').addEventListener('invalid', event => {
+  const panel = event.target.closest('[role="tabpanel"]');
+  if (panel?.hidden) selectTab(field(panel.getAttribute('aria-labelledby')));
+}, true);
+field('role-search').addEventListener('input', filterRoles);
+field('show-archived').addEventListener('change', filterRoles);
 function filterRoles() {
   const query = field('role-search').value.trim().toLocaleLowerCase();
   const choices = field('role-choices').querySelectorAll('button');
+  const showArchived = field('show-archived').checked;
+  field('archive-filter').hidden = !showArchived && ![...choices].some(choice => choice.dataset.archived === 'true');
   let matches = 0;
   for (const choice of choices) {
-    choice.hidden = !choice.textContent.toLocaleLowerCase().includes(query);
+    choice.hidden = (!showArchived && choice.dataset.archived === 'true') ||
+      !choice.dataset.search.toLocaleLowerCase().includes(query);
     if (!choice.hidden) matches++;
   }
-  field('role-search-empty').hidden = !query || matches > 0;
+  field('role-search-empty').hidden = !choices.length || matches > 0;
 }
 function option(select, value, label) {
   const item = document.createElement('option');
@@ -265,9 +324,16 @@ function option(select, value, label) {
   select.append(item);
 }
 function report(text, error = false) {
-  status.textContent = text;
+  const editing = !field('settings').hidden && !field('editor').hidden;
+  const dirty = editing && unsaved.dirty();
+  status.textContent = text || (dirty ? '有未保存修改' : editing && current ? '所有更改已保存' : '');
+  status.classList.toggle('dirty', !text && dirty);
   status.classList.toggle('error', error);
+  field('save').disabled = busy || !dirty;
 }
+function edited() { if (!busy) report(''); }
+field('editor').addEventListener('input', edited);
+field('editor').addEventListener('change', edited);
 async function request(path, method = 'GET', body) {
   const response = await fetch(requestRoot + '/' + path, {
     method, headers: { ...(token ? { Authorization:'Bearer ' + token } : {}), ...(body ? { 'Content-Type':'application/json' } : {}) },
@@ -277,6 +343,8 @@ async function request(path, method = 'GET', body) {
   if (response.status === 401 && sessionStorage.getItem(key) === token) sessionStorage.removeItem(key);
   if (shared && [401, 403, 404].includes(response.status)) {
     field('settings').hidden = field('refresh').hidden = true;
+    field('new-role').disabled = true;
+    field('settings').before(status);
   }
   if (!response.ok) throw new Error(result.error);
   return result;
@@ -294,14 +362,15 @@ async function perform(work, progress = '正在读取…', control) {
     busy = false;
     if (control) workspaceButtonBusy(control, false);
     sourceControls().forEach(element => { element.disabled = false; });
+    if (field('settings').hidden) field('new-role').disabled = true;
     if (status.textContent === progress) report('');
+    else field('save').disabled = field('settings').hidden || field('editor').hidden || !unsaved.dirty();
   }
 }
 function render(role, empty = false) {
   current = role;
   if (!shared) {
     const launch = field('chat-with-assistant');
-    field('advanced-settings').disabled = empty;
     launch.hidden = !role || role.archived;
     if (role) launch.href = '/workbench?assistant=' + encodeURIComponent(role.id + '@' + role.revision);
   }
@@ -310,6 +379,7 @@ function render(role, empty = false) {
   field('assistant-empty').hidden = !empty;
   field('role-picker').hidden = empty;
   field('editor').hidden = editingBlocked || empty;
+  field('save').hidden = editingBlocked || empty;
   field('blocked-settings').hidden = !editingBlocked;
   roles.value = role?.id ?? '';
   for (const choice of field('role-choices').querySelectorAll('button')) {
@@ -319,9 +389,9 @@ function render(role, empty = false) {
   for (const id of ['name','description','instructions']) field(id).value = role?.[id] ?? '';
   field('tools').value = role?.tools.join('\n') ?? '';
   field('memoryScope').value = role?.memoryScope ?? 'shared';
-  const color=field('appearance-color');color.replaceChildren();option(color,'','使用默认外观');for(const name of Object.keys(appearanceColors))option(color,name,name);
+  const color=field('appearance-color');
   color.value=role?.appearance?.color??'';field('appearance-expression').value=role?.appearance?.mascotExpression??'';field('appearance-body').value=role?.appearance?.mascotBody??'';
-  currentAvatar=role?.appearance?.avatar?structuredClone(role.appearance.avatar):null;field('appearance-crop').value=currentAvatar?.crop??'circle';field('appearance-file').value='';renderAppearance();
+  currentAvatar=role?.appearance?.avatar?structuredClone(role.appearance.avatar):null;field('appearance-crop').value=currentAvatar?.crop??'circle';field('appearance-file').value='';
   const browser = field('browser-profile');
   browser.replaceChildren();
   option(browser, '', '使用默认浏览器');
@@ -356,6 +426,8 @@ function render(role, empty = false) {
   models.value = selected;
   modelSearch.sync();
   renderThinking(role?.thinkingLevel ?? '');
+  field('identity-archived').hidden = !role?.archived;
+  renderAppearance();
   unsaved.reset();
 }
 function renderThinking(selected = field('thinking-level').value) {
@@ -371,18 +443,50 @@ function renderThinking(selected = field('thinking-level').value) {
   if (selected && !levels.includes(selected)) option(select, selected, selected + '（当前模型不支持）');
   select.value = selected;
 }
-models.addEventListener('change', () => renderThinking());
+models.addEventListener('change', () => { renderThinking(); renderIdentity(); });
+field('memoryScope').addEventListener('change', renderIdentity);
 function readAppearance(){const color=field('appearance-color').value;if(!color)return null;const expression=field('appearance-expression').value.trim(),body=field('appearance-body').value.trim();return{color,...(expression?{mascotExpression:expression}:{}),...(body?{mascotBody:body}:{}),...(currentAvatar?{avatar:{...currentAvatar,crop:field('appearance-crop').value}}:{})};}
+function modelSummary(model) {
+  if (!model) return '使用项目默认模型';
+  const match = catalog.find(item => item.provider === model.provider && item.modelId === model.modelId);
+  return (match?.name || model.modelId) + ' · ' + model.provider;
+}
+function renderAvatar(box, appearance, name) {
+  box.replaceChildren();
+  if (!appearance) {
+    box.append(field('assistant-avatar').content.cloneNode(true));
+    return;
+  }
+  const badge = document.createElement('span');
+  badge.className = 'assistant-avatar';
+  badge.style.backgroundColor = appearanceColors[appearance.color] || 'var(--muted)';
+  badge.textContent = Array.from(name)[0] || '助';
+  box.append(badge);
+  if (appearance.avatar) void drawAvatar(badge, appearance.avatar, name);
+}
+function renderIdentity() {
+  const name = field('name').value.trim() || '新建助手';
+  field('identity-name').textContent = name;
+  field('identity-meta').textContent = modelSummary(models.value ? JSON.parse(models.value) : null) +
+    ' · ' + (field('memoryScope').value === 'isolated' ? '私有记忆' : '共享项目记忆');
+  renderAvatar(field('identity-avatar'), readAppearance(), name);
+}
 function renderAppearance() {
   const box = field('appearance-preview'), appearance = readAppearance(), name = field('name').value || '助手';
   box.replaceChildren();
   appearancePreview(box, appearance && { ...appearance, avatar: null }, name);
-  const avatar = appearance?.avatar;
-  if (!avatar || !['image/png', 'image/jpeg', 'image/webp'].includes(avatar.mime) || typeof avatar.data !== 'string' || avatar.data.length > 87384 || !/^[A-Za-z0-9+/]+={0,2}$/.test(avatar.data)) return;
-  const badge = box.querySelector('.assistant-avatar');
-  void drawAvatar(badge, avatar, name);
+  if (!appearance) box.replaceChildren(field('assistant-avatar').content.cloneNode(true));
+  else if (appearance.avatar) void drawAvatar(box.querySelector('.assistant-avatar'), appearance.avatar, name);
+  for (const button of field('fields').querySelectorAll('[data-crop]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.crop === field('appearance-crop').value));
+  }
+  for (const button of field('appearance-swatches').querySelectorAll('button')) {
+    button.setAttribute('aria-pressed', String(button.dataset.color === colorSelect.value));
+  }
+  renderIdentity();
 }
 async function drawAvatar(badge, avatar, name) {
+  if (!avatar || !['image/png', 'image/jpeg', 'image/webp'].includes(avatar.mime) || typeof avatar.data !== 'string' || avatar.data.length > 87384 || !/^[A-Za-z0-9+/]+={0,2}$/.test(avatar.data)) return;
   let bitmap;
   try {
     const bytes = Uint8Array.from(atob(avatar.data), char => char.charCodeAt(0));
@@ -397,6 +501,7 @@ async function drawAvatar(badge, avatar, name) {
     if (!context) return;
     canvas.width = canvas.height = 112;
     canvas.style.borderRadius = avatar.crop === 'circle' ? '50%' : avatar.crop === 'rounded' ? '12px' : '0';
+    badge.style.borderRadius = canvas.style.borderRadius;
     canvas.setAttribute('role', 'img');
     canvas.setAttribute('aria-label', name + '的头像');
     const size = Math.min(bitmap.width, bitmap.height);
@@ -406,9 +511,13 @@ async function drawAvatar(badge, avatar, name) {
     bitmap.close();
   }
 }
-for(const id of ['appearance-color','appearance-expression','appearance-body','appearance-crop','name'])field(id).addEventListener('input',renderAppearance);
-field('appearance-remove-avatar').addEventListener('click',()=>{currentAvatar=null;field('appearance-file').value='';renderAppearance();});
-field('appearance-clear').addEventListener('click',()=>{field('appearance-color').value='';field('appearance-expression').value='';field('appearance-body').value='';currentAvatar=null;field('appearance-file').value='';renderAppearance();});
+for (const id of ['appearance-color','appearance-expression','appearance-body','appearance-crop','name']) {
+  field(id).addEventListener('input',renderAppearance);
+}
+for (const id of ['appearance-color','appearance-crop']) field(id).addEventListener('change',renderAppearance);
+field('appearance-upload').addEventListener('click', () => field('appearance-file').click());
+field('appearance-remove-avatar').addEventListener('click',()=>{currentAvatar=null;field('appearance-file').value='';renderAppearance();edited();});
+field('appearance-clear').addEventListener('click',()=>{field('appearance-color').value='';field('appearance-expression').value='';field('appearance-body').value='';field('appearance-crop').value='circle';currentAvatar=null;field('appearance-file').value='';renderAppearance();edited();});
 field('appearance-file').addEventListener('change',()=>void perform(async()=>{
   const file=field('appearance-file').files?.[0];if(!file)return;
   if(file.size>65536||!['image/png','image/jpeg','image/webp'].includes(file.type))throw new Error('请选择最多 64 KiB 的 PNG、JPEG 或 WebP 原图片。');
@@ -417,12 +526,10 @@ field('appearance-file').addEventListener('change',()=>void perform(async()=>{
 }));
 async function refresh(preferred, saved) {
   const state = await request('state');
-  const chosen = preferred ?? state.roles[0]?.id ?? '';
+  const chosen = preferred ?? (state.roles.find(row => !row.archived) ?? state.roles[0])?.id ?? '';
   const role = chosen ? saved ?? await request('roles/' + encodeURIComponent(chosen)) : undefined;
-  if (shared) {
-    field('project').textContent = state.project.split(/[\\/]/).filter(Boolean).at(-1) || state.project;
-    field('project').title = state.project;
-  }
+  field('project').textContent = state.project.split(/[\\/]/).filter(Boolean).at(-1) || state.project;
+  field('project').title = state.project;
   workspaceArgument = "'" + state.project.replaceAll("'", state.windows ? "''" : "'\\''") + "'";
   field('command-label').textContent = state.windows ? '在 Kada 目录的 PowerShell 中运行' : '在 Kada 目录运行';
   catalog = state.models;
@@ -439,23 +546,52 @@ async function refresh(preferred, saved) {
     const choice = document.createElement('button');
     choice.type = 'button';
     choice.value = row.id;
+    choice.dataset.archived = String(row.archived);
+    const avatar = document.createElement('span');
+    avatar.className = 'assistant-avatar-box';
+    renderAvatar(avatar, row.appearance, row.name);
+    const copy = document.createElement('span');
+    copy.className = 'assistant-choice-copy';
+    const top = document.createElement('span');
+    top.className = 'assistant-choice-top';
     const text = document.createElement('span');
     text.className = 'assistant-choice-label';
-    text.textContent = label;
-    choice.append(field('assistant-avatar').content.cloneNode(true), text);
+    text.textContent = row.name;
+    top.append(text);
+    if (row.archived) {
+      const archived = document.createElement('span');
+      archived.className = 'assistant-badge';
+      archived.textContent = '已归档';
+      top.append(archived);
+    }
+    const model = document.createElement('span');
+    model.className = 'assistant-choice-meta';
+    model.textContent = modelSummary(row.model);
+    choice.dataset.search = [label, row.description, model.textContent].join(' ');
+    copy.append(top, model);
+    choice.append(avatar, copy);
     choice.addEventListener('click', () => selectRole(row.id));
     list.append(choice);
   }
+  const archived = field('show-archived');
+  if (role?.archived || state.roles.length && state.roles.every(row => row.archived)) archived.checked = true;
   filterRoles();
   render(role, preferred === undefined && !state.roles.length);
   field('settings').hidden = field('refresh').hidden = false;
+  field('new-role').disabled = false;
+  field('editor-footer').prepend(status);
+  if (!busy) report('');
 }
 async function selectRole(selected) {
   if (busy) return false;
   if (!unsaved.allow()) { roles.value = current?.id ?? ''; return false; }
   let applied = false;
   await perform(async () => {
-    try { render(selected ? await request('roles/' + encodeURIComponent(selected)) : undefined); applied = true; }
+    try {
+      render(selected ? await request('roles/' + encodeURIComponent(selected)) : undefined);
+      selectTab(field('tab-basics'));
+      applied = true;
+    }
     catch (error) { roles.value = current?.id ?? ''; throw error; }
   });
   return applied;
@@ -523,7 +659,6 @@ async function open() {
   } else token = sessionStorage.getItem(key);
   if (!token) throw new Error('请从 Kada 的 assistants browser 命令打开项目设置。');
   await refresh();
-  void showWorkspaceConversations({}, leave).catch(() => {});
 }
 open().catch(error => report(error.message, true));
 </script>

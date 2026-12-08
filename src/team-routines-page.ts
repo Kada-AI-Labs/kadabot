@@ -1,9 +1,8 @@
 import { routineWatchMarkup,routineWatchScript } from './team-routine-watch-editor.js';
 
 export const teamRoutinesMarkup=String.raw`
-<section id="routine-panel" aria-labelledby="routine-page-title" hidden>
-<h2 id="routine-page-title">团队空间</h2>
-<p class="routine-subtitle">日程与自动运行</p>
+<section id="routine-panel" class="team-group" aria-labelledby="routine-page-title">
+<header class="group-heading"><h2 id="routine-page-title">定时日程</h2><button id="new-routine" type="button">＋ 新建日程</button></header>
 <div class="routine-layout" id="routine-layout">
 <div id="routine-list" class="settings-card"></div>
 <div>

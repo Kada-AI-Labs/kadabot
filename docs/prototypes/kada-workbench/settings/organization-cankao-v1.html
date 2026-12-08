@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>组织与权限 · 参照 cankao（rakazo + OpenMausBot + suparagent）设计稿</title>
+<style>
+  html, body { margin: 0; padding: 0; background: transparent; border: 0; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+
+  .stage {
+    --bg: #f7f8fa;
+    --surface: #ffffff;
+    --inset: #f3f5f8;
+    --ink: #17202e;
+    --muted: #556274;
+    --subtle: #828e9f;
+    --line: rgba(15, 23, 42, 0.09);
+    --control-line: rgba(15, 23, 42, 0.14);
+    --primary: #1f242d;
+    --primary-hover: #323946;
+    --brand: #7040bf;
+    --brand-ink: #572da6;
+    --brand-soft: rgba(112, 64, 191, 0.09);
+    --brand-border: rgba(112, 64, 191, 0.24);
+    --mint: #0f764b;
+    --mint-bg: #e7f8ef;
+    --amber: #9a4d09;
+    --amber-bg: #fef7e6;
+    --amber-border: rgba(217, 119, 6, 0.28);
+    --danger: #b42318;
+    --danger-bg: #feecec;
+    --hover: rgba(15, 23, 42, 0.036);
+    --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    font: 13.5px/1.55 var(--font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Noto Sans SC", "Segoe UI", system-ui, sans-serif);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--bg);
+    overflow: hidden;
+  }
+
+  .stage :is(button, input, select) { font: inherit; color: inherit; }
+  .stage :is(button, input, select):focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+  .icon { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+  .topbar {
+    display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 18px;
+    background: rgba(255, 255, 255, 0.92); border-bottom: 1px solid var(--line);
+  }
+  .topbar-back {
+    display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; margin-left: -8px;
+    border: 0; border-radius: 7px; background: transparent; color: var(--muted); font-size: 12.5px; cursor: pointer;
+  }
+  .topbar-back:hover { background: var(--hover); color: var(--ink); }
+  .topbar-sep { color: rgba(15, 23, 42, 0.24); font-size: 12.5px; }
+  .topbar-crumb { font-size: 12.5px; font-weight: 500; color: var(--muted); }
+  .project-pill {
+    margin-left: auto; padding: 3px 10px; border: 1px solid var(--line);
+    border-radius: 999px; background: var(--inset); color: var(--muted); font-size: 12px;
+  }
+
+  .canvas { padding: 18px 20px 22px; display: flex; flex-direction: column; gap: 14px; }
+  .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+  .page-head h1 { margin: 0; font-size: 20px; line-height: 1.25; font-weight: 650; letter-spacing: -0.02em; }
+  .page-head p { margin: 3px 0 0; color: var(--muted); font-size: 12.5px; }
+  .head-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 31px; padding: 0 11px; border: 1px solid var(--control-line); border-radius: 8px;
+    background: var(--surface); color: var(--ink); font-size: 12.5px; font-weight: 500; cursor: pointer;
+  }
+  .btn:hover:not(:disabled) { background: var(--inset); }
+  .btn.primary { border-color: var(--primary); background: var(--primary); color: #fff; }
+  .btn.primary:hover:not(:disabled) { background: var(--primary-hover); }
+  .btn.sm { height: 27px; padding: 0 9px; font-size: 12px; border-radius: 7px; }
+  .btn.danger-ghost { border-color: transparent; background: transparent; color: var(--danger); }
+  .btn.danger-ghost:hover { background: var(--danger-bg); }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .kpi-card {
+    padding: 11px 14px; border: 1px solid var(--line); border-radius: 11px;
+    background: var(--surface); box-shadow: var(--card-shadow);
+  }
+  .kpi-label { display: block; font-size: 11.5px; color: var(--muted); }
+  .kpi-value { display: block; margin-top: 2px; font-size: 18px; line-height: 1.25; font-weight: 650; }
+
+  .surface {
+    border: 1px solid var(--line); border-radius: 12px; background: var(--surface);
+    box-shadow: var(--card-shadow); overflow: hidden;
+  }
+
+  .split { display: grid; grid-template-columns: 204px minmax(0, 1fr); min-height: 410px; }
+  .dir-rail {
+    border-right: 1px solid var(--line); background: var(--bg);
+    display: flex; flex-direction: column;
+  }
+  .dir-head {
+    padding: 10px 12px; border-bottom: 1px solid var(--line);
+    font-size: 11.5px; font-weight: 600; color: var(--subtle);
+  }
+  .org-item {
+    display: flex; align-items: flex-start; gap: 8px; width: 100%; padding: 10px 12px;
+    border: 0; border-bottom: 1px solid var(--line); border-left: 2px solid transparent;
+    background: transparent; text-align: left; cursor: pointer;
+  }
+  .org-item:hover { background: var(--hover); }
+  .org-item[aria-current="true"] { background: var(--brand-soft); border-left-color: var(--brand); }
+  .org-item[aria-current="true"] .org-name { color: var(--brand-ink); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; margin-top: 6px; flex: none; background: var(--mint); }
+  .dot.idle { background: var(--subtle); }
+  .org-copy { min-width: 0; flex: 1; }
+  .org-name { display: block; font-size: 13px; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .org-sub { display: block; font-size: 11px; color: var(--muted); }
+
+  /* Right Detail */
+  .detail { display: flex; flex-direction: column; min-width: 0; }
+  .detail-head {
+    display: flex; align-items: center; gap: 11px; padding: 13px 16px 11px;
+    border-bottom: 1px solid var(--line);
+  }
+  .lead-tile {
+    display: inline-grid; place-items: center; width: 34px; height: 34px; flex: none;
+    border-radius: 9px; background: var(--brand-soft); border: 1px solid var(--brand-border); color: var(--brand-ink);
+    font-size: 13px; font-weight: 650;
+  }
+  .title-wrap { min-width: 0; flex: 1; }
+  .title-line { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .title-line h2 { margin: 0; font-size: 15.5px; font-weight: 650; }
+  .meta-line { margin: 1px 0 0; font-size: 11.5px; color: var(--muted); }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px; height: 19px; padding: 0 7px;
+    border-radius: 999px; font-size: 11px; font-weight: 550;
+    background: var(--inset); color: var(--muted); border: 1px solid var(--line);
+  }
+  .badge.mint { background: var(--mint-bg); color: var(--mint); border-color: rgba(15, 118, 75, 0.2); }
+  .badge.accent { background: var(--brand-soft); color: var(--brand-ink); border-color: var(--brand-border); }
+  .badge.danger { background: var(--danger-bg); color: var(--danger); border-color: rgba(180, 35, 24, 0.2); }
+
+  /* Tabs */
+  .tab-bar {
+    display: flex; align-items: center; gap: 2px; padding: 2px 14px 0;
+    border-bottom: 1px solid var(--line); background: var(--bg); overflow-x: auto;
+  }
+  .tab-btn {
+    display: inline-flex; align-items: center; gap: 5px; height: 35px; padding: 0 9px; flex: none;
+    border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px;
+    background: transparent; color: var(--muted); font-size: 12.5px; font-weight: 500; cursor: pointer;
+  }
+  .tab-btn:hover { color: var(--ink); }
+  .tab-btn[aria-selected="true"] { border-bottom-color: var(--brand); color: var(--ink); font-weight: 600; }
+
+  .tab-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 12px; }
+
+  /* PersonRow (rakazo OrganizationMembersSettings) */
+  .list-card { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; }
+  .person-row {
+    display: flex; align-items: center; gap: 10px; padding: 10px 13px;
+    border-bottom: 1px solid var(--line);
+  }
+  .person-row:last-child { border-bottom: 0; }
+  .avatar {
+    display: inline-grid; place-items: center; width: 30px; height: 30px; flex: none;
+    border-radius: 999px; background: var(--inset); border: 1px solid var(--line);
+    color: var(--muted); font-size: 12px; font-weight: 600;
+  }
+  .avatar.owner { background: var(--brand-soft); border-color: var(--brand-border); color: var(--brand-ink); }
+  .p-copy { min-width: 0; flex: 1; }
+  .p-line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .p-line strong { font-size: 13px; font-weight: 550; }
+  .p-sub { display: block; font-size: 11.5px; color: var(--muted); }
+
+  /* Invite bar / form card */
+  .form-card {
+    padding: 12px 13px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg);
+    display: flex; flex-direction: column; gap: 9px;
+  }
+  .form-card h3 { margin: 0; font-size: 12.5px; font-weight: 600; }
+  .inline-form { display: flex; gap: 7px; }
+  .inline-form input, .field input, .field select {
+    height: 31px; padding: 0 9px; border: 1px solid var(--control-line); border-radius: 7px;
+    background: var(--surface); font-size: 12.5px;
+  }
+  .inline-form input { flex: 1; min-width: 0; }
+  .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .field label { display: block; margin-bottom: 3px; font-size: 11.5px; font-weight: 550; color: var(--muted); }
+  .field :is(input, select) { width: 100%; }
+
+  .rule-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 10px 13px; border-bottom: 1px solid var(--line);
+  }
+  .rule-row:last-child { border-bottom: 0; }
+  .rule-copy strong { display: block; font-size: 12.5px; font-weight: 550; }
+  .rule-copy small { display: block; font-size: 11.5px; color: var(--muted); }
+
+  .toast {
+    padding: 8px 12px; border-radius: 9px; border: 1px solid var(--brand-border);
+    background: var(--brand-soft); color: var(--brand-ink); font-size: 12px;
+  }
+
+  @media (max-width: 660px) {
+    .kpi-grid, .split, .form-grid { grid-template-columns: 1fr; }
+    .dir-rail { border-right: 0; border-bottom: 1px solid var(--line); }
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <header class="topbar">
+    <button type="button" class="topbar-back">
+      <svg class="icon" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
+      返回设置
+    </button>
+    <span class="topbar-sep">/</span>
+    <span class="topbar-crumb">组织与权限</span>
+    <span class="project-pill">kada-workspace</span>
+  </header>
+
+  <div class="canvas">
+    <div class="page-head">
+      <div>
+        <h1>组织与权限</h1>
+        <p>管理组织成员、部门结构、项目归属、限定访客与跨部门资源访问规则。</p>
+      </div>
+      <div class="head-actions">
+        <button type="button" class="btn" id="btn-refresh">刷新</button>
+        <button type="button" class="btn primary" id="btn-create">+ 创建组织</button>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <span class="kpi-label">已登记组织</span>
+        <span class="kpi-value">2</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">启用中</span>
+        <span class="kpi-value">1</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">成员席位合计</span>
+        <span class="kpi-value">6</span>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" hidden></div>
+
+    <section class="surface">
+      <div class="split">
+        <nav class="dir-rail" aria-label="组织目录">
+          <div class="dir-head">组织目录</div>
+          <button type="button" class="org-item" data-org="acme" aria-current="true">
+            <span class="dot"></span>
+            <span class="org-copy">
+              <span class="org-name">产品研发部</span>
+              <span class="org-sub">4 人 · 所有者</span>
+            </span>
+          </button>
+          <button type="button" class="org-item" data-org="archive" aria-current="false">
+            <span class="dot idle"></span>
+            <span class="org-copy">
+              <span class="org-name">2025 临时外包组</span>
+              <span class="org-sub">2 人 · 已归档</span>
+            </span>
+          </button>
+        </nav>
+
+        <section class="detail">
+          <header class="detail-head">
+            <span class="lead-tile" id="org-initial">产</span>
+            <div class="title-wrap">
+              <div class="title-line">
+                <h2 id="org-title">产品研发部</h2>
+                <span class="badge mint" id="org-status">启用中</span>
+              </div>
+              <p class="meta-line" id="org-meta">修订 12 · org_prod_01 · 3 个部门 · 4 项登记资源</p>
+            </div>
+          </header>
+
+          <div class="tab-bar" role="tablist">
+            <button type="button" class="tab-btn" data-tab="members" aria-selected="true">成员与邀请 <span class="badge">4</span></button>
+            <button type="button" class="tab-btn" data-tab="depts" aria-selected="false">部门 <span class="badge">3</span></button>
+            <button type="button" class="tab-btn" data-tab="projects" aria-selected="false">项目 <span class="badge">2</span></button>
+            <button type="button" class="tab-btn" data-tab="rules" aria-selected="false">资源与规则 <span class="badge">4</span></button>
+            <button type="button" class="tab-btn" data-tab="guests" aria-selected="false">访客与设置</button>
+          </div>
+
+          <!-- Tab 1: Members & Invites -->
+          <div class="tab-body" id="tab-members">
+            <div class="form-card">
+              <h3>邀请配对账户加入组织</h3>
+              <div class="inline-form">
+                <input id="invite-input" placeholder="输入受邀账户 ID（例如 lin_chen）">
+                <button type="button" class="btn primary" id="btn-invite">创建邀请</button>
+              </div>
+            </div>
+
+            <div class="list-card">
+              <div class="person-row">
+                <span class="avatar owner">O</span>
+                <div class="p-copy">
+                  <div class="p-line"><strong>owner_main</strong><span class="badge accent">所有者</span></div>
+                  <span class="p-sub">研发部 / 核心平台</span>
+                </div>
+              </div>
+              <div class="person-row">
+                <span class="avatar">A</span>
+                <div class="p-copy">
+                  <div class="p-line"><strong>alex_wu</strong><span class="badge">管理员</span></div>
+                  <span class="p-sub">研发部 / 前端组</span>
+                </div>
+                <button type="button" class="btn sm">管理</button>
+              </div>
+              <div class="person-row">
+                <span class="avatar">M</span>
+                <div class="p-copy">
+                  <div class="p-line"><strong>mei_zhou</strong><span class="badge">成员</span></div>
+                  <span class="p-sub">产品设计组</span>
+                </div>
+                <button type="button" class="btn sm">管理</button>
+              </div>
+              <div class="person-row">
+                <span class="avatar">K</span>
+                <div class="p-copy">
+                  <div class="p-line"><strong>kevin_li</strong><span class="badge">待接受邀请</span></div>
+                  <span class="p-sub">有效期 7 天 · /join org_prod_01 inv_81a2</span>
+                </div>
+                <button type="button" class="btn sm danger-ghost">撤回</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 2: Departments -->
+          <div class="tab-body" id="tab-depts" hidden>
+            <div class="list-card">
+              <div class="rule-row">
+                <div class="rule-copy"><strong>研发部</strong><small>2 名成员 · 含 2 个子部门</small></div>
+                <button type="button" class="btn sm">编辑</button>
+              </div>
+              <div class="rule-row">
+                <div class="rule-copy"><strong>研发部 / 核心平台</strong><small>1 名成员 · owner_main</small></div>
+                <button type="button" class="btn sm">编辑</button>
+              </div>
+              <div class="rule-row">
+                <div class="rule-copy"><strong>产品设计组</strong><small>1 名成员 · mei_zhou</small></div>
+                <button type="button" class="btn sm">编辑</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 3: Projects -->
+          <div class="tab-body" id="tab-projects" hidden>
+            <div class="list-card">
+              <div class="rule-row">
+                <div class="rule-copy"><strong>Kada 主工作区</strong><small>owner: owner_main · 3 名项目成员 · 修订 4</small></div>
+                <span class="badge mint">启用中</span>
+              </div>
+              <div class="rule-row">
+                <div class="rule-copy"><strong>Q4 发布自动化</strong><small>owner: alex_wu · 2 名项目成员 · 修订 2</small></div>
+                <span class="badge mint">启用中</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 4: Resources & Rules -->
+          <div class="tab-body" id="tab-rules" hidden>
+            <div class="list-card">
+              <div class="rule-row">
+                <div class="rule-copy"><strong>团队 · 每日巡检小队 → 研发部及下级部门</strong><small>可参与 · 任务控制 · 排队工作</small></div>
+                <span class="badge mint">允许</span>
+              </div>
+              <div class="rule-row">
+                <div class="rule-copy"><strong>页面与小应用 · 运营周报看板 → 整个组织</strong><small>可查看 · 受本机委派上限约束</small></div>
+                <span class="badge mint">允许</span>
+              </div>
+              <div class="rule-row">
+                <div class="rule-copy"><strong>模板 · 发版检查清单 → external_guest</strong><small>同层拒绝优先</small></div>
+                <span class="badge danger">拒绝</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 5: Guests & Org Settings -->
+          <div class="tab-body" id="tab-guests" hidden>
+            <div class="form-card">
+              <h3>组织名称与状态</h3>
+              <div class="form-grid">
+                <div class="field"><label>组织名称</label><input value="产品研发部"></div>
+                <div class="field"><label>限定访客</label><input value="当前 0 位活跃访客" disabled></div>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <button type="button" class="btn sm danger-ghost" id="btn-archive">归档组织</button>
+                <button type="button" class="btn sm primary" id="btn-save-org">保存名称</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+const orgs = {
+  acme: { initial: '产', title: '产品研发部', status: '启用中', cls: 'mint', meta: '修订 12 · org_prod_01 · 3 个部门 · 4 项登记资源' },
+  archive: { initial: '临', title: '2025 临时外包组', status: '已归档', cls: '', meta: '修订 5 · org_temp_02 · 资源后续访问已撤回，历史保留' }
+};
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.hidden = false;
+}
+
+document.querySelectorAll('.org-item').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('.org-item').forEach(b => b.setAttribute('aria-current', String(b === btn)));
+    const o = orgs[btn.dataset.org];
+    document.getElementById('org-initial').textContent = o.initial;
+    document.getElementById('org-title').textContent = o.title;
+    const s = document.getElementById('org-status');
+    s.textContent = o.status;
+    s.className = 'badge ' + o.cls;
+    document.getElementById('org-meta').textContent = o.meta;
+  };
+});
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.onclick = () => {
+    const id = btn.dataset.tab;
+    document.querySelectorAll('.tab-btn').forEach(b => b.setAttribute('aria-selected', String(b === btn)));
+    ['members', 'depts', 'projects', 'rules', 'guests'].forEach(k => document.getElementById('tab-' + k).hidden = k !== id);
+  };
+});
+
+document.getElementById('btn-invite').onclick = () => {
+  const v = document.getElementById('invite-input').value.trim();
+  toast(v ? '演示：已为 ' + v + ' 创建组织邀请（7 天有效）。' : '请先输入受邀账户 ID。');
+};
+document.getElementById('btn-create').onclick = () => toast('演示：已打开新建组织表单。');
+document.getElementById('btn-refresh').onclick = () => toast('组织目录与权限状态已刷新。');
+document.getElementById('btn-save-org').onclick = () => toast('演示：组织名称已保存。');
+document.getElementById('btn-archive').onclick = () => toast('演示：需勾选二次确认后方可归档组织。');
+</script>
+</body>
+</html>

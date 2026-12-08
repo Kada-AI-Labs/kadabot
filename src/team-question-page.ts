@@ -3,6 +3,7 @@ const informationDrafts=new Map();
 function storeInformationDraft(key,draft){sessionStorage.setItem('kada-room-question:'+key,JSON.stringify({text:draft.field.value,...(draft.pending?{pending:draft.pending}:{})}));}
 function renderRoomQuestions(container){for(const question of current.questions||[]){const teamId=current.id,key=JSON.stringify([state.workspace,teamId,question.turnId,question.id]);let draft=informationDrafts.get(key);if(!draft){const saved=sessionStorage.getItem('kada-room-question:'+key),value=saved?JSON.parse(saved):undefined;draft={field:node('textarea'),pending:value?.pending};draft.field.value=value?.text||'';draft.field.maxLength=32000;draft.field.addEventListener('input',()=>storeInformationDraft(key,draft));informationDrafts.set(key,draft);}
   const card=node('section',undefined,'card team-question'),heading=node('h3','成员提问');
+  card.dataset.turnId=question.turnId;
   heading.append(node('small',question.name,'muted'));
   card.append(heading,node('p',question.text,'question-text'));
   if(question.detail)card.append(node('pre',question.detail));

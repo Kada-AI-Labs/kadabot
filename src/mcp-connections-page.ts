@@ -1,5 +1,7 @@
+// Connection disclosure and status patterns adapted for Kada from suparagent f2ae9d0 (Apache-2.0), IntegrationsSettings.tsx and ConnectedAppsSection.tsx.
+// Grouped rows and switches follow OpenMausBot 3aec210, SettingsPrimitives.tsx, and rakazo e64d732, SettingsRows.tsx (both Apache-2.0).
 import { kadaWebTheme } from './web-theme.js';
-import { kadaBrandMark, kadaBrandSymbol } from './kada-brand.js';
+import { kadaBrandSymbol } from './kada-brand.js';
 import { workspaceConversationScript, workspaceIcon, workspaceIcons, workspaceShellStyle, workspaceToolbarActions } from './workspace-shell.js';
 import { workspaceSettingsScript, workspaceSettingsStyle } from './workspace-settings.js';
 import { workspaceFeedbackScript } from './workspace-feedback.js';
@@ -16,40 +18,43 @@ export const mcpConnectionsPage = String.raw`<!doctype html>
     ${workspaceShellStyle}
     ${workspaceSettingsStyle}
     .settings-shell .connections-window { min-width: 0; background: var(--inspector-bg); }
-    .connections-main { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
-    .workspace-toolbar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 0 23px; }
-    .workspace-toolbar .settings-back { justify-self: start; }
-    .workspace-toolbar h1 { grid-column: 2; margin: 0; text-align: center; }
-    .connections-toolbar-actions { display: flex; align-items: center; justify-self: end; gap: 4px; }
-    #refresh { justify-self: end; }
-    .workspace-brand .kada-brand-mark { width: clamp(30px, 3vw, 46px); height: clamp(30px, 3vw, 46px); }
-    .workspace-nav a { display: flex; align-items: center; gap: .65em; min-height: var(--workspace-row); padding-inline: 11px;
-      border-radius: var(--control-radius); background: var(--brand-soft); color: var(--brand-ink); font-size: 13px; text-decoration: none; }
-    .connections-main .kada-content { flex: 1; min-height: 0; overflow: auto; padding: 24px 28px; font-size: 14px; }
-    .connections-main .c1-stack { display: grid; gap: 14px; width: min(100%, 780px); }
-    .connections-main .c1-search-bar .workspace-icon { width: 16px; height: 16px; }
+    .connections-window .workspace-toolbar-actions { margin-inline-start: auto; }
+    .connections-window .settings-content { display: grid; gap: 16px; align-content: start; }
+    .connections-window .settings-page-head { margin: 0; }
+    .connections-window .settings-subtitle { margin-block-start: 3px; font-size: 12.5px; }
+    #connections { display: grid; gap: 16px; }
+    .connections-window .c1-search-bar { width: min(100%, 300px); border: 1px solid var(--control-line); background: var(--surface); }
     .connection-row + .connection-row { border-top: 1px solid var(--line); }
-    .workspace-settings button.connection-choice { justify-content: flex-start; width: 100%; min-height: 52px; padding: 11px 16px; border: 0;
+    .workspace-settings button.connection-choice { justify-content: flex-start; gap: 10px; width: 100%; min-height: 54px; padding: 10px 16px; border: 0;
       border-radius: 0; background: transparent; text-align: start; overflow-wrap: anywhere; }
-    .workspace-settings button.connection-choice:hover:not(:disabled) { background: var(--panel); }
+    .workspace-settings button.connection-choice:hover:not(:disabled) { background: var(--hover); }
+    .connection-choice:focus-visible { outline-offset: -2px; }
     .workspace-settings button.connection-choice[aria-current] { background: var(--brand-soft); }
     .connection-choice[aria-current] strong { color: var(--brand-ink); }
+    .connection-icon { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 8px; background: var(--panel); color: var(--muted); }
+    .connection-icon .workspace-icon, .connection-chevron .workspace-icon { width: 16px; height: 16px; }
+    .connection-chevron { display: inline-flex; flex: none; color: var(--muted); }
+    .connection-choice[aria-expanded="true"] .connection-chevron { rotate: 90deg; }
+    .connection-badge { display: inline-flex; flex: none; align-items: center; gap: 5px; padding: 0 7px; border: 1px solid var(--line);
+      border-radius: 999px; background: var(--panel); color: var(--muted); font-size: 11px; white-space: nowrap; }
+    .connection-badge:has([data-state="ready"]) { background: var(--mint-bg); color: var(--mint-ink); }
+    .connection-badge:has([data-state="error"]) { background: var(--error-bg); color: var(--error); }
     .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; }
     #tools fieldset { margin: 0; padding: 0; border: 0; min-inline-size: 0; background: transparent; }
     #tools legend { padding: 8px 0 4px; }
     #tools label { overflow-wrap: anywhere; min-height: 44px; padding-inline: 0; border-bottom: 1px solid var(--line); }
     #tools > button { margin-block: 8px; }
-    #status { color: var(--muted); overflow-wrap: anywhere; margin: 0; }
-    #status:empty { display: none; }
-    #status.error { color:var(--error); }
-    #connection-actions { padding: 10px 16px; margin: 0; gap: 8px; }
-    .connection-switch { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 8px; padding-right: 50px;
+    .connections-window #status:not(:empty) { overflow-wrap: anywhere; margin: 0; }
+    #connection-actions { padding: 10px 16px; margin: 0; gap: 8px; border-top: 1px solid var(--line); background: var(--inspector-bg); }
+    .connection-switch { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 8px; padding-inline-end: 50px;
       border-color: transparent; background: transparent; }
-    .connection-switch::after { content: ""; position: absolute; right: 5px; top: calc(50% - 11px); width: 38px; height: 22px; border: 1px solid var(--control-line); border-radius: 999px; background: var(--panel); }
-    .connection-switch::before { content: ""; position: absolute; z-index: 1; right: 22px; top: calc(50% - 8px); width: 16px; height: 16px; border-radius: 50%; background: var(--ink); box-shadow: 0 1px 3px var(--line); transition: transform .15s ease; }
-    .connection-switch[aria-checked=true]::after { background: var(--primary); border-color: var(--primary); }
-    .connection-switch[aria-checked=true]::before { transform: translateX(15px); background: var(--surface); }
-    #register { padding: 14px 16px 0; }
+    .connection-switch::after { content: ""; position: absolute; inset-inline-end: 5px; top: calc(50% - 11px); width: 38px; height: 22px;
+      border-radius: 999px; background: color-mix(in srgb, var(--ink) 18%, transparent); }
+    .connection-switch::before { content: ""; position: absolute; z-index: 1; inset-inline-end: 25px; top: calc(50% - 9px); width: 18px; height: 18px;
+      border-radius: 50%; background: white; box-shadow: 0 1px 3px var(--line); transition: inset-inline-end .15s ease; }
+    .connection-switch[aria-checked=true]::after { background: var(--brand); }
+    .connection-switch[aria-checked=true]::before { inset-inline-end: 7px; }
+    #register { padding: 14px 16px 4px; }
     #register h2 { margin: 0 0 10px; font-size: 15px; }
     #connection-tools { margin: 0; padding: 0 16px; border: 0; border-radius: 0; background: var(--inspector-bg); }
     #connection-tools summary { margin: 0; border-top: 1px solid var(--line); }
@@ -57,61 +62,50 @@ export const mcpConnectionsPage = String.raw`<!doctype html>
       padding: .75em 1.1em; background: var(--panel); font: 13px/1.6 "SFMono-Regular", "Cascadia Mono", monospace; }
     #definition::placeholder { color: var(--muted); }
     #connection-tools[open] { padding-bottom: 8px; }
-    @media (min-width: 681px) {
-      .settings-shell .connections-window { min-height: 0; height: 100%; overflow: hidden; }
-      .connections-window > .workspace-sidebar { overflow: auto; }
-    }
     @media (max-width: 680px) {
-      body { align-items: start; }
-      .connections-window { height: auto; min-height: 100dvh; }
-      .connections-window .workspace-sidebar { display: none; }
-      .connections-main .kada-content { overflow: visible; }
-      .connections-main .c1-hero { flex-wrap: wrap; }
-      #connection-actions button { min-height: 44px; }
-      #definition { font-size: 16px; }
+      .connections-window .c1-search-bar, #connection-actions button { min-height: 44px; }
     }
     @media (prefers-reduced-motion: reduce) { .connection-switch::before { transition: none; } }
   </style>
 </head>
-<body class="kada-desktop kada-controls light-workspace workspace-settings product-ui settings-shell">
+<body class="kada-desktop kada-controls light-workspace workspace-settings product-ui settings-shell settings-management">
 ${kadaBrandSymbol}
 ${workspaceIcons}
 ${settingsProductRailMarkup({ panel: 'mcp', includeBaseIcons: false, includeBrandSymbol: false })}
-<template id="connection-icon">${workspaceIcon('sliders')}</template>
-<main class="kada-window workspace-frame settings-window connections-window">
-  <aside class="workspace-sidebar" aria-label="连接设置">
-    <div class="workspace-brand">${kadaBrandMark}<span>Kada</span></div>
-    <nav class="workspace-nav"><a href="#connections" aria-current="page">${workspaceIcon('sliders')}MCP 连接</a></nav>
-  </aside>
-  <div class="connections-main">
-  <header class="workspace-toolbar">
-    <a id="back" class="workspace-icon-button settings-back" href="/workbench?view=settings">← 返回设置</a>
+<template id="connection-icon"><span class="connection-icon">${workspaceIcon('globe')}</span></template>
+<template id="connection-chevron"><span class="connection-chevron">${workspaceIcon('forward')}</span></template>
+<main class="kada-window settings-window connections-window">
+  <header class="kada-titlebar">
+    <button id="settings-nav-toggle" type="button" aria-label="设置目录" hidden>目录</button>
+    <a id="back" class="settings-back" href="/workbench?view=settings">← 返回设置</a>
     <h1>MCP 连接</h1>
-    <div class="connections-toolbar-actions">${workspaceToolbarActions()}<button id="refresh" class="workspace-icon-button" type="button" aria-label="刷新连接" title="刷新连接" hidden>${workspaceIcon('refresh')}</button></div>
+    ${workspaceToolbarActions()}
   </header>
-  <div class="kada-content"><div class="c1-stack">
-  <section id="connections" class="c1-stack" hidden aria-label="已登记连接">
-    <header class="c1-hero">
-      <div class="c1-hero-main"><span class="c1-hero-icon">${workspaceIcon('globe')}</span><div class="c1-hero-copy"><h2 class="c1-hero-title">MCP 连接</h2><p id="connection-intro" class="c1-hero-meta"></p></div></div>
-      <button id="add-connection" class="primary" type="button" aria-expanded="false" aria-controls="register">+ 添加连接</button>
+  <div class="settings-content">
+    <header class="settings-page-head">
+      <div><h2>MCP 连接</h2><p id="connection-intro" class="settings-subtitle">登记 MCP 连接，管理工具与单次批准范围。</p></div>
+      <div class="actions">
+        <button id="refresh" class="secondary" type="button" aria-label="刷新连接" hidden>${workspaceIcon('refresh')}刷新</button>
+        <button id="add-connection" class="primary" type="button" aria-expanded="false" aria-controls="register" disabled>+ 添加连接</button>
+      </div>
     </header>
-    <section id="register" class="c1-surface" hidden aria-labelledby="definition-title">
-      <h2 id="definition-title">连接定义 JSON</h2>
-      <form id="definition-form">
-        <textarea id="definition" aria-label="连接定义 JSON" required spellcheck="false" placeholder="粘贴 MCP 连接定义 JSON"></textarea>
-        <div class="actions"><button type="submit" class="primary" id="register-button">保存连接</button><button id="cancel-registration" type="button">收起</button></div>
-      </form>
+    <section id="connections" hidden aria-label="已登记连接">
+      <section id="register" class="c1-surface" hidden aria-labelledby="definition-title">
+        <h2 id="definition-title">连接定义 JSON</h2>
+        <form id="definition-form">
+          <textarea id="definition" aria-label="连接定义 JSON" required spellcheck="false" placeholder="粘贴 MCP 连接定义 JSON"></textarea>
+          <div class="actions"><button type="submit" class="primary" id="register-button">保存连接</button><button id="cancel-registration" type="button">收起</button></div>
+        </form>
+      </section>
+      <label class="c1-search-bar">${workspaceIcon('search')}<input id="connection-search" type="search" aria-label="搜索连接" placeholder="搜索连接"></label>
+      <div id="connection-choices" class="c1-surface"></div>
     </section>
-    <label class="c1-search-bar">${workspaceIcon('search')}<input id="connection-search" type="search" aria-label="搜索连接" placeholder="搜索连接"></label>
-    <div id="connection-choices" class="c1-surface"></div>
-  </section>
-  <details id="connection-tools" class="kada-disclosure" hidden>
-    <summary>工具与单次批准</summary>
-    <div id="tools"></div>
-  </details>
-  <p id="status" role="status" aria-live="polite"></p>
-  <a id="authorization" target="_blank" rel="noopener noreferrer" hidden>继续 OAuth 登录</a>
-  </div></div>
+    <details id="connection-tools" class="kada-disclosure" hidden>
+      <summary>工具与单次批准</summary>
+      <div id="tools"></div>
+    </details>
+    <p id="status" role="status" aria-live="polite"></p>
+    <a id="authorization" target="_blank" rel="noopener noreferrer" hidden>继续 OAuth 登录</a>
   </div>
 </main>
 <script nonce="__MCP_CONNECTIONS_NONCE__">
@@ -208,15 +202,19 @@ function renderDetail() {
     name.textContent = entry.id;
     const detail = document.createElement('small');
     detail.textContent = entry.transport;
-    const dot = document.createElement('span');
+    const badge = document.createElement('span'), dot = document.createElement('span');
+    badge.className = 'connection-badge';
     dot.className = 'c1-dot';
     dot.dataset.state = entry.test?.status === 'failed' ? 'error' : entry.enabled ? 'ready' : 'warn';
     const testStatus = entry.test?.status === 'ok' ? '测试通过' : entry.test?.message || '未测试';
-    dot.title = [entry.enabled ? '已启用' : '已停用', testStatus, entry.oauth ? (entry.oauth.credentialsSaved ? '已登录' : '未登录') : ''].filter(Boolean).join(' · ');
-    dot.setAttribute('role', 'img');
-    dot.setAttribute('aria-label', dot.title);
+    const availability = entry.enabled ? '已启用' : '已停用';
+    badge.title = [availability, testStatus, entry.oauth ? (entry.oauth.credentialsSaved ? '已登录' : '未登录') : ''].filter(Boolean).join(' · ');
+    badge.setAttribute('role', 'img');
+    badge.setAttribute('aria-label', badge.title);
+    dot.setAttribute('aria-hidden', 'true');
+    badge.append(dot, entry.test?.status === 'failed' ? '测试失败' : availability);
     copy.append(name, detail);
-    choice.append(field('connection-icon').content.cloneNode(true), copy, dot);
+    choice.append(field('connection-icon').content.cloneNode(true), copy, badge, field('connection-chevron').content.cloneNode(true));
     choice.setAttribute('aria-expanded', String(entry === connection));
     if (entry === connection) {
       choice.setAttribute('aria-current', 'true');
@@ -226,7 +224,7 @@ function renderDetail() {
   }
   const empty = document.createElement('div');
   empty.id = 'connections-empty';
-  empty.className = 'settings-empty';
+  empty.className = 'settings-list-empty';
   empty.setAttribute('role', 'status');
   sources.append(empty);
   filterConnections();
@@ -318,6 +316,7 @@ async function refresh(preferred) {
   const chosen = preferred || selected;
   selected = rows.some(row => row.id === chosen) ? chosen : rows[0]?.id;
   field('connections').hidden = field('refresh').hidden = false;
+  field('add-connection').disabled = false;
   if (!busy) renderDetail();
 }
 

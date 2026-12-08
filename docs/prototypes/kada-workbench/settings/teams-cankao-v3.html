@@ -1,0 +1,697 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>团队 · 参考 cankao 成熟结构设计稿</title>
+<style>
+  html, body { margin: 0; padding: 0; background: transparent; border: 0; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+
+  .stage {
+    --bg: #f7f8fa;
+    --surface: #ffffff;
+    --sidebar: #f5f7fa;
+    --inset: #f3f5f8;
+    --ink: #17202e;
+    --muted: #556274;
+    --subtle: #828e9f;
+    --line: rgba(15, 23, 42, 0.09);
+    --control-line: rgba(15, 23, 42, 0.14);
+    --primary: #1f242d;
+    --primary-hover: #323946;
+    --brand: #7040bf;
+    --brand-ink: #572da6;
+    --brand-soft: rgba(112, 64, 191, 0.09);
+    --brand-border: rgba(112, 64, 191, 0.24);
+    --mint: #0f764b;
+    --mint-bg: #e7f8ef;
+    --amber: #9a4d09;
+    --amber-bg: #fef7e6;
+    --amber-border: rgba(217, 119, 6, 0.28);
+    --hover: rgba(15, 23, 42, 0.038);
+    --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    font: 13.5px/1.55 var(--font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Noto Sans SC", "Segoe UI", system-ui, sans-serif);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--bg);
+    overflow: hidden;
+  }
+
+  .stage :is(button, input, select, textarea) { font: inherit; color: inherit; }
+  .stage :is(button, input, select, textarea, summary):focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+
+  .icon { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Topbar: matches Kada Settings shell */
+  .topbar {
+    display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 18px;
+    background: rgba(255, 255, 255, 0.92); border-bottom: 1px solid var(--line);
+  }
+  .topbar-back {
+    display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; margin-left: -8px;
+    border: 0; border-radius: 7px; background: transparent; color: var(--muted); font-size: 12.5px; cursor: pointer;
+  }
+  .topbar-back:hover { background: var(--hover); color: var(--ink); }
+  .topbar-sep { color: rgba(15, 23, 42, 0.24); font-size: 12.5px; }
+  .topbar-crumb { font-size: 12.5px; font-weight: 500; color: var(--muted); }
+  .project-pill {
+    margin-left: auto; padding: 3px 10px; border: 1px solid var(--line);
+    border-radius: 999px; background: var(--inset); color: var(--muted); font-size: 12px;
+  }
+
+  /* Page header (OpenMausBot SettingsPageHeader + Kada canvas) */
+  .canvas { padding: 18px 20px 20px; }
+  .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .page-head h1 { margin: 0; font-size: 20px; line-height: 1.25; font-weight: 650; letter-spacing: -0.02em; }
+  .page-head p { margin: 3px 0 0; color: var(--muted); font-size: 12.5px; }
+  .head-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 31px; padding: 0 11px; border: 1px solid var(--control-line); border-radius: 8px;
+    background: var(--surface); color: var(--ink); font-size: 12.5px; font-weight: 500; cursor: pointer;
+  }
+  .btn:hover { background: var(--inset); }
+  .btn.primary { border-color: var(--primary); background: var(--primary); color: #fff; }
+  .btn.primary:hover { background: var(--primary-hover); }
+  .btn.sm { height: 27px; padding: 0 9px; font-size: 12px; border-radius: 7px; }
+
+  /* Split frame: compact team switcher + suparagent TeamPanel workspace */
+  .workspace {
+    display: grid; grid-template-columns: 188px minmax(0, 1fr); min-height: 580px;
+    border: 1px solid var(--line); border-radius: 13px; background: var(--surface);
+    box-shadow: var(--card-shadow); overflow: hidden;
+  }
+
+  .team-rail {
+    display: flex; flex-direction: column; gap: 4px; padding: 12px 9px;
+    background: var(--sidebar); border-right: 1px solid var(--line);
+  }
+  .rail-label {
+    padding: 0 8px 4px; font-size: 11px; font-weight: 600; color: var(--subtle);
+    text-transform: uppercase; letter-spacing: 0.03em;
+  }
+  .team-btn {
+    display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 8px 9px;
+    border: 1px solid transparent; border-radius: 8px; background: transparent; text-align: left; cursor: pointer;
+  }
+  .team-btn:hover { background: var(--hover); }
+  .team-btn[aria-current="true"] { background: var(--brand-soft); border-color: rgba(112, 64, 191, 0.14); }
+  .team-btn-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .team-btn-name {
+    flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-size: 13px; font-weight: 550; color: var(--ink);
+  }
+  .team-btn[aria-current="true"] .team-btn-name { color: var(--brand-ink); font-weight: 600; }
+  .team-btn-meta { font-size: 11.5px; color: var(--muted); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--subtle); }
+  .dot.warn { background: #d97706; }
+  .dot.mint { background: var(--mint); }
+
+  /* Right workspace modeled directly on suparagent/TeamPanel.tsx */
+  .main-pane { display: flex; flex-direction: column; min-width: 0; background: var(--surface); }
+
+  .team-banner {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 18px 0;
+  }
+  .team-banner h2 { margin: 0; font-size: 16px; font-weight: 650; letter-spacing: -0.015em; }
+
+  /* suparagent TeamPanel.tsx L255-267: underline tab bar */
+  .tab-bar {
+    display: flex; align-items: center; gap: 4px; padding: 6px 18px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .tab-btn {
+    position: relative; display: inline-flex; align-items: center; gap: 6px;
+    height: 38px; padding: 0 10px; border: 0; border-bottom: 2px solid transparent;
+    margin-bottom: -1px; background: transparent; color: var(--muted);
+    font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap;
+  }
+  .tab-btn:hover { color: var(--ink); }
+  .tab-btn[aria-selected="true"] { border-bottom-color: var(--brand); color: var(--ink); font-weight: 600; }
+
+  .badge {
+    display: inline-flex; align-items: center; height: 19px; padding: 0 7px;
+    border-radius: 999px; font-size: 11px; font-weight: 550;
+    background: var(--inset); color: var(--muted); border: 1px solid var(--line);
+  }
+  .badge.accent { background: var(--brand-soft); color: var(--brand-ink); border-color: var(--brand-border); }
+  .badge.success { background: var(--mint-bg); color: var(--mint); border-color: rgba(15, 118, 75, 0.2); }
+  .badge.warning { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-border); }
+
+  .tab-body { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 16px; flex: 1; min-width: 0; }
+
+  /* suparagent TeamPanel.tsx L275-279: 3-col KPI summary strip */
+  .kpi-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .kpi-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .kpi-card {
+    padding: 11px 13px; border: 1px solid var(--line); border-radius: 10px;
+    background: var(--inset); text-align: left;
+  }
+  button.kpi-card { cursor: pointer; transition: border-color 0.12s ease, background 0.12s ease; }
+  button.kpi-card:hover { background: #edf0f5; }
+  button.kpi-card[aria-pressed="true"] { border-color: var(--brand-border); background: var(--brand-soft); }
+  .kpi-label { display: block; font-size: 11.5px; color: var(--muted); }
+  .kpi-value { display: block; margin-top: 3px; font-size: 20px; line-height: 1.15; font-weight: 650; color: var(--ink); }
+
+  /* suparagent TeamPanel.tsx L282: warning notice */
+  .notice-warn {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 10px 12px; border: 1px solid var(--amber-border); border-radius: 9px;
+    background: var(--amber-bg); color: var(--amber); font-size: 12.5px;
+  }
+
+  /* Section header (OpenMausBot / rakazo SettingsGroup) */
+  .section-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+  .section-head h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--ink); }
+
+  /* suparagent TeamPanel.tsx L287-309: Agent member card */
+  .card-stack { display: flex; flex-direction: column; gap: 10px; }
+  .member-card {
+    border: 1px solid var(--line); border-radius: 11px; background: var(--surface);
+    padding: 12px 14px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .member-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .member-id { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .avatar-circle {
+    display: inline-grid; place-items: center; width: 34px; height: 34px; flex: none;
+    border-radius: 50%; background: var(--brand-soft); color: var(--brand-ink); font-size: 13px; font-weight: 650;
+  }
+  .member-name-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .member-name-row strong { font-size: 13.5px; font-weight: 600; }
+  .member-sub { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+  .member-foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding-top: 9px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted);
+  }
+
+  /* suparagent TeamPanel.tsx L338-346: Filter pills + search */
+  .filter-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+  .pill-group { display: flex; flex-wrap: wrap; gap: 5px; }
+  .filter-tools { display: flex; align-items: center; gap: 8px; flex: 1 1 220px; justify-content: flex-end; }
+  .pill-btn {
+    height: 26px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px;
+    background: transparent; color: var(--muted); font-size: 12px; cursor: pointer;
+  }
+  .pill-btn:hover { background: var(--hover); color: var(--ink); }
+  .pill-btn[aria-pressed="true"] { border-color: var(--brand-border); background: var(--brand-soft); color: var(--brand-ink); font-weight: 550; }
+  .search-input {
+    height: 28px; flex: 1; min-width: 140px; max-width: 240px; padding: 0 10px; border: 1px solid var(--control-line);
+    border-radius: 8px; background: var(--surface); font-size: 12px;
+  }
+
+  /* suparagent TeamPanel.tsx L108-172: JobCard */
+  .job-card {
+    border: 1px solid var(--line); border-radius: 11px; background: var(--surface);
+    padding: 13px 14px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .job-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .job-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .job-time { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; color: var(--subtle); flex: none; }
+  .job-brief { margin: 0; font-size: 13px; color: var(--ink); }
+  /* suparagent TeamPanel.tsx L131-141: Handoff bar */
+  .handoff-bar {
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px;
+    padding: 7px 11px; border-radius: 8px; background: var(--inset); font-size: 12px;
+  }
+  .handoff-bar span { color: var(--muted); }
+  .handoff-bar strong { font-weight: 600; color: var(--ink); margin-left: 4px; }
+  .job-question {
+    padding: 9px 11px; border: 1px solid var(--amber-border); border-radius: 8px;
+    background: var(--amber-bg); color: var(--amber); font-size: 12.5px;
+  }
+  .job-result {
+    border: 1px solid var(--line); border-radius: 8px; padding: 7px 11px; font-size: 12.5px;
+  }
+  .job-result summary { cursor: pointer; font-size: 12px; font-weight: 550; color: var(--muted); }
+  .job-result p { margin: 6px 0 0; color: var(--ink); }
+  .job-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 9px; border-top: 1px solid var(--line); }
+
+  /* OpenMausBot SettingsPrimitives + Codync RoutinesView + rakazo RoutineList */
+  .grouped-surface {
+    border: 1px solid var(--line); border-radius: 11px; background: var(--surface); overflow: hidden;
+  }
+  .setting-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    min-height: 52px; padding: 10px 14px; border-bottom: 1px solid var(--line);
+  }
+  .setting-row:last-child { border-bottom: 0; }
+  .setting-row.clickable { cursor: pointer; }
+  .setting-row.clickable:hover { background: var(--hover); }
+  .row-leading {
+    display: inline-grid; place-items: center; width: 30px; height: 30px; flex: none;
+    border-radius: 8px; background: var(--inset); color: var(--muted);
+  }
+  .row-text { flex: 1; min-width: 0; }
+  .row-text strong { display: block; font-size: 13px; font-weight: 550; color: var(--ink); }
+  .row-text small { display: block; margin-top: 1px; font-size: 12px; color: var(--muted); }
+  .row-right { display: flex; align-items: center; gap: 10px; flex: none; color: var(--subtle); }
+
+  /* OpenMausBot / Codync Switch */
+  .switch {
+    position: relative; width: 34px; height: 20px; border: 0; border-radius: 999px;
+    background: rgba(15, 23, 42, 0.16); padding: 0; cursor: pointer; transition: background 0.15s ease;
+  }
+  .switch::after {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px;
+    border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.22); transition: transform 0.15s ease;
+  }
+  .switch[aria-checked="true"] { background: var(--brand); }
+  .switch[aria-checked="true"]::after { transform: translateX(14px); }
+
+  /* Collapsible Activity (suparagent TeamPanel.tsx L362-373) */
+  .activity-box { border: 1px solid var(--line); border-radius: 11px; padding: 10px 14px; background: var(--surface); }
+  .activity-box summary { display: flex; align-items: center; gap: 7px; cursor: pointer; font-size: 13px; font-weight: 550; }
+  .activity-list { list-style: none; margin: 10px 0 0; padding: 0; }
+  .activity-list li {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 8px 0; border-top: 1px solid var(--line); font-size: 12px;
+  }
+  .activity-list time { color: var(--subtle); flex: none; }
+
+  /* Dispatch composer (inline collapsible card on Work tab) */
+  .dispatch-box {
+    border: 1px solid var(--brand-border); border-radius: 11px; background: var(--bg);
+    padding: 13px 14px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .field label { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 550; color: var(--ink); }
+  .field :is(input, select, textarea) {
+    width: 100%; padding: 6px 9px; border: 1px solid var(--control-line);
+    border-radius: 7px; background: var(--surface); font-size: 12.5px;
+  }
+  .field textarea { min-height: 64px; resize: vertical; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+
+  .empty-box {
+    padding: 24px 16px; text-align: center; border: 1px dashed var(--control-line);
+    border-radius: 11px; background: var(--bg); color: var(--muted); font-size: 12.5px;
+  }
+  .empty-box strong { display: block; color: var(--ink); font-size: 13.5px; margin-bottom: 4px; }
+
+  .toast { padding: 8px 12px; border-radius: 8px; background: var(--inset); color: var(--muted); font-size: 12px; }
+
+  @media (max-width: 620px) {
+    .workspace { grid-template-columns: 1fr; }
+    .team-rail { border-right: 0; border-bottom: 1px solid var(--line); }
+    .kpi-grid-3, .kpi-grid-4, .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <header class="topbar">
+    <button type="button" class="topbar-back">← 返回设置</button>
+    <span class="topbar-sep">/</span>
+    <span class="topbar-crumb">团队</span>
+    <span class="project-pill">jiahuanl</span>
+  </header>
+
+  <main class="canvas">
+    <div class="page-head">
+      <div>
+        <h1>团队</h1>
+        <p>管理协作团队成员、派活任务流转、协作流程与定时日程。</p>
+      </div>
+      <div class="head-actions">
+        <button type="button" class="btn" id="btn-refresh">刷新</button>
+        <button type="button" class="btn primary" id="btn-new-team">+ 新建团队</button>
+      </div>
+    </div>
+
+    <section class="workspace">
+      <aside class="team-rail" aria-label="团队列表">
+        <div class="rail-label">已创建团队</div>
+        <div id="team-list"></div>
+      </aside>
+
+      <div class="main-pane" id="main-pane"></div>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+  const teams = [
+    {
+      id: 'research',
+      name: '内容研究组',
+      members: [
+        { name: '资料研究员', role: '主责助手', isLead: true, model: 'claude-sonnet-4 · 当前项目', state: 'waiting_on_you', canDelegate: true },
+        { name: '内容编辑', role: '周报与结构整理', isLead: false, model: 'gpt-5.2 · 当前项目', state: 'working', canDelegate: false },
+        { name: '事实核查员', role: '数据与引用校验', isLead: false, model: 'deepseek-r1 · 跨项目', state: 'idle', canDelegate: false }
+      ],
+      jobs: [
+        {
+          id: 108, status: 'needs_input', mode: '流程', requester: '你', assignee: '资料研究员',
+          elapsed: '12m', brief: '整理本周 AI Agent 与桌面工具行业动态，输出 3 条核心结论与原文来源。',
+          question: '是否需要纳入海外开源社区近 7 天发布的新项目？',
+          result: null
+        },
+        {
+          id: 107, status: 'running', mode: '成员派活', requester: '资料研究员', assignee: '内容编辑',
+          elapsed: '4m', brief: '根据已核验资料起草本周简报初稿并写入 docs/weekly-brief.md。',
+          question: null, result: null
+        },
+        {
+          id: 104, status: 'completed', mode: '流程', requester: '定时日程', assignee: '事实核查员',
+          elapsed: '昨天 17:40', brief: '复核上周简报中的 6 处数据来源与版本号。',
+          question: null, result: '已完成 6 处来源核验，修正 1 处版本号偏差，结果已写回工作区。'
+        }
+      ],
+      workflows: [
+        { name: '资料收集与核查', meta: '4 个步骤 · 资料研究员 → 事实核查员' },
+        { name: '每周简报整理', meta: '3 个步骤 · 资料研究员 → 内容编辑' }
+      ],
+      routines: [
+        { id: 'r1', name: '周一早间行业简报', trigger: '每周一 09:00 · 流程：每周简报整理', enabled: true },
+        { id: 'r2', name: '周五竞品动态核查', trigger: '每周五 17:00 · 流程：资料收集与核查', enabled: false }
+      ],
+      activity: [
+        { at: '今天 09:12', text: '资料研究员发起补充说明请求 · 任务 #108' },
+        { at: '今天 09:08', text: '资料研究员转交子任务给内容编辑 · 任务 #107' },
+        { at: '昨天 17:40', text: '事实核查员完成定时流程 · 任务 #104' }
+      ]
+    },
+    {
+      id: 'ux',
+      name: '产品体验组',
+      members: [
+        { name: '交互审校', role: '主责助手', isLead: true, model: 'claude-sonnet-4 · 当前项目', state: 'idle', canDelegate: true },
+        { name: '前端实现', role: '页面还原与组件', isLead: false, model: 'gpt-5.2 · 当前项目', state: 'idle', canDelegate: false }
+      ],
+      jobs: [],
+      workflows: [{ name: '界面走查与修复', meta: '2 个步骤 · 交互审校 → 前端实现' }],
+      routines: [],
+      activity: []
+    }
+  ];
+
+  const STATUS_LABEL = { needs_input: '待补充', running: '进行中', waiting: '等待中', completed: '已完成' };
+  const STATUS_TONE = { needs_input: 'warning', running: 'accent', waiting: 'neutral', completed: 'success' };
+  const AGENT_STATE = { waiting_on_you: ['待你回复', 'warning'], working: ['工作中', 'accent'], idle: ['空闲', 'neutral'] };
+
+  let activeTeamId = 'research';
+  let activeTab = 'work'; // 'members' | 'work' | 'flows'
+  let workFilter = 'all';
+  let search = '';
+  let showDispatch = false;
+  let toast = '';
+
+  const listEl = document.getElementById('team-list');
+  const paneEl = document.getElementById('main-pane');
+  const current = () => teams.find(t => t.id === activeTeamId) || teams[0];
+
+  const groupOf = job => job.status === 'needs_input' ? 'attention' : job.status === 'running' ? 'running' : job.status === 'waiting' ? 'waiting' : 'finished';
+
+  function renderRail() {
+    listEl.innerHTML = teams.map(t => {
+      const attention = t.jobs.filter(j => groupOf(j) === 'attention').length;
+      const running = t.jobs.filter(j => groupOf(j) === 'running').length;
+      return `
+        <button type="button" class="team-btn" data-id="${t.id}" aria-current="${t.id === activeTeamId}">
+          <span class="team-btn-top">
+            <span class="team-btn-name">${t.name}</span>
+            ${attention ? '<span class="dot warn" title="有待处理事项"></span>' : running ? '<span class="dot mint" title="有进行中任务"></span>' : ''}
+          </span>
+          <span class="team-btn-meta">${t.members.length} 成员 · ${t.workflows.length} 流程</span>
+        </button>
+      `;
+    }).join('');
+    listEl.querySelectorAll('.team-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeTeamId = btn.dataset.id;
+        workFilter = 'all';
+        showDispatch = false;
+        toast = '';
+        render();
+      });
+    });
+  }
+
+  function renderMembersTab(t) {
+    const attention = t.jobs.filter(j => groupOf(j) === 'attention').length;
+    return `
+      <div class="kpi-grid-3">
+        <div class="kpi-card"><span class="kpi-label">团队成员</span><span class="kpi-value">${t.members.length}</span></div>
+        <div class="kpi-card"><span class="kpi-label">全部派活</span><span class="kpi-value">${t.jobs.length}</span></div>
+        <div class="kpi-card"><span class="kpi-label">待你处理</span><span class="kpi-value">${attention}</span></div>
+      </div>
+
+      ${attention ? `
+        <div class="notice-warn">
+          <span>有 ${attention} 项成员任务等待你补充说明。</span>
+          <button type="button" class="btn sm" data-go-work-attention>查看待处理</button>
+        </div>
+      ` : ''}
+
+      <div>
+        <div class="section-head">
+          <h3>成员列表</h3>
+          <button type="button" class="btn sm" data-toast="此处打开编辑团队成员弹层/表单。">编辑成员</button>
+        </div>
+        <div class="card-stack">
+          ${t.members.map(m => {
+            const [label, tone] = AGENT_STATE[m.state];
+            return `
+              <article class="member-card">
+                <div class="member-top">
+                  <div class="member-id">
+                    <span class="avatar-circle">${m.name[0]}</span>
+                    <div>
+                      <div class="member-name-row">
+                        <strong>${m.name}</strong>
+                        ${m.isLead ? '<span class="badge accent">主责</span>' : ''}
+                      </div>
+                      <p class="member-sub">${m.role} · ${m.model}</p>
+                    </div>
+                  </div>
+                  <span class="badge ${tone}">${label}</span>
+                </div>
+                <div class="member-foot">
+                  <span>${m.canDelegate ? '可向其他成员转交子任务' : '接收主责或用户派活'}</span>
+                  <button type="button" class="btn sm" data-dispatch-member="${m.name}">派活给此成员</button>
+                </div>
+              </article>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderWorkTab(t) {
+    const counts = {
+      attention: t.jobs.filter(j => groupOf(j) === 'attention').length,
+      running: t.jobs.filter(j => groupOf(j) === 'running').length,
+      waiting: t.jobs.filter(j => groupOf(j) === 'waiting').length,
+      finished: t.jobs.filter(j => groupOf(j) === 'finished').length,
+    };
+    const q = search.trim().toLowerCase();
+    const filtered = t.jobs.filter(j => (workFilter === 'all' || groupOf(j) === workFilter) && (!q || `${j.brief} ${j.requester} ${j.assignee}`.toLowerCase().includes(q)));
+
+    return `
+      <div class="kpi-grid-4">
+        ${[['attention', '待处理'], ['running', '进行中'], ['waiting', '等待中'], ['finished', '已完成']].map(([k, label]) => `
+          <button type="button" class="kpi-card" data-filter="${k}" aria-pressed="${workFilter === k}">
+            <span class="kpi-label">${label}</span>
+            <span class="kpi-value">${counts[k]}</span>
+          </button>
+        `).join('')}
+      </div>
+
+      <div class="filter-bar">
+        <div class="pill-group">
+          ${[['all', '全部'], ['attention', '待处理'], ['running', '进行中'], ['finished', '已完成']].map(([k, label]) => `
+            <button type="button" class="pill-btn" data-filter="${k}" aria-pressed="${workFilter === k}">${label}</button>
+          `).join('')}
+        </div>
+        <div class="filter-tools">
+          <input id="work-search" class="search-input" type="search" value="${search}" placeholder="筛选任务或成员…">
+          <button type="button" class="btn primary sm" id="toggle-dispatch">${showDispatch ? '收起派活' : '+ 发起派活'}</button>
+        </div>
+      </div>
+
+      ${showDispatch ? `
+        <div class="dispatch-box">
+          <div class="field">
+            <label>执行对象</label>
+            <select>
+              ${t.workflows.map(w => `<option>流程：${w.name}</option>`).join('')}
+              ${t.members.map(m => `<option>成员：${m.name}</option>`).join('')}
+            </select>
+          </div>
+          <div class="field">
+            <label>工作目标</label>
+            <textarea placeholder="写清本次产出目标、范围与约束…"></textarea>
+          </div>
+          <div class="grid-3">
+            <div class="field"><label>费用上限 (USD)</label><input type="number" value="2"></div>
+            <div class="field"><label>时长上限 (分钟)</label><input type="number" value="15"></div>
+            <div class="field"><label>Token 上限</label><input type="number" placeholder="默认不限"></div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;">
+            <button type="button" class="btn sm" id="cancel-dispatch">取消</button>
+            <button type="button" class="btn primary sm" data-toast="已提交派活请求（示例，未写入真实数据）。">发送工作请求</button>
+          </div>
+        </div>
+      ` : ''}
+
+      ${filtered.length === 0 ? `
+        <div class="empty-box">
+          <strong>暂无匹配的派活任务</strong>
+          点击右上角「发起派活」，把任务交给团队成员或预设流程执行。
+        </div>
+      ` : `
+        <div class="card-stack">
+          ${filtered.map(j => `
+            <article class="job-card">
+              <div class="job-head">
+                <div class="job-badges">
+                  <strong>任务 #${j.id}</strong>
+                  <span class="badge ${STATUS_TONE[j.status]}">${STATUS_LABEL[j.status]}</span>
+                  <span class="badge">${j.mode}</span>
+                </div>
+                <span class="job-time">
+                  <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                  ${j.elapsed}
+                </span>
+              </div>
+              <p class="job-brief">${j.brief}</p>
+              <div class="handoff-bar">
+                <div><span>发起</span><strong>${j.requester}</strong></div>
+                <svg class="icon" style="color:var(--subtle)" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+                <div><span>执行</span><strong>${j.assignee}</strong></div>
+              </div>
+              ${j.question ? `<div class="job-question">待你确认：${j.question}</div>` : ''}
+              ${j.result ? `<details class="job-result"><summary>查看执行结果</summary><p>${j.result}</p></details>` : ''}
+              <div class="job-foot">
+                ${j.question ? `<button type="button" class="btn primary sm" data-toast="此处回复「任务 #${j.id}」的补充说明并继续执行。">回复并继续</button>` : ''}
+                <button type="button" class="btn sm" data-toast="此处打开「${j.assignee}」的执行记录。">查看工作记录</button>
+                ${j.status === 'running' ? `<button type="button" class="btn sm" data-toast="已请求停止任务 #${j.id}（示例）。">停止任务</button>` : ''}
+              </div>
+            </article>
+          `).join('')}
+        </div>
+      `}
+
+      ${t.activity.length ? `
+        <details class="activity-box">
+          <summary>
+            <svg class="icon" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+            团队动态记录（${t.activity.length}）
+          </summary>
+          <ol class="activity-list">
+            ${t.activity.map(a => `<li><span>${a.text}</span><time>${a.at}</time></li>`).join('')}
+          </ol>
+        </details>
+      ` : ''}
+    `;
+  }
+
+  function renderFlowsTab(t) {
+    return `
+      <div>
+        <div class="section-head">
+          <h3>协作流程</h3>
+          <button type="button" class="btn sm" data-toast="此处进入原生流程画布新建流程。">+ 新建流程</button>
+        </div>
+        ${t.workflows.length ? `
+          <div class="grouped-surface">
+            ${t.workflows.map(w => `
+              <div class="setting-row clickable" data-toast="此处打开「${w.name}」流程画布。">
+                <span class="row-leading"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="6" rx="1.5"/><rect x="14" y="14" width="7" height="6" rx="1.5"/><path d="M10 7h3a2 2 0 0 1 2 2v5"/></svg></span>
+                <div class="row-text"><strong>${w.name}</strong><small>${w.meta}</small></div>
+                <span class="row-right"><svg class="icon" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></span>
+              </div>
+            `).join('')}
+          </div>
+        ` : `<div class="empty-box"><strong>还没有协作流程</strong>按步骤串联多位成员，一次派发即可自动交接。</div>`}
+      </div>
+
+      <div>
+        <div class="section-head">
+          <h3>定时日程</h3>
+          <button type="button" class="btn sm" data-toast="此处打开日程编辑面板新建定时任务。">+ 新建日程</button>
+        </div>
+        ${t.routines.length ? `
+          <div class="grouped-surface">
+            ${t.routines.map(r => `
+              <div class="setting-row clickable" data-toast="此处打开「${r.name}」的日程详情与运行历史。">
+                <span class="row-leading"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+                <div class="row-text"><strong>${r.name}</strong><small>${r.trigger}</small></div>
+                <span class="row-right">
+                  <button type="button" class="switch" data-rid="${r.id}" aria-checked="${r.enabled}" title="启用或暂停"></button>
+                  <svg class="icon" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
+                </span>
+              </div>
+            `).join('')}
+          </div>
+        ` : `<div class="empty-box"><strong>暂无定时日程</strong>为团队流程设置按天或按周自动运行计划。</div>`}
+      </div>
+    `;
+  }
+
+  function renderMain() {
+    const t = current();
+    const attention = t.jobs.filter(j => groupOf(j) === 'attention').length;
+    paneEl.innerHTML = `
+      <div class="team-banner">
+        <h2>${t.name}</h2>
+        <button type="button" class="btn sm" data-toast="此处打开团队名称与成员编辑面板。">编辑团队</button>
+      </div>
+
+      <nav class="tab-bar" role="tablist" aria-label="团队功能">
+        <button type="button" class="tab-btn" role="tab" data-tab="members" aria-selected="${activeTab === 'members'}">成员 <span class="badge">${t.members.length}</span></button>
+        <button type="button" class="tab-btn" role="tab" data-tab="work" aria-selected="${activeTab === 'work'}">工作与派活 ${attention ? `<span class="badge warning">${attention} 待处理</span>` : `<span class="badge">${t.jobs.length}</span>`}</button>
+        <button type="button" class="tab-btn" role="tab" data-tab="flows" aria-selected="${activeTab === 'flows'}">流程与日程 <span class="badge">${t.workflows.length + t.routines.length}</span></button>
+      </nav>
+
+      <div class="tab-body">
+        ${activeTab === 'members' ? renderMembersTab(t) : activeTab === 'work' ? renderWorkTab(t) : renderFlowsTab(t)}
+        ${toast ? `<div class="toast">${toast}</div>` : ''}
+      </div>
+    `;
+
+    paneEl.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => { activeTab = btn.dataset.tab; toast = ''; render(); });
+    });
+    paneEl.querySelectorAll('[data-filter]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const next = btn.dataset.filter;
+        workFilter = (workFilter === next && next !== 'all') ? 'all' : next;
+        render();
+      });
+    });
+    paneEl.querySelector('#work-search')?.addEventListener('input', e => { search = e.target.value; render(); });
+    paneEl.querySelector('#toggle-dispatch')?.addEventListener('click', () => { showDispatch = !showDispatch; render(); });
+    paneEl.querySelector('#cancel-dispatch')?.addEventListener('click', () => { showDispatch = false; render(); });
+    paneEl.querySelector('[data-go-work-attention]')?.addEventListener('click', () => { activeTab = 'work'; workFilter = 'attention'; render(); });
+    paneEl.querySelectorAll('[data-dispatch-member]').forEach(btn => {
+      btn.addEventListener('click', () => { activeTab = 'work'; showDispatch = true; toast = `已切换到派活表单，可直接派给「${btn.dataset.dispatchMember}」。`; render(); });
+    });
+    paneEl.querySelectorAll('.switch[data-rid]').forEach(sw => {
+      sw.addEventListener('click', e => {
+        e.stopPropagation();
+        const r = t.routines.find(x => x.id === sw.dataset.rid);
+        if (r) { r.enabled = !r.enabled; toast = `已${r.enabled ? '启用' : '暂停'}「${r.name}」（示例）。`; render(); }
+      });
+    });
+    paneEl.querySelectorAll('[data-toast]').forEach(el => {
+      el.addEventListener('click', () => { toast = el.dataset.toast; render(); });
+    });
+  }
+
+  function render() { renderRail(); renderMain(); }
+  document.getElementById('btn-refresh').addEventListener('click', () => { toast = '已刷新团队状态（示例）。'; render(); });
+  document.getElementById('btn-new-team').addEventListener('click', () => { toast = '此处打开新建团队表单（选择 2–8 位成员）。'; render(); });
+  render();
+})();
+</script>
+</body>
+</html>

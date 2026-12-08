@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>网页登录资料 · 参照 cankao（rakazo + OpenMausBot + suparagent）设计稿</title>
+<style>
+  html, body { margin: 0; padding: 0; background: transparent; border: 0; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+
+  .stage {
+    --bg: #f7f8fa;
+    --surface: #ffffff;
+    --inset: #f3f5f8;
+    --ink: #17202e;
+    --muted: #556274;
+    --subtle: #828e9f;
+    --line: rgba(15, 23, 42, 0.09);
+    --control-line: rgba(15, 23, 42, 0.14);
+    --primary: #1f242d;
+    --primary-hover: #323946;
+    --brand: #7040bf;
+    --brand-ink: #572da6;
+    --brand-soft: rgba(112, 64, 191, 0.09);
+    --brand-border: rgba(112, 64, 191, 0.24);
+    --mint: #0f764b;
+    --mint-bg: #e7f8ef;
+    --amber: #9a4d09;
+    --amber-bg: #fef7e6;
+    --amber-border: rgba(217, 119, 6, 0.28);
+    --danger: #b42318;
+    --danger-bg: #feecec;
+    --hover: rgba(15, 23, 42, 0.036);
+    --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    font: 13.5px/1.55 var(--font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Noto Sans SC", "Segoe UI", system-ui, sans-serif);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--bg);
+    overflow: hidden;
+  }
+
+  .stage :is(button, input, select) { font: inherit; color: inherit; }
+  .stage :is(button, input, select):focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+  .icon { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+  .topbar {
+    display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 18px;
+    background: rgba(255, 255, 255, 0.92); border-bottom: 1px solid var(--line);
+  }
+  .topbar-back {
+    display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; margin-left: -8px;
+    border: 0; border-radius: 7px; background: transparent; color: var(--muted); font-size: 12.5px; cursor: pointer;
+  }
+  .topbar-back:hover { background: var(--hover); color: var(--ink); }
+  .topbar-sep { color: rgba(15, 23, 42, 0.24); font-size: 12.5px; }
+  .topbar-crumb { font-size: 12.5px; font-weight: 500; color: var(--muted); }
+  .project-pill {
+    margin-left: auto; padding: 3px 10px; border: 1px solid var(--line);
+    border-radius: 999px; background: var(--inset); color: var(--muted); font-size: 12px;
+  }
+
+  .canvas { padding: 18px 20px 22px; display: flex; flex-direction: column; gap: 15px; }
+  .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+  .page-head h1 { margin: 0; font-size: 20px; line-height: 1.25; font-weight: 650; letter-spacing: -0.02em; }
+  .page-head p { margin: 3px 0 0; color: var(--muted); font-size: 12.5px; }
+  .head-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 31px; padding: 0 11px; border: 1px solid var(--control-line); border-radius: 8px;
+    background: var(--surface); color: var(--ink); font-size: 12.5px; font-weight: 500; cursor: pointer;
+  }
+  .btn:hover:not(:disabled) { background: var(--inset); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn.primary { border-color: var(--primary); background: var(--primary); color: #fff; }
+  .btn.primary:hover:not(:disabled) { background: var(--primary-hover); }
+  .btn.sm { height: 27px; padding: 0 9px; font-size: 12px; border-radius: 7px; }
+  .btn.danger-ghost { border-color: transparent; background: transparent; color: var(--danger); }
+  .btn.danger-ghost:hover:not(:disabled) { background: var(--danger-bg); }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .kpi-card {
+    padding: 11px 14px; border: 1px solid var(--line); border-radius: 11px;
+    background: var(--surface); box-shadow: var(--card-shadow);
+  }
+  .kpi-label { display: block; font-size: 11.5px; color: var(--muted); }
+  .kpi-value { display: block; margin-top: 2px; font-size: 18px; line-height: 1.25; font-weight: 650; }
+
+  .surface {
+    border: 1px solid var(--line); border-radius: 12px; background: var(--surface);
+    box-shadow: var(--card-shadow); overflow: hidden;
+  }
+
+  .s-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    min-height: 52px; padding: 11px 16px; border-bottom: 1px solid var(--line);
+  }
+  .s-row:last-child { border-bottom: 0; }
+  .row-lead {
+    display: inline-grid; place-items: center; width: 32px; height: 32px; flex: none;
+    border-radius: 8px; background: var(--inset); color: var(--muted);
+  }
+  .s-row-copy { min-width: 0; flex: 1; }
+  .s-row-copy strong { display: block; font-size: 13.5px; font-weight: 550; }
+  .s-row-copy small { display: block; margin-top: 1px; font-size: 12px; color: var(--muted); }
+  .row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: none; }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px; height: 19px; padding: 0 7px;
+    border-radius: 999px; font-size: 11px; font-weight: 550;
+    background: var(--inset); color: var(--muted); border: 1px solid var(--line);
+  }
+  .badge.mint { background: var(--mint-bg); color: var(--mint); border-color: rgba(15, 118, 75, 0.2); }
+  .badge.accent { background: var(--brand-soft); color: var(--brand-ink); border-color: var(--brand-border); }
+  .badge.warn { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-border); }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--subtle); }
+  .dot.mint { background: var(--mint); }
+  .dot.warn { background: #d97706; }
+
+  /* Tabs */
+  .tab-bar {
+    display: flex; align-items: center; gap: 4px; padding: 6px 16px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .tab-btn {
+    display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 10px;
+    border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px;
+    background: transparent; color: var(--muted); font-size: 13px; font-weight: 500; cursor: pointer;
+  }
+  .tab-btn:hover { color: var(--ink); }
+  .tab-btn[aria-selected="true"] { border-bottom-color: var(--brand); color: var(--ink); font-weight: 600; }
+
+  /* Filter toolbar (rakazo VaultSettings) */
+  .toolbar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 11px 16px; border-bottom: 1px solid var(--line); background: var(--bg);
+  }
+  .pill-group { display: flex; flex-wrap: wrap; gap: 5px; }
+  .pill-btn {
+    height: 27px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px;
+    background: var(--surface); color: var(--muted); font-size: 12px; cursor: pointer;
+  }
+  .pill-btn:hover { background: var(--inset); color: var(--ink); }
+  .pill-btn[aria-pressed="true"] { border-color: var(--brand-border); background: var(--brand-soft); color: var(--brand-ink); font-weight: 550; }
+  .search-box {
+    display: flex; align-items: center; gap: 7px; height: 29px; flex: 1 1 180px; max-width: 240px;
+    padding: 0 9px; border: 1px solid var(--control-line); border-radius: 8px; background: var(--surface); color: var(--subtle);
+  }
+  .search-box input { width: 100%; min-width: 0; border: 0; background: transparent; font-size: 12px; color: var(--ink); outline: none; }
+
+  /* Entry accordion */
+  .entry-item { border-bottom: 1px solid var(--line); }
+  .entry-item:last-child { border-bottom: 0; }
+  .entry-head {
+    display: flex; align-items: center; gap: 11px; width: 100%; padding: 11px 16px;
+    border: 0; background: transparent; text-align: left; cursor: pointer;
+  }
+  .entry-head:hover { background: var(--hover); }
+  .entry-copy { flex: 1; min-width: 0; }
+  .entry-title-line { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .entry-name { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; font-weight: 600; }
+  .entry-origin { display: block; margin-top: 1px; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .entry-right { display: flex; align-items: center; gap: 8px; color: var(--subtle); }
+  .chev { transition: transform 0.14s ease; }
+  .entry-item[data-open="true"] .chev { transform: rotate(90deg); }
+
+  .entry-detail {
+    padding: 11px 16px 13px 59px; border-top: 1px solid var(--line); background: var(--bg);
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .detail-meta { font-size: 12px; color: var(--muted); }
+  .detail-meta strong { color: var(--ink); font-weight: 550; }
+
+  /* Inline editor form */
+  .editor-card {
+    padding: 14px 16px; border-bottom: 1px solid var(--line); background: var(--bg);
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .editor-card h3 { margin: 0; font-size: 14px; font-weight: 600; }
+  .editor-card p { margin: 0; font-size: 12px; color: var(--muted); }
+  .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .field label { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 550; }
+  .field :is(input, select) {
+    width: 100%; height: 32px; padding: 0 9px; border: 1px solid var(--control-line);
+    border-radius: 7px; background: var(--surface); font-size: 12.5px;
+  }
+
+  /* Login targets tab */
+  .target-card { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
+  .target-card:last-child { border-bottom: 0; }
+  .target-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .target-head strong { font-size: 13.5px; font-weight: 600; }
+  .target-sub { font-size: 12px; color: var(--muted); }
+  .approve-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 9px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg);
+  }
+  .switch {
+    position: relative; width: 34px; height: 20px; border: 0; border-radius: 999px;
+    background: rgba(15, 23, 42, 0.16); padding: 0; cursor: pointer; flex: none; transition: background 0.15s ease;
+  }
+  .switch::after {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px;
+    border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.22); transition: transform 0.15s ease;
+  }
+  .switch[aria-checked="true"] { background: var(--brand); }
+  .switch[aria-checked="true"]::after { transform: translateX(14px); }
+
+  .toast { padding: 8px 12px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+
+  @media (max-width: 600px) {
+    .kpi-grid, .form-grid { grid-template-columns: 1fr; }
+    .entry-detail { padding-left: 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <header class="topbar">
+    <button type="button" class="topbar-back">← 返回设置</button>
+    <span class="topbar-sep">/</span>
+    <span class="topbar-crumb">网页登录资料</span>
+    <span class="project-pill">jiahuanl</span>
+  </header>
+
+  <main class="canvas">
+    <div class="page-head">
+      <div>
+        <h1>网页登录资料</h1>
+        <p>管理本机保护存储与 Bitwarden 引用；账号密码仅在主人批准时单次填充。</p>
+      </div>
+      <div class="head-actions">
+        <button type="button" class="btn" id="btn-reload">刷新</button>
+        <button type="button" class="btn primary" id="btn-new">+ 添加登录资料</button>
+      </div>
+    </div>
+
+    <section class="kpi-grid" id="kpi-grid"></section>
+
+    <section class="surface" aria-label="Bitwarden 密码库">
+      <div class="s-row">
+        <span class="row-lead"><svg class="icon" viewBox="0 0 24 24"><path d="M12 3l7 4v5c0 5-3.5 8-7 9-3.5-1-7-4-7-9V7l7-4z"/></svg></span>
+        <div class="s-row-copy">
+          <strong>Bitwarden 密码库</strong>
+          <small id="bw-desc">jiahuan@corp.com · 18 个可用条目 · 仅保存条目引用，不落盘密码</small>
+        </div>
+        <div class="row-actions" id="bw-actions"></div>
+      </div>
+    </section>
+
+    <section class="surface" id="main-card"></section>
+    <div class="toast" id="toast" hidden></div>
+  </main>
+</div>
+
+<script>
+(() => {
+  const entries = [
+    { name: 'erp-staging', origin: 'https://erp.staging.internal', profile: '内部后台浏览器', rev: 2, external: null, open: true },
+    { name: 'github-corp', origin: 'https://github.com', profile: '默认浏览器', rev: 1, external: { account: 'jiahuan@corp.com', server: 'vault.bitwarden.com', itemId: 'bw-91f2' }, open: false },
+    { name: 'analytics-portal', origin: 'https://bi.company.local', profile: '默认浏览器', rev: 1, external: null, open: false }
+  ];
+
+  let bwConnected = true;
+  let tab = 'entries'; // 'entries' | 'targets'
+  let filter = 'all'; // 'all' | 'local' | 'linked'
+  let query = '';
+  let showEditor = false;
+  let approveChecked = false;
+
+  const kpiEl = document.getElementById('kpi-grid');
+  const bwActions = document.getElementById('bw-actions');
+  const bwDesc = document.getElementById('bw-desc');
+  const cardEl = document.getElementById('main-card');
+  const toastEl = document.getElementById('toast');
+  const showToast = msg => { toastEl.textContent = msg; toastEl.hidden = !msg; };
+
+  function renderTop() {
+    const linkedCount = entries.filter(e => e.external).length;
+    const localCount = entries.length - linkedCount;
+    kpiEl.innerHTML = `
+      <div class="kpi-card"><span class="kpi-label">本地加密资料</span><span class="kpi-value">${localCount} 份</span></div>
+      <div class="kpi-card"><span class="kpi-label">Bitwarden 引用</span><span class="kpi-value">${linkedCount} 份</span></div>
+      <div class="kpi-card"><span class="kpi-label">待处理登录请求</span><span class="kpi-value">1 项</span></div>
+    `;
+    bwDesc.textContent = bwConnected
+      ? 'jiahuan@corp.com · 18 个可用条目 · 填充时按批准实时读取'
+      : '未连接本机已解锁的 Bitwarden CLI 会话';
+    bwActions.innerHTML = bwConnected
+      ? `<span class="badge mint"><span class="dot mint"></span>已连接</span>
+         <button type="button" class="btn sm" id="bw-pick">选择条目</button>
+         <button type="button" class="btn sm" id="bw-disc">断开</button>`
+      : `<span class="badge warn"><span class="dot warn"></span>未连接</span>
+         <button type="button" class="btn sm" id="bw-conn">连接 Bitwarden</button>`;
+    bwActions.querySelector('#bw-pick')?.addEventListener('click', () => showToast('此处打开 Bitwarden 条目链接选择器（仅保存引用）。'));
+    bwActions.querySelector('#bw-disc')?.addEventListener('click', () => { bwConnected = false; showToast('已断开本机内存中的 Bitwarden 会话（示例）。'); render(); });
+    bwActions.querySelector('#bw-conn')?.addEventListener('click', () => { bwConnected = true; showToast('已连接本机 Bitwarden 会话（示例）。'); render(); });
+  }
+
+  function renderEntriesTab() {
+    const q = query.trim().toLowerCase();
+    const list = entries
+      .filter(e => filter === 'all' || (filter === 'linked' ? Boolean(e.external) : !e.external))
+      .filter(e => !q || `${e.name} ${e.origin} ${e.profile}`.toLowerCase().includes(q));
+
+    return `
+      ${showEditor ? `
+        <div class="editor-card">
+          <h3>保存本地登录资料</h3>
+          <p>账号与密码只在此主人表单输入，保存后立即清除。保存资料不会允许助手自动使用。</p>
+          <div class="form-grid">
+            <div class="field"><label>识别名称</label><input placeholder="例如：crm-prod"></div>
+            <div class="field"><label>精确网站 origin</label><input placeholder="https://example.com"></div>
+            <div class="field"><label>账号</label><input placeholder="用户名或邮箱"></div>
+            <div class="field"><label>密码</label><input type="password" placeholder="保存后不回显"></div>
+          </div>
+          <div class="row-actions" style="justify-content:flex-end;">
+            <button type="button" class="btn sm" id="ed-close">关闭并清除</button>
+            <button type="button" class="btn primary sm" id="ed-save">保存本次输入</button>
+          </div>
+        </div>
+      ` : ''}
+
+      <div class="toolbar">
+        <div class="pill-group">
+          ${[['all', '全部'], ['local', '本地资料'], ['linked', 'Bitwarden 引用']].map(([k, label]) => `
+            <button type="button" class="pill-btn" data-filter="${k}" aria-pressed="${filter === k}">${label}</button>
+          `).join('')}
+        </div>
+        <label class="search-box">
+          <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="login-search" type="search" value="${query}" placeholder="搜索名称或网站…">
+        </label>
+      </div>
+
+      <div>
+        ${list.map(e => `
+          <article class="entry-item" data-open="${e.open}">
+            <button type="button" class="entry-head" data-open-entry="${e.name}">
+              <span class="row-lead"><svg class="icon" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4.5"/><path d="m11.5 11.5 8.5-8.5m-3 3 3 3m-5.5 0 2.5 2.5"/></svg></span>
+              <span class="entry-copy">
+                <span class="entry-title-line">
+                  <span class="entry-name">${e.name}</span>
+                  <span class="badge ${e.external ? 'accent' : ''}">${e.external ? 'Bitwarden' : '本地资料'}</span>
+                </span>
+                <span class="entry-origin">${e.origin}</span>
+              </span>
+              <span class="entry-right">
+                <span class="badge">${e.profile}</span>
+                <svg class="icon chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
+              </span>
+            </button>
+            ${e.open ? `
+              <div class="entry-detail">
+                <div class="detail-meta">
+                  浏览器配置：<strong>${e.profile}</strong> · 修订 ${e.rev}
+                  ${e.external ? `<br>Bitwarden 引用：${e.external.account} · ${e.external.server} · ${e.external.itemId}` : ''}
+                </div>
+                <div class="row-actions">
+                  <button type="button" class="btn sm" data-toast="此处打开替换「${e.name}」资料表单。">${e.external ? '改为本地资料' : '替换资料'}</button>
+                  <button type="button" class="btn sm" data-toast="此处为「${e.name}」选择 Bitwarden 引用。">${e.external ? '更换引用' : '改用 Bitwarden'}</button>
+                  <button type="button" class="btn sm danger-ghost" data-del="${e.name}">删除资料</button>
+                </div>
+              </div>
+            ` : ''}
+          </article>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  function renderTargetsTab() {
+    return `
+      <div class="toolbar">
+        <span style="font-size:12.5px;font-weight:550;">选择任务或群组</span>
+        <select style="height:30px;padding:0 10px;border:1px solid var(--control-line);border-radius:8px;background:var(--surface);font-size:12.5px;">
+          <option>本周库存核对任务 · 等待登录</option>
+          <option>内容研究组 · 无待办</option>
+        </select>
+      </div>
+      <div class="target-card">
+        <div class="target-head">
+          <strong>ERP 后台登录请求</strong>
+          <span class="badge warn"><span class="dot warn"></span>等待主人批准</span>
+        </div>
+        <div class="target-sub">目标站点：https://erp.staging.internal · 内部后台浏览器</div>
+        <div class="field">
+          <label>本次填充的登录资料</label>
+          <select><option>erp-staging · 修订 2</option></select>
+        </div>
+        <div class="approve-row">
+          <div>
+            <strong style="display:block;font-size:13px;">批准本次填充</strong>
+            <small style="font-size:12px;color:var(--muted);">仅向当前匹配站点填充一次，请在原浏览器核对验证码与结果</small>
+          </div>
+          <button type="button" class="switch" id="sw-approve" aria-checked="${approveChecked}"></button>
+        </div>
+        <div class="row-actions">
+          <button type="button" class="btn primary sm" id="btn-fill" ${!approveChecked ? 'disabled' : ''}>填充一次</button>
+          <button type="button" class="btn sm" data-toast="已请求接管原浏览器，请在浏览器窗口核对登录。">接管浏览器</button>
+          <button type="button" class="btn sm" data-toast="已核对并回交原登录问题（示例）。">核对并回交</button>
+          <button type="button" class="btn sm danger-ghost" data-toast="已拒绝此登录请求，保存的资料未删除。">拒绝</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderCard() {
+    cardEl.innerHTML = `
+      <nav class="tab-bar" role="tablist">
+        <button type="button" class="tab-btn" role="tab" data-tab="entries" aria-selected="${tab === 'entries'}">已保存资料 <span class="badge">${entries.length}</span></button>
+        <button type="button" class="tab-btn" role="tab" data-tab="targets" aria-selected="${tab === 'targets'}">登录待办 <span class="badge warn">1 待批准</span></button>
+      </nav>
+      ${tab === 'entries' ? renderEntriesTab() : renderTargetsTab()}
+    `;
+
+    cardEl.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => { tab = b.dataset.tab; renderCard(); }));
+    cardEl.querySelectorAll('[data-filter]').forEach(b => b.addEventListener('click', () => { filter = b.dataset.filter; renderCard(); }));
+    cardEl.querySelector('#login-search')?.addEventListener('input', e => { query = e.target.value; renderCard(); });
+    cardEl.querySelectorAll('[data-open-entry]').forEach(b => b.addEventListener('click', () => {
+      const e = entries.find(x => x.name === b.dataset.openEntry);
+      if (e) { e.open = !e.open; renderCard(); }
+    }));
+    cardEl.querySelector('#ed-close')?.addEventListener('click', () => { showEditor = false; renderCard(); });
+    cardEl.querySelector('#ed-save')?.addEventListener('click', () => { showEditor = false; showToast('登录资料已保存到保护存储（离线示例）。'); renderCard(); });
+    cardEl.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => {
+      const i = entries.findIndex(x => x.name === b.dataset.del);
+      if (i >= 0) { entries.splice(i, 1); showToast('登录资料已删除（离线示例）。'); render(); }
+    }));
+    cardEl.querySelector('#sw-approve')?.addEventListener('click', () => { approveChecked = !approveChecked; renderCard(); });
+    cardEl.querySelector('#btn-fill')?.addEventListener('click', () => { approveChecked = false; showToast('已发起单次受控填充，请在原浏览器核对结果（示例）。'); renderCard(); });
+    cardEl.querySelectorAll('[data-toast]').forEach(b => b.addEventListener('click', () => showToast(b.dataset.toast)));
+  }
+
+  function render() { renderTop(); renderCard(); }
+  document.getElementById('btn-new').addEventListener('click', () => { tab = 'entries'; showEditor = !showEditor; renderCard(); });
+  document.getElementById('btn-reload').addEventListener('click', () => showToast('已刷新网页登录资料（离线示例）。'));
+  render();
+})();
+</script>
+</body>
+</html>

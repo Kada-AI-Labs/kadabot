@@ -25,9 +25,8 @@ export const projectModelPage = String.raw`<!doctype html>
     .kada-titlebar .workspace-toolbar-actions { grid-column: 3; justify-self: end; }
     .model-back { display: inline-flex; align-items: center; justify-self: start; font-size: 13px; color: var(--muted); text-decoration: none; }
     @media (hover: hover) { .model-back:hover { color: var(--ink); } }
-    .kada-content { flex: 1; display: flex; flex-direction: column; width: min(100%, 760px); margin-inline: auto; padding: 24px 32px 28px; scrollbar-width: thin; }
+    .model-content { display: flex; flex-direction: column; }
     .model-heading { margin-bottom: 18px; }
-    .model-heading h1 { margin: 0; font-size: 22px; line-height: 1.3; font-weight: 650; letter-spacing: -.02em; }
     #project { margin: 4px 0 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
     #settings { display: grid; gap: 14px; }
     #active-model-hero { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 13px; box-shadow: var(--card-shadow); }
@@ -75,10 +74,9 @@ export const projectModelPage = String.raw`<!doctype html>
     #model-actions { margin: 0 0 0 auto; padding: 0; border: 0; background: transparent; box-shadow: none; }
     @media(min-width:681px) {
       .settings-shell .settings-window { min-height: 0; height: 100%; overflow: hidden; }
-      .kada-content { min-height: 0; overflow: auto; }
+      .settings-shell .model-content { flex: 1; min-height: 0; overflow: auto; }
     }
     @media(max-width:680px) {
-      .kada-content { padding: 26px 20px; }
       :is(#check,#reset,#save,#model-search,#model-filters button) { min-height: 44px; }
       #model-search { font-size: 16px; }
       .model-search-box kbd { display: none; }
@@ -93,8 +91,8 @@ ${providerBrandIcons}
 ${settingsProductRailMarkup({ panel: 'model', includeBaseIcons: false, includeBrandSymbol: false })}
 <main class="kada-window settings-window">
   <header class="kada-titlebar"><a id="model-back" href="/workbench?view=settings" class="model-back">← 返回设置</a><h1>项目模型</h1>${workspaceToolbarActions()}</header>
-  <div class="kada-content">
-    <header class="model-heading"><h1>项目模型</h1><p id="project"></p></header>
+  <div class="model-content settings-content">
+    <header class="model-heading"><h1 class="settings-page-title">项目模型</h1><p id="project"></p></header>
     <section id="settings" aria-label="模型设置" hidden>
       <div id="active-model-hero">
         <span id="active-model-icon"></span>

@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>模板与方法 · 参照 cankao（rakazo + OpenMausBot + suparagent）设计稿</title>
+<style>
+  html, body { margin: 0; padding: 0; background: transparent; border: 0; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+
+  .stage {
+    --bg: #f7f8fa;
+    --surface: #ffffff;
+    --inset: #f3f5f8;
+    --ink: #17202e;
+    --muted: #556274;
+    --subtle: #828e9f;
+    --line: rgba(15, 23, 42, 0.09);
+    --control-line: rgba(15, 23, 42, 0.14);
+    --primary: #1f242d;
+    --primary-hover: #323946;
+    --brand: #7040bf;
+    --brand-ink: #572da6;
+    --brand-soft: rgba(112, 64, 191, 0.09);
+    --brand-border: rgba(112, 64, 191, 0.24);
+    --mint: #0f764b;
+    --mint-bg: #e7f8ef;
+    --amber: #9a4d09;
+    --amber-bg: #fef7e6;
+    --amber-border: rgba(217, 119, 6, 0.28);
+    --danger: #b42318;
+    --danger-bg: #feecec;
+    --hover: rgba(15, 23, 42, 0.036);
+    --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    font: 13.5px/1.55 var(--font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Noto Sans SC", "Segoe UI", system-ui, sans-serif);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--bg);
+    overflow: hidden;
+  }
+
+  .stage :is(button, input, select, textarea) { font: inherit; color: inherit; }
+  .stage :is(button, input, select, textarea):focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+  .icon { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+  .topbar {
+    display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 18px;
+    background: rgba(255, 255, 255, 0.92); border-bottom: 1px solid var(--line);
+  }
+  .topbar-back {
+    display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; margin-left: -8px;
+    border: 0; border-radius: 7px; background: transparent; color: var(--muted); font-size: 12.5px; cursor: pointer;
+  }
+  .topbar-back:hover { background: var(--hover); color: var(--ink); }
+  .topbar-sep { color: rgba(15, 23, 42, 0.24); font-size: 12.5px; }
+  .topbar-crumb { font-size: 12.5px; font-weight: 500; color: var(--muted); }
+  .project-pill {
+    margin-left: auto; padding: 3px 10px; border: 1px solid var(--line);
+    border-radius: 999px; background: var(--inset); color: var(--muted); font-size: 12px;
+  }
+
+  .canvas { padding: 18px 20px 22px; display: flex; flex-direction: column; gap: 14px; }
+  .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+  .page-head h1 { margin: 0; font-size: 20px; line-height: 1.25; font-weight: 650; letter-spacing: -0.02em; }
+  .page-head p { margin: 3px 0 0; color: var(--muted); font-size: 12.5px; }
+  .head-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 31px; padding: 0 11px; border: 1px solid var(--control-line); border-radius: 8px;
+    background: var(--surface); color: var(--ink); font-size: 12.5px; font-weight: 500; cursor: pointer;
+  }
+  .btn:hover:not(:disabled) { background: var(--inset); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn.primary { border-color: var(--primary); background: var(--primary); color: #fff; }
+  .btn.primary:hover:not(:disabled) { background: var(--primary-hover); }
+  .btn.sm { height: 27px; padding: 0 9px; font-size: 12px; border-radius: 7px; }
+  .btn.danger-ghost { border-color: transparent; background: transparent; color: var(--danger); }
+  .btn.danger-ghost:hover:not(:disabled) { background: var(--danger-bg); }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .kpi-card {
+    padding: 11px 14px; border: 1px solid var(--line); border-radius: 11px;
+    background: var(--surface); box-shadow: var(--card-shadow);
+  }
+  .kpi-label { display: block; font-size: 11.5px; color: var(--muted); }
+  .kpi-value { display: block; margin-top: 2px; font-size: 18px; line-height: 1.25; font-weight: 650; }
+
+  .surface {
+    border: 1px solid var(--line); border-radius: 12px; background: var(--surface);
+    box-shadow: var(--card-shadow); overflow: hidden;
+  }
+
+  /* Toolbar (suparagent TemplatesGallery) */
+  .toolbar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--bg);
+  }
+  .search-box {
+    display: flex; align-items: center; gap: 7px; height: 29px; flex: 1 1 180px; max-width: 260px;
+    padding: 0 9px; border: 1px solid var(--control-line); border-radius: 8px; background: var(--surface); color: var(--subtle);
+  }
+  .search-box input { width: 100%; min-width: 0; border: 0; background: transparent; font-size: 12px; color: var(--ink); outline: none; }
+  .pill-group { display: flex; flex-wrap: wrap; gap: 5px; }
+  .pill-btn {
+    height: 27px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px;
+    background: var(--surface); color: var(--muted); font-size: 12px; cursor: pointer;
+  }
+  .pill-btn:hover { background: var(--inset); color: var(--ink); }
+  .pill-btn[aria-pressed="true"] { border-color: var(--brand-border); background: var(--brand-soft); color: var(--brand-ink); font-weight: 550; }
+
+  /* Master-Detail split */
+  .split { display: grid; grid-template-columns: 238px minmax(0, 1fr); min-height: 410px; }
+  .catalog {
+    border-right: 1px solid var(--line); background: var(--bg);
+    display: flex; flex-direction: column;
+  }
+  .cat-group { padding: 10px 0 4px; border-bottom: 1px solid var(--line); }
+  .cat-group:last-child { border-bottom: 0; }
+  .cat-title {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 14px 6px; font-size: 11px; font-weight: 600; color: var(--subtle); letter-spacing: 0.02em;
+  }
+  .cat-item {
+    display: flex; align-items: flex-start; gap: 9px; width: 100%; padding: 9px 14px;
+    border: 0; border-left: 2px solid transparent; background: transparent; text-align: left; cursor: pointer;
+  }
+  .cat-item:hover { background: var(--hover); }
+  .cat-item[aria-current="true"] { background: var(--brand-soft); border-left-color: var(--brand); }
+  .cat-item[aria-current="true"] .cat-name { color: var(--brand-ink); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; margin-top: 6px; flex: none; background: var(--subtle); }
+  .dot.mint { background: var(--mint); }
+  .dot.warn { background: #d97706; }
+  .dot.danger { background: var(--danger); }
+  .cat-copy { min-width: 0; flex: 1; }
+  .cat-name { display: block; font-size: 13px; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cat-meta { display: block; font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ver-pill {
+    flex: none; padding: 1px 6px; border-radius: 999px; font-size: 10.5px; font-weight: 500;
+    background: var(--surface); border: 1px solid var(--line); color: var(--muted);
+  }
+
+  /* Detail pane (rakazo TemplateDetail + OpenMausBot TemplateDetailsBody) */
+  .detail { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 13px; min-width: 0; }
+  .detail-head { display: flex; align-items: flex-start; gap: 11px; }
+  .lead-tile {
+    display: inline-grid; place-items: center; width: 36px; height: 36px; flex: none;
+    border-radius: 9px; background: var(--inset); border: 1px solid var(--line); color: var(--muted);
+  }
+  .detail-title-wrap { min-width: 0; flex: 1; }
+  .detail-title-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .detail-title-row h2 { margin: 0; font-size: 15.5px; font-weight: 650; }
+  .detail-sub { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px; height: 19px; padding: 0 7px;
+    border-radius: 999px; font-size: 11px; font-weight: 550;
+    background: var(--inset); color: var(--muted); border: 1px solid var(--line);
+  }
+  .badge.mint { background: var(--mint-bg); color: var(--mint); border-color: rgba(15, 118, 75, 0.2); }
+  .badge.accent { background: var(--brand-soft); color: var(--brand-ink); border-color: var(--brand-border); }
+  .badge.warn { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-border); }
+
+  .chip-row { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px;
+    border-radius: 6px; border: 1px solid var(--line); background: var(--bg);
+    font-size: 11.5px; color: var(--muted);
+  }
+
+  .card-box {
+    border: 1px solid var(--line); border-radius: 10px; background: var(--bg); overflow: hidden;
+  }
+  .card-box-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 9px 13px; border-bottom: 1px solid var(--line); background: var(--surface);
+  }
+  .card-box-head strong { font-size: 12.5px; font-weight: 600; }
+  .card-box-body { padding: 11px 13px; display: flex; flex-direction: column; gap: 9px; }
+
+  .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .field label { display: block; margin-bottom: 3px; font-size: 11.5px; font-weight: 550; color: var(--muted); }
+  .field :is(input, select) {
+    width: 100%; height: 30px; padding: 0 8px; border: 1px solid var(--control-line);
+    border-radius: 7px; background: var(--surface); font-size: 12.5px;
+  }
+
+  /* Disclosure row (OpenMausBot TemplateCard + rakazo BotTemplatesDialog) */
+  .disc-list { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; }
+  .disc-item { border-bottom: 1px solid var(--line); }
+  .disc-item:last-child { border-bottom: 0; }
+  .disc-btn {
+    display: flex; align-items: center; gap: 9px; width: 100%; padding: 9px 12px;
+    border: 0; background: transparent; text-align: left; cursor: pointer;
+  }
+  .disc-btn:hover { background: var(--hover); }
+  .disc-btn strong { font-size: 12.5px; font-weight: 550; flex: 1; min-width: 0; }
+  .disc-btn small { font-size: 11.5px; color: var(--muted); }
+  .chev { color: var(--subtle); transition: transform 0.14s ease; }
+  .disc-item[data-open="true"] .chev { transform: rotate(90deg); }
+  .disc-body { padding: 8px 12px 11px; border-top: 1px solid var(--line); background: var(--bg); font-size: 12px; color: var(--muted); }
+  .disc-pre {
+    margin: 5px 0 0; padding: 8px 10px; border-radius: 7px; border: 1px solid var(--line);
+    background: var(--surface); font: 11.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere;
+  }
+
+  /* Kada violet switch */
+  .switch-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface);
+  }
+  .switch-row span { font-size: 12px; color: var(--ink); }
+  .switch { position: relative; display: inline-flex; width: 34px; height: 19px; flex: none; cursor: pointer; }
+  .switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+  .switch-track { width: 100%; height: 100%; border-radius: 999px; background: #cbd5e1; transition: background 0.15s ease; }
+  .switch-thumb {
+    position: absolute; top: 2px; left: 2px; width: 15px; height: 15px; border-radius: 50%;
+    background: #fff; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.2); transition: transform 0.15s ease;
+  }
+  .switch input:checked + .switch-track { background: var(--brand); }
+  .switch input:checked + .switch-track .switch-thumb { transform: translateX(15px); }
+
+  .action-foot {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    padding-top: 10px; border-top: 1px solid var(--line); margin-top: auto;
+  }
+  .foot-note { font-size: 11.5px; color: var(--muted); }
+  .foot-btns { display: flex; align-items: center; gap: 7px; }
+
+  .toast {
+    padding: 9px 13px; border-radius: 9px; border: 1px solid var(--brand-border);
+    background: var(--brand-soft); color: var(--brand-ink); font-size: 12px;
+  }
+
+  @media (max-width: 660px) {
+    .kpi-grid, .split, .form-grid { grid-template-columns: 1fr; }
+    .catalog { border-right: 0; border-bottom: 1px solid var(--line); }
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <header class="topbar">
+    <button type="button" class="topbar-back">
+      <svg class="icon" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
+      返回设置
+    </button>
+    <span class="topbar-sep">/</span>
+    <span class="topbar-crumb">模板与方法</span>
+    <span class="project-pill">kada-workspace</span>
+  </header>
+
+  <div class="canvas">
+    <div class="page-head">
+      <div>
+        <h1>模板与方法</h1>
+        <p>审批远端模板安装请求、管理已安装模板的版本升级与回滚，或从其他电脑导入模板包。</p>
+      </div>
+      <div class="head-actions">
+        <button type="button" class="btn" id="btn-refresh">刷新</button>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <span class="kpi-label">待批准安装请求</span>
+        <span class="kpi-value" id="kpi-pending">1</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">已安装模板</span>
+        <span class="kpi-value" id="kpi-installed">2</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">其他电脑目录</span>
+        <span class="kpi-value" id="kpi-remote">1</span>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" hidden></div>
+
+    <section class="surface">
+      <div class="toolbar">
+        <div class="search-box">
+          <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="search-input" type="search" placeholder="搜索模板、请求或电脑…">
+        </div>
+        <div class="pill-group" role="group" aria-label="按状态筛选">
+          <button type="button" class="pill-btn" data-filter="all" aria-pressed="true">全部</button>
+          <button type="button" class="pill-btn" data-filter="pending" aria-pressed="false">等待批准</button>
+          <button type="button" class="pill-btn" data-filter="installed" aria-pressed="false">已安装</button>
+          <button type="button" class="pill-btn" data-filter="remote" aria-pressed="false">远程来源</button>
+        </div>
+      </div>
+
+      <div class="split">
+        <nav class="catalog" id="catalog" aria-label="模板与安装请求">
+          <div class="cat-group" data-group="pending">
+            <div class="cat-title"><span>安装请求</span><span>1</span></div>
+            <button type="button" class="cat-item" data-key="req-1" data-status="pending" aria-current="true">
+              <span class="dot warn"></span>
+              <span class="cat-copy">
+                <span class="cat-name">竞品周报工作流</span>
+                <span class="cat-meta">等待宿主批准 · macbook-pro</span>
+              </span>
+              <span class="ver-pill">v1.4</span>
+            </button>
+          </div>
+
+          <div class="cat-group" data-group="installed">
+            <div class="cat-title"><span>已安装模板</span><span>2</span></div>
+            <button type="button" class="cat-item" data-key="inst-1" data-status="installed" aria-current="false">
+              <span class="dot mint"></span>
+              <span class="cat-copy">
+                <span class="cat-name">晨间收件箱整理</span>
+                <span class="cat-meta">已安装 · 2 个助手 · 1 个日程</span>
+              </span>
+              <span class="ver-pill">v2.1</span>
+            </button>
+            <button type="button" class="cat-item" data-key="inst-2" data-status="installed" aria-current="false">
+              <span class="dot mint"></span>
+              <span class="cat-copy">
+                <span class="cat-name">PR 审查小队</span>
+                <span class="cat-meta">已安装 · 团队模板</span>
+              </span>
+              <span class="ver-pill">v1.0</span>
+            </button>
+          </div>
+
+          <div class="cat-group" data-group="remote">
+            <div class="cat-title"><span>其他电脑</span><span>1</span></div>
+            <button type="button" class="cat-item" data-key="rem-1" data-status="remote" aria-current="false">
+              <span class="dot"></span>
+              <span class="cat-copy">
+                <span class="cat-name">Studio Mac</span>
+                <span class="cat-meta">lan://studio-mac.local</span>
+              </span>
+            </button>
+          </div>
+        </nav>
+
+        <section class="detail" id="detail"></section>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+const state = {
+  selected: 'req-1',
+  filter: 'all',
+  query: '',
+  previewedDiff: false,
+  previewedRemote: false
+};
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.hidden = false;
+}
+
+function renderDetail() {
+  const pane = document.getElementById('detail');
+  if (state.selected === 'req-1') {
+    pane.innerHTML = `
+      <div class="detail-head">
+        <span class="lead-tile"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5h7M17.5 14v7"/></svg></span>
+        <div class="detail-title-wrap">
+          <div class="detail-title-row">
+            <h2>竞品周报工作流</h2>
+            <span class="badge warn">等待宿主批准</span>
+            <span class="ver-pill">v1.4.0</span>
+          </div>
+          <p class="detail-sub">申请人：alex@team / macbook-pro · 请求 req_9f21a4</p>
+        </div>
+        <button type="button" class="btn sm danger-ghost" id="btn-decline">拒绝请求</button>
+      </div>
+
+      <div class="chip-row">
+        <span class="chip">助手 1</span>
+        <span class="chip">Skills 2</span>
+        <span class="chip">定时任务 1（暂停）</span>
+        <span class="chip">连接槽 1（禁用）</span>
+      </div>
+
+      <div class="card-box">
+        <div class="card-box-head">
+          <strong>助手：竞品研究员</strong>
+          <span class="badge accent">新创建</span>
+        </div>
+        <div class="card-box-body">
+          <div class="form-grid">
+            <div class="field"><label>新助手名称</label><input value="竞品研究员"></div>
+            <div class="field"><label>允许工具（逗号分隔）</label><input value="read, user_memory_search"></div>
+          </div>
+          <div class="switch-row">
+            <span>导入来源种子记忆到新助手私有记忆</span>
+            <label class="switch"><input type="checkbox" checked><span class="switch-track"><span class="switch-thumb"></span></span></label>
+          </div>
+        </div>
+      </div>
+
+      <div class="disc-list">
+        <div class="disc-item" data-open="false">
+          <button type="button" class="disc-btn">
+            <strong>暂停任务：每周一竞品摘要</strong>
+            <small>Asia/Shanghai · $0.50</small>
+            <svg class="icon chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+          <div class="disc-body" hidden>
+            安装后保持暂停状态，确认预算（$0.50 / 15 分钟）后可在团队日程手动启用。
+          </div>
+        </div>
+        <div class="disc-item" data-open="false">
+          <button type="button" class="disc-btn">
+            <strong>禁用连接槽：Notion 知识库</strong>
+            <small>需映射环境变量名</small>
+            <svg class="icon chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+          <div class="disc-body" hidden>
+            仅映射环境变量名称（如 NOTION_TOKEN），不读取凭据值；连接首次登记默认禁用。
+          </div>
+        </div>
+      </div>
+
+      <div class="action-foot">
+        <span class="foot-note">仅安装所列来源内容；任务保留暂停，连接首次登记禁用。</span>
+        <div class="foot-btns">
+          <button type="button" class="btn primary" id="btn-approve">批准一次并安装到当前项目</button>
+        </div>
+      </div>
+    `;
+    document.getElementById('btn-approve').onclick = () => showToast('演示：已批准「竞品周报工作流」并写入当前项目（任务保持暂停）。');
+    document.getElementById('btn-decline').onclick = () => showToast('演示：已拒绝此安装请求，未写入任何配置。');
+  } else if (state.selected === 'inst-1' || state.selected === 'inst-2') {
+    const isFirst = state.selected === 'inst-1';
+    const name = isFirst ? '晨间收件箱整理' : 'PR 审查小队';
+    const ver = isFirst ? 'v2.1.0' : 'v1.0.2';
+    pane.innerHTML = `
+      <div class="detail-head">
+        <span class="lead-tile"><svg class="icon" viewBox="0 0 24 24"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg></span>
+        <div class="detail-title-wrap">
+          <div class="detail-title-row">
+            <h2>${name}</h2>
+            <span class="badge mint">已安装</span>
+            <span class="ver-pill">${ver}</span>
+          </div>
+          <p class="detail-sub">安装标识：${isFirst ? 'morning-briefing' : 'pr-review-squad'} · 版次历史 2 次</p>
+        </div>
+      </div>
+
+      <div class="card-box">
+        <div class="card-box-head">
+          <strong>版本升级与回滚计划</strong>
+          <span class="badge">先预览后采用</span>
+        </div>
+        <div class="card-box-body">
+          <div class="form-grid">
+            <div class="field">
+              <label>操作方向</label>
+              <select><option>采用模板来源版本</option><option>回滚当前版次操作</option></select>
+            </div>
+            <div class="field">
+              <label>同一模板包的来源版本</label>
+              <select><option>${name} · v2.2.0（有新版本）</option><option>${name} · ${ver}（当前）</option></select>
+            </div>
+          </div>
+          <div class="switch-row">
+            <span>同步所改团队的已保存流程与任务版本引用</span>
+            <label class="switch"><input type="checkbox"><span class="switch-track"><span class="switch-thumb"></span></span></label>
+          </div>
+        </div>
+      </div>
+
+      <div class="disc-list">
+        <div class="disc-item" data-open="${state.previewedDiff ? 'true' : 'false'}">
+          <button type="button" class="disc-btn">
+            <strong>${state.previewedDiff ? '本次写入预览：助手人设与 Skill 版本' : '版次历史（2 条记录）'}</strong>
+            <small>${state.previewedDiff ? '2 项待写入 · 1 项保留' : '最近升级 v2.0 → v2.1'}</small>
+            <svg class="icon chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+          <div class="disc-body" ${state.previewedDiff ? '' : 'hidden'}>
+            ${state.previewedDiff
+              ? '<div>Skill <code>daily-digest</code>：v1.3 → v1.4（禁用状态保留）</div><pre class="disc-pre">保留项：agent:briefing:instructions · 本机已自定义修改，默认不覆盖</pre>'
+              : 'upgrade · complete · v2.1.0 · 已写入 3 项（无未知结果）'}
+          </div>
+        </div>
+      </div>
+
+      <div class="action-foot">
+        <span class="foot-note">预览列出所有改写字段与保留项，不会擅自覆盖本机自定义。</span>
+        <div class="foot-btns">
+          <button type="button" class="btn" id="btn-preview-diff">预览具体变更</button>
+          <button type="button" class="btn primary" id="btn-apply-ver" ${state.previewedDiff ? '' : 'disabled'}>采用此计划</button>
+        </div>
+      </div>
+    `;
+    document.getElementById('btn-preview-diff').onclick = () => {
+      state.previewedDiff = true;
+      renderDetail();
+      showToast('已列出具体写入和保留项，尚未应用。');
+    };
+    document.getElementById('btn-apply-ver').onclick = () => showToast('演示：已按预览摘要应用版本计划。');
+  } else {
+    pane.innerHTML = `
+      <div class="detail-head">
+        <span class="lead-tile"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span>
+        <div class="detail-title-wrap">
+          <div class="detail-title-row">
+            <h2>Studio Mac 的共享模板</h2>
+            <span class="badge">远程目录</span>
+          </div>
+          <p class="detail-sub">lan://studio-mac.local · 只导入到本机模板目录，安装另外确认</p>
+        </div>
+      </div>
+
+      <div class="card-box">
+        <div class="card-box-head">
+          <strong>客户工单分诊助手 · v1.2.0</strong>
+          <span class="badge">Apache-2.0</span>
+        </div>
+        <div class="card-box-body">
+          <div style="font-size:12px;color:var(--muted)">自动归类高优先级工单并草拟首条回复，包含 1 个助手与 2 个 Skills。</div>
+          <div class="form-grid">
+            <div class="field"><label>本机目录标识</label><input value="ticket-triage"></div>
+            <div class="field"><label>来源摘要</label><input value="sha256:8e4b…91c2" disabled></div>
+          </div>
+          <div class="switch-row">
+            <span>明确替换同名本机条目（将核对其当前摘要）</span>
+            <label class="switch"><input type="checkbox"><span class="switch-track"><span class="switch-thumb"></span></span></label>
+          </div>
+          ${state.previewedRemote ? '<pre class="disc-pre">{\n  "targetSlug": "ticket-triage",\n  "counts": { "agents": 1, "skills": 2, "routines": 0 }\n}</pre>' : ''}
+        </div>
+      </div>
+
+      <div class="action-foot">
+        <span class="foot-note">仅导入为本机目录条目，不会自动创建助手或启用工具。</span>
+        <div class="foot-btns">
+          <button type="button" class="btn" id="btn-preview-rem">预览原包与目标</button>
+          <button type="button" class="btn primary" id="btn-import-rem" ${state.previewedRemote ? '' : 'disabled'}>确认导入原模板</button>
+        </div>
+      </div>
+    `;
+    document.getElementById('btn-preview-rem').onclick = () => {
+      state.previewedRemote = true;
+      renderDetail();
+      showToast('已读取远端包预览，可确认导入本机目录。');
+    };
+    document.getElementById('btn-import-rem').onclick = () => showToast('演示：模板已导入本机目录（未自动安装）。');
+  }
+
+  pane.querySelectorAll('.disc-btn').forEach(btn => {
+    btn.onclick = () => {
+      const item = btn.closest('.disc-item');
+      const open = item.dataset.open === 'true';
+      item.dataset.open = String(!open);
+      item.querySelector('.disc-body').hidden = open;
+    };
+  });
+}
+
+function applyFilter() {
+  const q = state.query.trim().toLowerCase();
+  document.querySelectorAll('.cat-group').forEach(group => {
+    let any = false;
+    group.querySelectorAll('.cat-item').forEach(item => {
+      const okStatus = state.filter === 'all' || item.dataset.status === state.filter;
+      const okQuery = !q || item.textContent.toLowerCase().includes(q);
+      item.hidden = !(okStatus && okQuery);
+      if (!item.hidden) any = true;
+    });
+    group.hidden = !any;
+  });
+}
+
+document.querySelectorAll('.cat-item').forEach(btn => {
+  btn.onclick = () => {
+    state.selected = btn.dataset.key;
+    document.querySelectorAll('.cat-item').forEach(b => b.setAttribute('aria-current', String(b === btn)));
+    renderDetail();
+  };
+});
+
+document.querySelectorAll('.pill-btn').forEach(btn => {
+  btn.onclick = () => {
+    state.filter = btn.dataset.filter;
+    document.querySelectorAll('.pill-btn').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+    applyFilter();
+  };
+});
+
+document.getElementById('search-input').addEventListener('input', e => {
+  state.query = e.target.value;
+  applyFilter();
+});
+document.getElementById('btn-refresh').onclick = () => showToast('模板目录与安装请求已刷新。');
+
+renderDetail();
+</script>
+</body>
+</html>

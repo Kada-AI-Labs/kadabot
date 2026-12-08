@@ -1,0 +1,706 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>我的助手 · 参照 cankao（suparagent + OpenMausBot）设计稿</title>
+<style>
+  html, body { margin: 0; padding: 0; background: transparent; border: 0; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+
+  .stage {
+    --bg: #f7f8fa;
+    --surface: #ffffff;
+    --sidebar: #f5f7fa;
+    --inset: #f3f5f8;
+    --ink: #17202e;
+    --muted: #556274;
+    --subtle: #828e9f;
+    --line: rgba(15, 23, 42, 0.09);
+    --control-line: rgba(15, 23, 42, 0.14);
+    --primary: #1f242d;
+    --primary-hover: #323946;
+    --brand: #7040bf;
+    --brand-ink: #572da6;
+    --brand-soft: rgba(112, 64, 191, 0.09);
+    --brand-border: rgba(112, 64, 191, 0.24);
+    --mint: #0f764b;
+    --mint-bg: #e7f8ef;
+    --amber: #9a4d09;
+    --amber-bg: #fef7e6;
+    --hover: rgba(15, 23, 42, 0.038);
+    --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    font: 13.5px/1.55 var(--font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Noto Sans SC", "Segoe UI", system-ui, sans-serif);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--bg);
+    overflow: hidden;
+  }
+
+  .stage :is(button, input, select, textarea) { font: inherit; color: inherit; }
+  .stage :is(button, input, select, textarea):focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+  .icon { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Unified Settings Topbar */
+  .topbar {
+    display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 18px;
+    background: rgba(255, 255, 255, 0.92); border-bottom: 1px solid var(--line);
+  }
+  .topbar-back {
+    display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; margin-left: -8px;
+    border: 0; border-radius: 7px; background: transparent; color: var(--muted); font-size: 12.5px; cursor: pointer;
+  }
+  .topbar-back:hover { background: var(--hover); color: var(--ink); }
+  .topbar-sep { color: rgba(15, 23, 42, 0.24); font-size: 12.5px; }
+  .topbar-crumb { font-size: 12.5px; font-weight: 500; color: var(--muted); }
+  .project-pill {
+    margin-left: auto; padding: 3px 10px; border: 1px solid var(--line);
+    border-radius: 999px; background: var(--inset); color: var(--muted); font-size: 12px;
+  }
+
+  /* Page Header */
+  .canvas { padding: 18px 20px 20px; }
+  .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .page-head h1 { margin: 0; font-size: 20px; line-height: 1.25; font-weight: 650; letter-spacing: -0.02em; }
+  .page-head p { margin: 3px 0 0; color: var(--muted); font-size: 12.5px; }
+  .head-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 31px; padding: 0 11px; border: 1px solid var(--control-line); border-radius: 8px;
+    background: var(--surface); color: var(--ink); font-size: 12.5px; font-weight: 500; cursor: pointer;
+  }
+  .btn:hover:not(:disabled) { background: var(--inset); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn.primary { border-color: var(--primary); background: var(--primary); color: #fff; }
+  .btn.primary:hover:not(:disabled) { background: var(--primary-hover); }
+  .btn.sm { height: 28px; padding: 0 10px; font-size: 12px; border-radius: 7px; }
+
+  /* Split card (aligned with 跨电脑派工 & 团队) */
+  .workspace {
+    display: grid; grid-template-columns: 204px minmax(0, 1fr); min-height: 610px;
+    border: 1px solid var(--line); border-radius: 13px; background: var(--surface);
+    box-shadow: var(--card-shadow); overflow: hidden;
+  }
+
+  /* Left rail (suparagent AgentsPanel list rows + search + archived filter) */
+  .rail {
+    display: flex; flex-direction: column; gap: 8px; padding: 12px 10px;
+    background: var(--sidebar); border-right: 1px solid var(--line);
+  }
+  .search-box {
+    display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 9px;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--subtle);
+  }
+  .search-box input { width: 100%; min-width: 0; border: 0; background: transparent; font-size: 12.5px; color: var(--ink); outline: none; }
+  .search-box:focus-within { border-color: var(--brand-border); }
+
+  .rail-list { display: flex; flex-direction: column; gap: 3px; flex: 1; }
+  .agent-item {
+    display: flex; align-items: center; gap: 9px; width: 100%; padding: 8px 9px;
+    border: 1px solid transparent; border-radius: 9px; background: transparent;
+    text-align: left; cursor: pointer;
+  }
+  .agent-item:hover { background: var(--hover); }
+  .agent-item[aria-current="true"] { background: var(--brand-soft); border-color: rgba(112, 64, 191, 0.14); }
+  .agent-av {
+    display: inline-grid; place-items: center; width: 30px; height: 30px; flex: none;
+    border-radius: 9px; font-size: 12.5px; font-weight: 650; color: #fff;
+  }
+  .agent-item-copy { min-width: 0; flex: 1; }
+  .agent-item-top { display: flex; align-items: center; gap: 5px; }
+  .agent-item-name {
+    font-size: 13px; font-weight: 550; color: var(--ink);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .agent-item[aria-current="true"] .agent-item-name { color: var(--brand-ink); font-weight: 600; }
+  .agent-item-meta {
+    display: block; font-size: 11.5px; color: var(--muted);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+
+  .rail-footer {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 4px 0; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted);
+  }
+
+  /* Right editor pane (suparagent AgentsPanel 4-tab editor + AgentEditorFooter) */
+  .editor-pane { display: flex; flex-direction: column; min-width: 0; background: var(--surface); }
+
+  .agent-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 18px 0;
+  }
+  .agent-identity { display: flex; align-items: center; gap: 11px; min-width: 0; }
+  .agent-av.lg { width: 38px; height: 38px; border-radius: 11px; font-size: 15px; }
+  .agent-head h2 { margin: 0; font-size: 16px; font-weight: 650; letter-spacing: -0.015em; }
+  .agent-head-meta { display: flex; align-items: center; gap: 6px; margin-top: 2px; font-size: 12px; color: var(--muted); }
+
+  .badge {
+    display: inline-flex; align-items: center; height: 19px; padding: 0 7px;
+    border-radius: 999px; font-size: 11px; font-weight: 550;
+    background: var(--inset); color: var(--muted); border: 1px solid var(--line);
+  }
+  .badge.accent { background: var(--brand-soft); color: var(--brand-ink); border-color: var(--brand-border); }
+
+  /* Underline tab bar (identical to suparagent AgentsPanel & Teams page) */
+  .tab-bar {
+    display: flex; align-items: center; gap: 4px; padding: 8px 18px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .tab-btn {
+    height: 36px; padding: 0 10px; border: 0; border-bottom: 2px solid transparent;
+    margin-bottom: -1px; background: transparent; color: var(--muted);
+    font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap;
+  }
+  .tab-btn:hover { color: var(--ink); }
+  .tab-btn[aria-selected="true"] { border-bottom-color: var(--brand); color: var(--ink); font-weight: 600; }
+
+  .tab-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; flex: 1; min-width: 0; }
+
+  /* Form fields (suparagent AgentsPanel Basics) */
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-size: 12.5px; font-weight: 550; color: var(--ink); }
+  .field-hint { font-size: 11.5px; color: var(--subtle); }
+  .field :is(input:not([type=file]), select, textarea) {
+    width: 100%; padding: 7px 10px; border: 1px solid var(--control-line);
+    border-radius: 8px; background: var(--surface); font-size: 13px; color: var(--ink);
+  }
+  .field textarea { resize: vertical; line-height: 1.55; }
+  .field textarea.instructions { min-height: 160px; }
+  .field textarea.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; min-height: 74px; }
+
+  /* OpenMausBot SettingsPrimitives grouped card */
+  .group-title { margin: 0 0 6px 2px; font-size: 12px; font-weight: 600; color: var(--muted); }
+  .grouped {
+    border: 1px solid var(--line); border-radius: 11px; background: var(--surface); overflow: hidden;
+  }
+  .s-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    min-height: 50px; padding: 10px 14px; border-bottom: 1px solid var(--line);
+  }
+  .s-row:last-child { border-bottom: 0; }
+  .s-row-stack { flex-direction: column; align-items: stretch; gap: 8px; }
+  .s-row-copy { min-width: 0; flex: 1; }
+  .s-row-copy strong { display: block; font-size: 13px; font-weight: 550; }
+  .s-row-copy small { display: block; margin-top: 1px; font-size: 12px; color: var(--muted); }
+  .s-row-ctrl { flex: none; display: flex; align-items: center; gap: 8px; min-width: 190px; }
+  .s-row-ctrl select, .s-row-ctrl input {
+    width: 100%; height: 32px; padding: 0 10px; border: 1px solid var(--control-line);
+    border-radius: 7px; background: var(--surface); font-size: 12.5px;
+  }
+
+  .brand-chip {
+    display: inline-grid; place-items: center; width: 32px; height: 32px; flex: none;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--inset); font-size: 12px; font-weight: 700; color: var(--ink);
+  }
+
+  /* OpenMausBot BotProfileAvatarCard */
+  .avatar-card {
+    border: 1px solid var(--line); border-radius: 11px; background: var(--surface); overflow: hidden;
+  }
+  .avatar-card-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 9px 14px; border-bottom: 1px solid var(--line); background: var(--bg);
+  }
+  .avatar-card-head strong { font-size: 13px; font-weight: 600; }
+  .avatar-card-body { padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+  .avatar-preview-row { display: flex; align-items: center; gap: 14px; }
+  .mascot-box {
+    display: grid; place-items: center; width: 68px; height: 68px; flex: none;
+    color: #fff; font-size: 26px; font-weight: 700; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.06);
+  }
+  .crop-seg {
+    display: grid; grid-template-columns: repeat(3, 1fr); overflow: hidden;
+    border: 1px solid var(--control-line); border-radius: 8px;
+  }
+  .crop-seg button {
+    height: 30px; border: 0; border-right: 1px solid var(--line); background: var(--surface);
+    font-size: 12.5px; color: var(--muted); cursor: pointer;
+  }
+  .crop-seg button:last-child { border-right: 0; }
+  .crop-seg button[aria-pressed="true"] { background: var(--brand-soft); color: var(--brand-ink); font-weight: 600; }
+
+  .swatch-row { display: flex; flex-wrap: wrap; gap: 10px; }
+  .swatch {
+    width: 28px; height: 28px; border-radius: 50%; border: 2px solid transparent;
+    cursor: pointer; padding: 0; transition: transform 0.12s ease;
+  }
+  .swatch:hover { transform: scale(1.08); }
+  .swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--brand); }
+
+  .two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+
+  /* Switch */
+  .switch {
+    position: relative; width: 34px; height: 20px; border: 0; border-radius: 999px;
+    background: rgba(15, 23, 42, 0.16); padding: 0; cursor: pointer; flex: none; transition: background 0.15s ease;
+  }
+  .switch::after {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px;
+    border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.22); transition: transform 0.15s ease;
+  }
+  .switch[aria-checked="true"] { background: var(--brand); }
+  .switch[aria-checked="true"]::after { transform: translateX(14px); }
+
+  /* Command bar */
+  .cmd-bar { display: flex; gap: 8px; }
+  .cmd-bar input {
+    flex: 1; min-width: 0; height: 32px; padding: 0 10px; border: 1px solid var(--control-line);
+    border-radius: 7px; background: var(--inset); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; color: var(--muted);
+  }
+
+  /* Sticky Save Footer (suparagent AgentEditorFooter.tsx) */
+  .editor-footer {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 11px 18px; border-top: 1px solid var(--line); background: var(--bg);
+  }
+  .save-status { font-size: 12px; color: var(--muted); }
+  .save-status.dirty { color: var(--amber); font-weight: 550; }
+  .footer-actions { display: flex; align-items: center; gap: 8px; }
+
+  @media (max-width: 620px) {
+    .workspace { grid-template-columns: 1fr; }
+    .rail { border-right: 0; border-bottom: 1px solid var(--line); }
+    .s-row { flex-direction: column; align-items: stretch; }
+    .s-row-ctrl { min-width: 0; }
+    .two-col { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <header class="topbar">
+    <button type="button" class="topbar-back">← 返回设置</button>
+    <span class="topbar-sep">/</span>
+    <span class="topbar-crumb">我的助手</span>
+    <span class="project-pill">jiahuanl</span>
+  </header>
+
+  <main class="canvas">
+    <div class="page-head">
+      <div>
+        <h1>我的助手</h1>
+        <p>为当前项目配置专属助手的指令、模型能力、外观与工具范围。</p>
+      </div>
+      <div class="head-actions">
+        <button type="button" class="btn" id="btn-refresh">刷新</button>
+        <button type="button" class="btn primary" id="btn-new">+ 新建助手</button>
+      </div>
+    </div>
+
+    <section class="workspace">
+      <aside class="rail" aria-label="项目助手列表">
+        <label class="search-box">
+          <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="search" type="search" placeholder="搜索助手…">
+        </label>
+        <nav class="rail-list" id="rail-list"></nav>
+        <div class="rail-footer">
+          <span>显示已归档</span>
+          <button type="button" class="switch" id="toggle-archived" aria-checked="false"></button>
+        </div>
+      </aside>
+
+      <div class="editor-pane" id="editor-pane"></div>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+  const COLORS = [
+    { id: 'purple', hex: '#7040bf', name: '紫罗兰' },
+    { id: 'slate', hex: '#334155', name: '石墨灰' },
+    { id: 'green', hex: '#0f764b', name: '薄荷绿' },
+    { id: 'blue', hex: '#2563eb', name: '晴空蓝' },
+    { id: 'amber', hex: '#b45309', name: '琥珀橙' },
+    { id: 'rose', hex: '#be185d', name: '莓果红' }
+  ];
+
+  const agents = [
+    {
+      id: 'researcher',
+      name: '资料研究员',
+      description: '负责检索行业资讯、整理引用来源与周报素材。',
+      instructions: '每次回答必须列出可核验的原始来源链接与发布时间。\n区分「已核实事实」与「待进一步确认的推断」，避免主观臆测。\n输出采用结构化要点，优先给出结论摘要。',
+      model: 'claude-sonnet-4 · Anthropic',
+      brand: 'A',
+      thinking: 'high',
+      browser: '默认工作区浏览器',
+      memoryScope: 'shared',
+      skillMode: 'project',
+      tools: 'read_file\nsearch_web\nbrowser_snapshot',
+      color: 'purple',
+      crop: 'rounded',
+      expression: 'focused',
+      body: 'classic',
+      archived: false
+    },
+    {
+      id: 'reviewer',
+      name: '代码审校助手',
+      description: '检查接口边界、回归风险与类型安全。',
+      instructions: '只关注真实 bug、安全边界与行为回归，不挑格式化细节。给出具体文件路径、行号和最小修复建议。',
+      model: '使用项目默认模型',
+      brand: 'D',
+      thinking: 'medium',
+      browser: '使用默认浏览器',
+      memoryScope: 'isolated',
+      skillMode: 'assigned',
+      tools: 'read_file\nrun_command',
+      color: 'slate',
+      crop: 'circle',
+      expression: 'calm',
+      body: 'classic',
+      archived: false
+    },
+    {
+      id: 'old-draft',
+      name: '旧版翻译助手',
+      description: '早期中英对照校对助手。',
+      instructions: '保持术语一致，保留代码块与 Markdown 结构。',
+      model: '使用项目默认模型',
+      brand: 'D',
+      thinking: '',
+      browser: '使用默认浏览器',
+      memoryScope: 'shared',
+      skillMode: 'project',
+      tools: '',
+      color: 'green',
+      crop: 'circle',
+      expression: '',
+      body: '',
+      archived: true
+    }
+  ];
+
+  let activeId = 'researcher';
+  let activeTab = 'basics'; // 'basics' | 'model' | 'appearance' | 'manage'
+  let showArchived = false;
+  let query = '';
+  let dirty = false;
+  let statusMsg = '';
+
+  const railEl = document.getElementById('rail-list');
+  const paneEl = document.getElementById('editor-pane');
+  const current = () => agents.find(a => a.id === activeId) || agents[0];
+  const colorHex = id => (COLORS.find(c => c.id === id) || COLORS[0]).hex;
+  const cropRadius = crop => crop === 'circle' ? '50%' : crop === 'rounded' ? '14px' : '4px';
+
+  function renderRail() {
+    const q = query.trim().toLowerCase();
+    const visible = agents.filter(a => (showArchived || !a.archived) && (!q || `${a.name} ${a.description}`.toLowerCase().includes(q)));
+    railEl.innerHTML = visible.map(a => `
+      <button type="button" class="agent-item" data-id="${a.id}" aria-current="${a.id === activeId}">
+        <span class="agent-av" style="background:${colorHex(a.color)};border-radius:${a.crop === 'circle' ? '50%' : '9px'}">${a.name[0]}</span>
+        <span class="agent-item-copy">
+          <span class="agent-item-top">
+            <span class="agent-item-name">${a.name}</span>
+            ${a.archived ? '<span class="badge">已归档</span>' : ''}
+          </span>
+          <span class="agent-item-meta">${a.model}</span>
+        </span>
+      </button>
+    `).join('') || `<div style="padding:18px 8px;text-align:center;color:var(--subtle);font-size:12px;">没有匹配的助手</div>`;
+
+    railEl.querySelectorAll('.agent-item').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeId = btn.dataset.id;
+        dirty = false;
+        statusMsg = '';
+        render();
+      });
+    });
+  }
+
+  function renderTabBody(a) {
+    if (activeTab === 'basics') {
+      return `
+        <div class="field">
+          <label for="f-name">名称</label>
+          <input id="f-name" data-bind="name" value="${a.name}" maxlength="80">
+        </div>
+        <div class="field">
+          <label for="f-desc">说明</label>
+          <input id="f-desc" data-bind="description" value="${a.description}" placeholder="一句话说明这个助手擅长做什么">
+        </div>
+        <div class="field">
+          <label for="f-inst">指令</label>
+          <textarea id="f-inst" class="instructions" data-bind="instructions" placeholder="描述该助手的工作方式、输出标准与边界约束…">${a.instructions}</textarea>
+          <span class="field-hint">每次用此助手开启新对话时都会自动注入这段指令。</span>
+        </div>
+      `;
+    }
+
+    if (activeTab === 'model') {
+      return `
+        <div>
+          <h3 class="group-title">模型与推理</h3>
+          <div class="grouped">
+            <div class="s-row">
+              <div class="s-row-copy">
+                <strong>模型</strong>
+                <small>留空时自动沿用当前项目的默认模型</small>
+              </div>
+              <div class="s-row-ctrl">
+                <span class="brand-chip">${a.brand}</span>
+                <select data-bind="model">
+                  <option ${a.model === '使用项目默认模型' ? 'selected' : ''}>使用项目默认模型</option>
+                  <option ${a.model === 'claude-sonnet-4 · Anthropic' ? 'selected' : ''}>claude-sonnet-4 · Anthropic</option>
+                  <option ${a.model === 'gpt-5.2 · OpenAI' ? 'selected' : ''}>gpt-5.2 · OpenAI</option>
+                  <option ${a.model === 'deepseek-r1 · DeepSeek' ? 'selected' : ''}>deepseek-r1 · DeepSeek</option>
+                </select>
+              </div>
+            </div>
+            <div class="s-row">
+              <div class="s-row-copy">
+                <strong>推理级别</strong>
+                <small>控制复杂任务时的思考深度</small>
+              </div>
+              <div class="s-row-ctrl">
+                <select data-bind="thinking">
+                  <option value="" ${!a.thinking ? 'selected' : ''}>使用 Pi 默认</option>
+                  <option value="low" ${a.thinking === 'low' ? 'selected' : ''}>low</option>
+                  <option value="medium" ${a.thinking === 'medium' ? 'selected' : ''}>medium</option>
+                  <option value="high" ${a.thinking === 'high' ? 'selected' : ''}>high</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <h3 class="group-title">能力与工作范围</h3>
+          <div class="grouped">
+            <div class="s-row">
+              <div class="s-row-copy">
+                <strong>默认浏览器</strong>
+                <small>网页任务优先使用的登录资料</small>
+              </div>
+              <div class="s-row-ctrl">
+                <select data-bind="browser">
+                  <option ${a.browser === '使用默认浏览器' ? 'selected' : ''}>使用默认浏览器</option>
+                  <option ${a.browser === '默认工作区浏览器' ? 'selected' : ''}>默认工作区浏览器</option>
+                  <option ${a.browser === '内部后台账号' ? 'selected' : ''}>内部后台账号</option>
+                </select>
+              </div>
+            </div>
+            <div class="s-row">
+              <div class="s-row-copy">
+                <strong>记忆范围</strong>
+                <small>决定与项目其他助手共享还是独立保存长期记忆</small>
+              </div>
+              <div class="s-row-ctrl">
+                <select data-bind="memoryScope">
+                  <option value="shared" ${a.memoryScope === 'shared' ? 'selected' : ''}>共享项目记忆</option>
+                  <option value="isolated" ${a.memoryScope === 'isolated' ? 'selected' : ''}>此助手的私有记忆</option>
+                </select>
+              </div>
+            </div>
+            <div class="s-row">
+              <div class="s-row-copy">
+                <strong>Skills</strong>
+                <small>沿用项目默认技能，或锁定指定版本</small>
+              </div>
+              <div class="s-row-ctrl">
+                <select data-bind="skillMode">
+                  <option value="project" ${a.skillMode === 'project' ? 'selected' : ''}>项目默认</option>
+                  <option value="assigned" ${a.skillMode === 'assigned' ? 'selected' : ''}>选择固定版本</option>
+                </select>
+              </div>
+            </div>
+            <div class="s-row s-row-stack">
+              <div class="s-row-copy">
+                <strong>允许的工具</strong>
+                <small>每行填写一个工具名，留空则按项目默认策略</small>
+              </div>
+              <div class="field"><textarea class="mono" data-bind="tools">${a.tools}</textarea></div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    if (activeTab === 'appearance') {
+      return `
+        <div class="avatar-card">
+          <div class="avatar-card-head">
+            <strong>头像与形象</strong>
+            <button type="button" class="btn sm" id="reset-look">恢复默认外观</button>
+          </div>
+          <div class="avatar-card-body">
+            <div class="avatar-preview-row">
+              <div class="mascot-box" style="background:${colorHex(a.color)};border-radius:${cropRadius(a.crop)}">${a.name[0]}</div>
+              <div style="display:flex;flex-direction:column;gap:6px;flex:1;">
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button type="button" class="btn sm" data-toast="此处弹出系统文件选择框（PNG / JPEG / WebP，≤ 64 KiB）。">上传头像</button>
+                  <button type="button" class="btn sm" data-toast="已移除自定义头像，恢复形象徽章（示例）。">移除头像</button>
+                </div>
+                <span class="field-hint">支持 PNG、JPEG 或 WebP，大小不超过 64 KiB。</span>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>头像裁剪</label>
+              <div class="crop-seg">
+                ${[['circle', '圆形'], ['rounded', '圆角'], ['square', '方形']].map(([v, label]) => `
+                  <button type="button" data-crop="${v}" aria-pressed="${a.crop === v}">${label}</button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="field">
+              <label>主题色</label>
+              <div class="swatch-row">
+                ${COLORS.map(c => `
+                  <button type="button" class="swatch" data-color="${c.id}" aria-pressed="${a.color === c.id}" title="${c.name}" style="background:${c.hex}"></button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="two-col">
+              <div class="field">
+                <label for="f-exp">形象表情</label>
+                <input id="f-exp" data-bind="expression" value="${a.expression}" placeholder="默认">
+              </div>
+              <div class="field">
+                <label for="f-body">形象身体</label>
+                <input id="f-body" data-bind="body" value="${a.body}" placeholder="默认">
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // manage tab
+    return `
+      <div>
+        <h3 class="group-title">终端启动</h3>
+        <div class="grouped">
+          <div class="s-row s-row-stack">
+            <div class="s-row-copy">
+              <strong>在 Kada 目录运行</strong>
+              <small>直接从终端以当前助手身份启动交互会话</small>
+            </div>
+            <div class="cmd-bar">
+              <input readonly value="npm run harness -- chat --assistant ${a.id}@3 --workspace 'E:\\kada'">
+              <button type="button" class="btn sm" data-toast="已复制启动命令（示例）。">复制命令</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h3 class="group-title">归档状态</h3>
+        <div class="grouped">
+          <div class="s-row">
+            <div class="s-row-copy">
+              <strong>归档此助手</strong>
+              <small>归档后不会出现在新对话选择中，历史对话与记录仍会保留</small>
+            </div>
+            <button type="button" class="switch" id="toggle-agent-archive" aria-checked="${a.archived}"></button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderEditor() {
+    const a = current();
+    paneEl.innerHTML = `
+      <div class="agent-head">
+        <div class="agent-identity">
+          <span class="agent-av lg" style="background:${colorHex(a.color)};border-radius:${cropRadius(a.crop)}">${a.name[0]}</span>
+          <div>
+            <h2>${a.name}${a.archived ? ' <span class="badge">已归档</span>' : ''}</h2>
+            <div class="agent-head-meta">
+              <span>${a.model}</span>
+              <span>·</span>
+              <span>${a.memoryScope === 'isolated' ? '私有记忆' : '共享项目记忆'}</span>
+            </div>
+          </div>
+        </div>
+        ${!a.archived ? `<button type="button" class="btn sm" data-toast="此处直接以「${a.name}」进入工作台新对话。">用此助手聊天</button>` : ''}
+      </div>
+
+      <nav class="tab-bar" role="tablist" aria-label="助手设置分栏">
+        <button type="button" class="tab-btn" role="tab" data-tab="basics" aria-selected="${activeTab === 'basics'}">基础与指令</button>
+        <button type="button" class="tab-btn" role="tab" data-tab="model" aria-selected="${activeTab === 'model'}">模型与能力</button>
+        <button type="button" class="tab-btn" role="tab" data-tab="appearance" aria-selected="${activeTab === 'appearance'}">外观</button>
+        <button type="button" class="tab-btn" role="tab" data-tab="manage" aria-selected="${activeTab === 'manage'}">启动与管理</button>
+      </nav>
+
+      <div class="tab-body">${renderTabBody(a)}</div>
+
+      <footer class="editor-footer">
+        <span class="save-status ${dirty ? 'dirty' : ''}">${statusMsg || (dirty ? '有未保存修改' : '所有更改已保存')}</span>
+        <div class="footer-actions">
+          ${dirty ? '<button type="button" class="btn sm" id="btn-discard">还原</button>' : ''}
+          <button type="button" class="btn primary sm" id="btn-save" ${!dirty ? 'disabled' : ''}>保存</button>
+        </div>
+      </footer>
+    `;
+
+    paneEl.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => { activeTab = btn.dataset.tab; render(); });
+    });
+    paneEl.querySelectorAll('[data-bind]').forEach(el => {
+      el.addEventListener('input', () => {
+        a[el.dataset.bind] = el.value;
+        dirty = true;
+        statusMsg = '';
+        paneEl.querySelector('.save-status').textContent = '有未保存修改';
+        paneEl.querySelector('.save-status').classList.add('dirty');
+        paneEl.querySelector('#btn-save').disabled = false;
+      });
+    });
+    paneEl.querySelectorAll('[data-crop]').forEach(btn => {
+      btn.addEventListener('click', () => { a.crop = btn.dataset.crop; dirty = true; render(); });
+    });
+    paneEl.querySelectorAll('[data-color]').forEach(btn => {
+      btn.addEventListener('click', () => { a.color = btn.dataset.color; dirty = true; render(); });
+    });
+    paneEl.querySelector('#reset-look')?.addEventListener('click', () => {
+      a.color = 'purple'; a.crop = 'rounded'; a.expression = ''; a.body = ''; dirty = true; render();
+    });
+    paneEl.querySelector('#toggle-agent-archive')?.addEventListener('click', () => {
+      a.archived = !a.archived; dirty = true; render();
+    });
+    paneEl.querySelector('#btn-save')?.addEventListener('click', () => {
+      dirty = false; statusMsg = '已保存（离线示例）。'; render();
+    });
+    paneEl.querySelector('#btn-discard')?.addEventListener('click', () => {
+      dirty = false; statusMsg = '已撤销未保存修改。'; render();
+    });
+    paneEl.querySelectorAll('[data-toast]').forEach(el => {
+      el.addEventListener('click', () => { statusMsg = el.dataset.toast; render(); });
+    });
+  }
+
+  function render() { renderRail(); renderEditor(); }
+  document.getElementById('search').addEventListener('input', e => { query = e.target.value; renderRail(); });
+  document.getElementById('toggle-archived').addEventListener('click', e => {
+    showArchived = !showArchived;
+    e.currentTarget.setAttribute('aria-checked', String(showArchived));
+    renderRail();
+  });
+  document.getElementById('btn-new').addEventListener('click', () => {
+    statusMsg = '此处进入新建助手表单（未写入真实数据）。';
+    activeTab = 'basics';
+    render();
+  });
+  document.getElementById('btn-refresh').addEventListener('click', () => {
+    statusMsg = '已刷新助手列表（示例）。';
+    render();
+  });
+  render();
+})();
+</script>
+</body>
+</html>

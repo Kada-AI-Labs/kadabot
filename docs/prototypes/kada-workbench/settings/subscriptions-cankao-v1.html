@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>应用事件 · 参照 cankao（OpenMausBot + rakazo + suparagent）设计稿</title>
+<style>
+  html, body { margin: 0; padding: 0; background: transparent; border: 0; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+
+  .stage {
+    --bg: #f7f8fa;
+    --surface: #ffffff;
+    --inset: #f3f5f8;
+    --ink: #17202e;
+    --muted: #556274;
+    --subtle: #828e9f;
+    --line: rgba(15, 23, 42, 0.09);
+    --control-line: rgba(15, 23, 42, 0.14);
+    --primary: #1f242d;
+    --primary-hover: #323946;
+    --brand: #7040bf;
+    --brand-ink: #572da6;
+    --brand-soft: rgba(112, 64, 191, 0.09);
+    --brand-border: rgba(112, 64, 191, 0.24);
+    --mint: #0f764b;
+    --mint-bg: #e7f8ef;
+    --amber: #9a4d09;
+    --amber-bg: #fef7e6;
+    --amber-border: rgba(217, 119, 6, 0.28);
+    --danger: #b42318;
+    --danger-bg: #feecec;
+    --hover: rgba(15, 23, 42, 0.036);
+    --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    font: 13.5px/1.55 var(--font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Noto Sans SC", "Segoe UI", system-ui, sans-serif);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--bg);
+    overflow: hidden;
+  }
+
+  .stage :is(button, input, select, textarea) { font: inherit; color: inherit; }
+  .stage :is(button, input, select, textarea):focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+  .icon { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+  .topbar {
+    display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 18px;
+    background: rgba(255, 255, 255, 0.92); border-bottom: 1px solid var(--line);
+  }
+  .topbar-back {
+    display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; margin-left: -8px;
+    border: 0; border-radius: 7px; background: transparent; color: var(--muted); font-size: 12.5px; cursor: pointer;
+  }
+  .topbar-back:hover { background: var(--hover); color: var(--ink); }
+  .topbar-sep { color: rgba(15, 23, 42, 0.24); font-size: 12.5px; }
+  .topbar-crumb { font-size: 12.5px; font-weight: 500; color: var(--muted); }
+  .project-pill {
+    margin-left: auto; padding: 3px 10px; border: 1px solid var(--line);
+    border-radius: 999px; background: var(--inset); color: var(--muted); font-size: 12px;
+  }
+
+  .canvas { padding: 18px 20px 22px; display: flex; flex-direction: column; gap: 14px; }
+  .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .page-head h1 { margin: 0; font-size: 20px; line-height: 1.25; font-weight: 650; letter-spacing: -0.02em; }
+  .page-head p { margin: 3px 0 0; color: var(--muted); font-size: 12.5px; }
+  .head-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    height: 30px; padding: 0 10px; border: 1px solid var(--control-line); border-radius: 8px;
+    background: var(--surface); color: var(--ink); font-size: 12px; font-weight: 500; cursor: pointer;
+  }
+  .btn:hover:not(:disabled) { background: var(--inset); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn.primary { border-color: var(--primary); background: var(--primary); color: #fff; }
+  .btn.primary:hover:not(:disabled) { background: var(--primary-hover); }
+  .btn.sm { height: 26px; padding: 0 9px; font-size: 11.5px; border-radius: 7px; }
+  .btn.danger-ghost { border-color: transparent; background: transparent; color: var(--danger); }
+  .btn.danger-ghost:hover { background: var(--danger-bg); }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .kpi-card {
+    padding: 11px 14px; border: 1px solid var(--line); border-radius: 11px;
+    background: var(--surface); box-shadow: var(--card-shadow);
+  }
+  .kpi-label { display: block; font-size: 11.5px; color: var(--muted); }
+  .kpi-value { display: block; margin-top: 2px; font-size: 18px; line-height: 1.25; font-weight: 650; }
+
+  .surface {
+    border: 1px solid var(--line); border-radius: 12px; background: var(--surface);
+    box-shadow: var(--card-shadow); overflow: hidden;
+  }
+
+  /* Compact broker & sync strip */
+  .sync-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    padding: 10px 15px;
+  }
+  .sync-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .lead-tile {
+    display: inline-grid; place-items: center; width: 32px; height: 32px; flex: none;
+    border-radius: 8px; background: var(--brand-soft); border: 1px solid var(--brand-border); color: var(--brand-ink);
+  }
+  .sync-copy strong { display: block; font-size: 13px; font-weight: 600; }
+  .sync-copy small { display: block; font-size: 11.5px; color: var(--muted); }
+  .sync-expand {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 10px 15px; border-top: 1px solid var(--line); background: var(--bg);
+  }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px; height: 19px; padding: 0 7px;
+    border-radius: 999px; font-size: 11px; font-weight: 550;
+    background: var(--inset); color: var(--muted); border: 1px solid var(--line);
+  }
+  .badge.mint { background: var(--mint-bg); color: var(--mint); border-color: rgba(15, 118, 75, 0.2); }
+  .badge.warn { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-border); }
+  .badge.danger { background: var(--danger-bg); color: var(--danger); border-color: rgba(180, 35, 24, 0.2); }
+  .badge.accent { background: var(--brand-soft); color: var(--brand-ink); border-color: var(--brand-border); }
+
+  /* Split master-detail */
+  .split { display: grid; grid-template-columns: 222px minmax(0, 1fr); min-height: 360px; }
+  .sub-rail { border-right: 1px solid var(--line); background: var(--bg); display: flex; flex-direction: column; }
+  .rail-head {
+    padding: 9px 11px; border-bottom: 1px solid var(--line);
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .rail-title { font-size: 11.5px; font-weight: 600; color: var(--subtle); }
+  .pill-row { display: flex; gap: 4px; }
+  .pill-btn {
+    flex: 1; height: 23px; padding: 0 5px; border: 1px solid var(--line); border-radius: 999px;
+    background: var(--surface); color: var(--muted); font-size: 11px; cursor: pointer;
+  }
+  .pill-btn[aria-pressed="true"] { border-color: var(--brand-border); background: var(--brand-soft); color: var(--brand-ink); font-weight: 600; }
+
+  .sub-item {
+    display: flex; align-items: flex-start; gap: 8px; width: 100%; padding: 10px 12px;
+    border: 0; border-bottom: 1px solid var(--line); border-left: 2px solid transparent;
+    background: transparent; text-align: left; cursor: pointer;
+  }
+  .sub-item:hover { background: var(--hover); }
+  .sub-item[aria-current="true"] { background: var(--brand-soft); border-left-color: var(--brand); }
+  .sub-item[aria-current="true"] .sub-name { color: var(--brand-ink); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; margin-top: 6px; flex: none; background: var(--mint); }
+  .dot.idle { background: var(--subtle); }
+  .dot.warn { background: #d97706; }
+  .sub-copy { min-width: 0; flex: 1; }
+  .sub-name { display: block; font-size: 13px; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sub-meta { display: block; font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* Right Detail */
+  .detail { padding: 15px 17px 17px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .detail-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .head-left { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+  .title-line { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .title-line h2 { margin: 0; font-size: 15.5px; font-weight: 650; }
+  .meta-line { margin: 2px 0 0; font-size: 11.5px; color: var(--muted); }
+  .head-btns { display: flex; gap: 6px; flex: none; }
+
+  .kv-card { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; }
+  .kv-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 9px 13px; border-bottom: 1px solid var(--line); font-size: 12.5px;
+  }
+  .kv-row:last-child { border-bottom: 0; }
+  .kv-label { color: var(--muted); font-size: 12px; flex: none; }
+  .kv-val { font-weight: 500; text-align: right; min-width: 0; overflow-wrap: anywhere; }
+  .code-pill {
+    display: inline-block; padding: 1px 7px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg);
+    font: 11.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--ink);
+  }
+
+  .routine-box {
+    padding: 11px 13px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg);
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .routine-box strong { font-size: 12.5px; font-weight: 600; }
+  .routine-box p { margin: 0; font-size: 12px; color: var(--muted); }
+
+  /* Violet switch */
+  .switch { position: relative; display: inline-flex; width: 34px; height: 19px; flex: none; cursor: pointer; }
+  .switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+  .switch-track { width: 100%; height: 100%; border-radius: 999px; background: #cbd5e1; transition: background 0.15s ease; }
+  .switch-thumb {
+    position: absolute; top: 2px; left: 2px; width: 15px; height: 15px; border-radius: 50%;
+    background: #fff; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.2); transition: transform 0.15s ease;
+  }
+  .switch input:checked + .switch-track { background: var(--brand); }
+  .switch input:checked + .switch-track .switch-thumb { transform: translateX(15px); }
+
+  .toast {
+    padding: 8px 12px; border-radius: 9px; border: 1px solid var(--brand-border);
+    background: var(--brand-soft); color: var(--brand-ink); font-size: 12px;
+  }
+
+  @media (max-width: 660px) {
+    .kpi-grid, .split { grid-template-columns: 1fr; }
+    .sub-rail { border-right: 0; border-bottom: 1px solid var(--line); }
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <header class="topbar">
+    <button type="button" class="topbar-back">
+      <svg class="icon" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
+      返回设置
+    </button>
+    <span class="topbar-sep">/</span>
+    <span class="topbar-crumb">应用事件</span>
+    <span class="project-pill">kada-workspace</span>
+  </header>
+
+  <div class="canvas">
+    <div class="page-head">
+      <div>
+        <h1>应用事件订阅</h1>
+        <p>绑定外部应用事件到本机例行任务，按字段映射与过滤条件安全投递。</p>
+      </div>
+      <div class="head-actions">
+        <button type="button" class="btn" id="btn-refresh">刷新</button>
+        <button type="button" class="btn" id="btn-rule">创建事件任务</button>
+        <button type="button" class="btn primary" id="btn-new">+ 新增订阅</button>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <span class="kpi-label">接收中订阅</span>
+        <span class="kpi-value">2</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">已安排事件任务</span>
+        <span class="kpi-value">3</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">待处理 / 异常</span>
+        <span class="kpi-value">1</span>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" hidden></div>
+
+    <section class="surface">
+      <div class="sync-bar">
+        <div class="sync-left">
+          <span class="lead-tile"><svg class="icon" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z"/></svg></span>
+          <div class="sync-copy">
+            <strong>应用事件服务 · 已配置</strong>
+            <small>Composio 直连 · 回调 https://kada.example.ts.net/hooks/composio</small>
+          </div>
+        </div>
+        <div class="head-btns">
+          <button type="button" class="btn sm" id="btn-inv">远端清单</button>
+          <button type="button" class="btn sm" id="btn-sync-toggle">同步全部订阅</button>
+        </div>
+      </div>
+      <div class="sync-expand" id="sync-panel" hidden>
+        <div style="display:flex;align-items:center;gap:9px;font-size:12px">
+          <label class="switch"><input type="checkbox" id="sync-chk"><span class="switch-track"><span class="switch-thumb"></span></span></label>
+          <span>同步当前服务与账户，并向已批准的任务投递事件</span>
+        </div>
+        <button type="button" class="btn sm primary" id="btn-sync-run" disabled>确认同步</button>
+      </div>
+    </section>
+
+    <section class="surface">
+      <div class="split">
+        <aside class="sub-rail">
+          <div class="rail-head">
+            <span class="rail-title">订阅目录</span>
+            <div class="pill-row">
+              <button type="button" class="pill-btn" data-filter="all" aria-pressed="true">全部</button>
+              <button type="button" class="pill-btn" data-filter="active" aria-pressed="false">接收中</button>
+              <button type="button" class="pill-btn" data-filter="other" aria-pressed="false">其他</button>
+            </div>
+          </div>
+          <nav id="sub-list">
+            <button type="button" class="sub-item" data-id="s1" data-state="active" aria-current="true">
+              <span class="dot"></span>
+              <span class="sub-copy">
+                <span class="sub-name">GitHub PR 审查提醒</span>
+                <span class="sub-meta">github · 接收 18 · 过滤 4</span>
+              </span>
+            </button>
+            <button type="button" class="sub-item" data-id="s2" data-state="active" aria-current="false">
+              <span class="dot"></span>
+              <span class="sub-copy">
+                <span class="sub-name">Slack 重要提及转发</span>
+                <span class="sub-meta">slack · 接收 42 · 过滤 11</span>
+              </span>
+            </button>
+            <button type="button" class="sub-item" data-id="s3" data-state="warn" aria-current="false">
+              <span class="dot warn"></span>
+              <span class="sub-copy">
+                <span class="sub-name">Linear 紧急工单跟进</span>
+                <span class="sub-meta">任务修订已变化 · 需更新</span>
+              </span>
+            </button>
+          </nav>
+        </aside>
+
+        <section class="detail" id="detail"></section>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+const subs = {
+  s1: {
+    name: 'GitHub PR 审查提醒', badge: '接收中', badgeCls: 'mint',
+    source: 'github / GITHUB_PULL_REQUEST_EVENT / acct_gh_main',
+    rule: 'app-event-pr-review · 修订 4',
+    stats: '接收 18 · 过滤 4 · 最近事件 今天 14:20 · 订阅修订 3',
+    objective: '收到带有 needs-review 标签的 PR 时，总结改动范围并检查测试覆盖。',
+    budget: '每次预算 $0.50 · 10 分钟 · 助手：代码审查助手（修订 2）',
+    enabled: true, problem: ''
+  },
+  s2: {
+    name: 'Slack 重要提及转发', badge: '接收中', badgeCls: 'mint',
+    source: 'slack / SLACK_RECEIVE_MESSAGE / acct_slack_ops',
+    rule: 'app-event-slack-ops · 修订 2',
+    stats: '接收 42 · 过滤 11 · 最近事件 今天 15:05 · 订阅修订 5',
+    objective: '将 #incidents 频道的紧急消息整理成待办摘要并发送通知。',
+    budget: '动作：只发通知 · 修订 2',
+    enabled: true, problem: ''
+  },
+  s3: {
+    name: 'Linear 紧急工单跟进', badge: '任务修订已变化', badgeCls: 'warn',
+    source: 'linear / LINEAR_ISSUE_CREATED / acct_lin_prod',
+    rule: 'app-event-linear-p0 · 修订 1（当前任务已升至修订 2）',
+    stats: '接收 3 · 过滤 0 · 订阅修订 2',
+    objective: '当新建 P0 工单时自动拉取关联上下文并起草排查清单。',
+    budget: '每次预算 $0.80 · 15 分钟 · 助手：默认助手',
+    enabled: false, problem: '关联的事件任务已更新到新修订，请编辑订阅并确认新修订后再恢复接收。'
+  }
+};
+let current = 's1';
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.hidden = false;
+}
+
+function renderDetail() {
+  const s = subs[current];
+  document.getElementById('detail').innerHTML = `
+    <div class="detail-head">
+      <div class="head-left">
+        <span class="lead-tile"><svg class="icon" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z"/></svg></span>
+        <div>
+          <div class="title-line"><h2>${s.name}</h2><span class="badge ${s.badgeCls}">${s.badge}</span></div>
+          <p class="meta-line">${s.stats}</p>
+        </div>
+      </div>
+      <div class="head-btns">
+        <button type="button" class="btn sm" id="btn-edit">编辑订阅</button>
+        <button type="button" class="btn sm" id="btn-toggle">${s.enabled ? '暂停接收' : '恢复接收'}</button>
+      </div>
+    </div>
+    ${s.problem ? `<div style="padding:9px 12px;border-radius:9px;border:1px solid var(--amber-border);background:var(--amber-bg);color:var(--amber);font-size:12px">${s.problem}</div>` : ''}
+    <div class="kv-card">
+      <div class="kv-row"><span class="kv-label">触发来源</span><span class="kv-val"><span class="code-pill">${s.source}</span></span></div>
+      <div class="kv-row"><span class="kv-label">接收任务</span><span class="kv-val">${s.rule}</span></div>
+    </div>
+    <div class="routine-box">
+      <strong>关联原生例行任务</strong>
+      <p>${s.objective}</p>
+      <p style="font-size:11.5px">${s.budget}</p>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;padding-top:8px;border-top:1px solid var(--line);margin-top:auto">
+      <span style="font-size:11.5px;color:var(--muted)">事件沿原生例行任务和逐次动作审批受理。</span>
+      <button type="button" class="btn sm danger-ghost" id="btn-remove">撤销订阅…</button>
+    </div>
+  `;
+  document.getElementById('btn-edit').onclick = () => toast('演示：已进入「' + s.name + '」编辑表单。');
+  document.getElementById('btn-toggle').onclick = () => {
+    s.enabled = !s.enabled;
+    s.badge = s.enabled ? '接收中' : '已暂停';
+    s.badgeCls = s.enabled ? 'mint' : '';
+    renderDetail();
+    toast('演示：已' + (s.enabled ? '恢复' : '暂停') + '「' + s.name + '」。');
+  };
+  document.getElementById('btn-remove').onclick = () => toast('演示：撤销订阅需勾选二次确认，保留原任务和历史。');
+}
+
+document.querySelectorAll('.sub-item').forEach(btn => {
+  btn.onclick = () => {
+    current = btn.dataset.id;
+    document.querySelectorAll('.sub-item').forEach(b => b.setAttribute('aria-current', String(b === btn)));
+    renderDetail();
+  };
+});
+
+document.querySelectorAll('.pill-btn').forEach(btn => {
+  btn.onclick = () => {
+    const f = btn.dataset.filter;
+    document.querySelectorAll('.pill-btn').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+    document.querySelectorAll('.sub-item').forEach(el => {
+      el.hidden = f !== 'all' && (f === 'active' ? el.dataset.state !== 'active' : el.dataset.state === 'active');
+    });
+  };
+});
+
+document.getElementById('btn-sync-toggle').onclick = () => {
+  const p = document.getElementById('sync-panel');
+  p.hidden = !p.hidden;
+};
+document.getElementById('sync-chk').onchange = e => {
+  document.getElementById('btn-sync-run').disabled = !e.target.checked;
+};
+document.getElementById('btn-sync-run').onclick = () => toast('演示：本轮同步已返回，各订阅状态以原维护记录为准。');
+document.getElementById('btn-refresh').onclick = () => toast('应用事件订阅状态已刷新。');
+document.getElementById('btn-rule').onclick = () => toast('演示：已打开「创建原生事件任务」表单。');
+document.getElementById('btn-inv').onclick = () => toast('演示：已读取当前服务远端清单与配额。');
+document.getElementById('btn-new').onclick = () => toast('演示：已打开「新增应用事件订阅」向导。');
+
+renderDetail();
+</script>
+</body>
+</html>

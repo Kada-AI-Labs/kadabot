@@ -10,7 +10,7 @@ export const workspaceSettingsStyle = String.raw`
   body.workspace-settings { min-height: 100dvh; overflow: auto; font-size: 14px; line-height: 1.6; font-variant-numeric: tabular-nums; }
   .workspace-settings .workspace-frame { --workspace-sidebar-width:var(--settings-sidebar-width); }
   .workspace-settings .settings-window { width: 100%; min-height: 100dvh; margin: 0; border: 0; border-radius: 0; box-shadow: none; background: var(--surface); }
-  body.workspace-settings :is(.kada-titlebar,.workspace-toolbar) { min-height:var(--toolbar-height); flex:none; padding:8px 20px; padding-inline-end:calc(20px + var(--desktop-controls-inset)); border-bottom:1px solid var(--line); border-radius:0; background:var(--toolbar); backdrop-filter:blur(18px) saturate(1.3); }
+  body.workspace-settings :is(.kada-titlebar,.workspace-toolbar) { min-height:var(--toolbar-height); flex:none; padding:8px 24px; padding-inline-end:calc(24px + var(--desktop-controls-inset)); border-bottom:1px solid var(--line); border-radius:0; background:var(--toolbar); backdrop-filter:blur(18px) saturate(1.3); }
   .workspace-settings :is(.kada-titlebar,.workspace-toolbar) h1 { margin: 0; font-size: 15px; line-height: 1.4; font-weight: 600; letter-spacing: -.01em; }
   .workspace-settings :is(.kada-titlebar,.workspace-toolbar) a:is(.model-back,.settings-back,[href="/workbench"],[href="/remote"],[href="/remote/"]) { display: inline-flex; align-items: center; flex: none; gap: 6px; min-height: 32px; padding: 5px 9px; border: 1px solid transparent; border-radius: var(--control-radius); background: transparent; color: var(--muted); font-size: 13px; font-weight: 500; text-decoration: none; }
   .workspace-settings :is(.workspace-sidebar,.kada-source-list) { background: var(--sidebar); border-right: 1px solid var(--line); backdrop-filter: blur(18px) saturate(1.2); }
@@ -50,7 +50,6 @@ export const workspaceSettingsStyle = String.raw`
   .settings-management .kada-titlebar h1::before { content: '/'; color: color-mix(in srgb, var(--muted) 55%, transparent); font-weight: 400; }
   .settings-management .kada-titlebar p { margin: 0 0 0 auto; min-width: 0; }
   .settings-management .kada-titlebar p:not(:empty) { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--muted); font-size: 12px; }
-  .settings-management .settings-content { width: 100%; max-width: 1120px; min-width: 0; margin-inline: auto; padding: 24px 32px 32px; scrollbar-width: thin; }
   .settings-management .settings-content > .c1-stack { width: min(100%, 780px); display: grid; gap: 14px; }
   .c1-hero { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); box-shadow: var(--card-shadow); }
   .c1-hero-main { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
@@ -77,7 +76,6 @@ export const workspaceSettingsStyle = String.raw`
   .c1-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
   .settings-page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
   .settings-page-head > div { min-width: 0; }
-  .settings-page-head h2 { margin: 0; font-size: 22px; line-height: 1.3; font-weight: 650; letter-spacing: -.02em; }
   .settings-page-head .settings-subtitle { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
   .settings-help { margin: 0 0 18px; color: var(--muted); font-size: 13px; }
   .settings-page-head .actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin: 0 0 0 auto; }
@@ -115,7 +113,6 @@ export const workspaceSettingsStyle = String.raw`
   .workspace-model-search::placeholder { color: var(--muted); opacity: 1; }
   .workspace-model-status { margin: 0; color: var(--muted); font-size: 12px; font-weight: 400; line-height: 1.7; }
   .workspace-model-status:empty { display: none; }
-  .workspace-settings .settings-nav-sidebar { padding:12px 10px;background:var(--sidebar);border-right:1px solid var(--line);-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3); }
   .settings-shell > .settings-nav-sidebar { position:fixed;inset:0 auto 0 var(--rail-width);z-index:101;width:var(--settings-sidebar-width);height:100dvh;min-height:0;overflow-y:auto;overscroll-behavior:contain;visibility:hidden;transform:translateX(calc(-100% - var(--rail-width)));box-shadow:var(--dialog-shadow);transition:transform .18s ease,visibility .18s; }
   .settings-shell > .settings-nav-sidebar[data-open="true"] { visibility:visible;transform:translateX(0); }
   .workspace-settings #settings-nav-close { display:inline-grid;place-items:center;flex:none;width:32px;min-height:32px;padding:6px;border:0;border-radius:8px;background:transparent;color:var(--muted); }
@@ -148,13 +145,13 @@ export const workspaceSettingsStyle = String.raw`
     body.settings-shell { display: block; height: auto; overflow: auto; }
     .settings-shell > .product-rail { display: none; }
     body.workspace-settings :is(.kada-titlebar,.workspace-toolbar) { min-height: calc(56px + env(safe-area-inset-top)); padding: max(8px,env(safe-area-inset-top)) 12px 8px; padding-inline-end:calc(12px + var(--desktop-controls-inset)); }
-    .settings-shell > .settings-nav-sidebar { inset-inline-start:0;width:min(300px,calc(100vw - 32px));padding-top:max(12px,env(safe-area-inset-top));padding-bottom:max(12px,env(safe-area-inset-bottom)); }
+    .settings-shell > .settings-nav-sidebar { inset-inline-start:0;width:min(300px,calc(100vw - 32px));padding-bottom:max(0px,env(safe-area-inset-bottom)); }
+    .settings-shell > .settings-nav-sidebar .settings-nav-head { padding-top:max(8px,env(safe-area-inset-top)); }
     .workspace-settings :is(#settings-nav-close,#settings-nav-toggle) { min-height:44px; }
     .workspace-settings #settings-nav-close { width:44px; }
     .workspace-settings :is(input:not([type=checkbox]):not([type=radio]),select,textarea) { font-size: 16px; min-height: 44px; }
     .workspace-settings :is(button,.model-back,.settings-back,summary) { min-height: 44px; }
     .workspace-settings .kada-preference { grid-template-columns: minmax(0,1fr); }
-    .settings-management .settings-content { padding: 20px 16px max(20px,env(safe-area-inset-bottom)); }
     .settings-management .kada-titlebar { gap: 8px; }
     .settings-management .kada-titlebar p { margin-left: auto; }
     .settings-management .layout > nav, .settings-management .layout > section { padding: 16px; }

@@ -1,168 +1,211 @@
+// Layout and interaction patterns adapted for Kada's room API and theme from
+// suparagent f2ae9d0 (TeamPanel), Codync 9dae3e2 (RoutinesView), and rakazo e64d732
+// (RoutineList, SettingsRows), plus OpenMausBot 3aec210 (SettingsPrimitives).
+// Each cited reference is Apache-2.0. See the corresponding cankao repository for license and attribution.
 import { workflowEditorMarkup,workflowEditorScript,workflowEditorStyle } from './team-workflow-editor.js';
 import { teamRoutinesMarkup,teamRoutinesScript } from './team-routines-page.js';
 import { teamQuestionScript } from './team-question-page.js';
 import { kadaWebTheme } from './web-theme.js';
 import { kadaBrandSymbol } from './kada-brand.js';
-import { workspaceConversationScript, workspaceIcon, workspaceIcons, workspaceNavigation, workspaceShellStyle, workspaceToolbarActions, workspacePopoverScript } from './workspace-shell.js';
+import { workspaceConversationScript, workspaceIcon, workspaceIcons, workspaceNavigation, workspaceShellStyle } from './workspace-shell.js';
 import { settingsSidebarScript, workspaceSettingsStyle } from './workspace-settings.js';
 import { settingsProductRailMarkup } from './workbench-product-shell.js';
 
 export const assistantTeamsPage=String.raw`<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>项目团队 · Kada</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>团队 · Kada</title>
 <style>
 ${kadaWebTheme}
 ${workspaceShellStyle}
 ${workspaceSettingsStyle}
 .team-shell { --window-width: 1460px; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
-.settings-shell .team-shell { min-width: 0; background: var(--inspector-bg); }
-.team-toolbar { display: flex; flex-wrap: nowrap; align-items: center; gap: 10px; min-height: var(--toolbar-height); padding-block: 6px; }
-.team-title { flex: 1; display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; min-width: 0; gap: 10px; padding: 0; }
+.settings-shell .team-shell { min-width: 0; min-height: 0; background: var(--inspector-bg); }
+.team-toolbar { display: flex; align-items: center; gap: 8px; }
+.team-title { flex: 1; display: flex; align-items: center; justify-content: space-between; min-width: 0; gap: 10px; }
 .team-title .toolbar { flex: none; padding-inline-end: 0; }
 .team-title h1 { min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.team-title p { margin: 0 0 0 9px; }
 .team-title-copy { display: flex; align-items: center; min-width: 0; }
-.team-title-copy p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.team-title-copy p { margin: 0 0 0 12px; padding-inline-start: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.team-crumb { font-size: 13px; font-weight: 600; white-space: nowrap; }
+.team-crumb::before { content: "/"; margin-inline-end: 9px; color: var(--muted); font-weight: 400; }
+.team-project { margin-inline-start: auto; min-width: 0; max-width: 50%; padding: 4px 9px; overflow: hidden;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--muted);
+  font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.team-project:empty { display: none; }
 #workflow-toolbar { gap: clamp(8px, 1.35vw, 21px); }
 #workflow-toolbar .team-title-copy { flex: 1; }
 #workflow-toolbar .team-title-copy h1 { flex: none; }
-#wf-version { padding-inline-start: 12px; border-inline-start: 1px solid var(--line); }
+#wf-version { border-inline-start: 1px solid var(--line); }
 .wf-view-controls { flex: none; display: flex; align-items: center; gap: 2px; }
 .wf-view-controls button { min-width: 34px; padding: 0 6px; }
 #wf-zoom-reset { min-width: 58px; font-variant-numeric: tabular-nums; }
-@media (max-width: 800px) {
-  .wf-view-controls, #wf-version { display: none; }
-}
-#team-toolbar #workspace { display: none; }
-h2 { font-size: 22px; font-weight: 650; margin: 0 0 12px; line-height: 1.3; }
-h3 { font-size: 16px; font-weight: 600; margin: 0 0 8px; line-height: 1.4; }
+@media (max-width: 800px) { #wf-version { display: none; } }
+h2 { font-size: 20px; font-weight: 650; margin: 0 0 12px; line-height: 1.3; }
+h3 { font-size: 15px; font-weight: 600; margin: 0 0 8px; line-height: 1.4; }
 input:not([type=checkbox]), select, textarea { width: 100%; display: block; margin: 6px 0 14px; }
 textarea { min-height: 5rem; resize: vertical; }
 label { font-weight: 550; }
-fieldset { border: 0; padding: 0; margin: 0; min-inline-size: 0; }
+.team-shell fieldset { border: 0; padding: 0; margin: 0; min-inline-size: 0; background: transparent; }
+.team-shell input[type=checkbox] { appearance: auto; -webkit-appearance: checkbox; position: static; flex: none; width: 17px; height: 17px; min-height: 17px; margin: 0; padding: 0; border: initial; border-radius: 3px; background: initial; box-shadow: none; accent-color: var(--brand); transition: none; }
+.team-shell input[type=checkbox]::before { content: none; }
+.team-shell :is(input:not([type=checkbox]), select, textarea) { min-width: 0; background-color: var(--panel); box-shadow: none; }
 .toolbar, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.toolbar button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
-.toolbar button .workspace-icon { width: 18px; height: 18px; }
-.toolbar-divider { height: 24px; border-left: 1px solid var(--line); margin-inline: 3px; }
+.toolbar button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.toolbar button .workspace-icon { width: 16px; height: 16px; }
 .actions { margin: 10px 0; }
-.layout { display: grid; grid-template-columns: var(--workspace-sidebar-width) minmax(0, 1fr); min-width: 0; min-height: 0; }
-.team-body { min-width: 0; min-height: 0; overflow: auto; position: relative; }
-.team-list { padding: 18px 15px; overflow: auto; border-radius: 0 0 0 var(--window-radius); }
-.team-workspace { display: none; margin-bottom: 14px; }
-.team-shell:has(#workflow-editor:not([hidden]), #routine-panel:not([hidden]), #detail[data-mode=questions]:not([hidden])) .team-workspace {
-  display: block;
-}
-.team-workspace .workspace-project { margin-top: 14px; padding-top: 8px; }
-.team-workspace .workspace-threads { max-height: min(290px, 40dvh); }
-.team-list-heading { display: flex; align-items: center; justify-content: space-between; margin: 0 7px 8px; gap: 8px; }
-.team-list h2 { margin: 0; font-size: 13px; font-weight: 600; color: var(--muted); }
+.team-content { min-height: 0; overflow: auto; }
+.team-page-header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.team-page-header p { margin: 3px 0 0; }
+.team-page-header .toolbar { padding: 0; }
+.layout { display: grid; grid-template-columns: clamp(168px, 18vw, 200px) minmax(0, 1fr); min-width: 0; min-height: 580px;
+  border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: var(--card-shadow); overflow: hidden; }
+.team-body { min-width: 0; min-height: 0; position: relative; }
+.team-list { min-height: 0; padding: 13px 9px; border-inline-end: 1px solid var(--line); background: var(--sidebar); }
+.team-list-heading { margin: 0 8px 8px; }
+.team-list h2 { margin: 0; color: var(--muted); font-size: 12px; font-weight: 600; }
 #teams { list-style: none; padding: 0; margin: 0; }
-#teams button { display: flex; align-items: center; gap: 12px; min-height: var(--workspace-row); padding-inline: 13px; font-size: var(--workspace-font-size); }
-@media (hover: hover) { #teams button:hover:not(:disabled) { background: var(--hover); } }
-#teams li + li { margin-top: 3px; }
-#empty { margin: 6px; }
+#teams li + li { margin-top: 4px; }
+.team-shell #teams button { display: block; width: 100%; min-height: 48px; padding: 8px 9px; text-align: start;
+  border: 1px solid transparent; border-radius: 8px; background: transparent; }
+.team-shell #teams button[aria-current] { background: var(--brand-soft); color: var(--brand-ink); }
+.team-shell #teams button:hover:not(:disabled):not([aria-current]) { background: var(--hover); }
+.team-list-name { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; overflow-wrap: anywhere; }
+.team-list-meta { display: block; margin-top: 2px; color: var(--muted); font-size: 11px; }
+.team-dot { flex: 0 0 7px; height: 7px; border-radius: 50%; background: var(--mint-ink); }
+.team-dot[data-tone=attention] { background: var(--amber-ink); }
+#empty { margin: 6px 8px; }
 .muted { color: var(--muted); overflow-wrap: anywhere; font-size: 13px; }
-.team-heading { margin-bottom: 24px; }
-.team-heading h2, .team-heading p { margin: 0; }
-.team-heading p { margin-top: 4px; }
-.team-heading button { display: inline-flex; align-items: center; gap: 7px; min-width: 86px; }
-#team-toolbar button:not(.workspace-icon-button), .team-heading button { min-height: 32px; font-size: 13px; }
-#detail { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 100%; }
-#detail[data-inspector] { grid-template-columns: minmax(0, 1fr) clamp(310px, 29.3vw, 450px); }
-.team-overview, .team-inspector { min-width: 0; }
-.team-overview, #routine-panel { padding: 25px 30px; }
-.team-inspector { padding: 24px; border-left: 1px solid var(--line); background: var(--inspector-bg); }
-.team-inspector h2 { font-size: 16px; }
-.inspector-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
-.inspector-title h2 { margin: 0; }
-.team-inspector p { margin: 0 0 14px; }
-.member-title span { margin-left: 12px; font-weight: 500; color: var(--muted); }
-.members { padding: 0 14px; margin: 6px 0 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); list-style: none; overflow-wrap: anywhere; }
-.members li, .member-choice { display: flex; align-items: center; gap: 14px; min-height: 58px; padding: 6px 10px; border-bottom: 1px solid var(--line); }
-.members li:last-child { border-bottom: 0; }
-.member-avatar { display: inline-grid; place-items: center; flex: 0 0 36px; height: 36px; border-radius: 50%;
-  background: var(--brand-soft); color: var(--brand-ink); font-weight: 600; }
-:is(.members li, .member-choice):nth-child(even) .member-avatar { background: var(--tint); color: var(--link); }
-.member-name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 14px; font-weight: 550; }
-.member-name small { display: block; font-weight: 450; }
-.member-meta { margin-left: auto; text-align: end; font-size: 12px; font-variant-numeric: tabular-nums; }
-.team-sections { border: 1px solid var(--line); border-radius: var(--panel-radius); overflow: hidden; }
-.team-section { width: 100%; display: grid; grid-template-columns: auto max-content minmax(0, 1fr) 15px; align-items: center;
-  min-height: 48px; gap: 10px; padding: 9px 16px; border: 0; border-radius: 0; background: var(--surface); text-align: start; font-size: 14px; }
-.team-section + .team-section { border-top: 1px solid var(--line); }
-.team-section[aria-pressed=true] { background: var(--brand-soft); color: var(--brand-ink); }
-.team-section .muted { text-align: end; }
-.team-section .workspace-icon:last-child { width: 15px; height: 15px; }
-.question-link { display: flex; width: 100%; align-items: center; gap: 12px; padding: 10px 14px; margin: 18px 0 0;
-  border: 1px solid var(--line); background: var(--tint); text-align: start; }
-.question-link .muted { display: block; }
-#detail[data-mode=questions] :is(.member-title, .members, .team-sections) { display: none; }
-.workflow-list { border: 1px solid var(--line); border-radius: var(--panel-radius); overflow: hidden; }
-.workflow-list button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; text-align: start;
-  border: 0; border-radius: 0; padding: 12px 16px; }
+.team-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 18px 10px; }
+.team-heading > div { min-width: 0; overflow-wrap: anywhere; }
+.team-heading h2 { margin: 0; font-size: 16px; }
+.team-heading p { margin: 3px 0 0; color: var(--amber-ink); }
+.team-heading button { flex: none; }
+.team-sections { display: flex; gap: 14px; padding-inline: 18px; border-bottom: 1px solid var(--line); }
+.team-shell .team-section { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 40px;
+  padding: 8px 2px 6px; border: 0; border-bottom: 2px solid transparent; border-radius: 0;
+  background: transparent; color: var(--muted); font-size: 13px; }
+.team-shell .team-section[aria-selected=true] { border-bottom-color: var(--brand); color: var(--ink); font-weight: 650; }
+.team-section:hover { color: var(--ink); }
+.team-tab-panel { min-width: 0; padding: 16px 18px 18px; }
+.team-tab-panel > * + * { margin-top: 14px; }
+.team-badge { display: inline-flex; align-items: center; min-height: 19px; padding: 1px 6px; border-radius: 999px;
+  background: var(--panel); color: var(--muted); font-size: 11px; font-weight: 550; line-height: 1.3; }
+.team-badge[data-tone=attention] { background: var(--amber-bg); color: var(--amber-ink); }
+.team-badge[data-tone=running] { background: var(--mint-bg); color: var(--mint-ink); }
+.kpi-grid, .members { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.kpi-grid.work-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.team-shell .kpi-card { display: block; min-width: 0; padding: 9px 11px; border: 1px solid var(--line);
+  border-radius: 9px; background: var(--panel); text-align: start; }
+.team-shell button.kpi-card[aria-pressed=true], .team-shell .filter-pills button[aria-pressed=true] {
+  background: var(--brand-soft); border-color: var(--brand-border); color: var(--brand-ink); }
+.kpi-label { display: block; color: var(--muted); font-size: 12px; }
+.kpi-value { display: block; margin-top: 2px; font-size: 20px; line-height: 1.25; font-weight: 650; font-variant-numeric: tabular-nums; }
+.members { padding: 0; list-style: none; }
+.member-card { min-width: 0; padding: 11px 12px; border: 1px solid var(--line); border-radius: 9px; }
+.member-identity, .member-choice { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.member-avatar { display: inline-grid; place-items: center; flex: 0 0 34px; height: 34px; border-radius: 50%;
+  background: var(--brand-soft); color: var(--brand-ink); font-weight: 650; }
+.member-card:nth-child(even) .member-avatar { background: var(--panel); color: var(--muted); }
+.member-name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 14px; font-weight: 600; }
+.member-name small { display: block; margin-top: 2px; font-size: 12px; font-weight: 450; }
+.member-meta { margin-inline-start: auto; text-align: end; font-size: 12px; }
+.member-actions { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+  margin-top: 9px; padding-top: 8px; border-top: 1px solid var(--line); }
+.member-actions button { font-size: 12px; }
+.team-shell .question-link { display: flex; width: 100%; align-items: center; gap: 9px; padding: 9px 11px;
+  border: 1px solid var(--line); background: var(--amber-bg); color: var(--amber-ink); text-align: start; }
+.question-link strong { margin-inline-end: 6px; }
+.question-link .workspace-icon:last-child { margin-inline-start: auto; }
+.team-group { min-width: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; }
+.group-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px;
+  border-bottom: 1px solid var(--line); background: var(--panel); }
+.group-heading h2 { margin: 0; font-size: 14px; }
+.group-heading button { display: inline-flex; align-items: center; gap: 5px; }
+.workflow-list button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: start;
+  border: 0; border-radius: 0; padding: 11px 12px; background: transparent; }
 .workflow-list button + button { border-top: 1px solid var(--line); }
-.workflow-list button > span { min-width: 0; overflow-wrap: anywhere; }
+.workflow-list button > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .workflow-list strong, .workflow-list small { display: block; }
 .workflow-list small { margin-top: 2px; color: var(--muted); }
-.workflow-list > p { padding: 12px 16px; margin: 0; }
-.workflow-panel-actions { justify-content: start; margin-block: 16px; }
+.workflow-list > p, #routine-list > p { padding: 12px; margin: 0; }
 .choice { display: flex; gap: 9px; align-items: start; font-weight: 400; padding: 8px 0; border-bottom: 1px solid var(--line); }
-.choice input { margin-top: 5px; }
+.team-shell .choice input { margin-top: 4px; }
 .choice span { overflow-wrap: anywhere; }
 .choice small { display: block; color: var(--muted); }
 .row { display: flex; flex-wrap: wrap; gap: 12px; }
 .row > label { flex: 1 1 160px; }
-#editor { display: grid; grid-template-rows: auto 1fr; min-height: 100%; padding: 26px 30px; }
+#editor { display: grid; grid-template-rows: auto minmax(0, 1fr); width: min(100%, 780px); min-height: 100%; margin-inline: auto; padding: 30px clamp(20px, 3vw, 40px); }
 #team-form { display: flex; flex-direction: column; min-width: 0; }
-#team-fields .kada-preference { grid-template-columns: minmax(100px, 20%) minmax(0, 1fr); padding: 14px 0; }
+.team-shell #team-fields .kada-preference { grid-template-columns: minmax(100px, 20%) minmax(0, 1fr); padding: 14px 0 22px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; }
 #team-fields h3 { margin-top: 22px; }
 #team-fields .kada-preference label { font-size: 14px; }
 #team-fields .kada-preference input { margin: 0; min-height: 36px; font-size: 13px; }
-#team-form > .actions { margin: auto 0 0; padding-top: 20px; border-top: 1px solid var(--line); }
+#team-form > .actions { position: sticky; bottom: 0; margin: auto 0 0; padding-block: 16px; border-top: 1px solid var(--line); background: var(--surface); }
 #team-form > .actions button { min-width: 105px; min-height: 36px; font-size: 13px; }
 #members { margin-bottom: 26px; }
-.member-choice input { flex: none; width: 18px; height: 18px; accent-color: var(--brand); }
-#work-panel { border: 1px solid var(--line); border-radius: var(--panel-radius); background: var(--panel); overflow: hidden; }
-#work-panel > summary { padding: 10px 0; background: transparent; color: var(--ink); font-weight: 600; }
-#work-form { padding: 12px 14px 3px; }
-#work-form .kada-preference { gap: 5px 10px; padding: 5px 0; border: 0; }
+
+.member-choice { min-height: 52px; padding: 8px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.member-choice:has(input:checked) { background: var(--brand-soft); }
+.team-shell .member-choice input { appearance: none; -webkit-appearance: none; width: 19px; height: 19px; min-height: 19px;
+  display: inline-grid; place-items: center; border: 1px solid var(--control-line); border-radius: 5px; background: var(--surface); }
+.team-shell .member-choice input:checked { background: var(--brand-ink); color: var(--surface); border-color: var(--brand-ink); }
+.team-shell .member-choice input:checked::before { content: "✓"; position: static; width: auto; height: auto; background: none;
+  transform: none; font-size: 13px; font-weight: 700; }
+.filter-bar, .filter-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.filter-bar { justify-content: space-between; }
+.team-shell .filter-pills button { min-height: 28px; padding: 3px 8px; border-radius: 999px; font-size: 12px; }
+.team-shell #work-search { width: min(100%, 238px); margin: 0; min-height: 32px; font-size: 13px; }
+#work-panel { padding: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+#work-panel > summary { padding: 8px 12px; background: var(--panel); color: var(--ink); font-size: 13px; font-weight: 600; }
+#work-panel[open] > summary { border-bottom: 1px solid var(--line); }
+#work-form { padding: 4px 12px 0; }
+#work-form .kada-preference { gap: 8px 16px; padding: 10px 0; border: 0; border-radius: 0; background: transparent; }
 #work-form .work-message { display: block; }
 #work-form .work-message label { display: block; margin-bottom: 5px; }
 #work-form :is(.kada-preference,.row) :is(input, select, textarea) { margin: 0; }
 #work-form .row { gap: 8px; padding-top: 7px; }
 #work-form .row > label { flex: 1 1 130px; font-size: 13px; }
 #work-form .row input { margin-top: 3px; }
-#work-form .attach-project { padding: 0 10px; border: 1px solid var(--line); border-radius: var(--control-radius); }
+#work-form .attach-project { padding: 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; }
 #work-form .attach-project summary { min-height: 35px; padding: 7px 0; }
-#work-form .work-scope-details { margin: 4px 0 8px; font-size: 13px; }
-#work-form #run { flex: 1; min-height: 36px; font-size: 13px; }
+#work-form .work-scope-details { margin: 4px 0 8px; padding-inline: 12px; border-color: var(--brand-border); background: var(--inspector-bg); font-size: 13px; }
+#work-form #run { min-height: 36px; font-size: 13px; }
 #work-scope { margin: 6px 0 0; white-space: pre-wrap; }
-#receipt:not(:empty) { margin: 0 14px 13px; }
+#receipt:not(:empty) { margin: 0 12px 10px; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; margin: 8px 0; }
-article { border-top: 1px solid var(--line); padding: 14px 0; }
-.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--panel-radius); padding: 16px; margin: 12px 0; }
-.team-question { padding: 20px 24px; }
-.team-question h3 { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap;
-  gap: 3px 10px; margin: 0; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
-.team-question .question-text { margin: 12px 0 10px; font-size: 15px; font-weight: 600; white-space: pre-wrap; }
+.work-cards { display: grid; gap: 8px; min-width: 0; }
+.work-card { min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; overflow-wrap: anywhere; }
+.work-card > * + * { margin-top: 8px; }
+.work-card time, #messages time { color: var(--muted); font-size: 12px; }
+.work-card-header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; }
+.work-card-header time { margin-inline-start: auto; }
+.work-assignment { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; padding: 6px 8px;
+  border-radius: 7px; background: var(--panel); font-size: 12px; }
+.work-log, #history { padding: 0; border: 0; background: transparent; }
+.work-log > summary, #history > summary { color: var(--muted); font-size: 12px; }
+.work-log > pre, .work-log .work-event, #messages { padding-inline: 8px; }
+.work-event { padding-block: 7px; border-top: 1px solid var(--line); }
+.work-event pre { margin: 4px 0; }
+.work-event time { display: block; }
+#older { margin: 8px; }
+.card { margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--amber-bg); overflow-wrap: anywhere; }
+.card + .card { margin-top: 8px; }
+.card h3 { margin-bottom: 5px; }
+.team-question h3 { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 3px 10px; }
+.team-question h3 small { color: var(--amber-ink); }
+.team-question .question-text { margin: 6px 0; font-weight: 600; white-space: pre-wrap; }
 .team-question textarea { margin-bottom: 8px; }
-.team-question .actions:last-child { margin: 12px 0 0; }
-.team-question .actions button { min-height: 44px; padding-inline: 16px; }
-.routine-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--content-gutter); align-items: start; }
-.routine-layout > div { min-width: 0; }
-#routine-page-title { margin: 0; }
-.routine-subtitle { margin: 4px 0 24px; color: var(--muted); font-size: 13px; }
-#routine-list { padding: 6px; }
-.routine-row { padding: 10px 0; }
-.routine-row:first-child { border-top: 0; padding-top: 0; }
-.routine-row-main { display: flex; align-items: center; gap: 4px; border-radius: var(--control-radius); }
+.team-question .actions:last-child { margin: 6px 0 0; }
+.routine-layout { min-width: 0; }
+.team-shell #routine-list, .team-shell #routine-history { padding: 0; border: 0; border-radius: 0; background: transparent; }
+.routine-row + .routine-row { border-top: 1px solid var(--line); }
+.routine-row-main { display: flex; align-items: center; gap: 4px; }
 .routine-row[data-selected] .routine-row-main { background: var(--brand-soft); color: var(--brand-ink); }
 .routine-select { display: flex; align-items: center; flex: 1; min-width: 0; gap: 13px; line-height: 1.35; text-align: start; }
-#routine-list .routine-select { border: 0; background: transparent; padding: 12px 17px; }
+#routine-list .routine-select { border: 0; background: transparent; padding: 12px; }
 .routine-select strong { font-size: 14px; font-weight: 550; }
 .routine-select strong, .routine-select small { display: block; overflow-wrap: anywhere; }
 .routine-select small { margin-top: 3px; color: var(--muted); }
-.routine-row .actions { margin-bottom: 0; }
-.routine-row details { margin: 4px 12px; }
 .routine-row button.routine-switch { appearance: none; position: relative; display: inline-flex; align-items: center;
   width: 44px; min-height: 44px; height: 44px; flex: 0 0 44px; padding: 0; margin-right: 8px; border: 0; border-radius: var(--control-radius); background: transparent; }
 .routine-switch::after { content: ""; position: absolute; right: 3px; top: calc(50% - 11px); width: 38px; height: 22px; border: 1px solid var(--control-line); border-radius: 999px; background: var(--panel); }
@@ -170,79 +213,61 @@ article { border-top: 1px solid var(--line); padding: 14px 0; }
 .routine-switch[aria-checked=true]::after { background: var(--brand); border-color: var(--brand); }
 .routine-switch[aria-checked=true]::before { transform: translateX(15px); background: var(--surface); }
 @media (prefers-reduced-motion: reduce) { .routine-switch::before { transition: none; } }
-#routine-form, #routine-detail { padding: 22px 25px; border: 1px solid var(--line); border-radius: var(--panel-radius); background: var(--surface); }
+#routine-form, #routine-detail { padding: 12px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; }
+#routine-form .kada-preference { padding-inline: 0; border-width: 0 0 1px; border-radius: 0; background: transparent; }
 #routine-form .kada-preference :is(input, select, textarea) { margin: 0; }
 #routine-detail dl { margin: 15px 0; }
 #routine-detail .kada-preference { grid-template-columns: minmax(83px, 27%) minmax(0, 1fr); padding: 12px 0; border-width: 0 0 1px; border-radius: 0; background: transparent; font-size: 14px; }
 #routine-detail .kada-preference:last-child { border-bottom: 0; }
-#routine-pending { margin-bottom: 16px; background: var(--amber-bg); }
+#routine-pending { margin: 12px; background: var(--amber-bg); }
 .routine-watch-settings { margin: 18px 0; background: var(--inspector-bg); }
 #routine-detail dd { margin: 0; overflow-wrap: anywhere; }
 #edit-routine { background: var(--tint); border-color: var(--line); }
 #r-scope { margin: 5px 0 0; }
-@media (min-width: 1020px) { .routine-layout { grid-template-columns: minmax(220px, .82fr) minmax(0, 1.22fr); } }
 #status { margin: 0; padding: 8px 30px; position: sticky; bottom: 0; z-index: 1; background: var(--toolbar);
   border-top: 1px solid var(--line); color: var(--muted); overflow-wrap: anywhere; }
 #status:empty { display: none; }
 #status.error { color: var(--error); }
-#history { margin-top: 26px; padding-top: 17px; border-top: 1px solid var(--line); }
-#messages { margin: 16px 0 0 22px; }
-#messages article { position: relative; padding: 0 0 18px 26px; border: 0; border-left: 1px solid var(--control-line); }
-#messages article:last-child { padding-bottom: 0; border-left-color: transparent; }
-#messages article::before { content: ""; position: absolute; width: 11px; height: 11px; top: 8px; left: -6px;
-  border: 2px solid var(--brand); border-radius: 50%; background: var(--surface); }
-#messages article time { display: block; color: var(--muted); font-size: 13px; }
-#messages article pre { margin: 2px 0 6px; }
-details:not(.kada-disclosure) { margin: 12px 0; }
-summary, .badge { color: var(--link); }
-@media (max-width: 1020px) {
-  .team-overview, .team-inspector, #routine-panel { padding: 20px; }
-  #detail[data-inspector] { grid-template-columns: minmax(0, 1fr); }
-  .team-inspector { border-left: 0; border-bottom: 1px solid var(--line); }
-  #detail[data-dispatch] .team-inspector { grid-row: 1; }
+
+.team-shell #routine-history { padding: 12px; border-top: 1px solid var(--line); }
+${workflowEditorStyle}
+.workspace-settings .team-shell { grid-template-columns: minmax(0, 1fr); }
+.team-setup { width: min(100%, 560px); margin: 36px auto; padding: 36px 24px; text-align: center; }
+.team-setup > .workspace-icon { display: block; width: 48px; height: 48px; padding: 11px; margin: 0 auto 16px;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--muted); }
+.team-setup h2 { margin: 0 0 8px; font-size: 18px; }
+.team-setup p { margin: 0 auto; color: var(--muted); font-size: 13px; line-height: 1.7; text-wrap: balance; }
+.team-setup .actions { justify-content: center; margin: 18px 0 0; }
+.workspace-settings .team-content:has(#workflow-editor:not([hidden])) { max-width: none; padding: 0; }
+.layout:has(#workflow-editor:not([hidden])) { grid-template-columns: minmax(0, 1fr); min-height: 0; height: 100%;
+  border: 0; border-radius: 0; box-shadow: none; }
+.layout:has(#workflow-editor:not([hidden])) .team-list { display: none; }
+@media (min-width: 801px) {
+  .team-body:has(#workflow-editor:not([hidden])) { display: flex; flex-direction: column; overflow: hidden; }
+  .team-shell #workflow-editor { flex: 1; min-width: 0; min-height: 0; }
+  .team-shell .wf-layout > div { min-height: 0; }
+}
+@media (max-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .team-list { border-inline-end: 0; border-bottom: 1px solid var(--line); }
+  #teams { display: flex; gap: 4px; overflow-x: auto; padding: 2px; }
+  #teams li, #teams li + li { flex: none; min-width: 120px; max-width: 220px; margin: 0; }
 }
 @media (max-width: 680px) {
-  .team-title-copy p { display: none; }
-  .team-title { display: contents; }
-  .team-title .toolbar { flex: 1 1 100%; justify-content: flex-end; flex-wrap: wrap; }
-  .team-title button { min-height: 44px; }
-.team-title .toolbar button { font-size: 13px; white-space: nowrap; }
-  #team-toolbar button:not(.workspace-icon-button), .team-heading button { min-height: 44px; font-size: 13px; }
-  .layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
-  .team-list { border-radius: 0; padding: 5px 12px 10px; max-height: 105px; }
-  .team-list:has(.team-workspace .workspace-nav :is(#new, #workboard):not([hidden])) { max-height: 154px; }
-  .team-workspace { margin-bottom: 3px; }
-  .team-workspace .workspace-project { display: none; }
-  .team-workspace .workspace-nav { display: flex; gap: 3px; overflow-x: auto; padding: 2px; }
-  .team-workspace .nav-button { width: auto; min-height: 44px; flex: none; white-space: nowrap; }
-  #teams { display: flex; gap: 8px; overflow-x: auto; }
-  #teams li, #teams li + li { flex: none; margin: 0; }
-  #teams button { min-height: 44px; }
-  .team-overview, .team-inspector, #routine-panel, #editor { padding: 15px; }
-  #team-fields .kada-preference { grid-template-columns: minmax(0, 1fr); }
+  .settings-shell .team-shell { height: auto; min-height: 100dvh; overflow: visible; grid-template-rows: auto auto; }
+  .team-content { overflow: visible; }
+  #workflow-toolbar { flex-wrap: wrap; }
+  #workflow-toolbar .toolbar { flex: 1 1 auto; }
+  #workflow-toolbar .team-title-copy { flex-basis: 100%; }
+  .team-heading, .team-sections, .team-tab-panel { padding-inline: 12px; }
+  .team-sections { gap: 9px; }
+  .team-shell .team-section { flex: 1; flex-wrap: wrap; gap: 3px; padding-inline: 0; font-size: 12px; }
+  .members, .kpi-grid.work-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #editor { padding: 20px 12px; }
+  .team-shell #team-fields .kada-preference { grid-template-columns: minmax(0, 1fr); }
   #team-fields .kada-preference input { min-height: 44px; font-size: 16px; }
-  #team-form > .actions { padding-top: 12px; }
-  .team-section { font-size: 15px; gap: 8px; padding-inline: 10px; }
-  .team-section .muted { font-size: 12px; }
-  .member-meta { max-width: 39%; }
-  .team-question, #routine-form, #routine-detail { padding: 15px; }
-  :is(.team-overview, .team-inspector, #editor, #routine-panel, #workflow-editor) button:not(.routine-switch) { min-height: 44px; }
 }
-${workflowEditorStyle}
-.workspace-settings .team-shell { grid-template-columns: minmax(0,1fr); }
-.team-setup { width: calc(100% - 48px); max-width: 560px; margin: 36px auto; padding: 48px 32px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: var(--card-shadow); text-align: center; }
-.team-setup > .workspace-icon { display: block; width: 48px; height: 48px; padding: 11px; margin: 0 auto 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--muted); }
-.team-setup h2 { margin: 0 0 8px; font-size: 18px; font-weight: 600; }
-.team-setup p { max-width: 440px; margin: 0 auto; color: var(--muted); font-size: 13px; line-height: 1.7; text-wrap: balance; }
-.team-setup .actions { justify-content: center; margin: 18px 0 0; }
-.team-setup button { min-height: 34px; }
-@media (min-width:681px) { .settings-shell .team-shell { min-height: 0; height: 100%; overflow: hidden; } }
-@media (max-width:680px) {
-  .team-title .workspace-toolbar-actions [data-workspace-view=search], .team-title .workspace-toolbar-actions [data-workspace-view=inbox] { display: none; }
-  .team-title-copy { flex: 1; }
-  .team-setup { width: calc(100% - 32px); margin: 20px auto; }
-  .team-setup button { min-height: 44px; }
-}
+@media (max-width: 370px) { .members { grid-template-columns: minmax(0, 1fr); } }
 </style></head><body class="kada-desktop kada-controls light-workspace workspace-settings product-ui settings-shell">
 ${kadaBrandSymbol}${workspaceIcons}
 ${settingsProductRailMarkup({ panel: 'teams', includeBaseIcons: false, includeBrandSymbol: false })}
@@ -252,15 +277,12 @@ ${settingsProductRailMarkup({ panel: 'teams', includeBaseIcons: false, includeBr
   <symbol id="i-team-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></symbol>
   <symbol id="i-team-work" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/></symbol>
   <symbol id="i-team-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
-  <symbol id="i-team-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2 7m2-13v6h-6"/></symbol>
+
 </svg>
 <main class="kada-window workspace-frame settings-window team-shell">
 <header class="kada-titlebar workspace-toolbar team-toolbar">
   <a class="settings-back" href="/workbench?view=settings">← 返回设置</a>
-  <div class="team-title" id="team-toolbar">
-    <div class="team-title-copy"><h1>项目团队</h1><p id="workspace"></p></div>
-    <div class="toolbar"><button id="create" type="button" disabled>${workspaceIcon('add')}新建团队</button>${workspaceToolbarActions()}<span class="toolbar-divider" aria-hidden="true"></span><button id="team-more" type="button" class="workspace-icon-button" aria-label="更多团队操作" title="更多团队操作" popovertarget="team-menu">${workspaceIcon('more')}</button></div>
-  </div>
+  <div class="team-title" id="team-toolbar"><span class="team-crumb" aria-current="page">团队</span><span class="team-project" id="workspace"></span></div>
   <div class="team-title" id="workflow-toolbar" hidden>
     <div class="team-title-copy"><h1 id="wf-heading" tabindex="-1">编辑流程</h1><p id="wf-version"></p></div>
     <div class="wf-view-controls" role="group" aria-label="流程画布">
@@ -271,24 +293,23 @@ ${settingsProductRailMarkup({ panel: 'teams', includeBaseIcons: false, includeBr
     </div>
     <div class="toolbar"><button id="wf-cancel" type="button">取消</button><button id="wf-save" form="workflow-form" class="primary accent" type="submit">保存流程</button></div>
   </div>
-  <div class="team-title" id="routine-toolbar" hidden>
-    <div class="team-title-copy"><h1 id="routine-workspace">日程</h1><p id="routine-team"></p></div>
-    <div class="toolbar"><button id="new-routine" type="button">${workspaceIcon('add')}新建日程</button><span class="toolbar-divider" aria-hidden="true"></span><button id="routine-more" type="button" class="workspace-icon-button" aria-label="更多日程操作" title="更多日程操作" popovertarget="routine-menu">${workspaceIcon('more')}</button></div>
-  </div>
-  <div id="team-menu" class="workspace-popover" popover><button id="refresh" type="button" popovertarget="team-menu" popovertargetaction="hide">${workspaceIcon('refresh')}刷新团队</button></div>
-  <div id="routine-menu" class="workspace-popover" popover><button id="back-routines" type="button" popovertarget="routine-menu" popovertargetaction="hide">${workspaceIcon('back')}返回团队</button></div>
+</header>
+<div class="team-content settings-content">
+<header class="team-page-header" id="team-page-header">
+  <div><h1 class="settings-page-title">团队</h1><p class="muted">管理协作成员、派活、流程和日程。</p></div>
+  <div class="toolbar"><button id="refresh" type="button" disabled>${workspaceIcon('refresh')}刷新</button><button id="create" class="primary" type="button" disabled>${workspaceIcon('add')}新建团队</button></div>
 </header>
 <div class="layout">
-<aside class="kada-source-list team-list" aria-label="项目与团队">
-  <div class="team-workspace">
+<aside class="team-list" aria-label="团队列表">
+  <div hidden>
     ${workspaceNavigation('teams')}
     <section class="workspace-project" aria-label="项目会话">
       <p class="workspace-project-name">${workspaceIcon('folder')}<span id="team-nav-project"></span></p>
       <nav class="workspace-threads" id="team-threads" aria-label="最近会话" hidden></nav>
-      <nav id="settings-threads" style="display:none" aria-hidden="true"></nav>
+      <nav id="settings-threads" hidden></nav>
     </section>
   </div>
-  <div class="team-list-heading"><h2>团队</h2><button id="sidebar-create" type="button" class="workspace-icon-button" aria-label="新建团队" disabled>${workspaceIcon('add')}</button></div>
+  <div class="team-list-heading"><h2>已创建团队</h2></div>
   <ul id="teams"></ul><p id="empty" class="muted" hidden>此项目还没有团队。</p>
 </aside>
 <div class="team-body">
@@ -305,28 +326,32 @@ ${settingsProductRailMarkup({ panel: 'teams', includeBaseIcons: false, includeBr
   </form>
 </section>
 ${workflowEditorMarkup}
-<section id="detail" hidden>
-<div class="team-overview">
-  <div class="kada-titlebar-actions team-heading"><div><h2 id="team-name"></h2><p id="team-state" class="muted"></p></div><button id="edit" type="button" aria-label="修改团队">${workspaceIcon('new')}编辑</button></div>
-  <h3 class="member-title">成员<span id="member-count"></span></h3>
-  <ul id="current-members" class="members" aria-label="团队成员"></ul>
-  <nav class="team-sections" aria-label="团队工作">
-    <button id="team-workflows" class="team-section" type="button" aria-controls="workflow-panel" aria-pressed="true">${workspaceIcon('team-flow')}流程<span id="workflow-count" class="muted"></span>${workspaceIcon('team-chevron')}</button>
-    <button id="team-routines" class="team-section" type="button" aria-controls="routine-panel">${workspaceIcon('team-calendar')}日程<span id="routine-count" class="muted"></span>${workspaceIcon('team-chevron')}</button>
-    <button id="team-dispatch" class="team-section" type="button" aria-controls="work-panel" aria-pressed="false">${workspaceIcon('team-work')}派活<span id="work-count" class="muted"></span>${workspaceIcon('team-chevron')}</button>
-  </nav>
-  <button id="team-questions" class="question-link" type="button" aria-controls="decisions" aria-expanded="false" hidden>${workspaceIcon('team-work')}<span><strong id="pending-work-title"></strong><small id="pending-work-note" class="muted"></small></span></button>
-  <div id="decisions" hidden></div>
-  <div id="history"><h3>团队动态</h3><div id="messages"></div><button id="older" type="button" hidden>加载更早记录</button></div>
-</div>
-<aside class="team-inspector" id="team-inspector" aria-label="团队流程">
-<section id="workflow-panel">
-  <div class="inspector-title"><h2>流程</h2><button id="close-inspector" type="button" class="workspace-icon-button" aria-label="关闭流程">${workspaceIcon('close')}</button></div>
-  <p class="muted">查看团队保存的流程，选择流程以编辑步骤。</p>
-  <div id="workflow-list" class="workflow-list"></div>
-  <div class="actions workflow-panel-actions"><button id="new-workflow" type="button">＋ 新建流程</button></div>
-</section>
-    <details id="work-panel" class="kada-disclosure" hidden><summary>派活</summary><form id="work-form"><fieldset id="work-fields" class="settings-fields">
+<section id="detail" aria-labelledby="team-name" hidden>
+  <header class="team-heading">
+    <div><h2 id="team-name"></h2><p id="team-state" class="muted" hidden></p></div>
+    <button id="edit" type="button">编辑团队</button>
+  </header>
+  <div id="team-tabs" class="team-sections" role="tablist" aria-label="团队功能">
+    <button id="team-members" class="team-section" type="button" role="tab" aria-controls="member-panel" aria-selected="true">成员 <span id="member-tab-count" class="team-badge"></span></button>
+    <button id="team-dispatch" class="team-section" type="button" role="tab" aria-controls="work-tab" aria-selected="false" tabindex="-1">工作与派活 <span id="work-count" class="team-badge"></span></button>
+    <button id="team-workflows" class="team-section" type="button" role="tab" aria-controls="flow-tab" aria-selected="false" tabindex="-1">流程与日程 <span id="workflow-count" class="team-badge"></span></button>
+  </div>
+  <section id="member-panel" class="team-tab-panel" role="tabpanel" aria-labelledby="team-members" tabindex="0">
+    <div class="kpi-grid">
+      <div class="kpi-card"><span class="kpi-label">团队成员</span><strong id="member-count" class="kpi-value"></strong></div>
+      <div class="kpi-card"><span class="kpi-label">已加载派活</span><strong id="total-work-count" class="kpi-value"></strong></div>
+      <div class="kpi-card"><span class="kpi-label">待你处理</span><strong id="pending-count" class="kpi-value"></strong></div>
+    </div>
+    <button id="team-questions" class="question-link" type="button" aria-controls="work-tab" hidden>${workspaceIcon('team-work')}<span><strong id="pending-work-title"></strong><small id="pending-work-note"></small></span>${workspaceIcon('team-chevron')}</button>
+    <ul id="current-members" class="members" aria-label="团队成员"></ul>
+  </section>
+  <section id="work-tab" class="team-tab-panel" role="tabpanel" aria-labelledby="team-dispatch" tabindex="0" hidden>
+    <div id="work-kpis" class="kpi-grid work-kpis" aria-label="工作状态" role="group"></div>
+    <div class="filter-bar">
+      <div id="work-filters" class="filter-pills" aria-label="筛选工作状态" role="group"></div>
+      <input id="work-search" type="search" aria-label="筛选任务或成员" placeholder="筛选任务或成员…">
+    </div>
+    <details id="work-panel" class="kada-disclosure"><summary>＋ 发起派活</summary><form id="work-form"><fieldset id="work-fields" class="settings-fields">
 <div class="kada-preference">
   <label for="target">执行对象</label>
   <select id="target"></select>
@@ -338,20 +363,37 @@ ${workflowEditorMarkup}
 <label id="scope-label" class="choice" hidden><input id="scope-confirm" type="checkbox"><span>允许本次工作使用上方列出的全部成员与项目范围</span></label>
 <details class="attach-project"><summary>附带项目文件</summary><label for="files">原项目相对路径（每行一个，最多 5 个）</label><textarea id="files"></textarea></details>
 <div class="actions kada-action-row"><button id="new-work" type="button" hidden>新一轮工作</button><button id="run" class="primary accent" type="submit">发送工作请求</button></div></fieldset></form><p id="receipt" class="muted" role="status"></p></details>
-</aside>
+
+    <div id="decisions" hidden></div>
+    <div id="work-cards" class="work-cards"></div>
+    <p id="work-empty" class="muted" hidden></p>
+    <details id="history" class="kada-disclosure">
+      <summary>团队活动记录</summary>
+      <div id="messages"></div>
+      <button id="older" type="button" hidden>加载更早记录</button>
+    </details>
+  </section>
+  <section id="flow-tab" class="team-tab-panel" role="tabpanel" aria-labelledby="team-workflows" tabindex="0" hidden>
+    <section id="workflow-panel" class="team-group" aria-labelledby="workflow-panel-title">
+      <header class="group-heading"><h2 id="workflow-panel-title">协作流程</h2><button id="new-workflow" type="button">${workspaceIcon('add')}新建流程</button></header>
+      <div id="workflow-list" class="workflow-list"></div>
+    </section>
+    ${teamRoutinesMarkup}
+  </section>
 </section>
-${teamRoutinesMarkup}
 <section id="intro" class="team-setup" hidden>${workspaceIcon('team-members')}<h2 id="intro-title">还没有团队</h2><p id="intro-note">创建一个团队，让助手协作完成工作。</p><div class="actions"><button id="setup-assistants" type="button" hidden>管理项目助手</button><button id="intro-create" class="primary" type="button">新建团队</button></div></section>
-<p id="status" role="status" aria-live="polite"></p>
-</div></div>
+<p id="status" role="status" aria-live="polite">正在载入团队…</p>
+</div></div></div>
 </main><script nonce="__TEAMS_NONCE__">${settingsSidebarScript}
-${workspacePopoverScript}
 const el=id=>document.getElementById(id),key='kada-assistant-teams-session';
-for (const id of ['team-menu','routine-menu']) workspacePopover(el(id));
 let token,state,current,editing,pending,workPending,selectedId='',busy=false,refreshing=false,viewVersion=0,decisionSignature='',historyRows=[],runRows=new Map(),cursor;
-let teamView='workflow', teamListSignature='';
+let teamView='members', teamListSignature='', memberSignature='', workListSignature='', workFilter='all';
+const teamDetails=new Map();
+const workStatuses=[['attention','待处理'],['running','进行中'],['waiting','排队中'],['finished','已结束']];
+const teamTabs=[['members','team-members','member-panel'],['dispatch','team-dispatch','work-tab'],['workflow','team-workflows','flow-tab']];
+let decisionCards=[];
 const leave=()=>{if(busy)return false;if(editing||workflowEditing||routineEditing){report('先保存或取消当前编辑。',true);return false;}return true;};
-document.querySelectorAll('.product-rail a[href], .settings-nav-item[href], .team-brand .settings-back').forEach(link=>{
+document.querySelectorAll('.product-rail a[href], .settings-nav-item[href], .team-shell .settings-back').forEach(link=>{
   link.addEventListener('click',event=>{if(!leave())event.preventDefault();});
 });
 const labels={idle:'尚无工作',active:'可用',paused:'已暂停',cancelled:'已取消',budget_limited:'预算已到限',pending:'待处理',queued:'排队中',running:'执行中',waiting_user:'等待你处理',answered:'已答复',unanswered:'未完成',interrupted:'已中断',failed:'失败',approved:'已批准',rejected:'已拒绝',completed:'已完成',expired:'已过期',stale:'已失效',uncertain:'效果待核实',allowed:'已批准',denied:'已拒绝',dispatching:'执行中'};
@@ -365,19 +407,41 @@ async function request(path,method='GET',body,download=false){const response=awa
 async function perform(work){if(busy)return;busy=true;const controls=Array.from(document.querySelectorAll('button,input,select,textarea,fieldset'));const disabled=controls.map(item=>item.disabled);controls.forEach(item=>item.disabled=true);report('');try{await work();}catch(error){report(error.message,true);}finally{controls.forEach((item,index)=>item.disabled=disabled[index]);busy=false;if(workflowEditing)syncWorkflowControls();else if(current&&!editing){renderScope();renderWorkflowCatalog();renderRoutines();}if(routineEditing){routineTimingChanged();routineTriggerTiming();syncRoutineWatchControls();}renderRoutinePending();}}
 function roomPath(){return '/teams/'+encodeURIComponent(selectedId);}
 function memberKey(member){return JSON.stringify([member.id,member.revision,member.workspace||state.workspace]);}
+function pendingDecisions(team){
+  return team.questions.length+team.workflowApprovals.length+team.browserRequests.length
+    +team.actionApprovals.filter(action=>['pending','dispatching','uncertain'].includes(action.status)).length;
+}
 function renderList(){
-  const signature=JSON.stringify([selectedId,state.teams.map(team=>[team.id,team.title])]);
+  const teams=state.teams.map(team=>{
+    return {id:team.id,title:team.title,members:team.members.length,...teamDetails.get(team.id)};
+  });
+  const signature=JSON.stringify([selectedId,teams]);
   if(signature===teamListSignature)return;
-  teamListSignature=signature;el('teams').replaceChildren();el('empty').hidden=state.teams.length>0;
-  for(const team of state.teams){
-    const row=node('li'),button=node('button');button.type='button';
-    button.append(teamIcon('team-members'),node('span',team.title));
+  const focusId=el('teams').contains(document.activeElement)?document.activeElement.dataset.teamId:undefined;
+  teamListSignature=signature;
+  el('teams').replaceChildren();
+  el('empty').hidden=teams.length>0;
+  for(const team of teams){
+    const row=node('li'),button=node('button'),name=node('span',team.title,'team-list-name');
+    button.type='button';
+    button.dataset.teamId=team.id;
+    if(team.tone){
+      const dot=node('span',undefined,'team-dot');
+      dot.dataset.tone=team.tone;
+      dot.setAttribute('role','img');
+      dot.setAttribute('aria-label',team.tone==='attention'?'有待处理事项':'有工作进行中');
+      name.append(dot);
+    }
+    const counts=team.members+' 成员'+(team.workflows===undefined?'':' · '+team.workflows+' 流程');
+    button.append(name,node('span',counts,'team-list-meta'));
     if(team.id===selectedId)button.setAttribute('aria-current','true');
     button.addEventListener('click',()=>void perform(async()=>{
       if(editing||workflowEditing||routineEditing)throw new Error('先保存或取消当前编辑。');
-      await loadTeam(true,team.id);
+      if(team.id!==selectedId)await loadTeam(true,team.id);
     }));
-    row.append(button);el('teams').append(row);
+    row.append(button);
+    el('teams').append(row);
+    if(team.id===focusId)button.focus({preventScroll:true});
   }
 }
 function memberAvatar(name){
@@ -434,29 +498,19 @@ function renderPicker(picked=new Set((editing?.members||[]).map(memberKey))){
   }
 }
 function showTeamView(view){
-  const entering=teamView!==view;
-  teamView=view;const detail=el('detail'),inspector=view==='workflow'||view==='dispatch';
-  detail.hidden=view==='routines';detail.dataset.mode=view;
-  detail.toggleAttribute('data-inspector',inspector);
-  detail.toggleAttribute('data-dispatch',view==='dispatch');
-  el('team-inspector').hidden=!inspector;
-  el('work-panel').hidden=view!=='dispatch';
-  if(entering){
-    el('work-panel').open=view==='dispatch';
-    if(view==='dispatch'&&!el('scope-label').hidden)el('work-scope').closest('details').open=true;
+  teamView=view;
+  el('detail').hidden=false;
+  for(const [name,tabId,panelId] of teamTabs){
+    const selected=name===view,tab=el(tabId);
+    tab.setAttribute('aria-selected',String(selected));
+    tab.tabIndex=selected?0:-1;
+    el(panelId).hidden=!selected;
   }
-  el('routine-panel').hidden=view!=='routines';
-  el('routine-toolbar').hidden=view!=='routines';
-  el('team-toolbar').hidden=view==='routines';
-  el('decisions').hidden=view!=='questions';
-  el('team-workflows').setAttribute('aria-pressed',String(inspector));
-  el('team-dispatch').setAttribute('aria-pressed',String(view==='dispatch'));
-  el('team-questions').setAttribute('aria-expanded',String(view==='questions'));
 }
 function showWorkflowEditor(show){
   el('workflow-editor').hidden=el('workflow-toolbar').hidden=!show;
-  el('team-toolbar').hidden=show;
-  if(show)el('detail').hidden=el('routine-panel').hidden=el('routine-toolbar').hidden=el('intro').hidden=true;
+  el('team-toolbar').hidden=el('team-page-header').hidden=show;
+  if(show)el('detail').hidden=el('intro').hidden=true;
 }
 function beginEdit(create=false){
   if(workflowEditing||routineEditing){report('先保存或取消当前编辑。',true);return;}
@@ -464,7 +518,7 @@ function beginEdit(create=false){
   pending=undefined;el('editor-title').textContent=create?'新建团队':'编辑团队';
   el('title').value=create?'':current.title;
   el('editor').hidden=el('team-toolbar').hidden=false;
-  el('detail').hidden=el('routine-panel').hidden=el('routine-toolbar').hidden=el('intro').hidden=true;
+  el('detail').hidden=el('intro').hidden=true;
   renderPicker();el('title').focus();
 }
 function renderTargets(reset=false){const previous=reset?'':el('target').value;el('target').replaceChildren();for(const member of current.members){const option=node('option','成员：'+member.name);option.value='member:'+member.id;el('target').append(option);}for(const flow of current.workflows){const option=node('option','流程：'+flow.title+(flow.roomRevision!==current.revision?'（团队设置已变化）':''));option.value='workflow:'+flow.id;option.disabled=flow.roomRevision!==current.revision;el('target').append(option);}if(previous){if(!Array.from(el('target').options).some(option=>option.value===previous)){const option=node('option','原执行对象已变更，请重新选择');option.value=previous;option.disabled=true;el('target').append(option);}el('target').value=previous;}renderScope();}
@@ -475,11 +529,12 @@ function actionButton(parent,text,work){
 function renderDecisions(){
   const signature=JSON.stringify([selectedId,current.questions,current.workflowApprovals,current.actionApprovals,current.browserRequests]);
   if(signature===decisionSignature)return;decisionSignature=signature;
-  const previousNotes=new Map(Array.from(el('decisions').querySelectorAll('textarea[data-approval]')).map(field=>[field.dataset.approval,field]));
+  const previousNotes=new Map(decisionCards.flatMap(card=>Array.from(card.querySelectorAll('textarea[data-approval]'))).map(field=>[field.dataset.approval,field]));
   const container=el('decisions');container.replaceChildren();
   renderRoomQuestions(container);
   for(const approval of current.workflowApprovals){
     const card=node('div',undefined,'card');
+    card.dataset.turnId=approval.turnId;
     card.append(node('h3','流程决策 · '+approval.title),node('pre',approval.prompt),node('p','有效至 '+new Date(approval.expiresAt).toLocaleString(),'muted'));
     const details=node('details');details.append(node('summary','原输入与前步结果'),node('pre',JSON.stringify({input:approval.input,previousResult:approval.previousResult},null,2)));
     card.append(details);
@@ -506,7 +561,7 @@ function renderDecisions(){
     container.append(card);
   }
   for(const question of current.browserRequests){
-    const card=node('div',undefined,'card');card.append(node('h3','浏览器请求 · '+question.name),node('p',question.text),node('p','密码和验证码请在原浏览器中输入。','muted'));
+    const card=node('div',undefined,'card');card.dataset.turnId=question.turnId;card.append(node('h3','浏览器请求 · '+question.name),node('p',question.text),node('p','密码和验证码请在原浏览器中输入。','muted'));
     const actions=node('div',undefined,'actions');
     for(const [title,action] of [['接管原浏览器','takeover'],['回交并继续','continue'],['拒绝此步骤','decline']])actionButton(actions,title,async()=>{
       await request(roomPath()+'/browser-requests/'+question.turnId+'/'+question.questionId,'POST',{action});await loadTeam();
@@ -514,41 +569,215 @@ function renderDecisions(){
     });
     card.append(actions);container.append(card);
   }
+  decisionCards=Array.from(container.children);
 }
-function renderMessages(){
-  const messages=el('messages');messages.replaceChildren();
-  const roles={user:'工作请求',assistant:'成员答复',handoff:'交接',attachment:'文件',decision:'你的决定'};
-  const dateFormat=new Intl.DateTimeFormat('zh-CN',{month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'});
-  for(const message of historyRows){
-    const article=node('article'),date=new Date(message.at),time=node('time',dateFormat.format(date));
-    time.dateTime=date.toISOString();
-    article.append(time,node('strong',message.name+' · '+(roles[message.role]||message.role)),node('pre',message.text));
-    const run=runRows.get(message.requestId);
-    if(message.role==='user'&&run?.workflow){
-      const flow=run.workflow,details=node('details');
-      details.append(node('summary','流程进度 · 第 '+(flow.step+1)+' / '+flow.total+' 步'));
-      for(const result of flow.results)details.append(node('p',result.title+' · 第 '+result.visit+' 次访问'),node('pre',result.summary),...(result.route?[node('pre',JSON.stringify(result.route,null,2))]:[]));
-      article.append(details);
+const messageRoles={user:'工作请求',assistant:'成员答复',handoff:'交接',attachment:'文件',decision:'你的决定'};
+const workDateFormat=new Intl.DateTimeFormat('zh-CN',{month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'});
+function workTime(at){
+  const date=new Date(at),time=node('time',workDateFormat.format(date));
+  time.dateTime=date.toISOString();
+  return time;
+}
+function renderAttachments(parent,message){
+  for(const attachment of message.attachments||[])actionButton(parent,'下载 '+attachment.name,async()=>{
+    const blob=await request(roomPath()+'/attachments/'+message.id+'/'+attachment.id,'GET',undefined,true);
+    const url=URL.createObjectURL(blob),link=node('a');link.href=url;link.download=attachment.name;link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);report('已将原群组文件交给浏览器下载。');
+  });
+}
+function workEvent(message){
+  const event=node('article',undefined,'work-event');
+  const name=message.toName?message.name+' → '+message.toName:message.name;
+  event.append(workTime(message.at),node('strong',(messageRoles[message.role]||message.role)+' · '+name),node('pre',message.text));
+  renderAttachments(event,message);
+  return event;
+}
+function workGroup(status){
+  if(status==='waiting_user')return 'attention';
+  if(status==='running')return 'running';
+  if(status==='queued')return 'waiting';
+  return status?'finished':'';
+}
+function workDisclosure(parent,id,label,openSections){
+  const details=node('details',undefined,'kada-disclosure work-log');
+  details.dataset.section=id;
+  details.open=openSections.has(id);
+  details.append(node('summary',label));
+  parent.append(details);
+  return details;
+}
+function renderWorkCard(requestMessage,run,events,decisions,openSections){
+  const id=requestMessage.requestId;
+  const status=current.active?.requestId===id?current.status:run?.status||requestMessage.status;
+  const card=node('article',undefined,'work-card'),head=node('header',undefined,'work-card-header');
+  const group=decisions.length?'attention':workGroup(status);
+  card.dataset.workGroup=group;
+  const statusText=run?.stop&&!run.stop.confirmed?'正在停止':decisions.length?'待你处理':labels[status]||status;
+  const badge=node('span',statusText||'工作请求','team-badge');
+  badge.dataset.tone=group;
+  head.append(badge,workTime(requestMessage.at));
+  card.append(head,node('pre',requestMessage.text));
+  const assignment=node('div',undefined,'work-assignment');
+  const handoff=events.findLast(event=>event.role==='handoff'&&event.toName);
+  if(handoff)assignment.append(node('span',handoff.name),node('span','→'),node('strong',handoff.toName));
+  else assignment.append(node('span','指派给'),node('strong',requestMessage.name));
+  card.append(assignment);
+  const workflow=run?.workflow,flow=workflow&&current.workflows.find(item=>item.id===workflow.id);
+  if(flow)assignment.append(node('span',flow.title,'muted'));
+  if(decisions.length){
+    const inline=node('div');
+    inline.append(...decisions);
+    card.append(inline);
+  }
+  if(run?.summary)workDisclosure(card,id+'/result','查看执行结果',openSections).append(node('pre',run.summary));
+  if(workflow){
+    const log=workDisclosure(card,id+'/workflow','流程进度 · 第 '+(workflow.step+1)+' / '+workflow.total+' 步',openSections);
+    for(const result of workflow.results){
+      const row=node('div',undefined,'work-event');
+      row.append(node('strong',result.title+(result.visit?' · 第 '+result.visit+' 次访问':'')),node('pre',result.summary));
+      if(result.route)row.append(node('pre',JSON.stringify(result.route,null,2)));
+      log.append(row);
     }
-    const status=run?.status||message.status;
-    if(message.status)article.append(node('p',run?.stop&&!run.stop.confirmed?'正在停止':labels[status]||status,'badge'));
-    if(message.role==='user'&&run?.summary)article.append(node('pre',run.summary));
-    if(message.role==='user'&&run&&!run.stop&&['running','queued','waiting_user'].includes(run.status)){
-      actionButton(article,'停止这次工作',async()=>{
+  }
+  if(events.length){
+    const log=workDisclosure(card,id+'/history','活动记录 · '+events.length,openSections);
+    log.append(...events.map(workEvent));
+  }
+  const canStop=run&&!run.stop&&['running','queued','waiting_user'].includes(run.status);
+  if(requestMessage.attachments?.length||canStop){
+    const actions=node('div',undefined,'actions');
+    renderAttachments(actions,requestMessage);
+    if(canStop){
+      actionButton(actions,'停止这次工作',async()=>{
         const teamId=current.id,path='/teams/'+encodeURIComponent(teamId)+'/work/'+encodeURIComponent(run.requestId)+'/stop';
         await request(path,'POST',{version:run.controlVersion,requestId:'page-stop-'+run.controlVersion});
         if(selectedId===teamId)await loadTeam();report('已停止选定工作；其他工作继续，已发生的效果保留。');
       });
     }
-    for(const attachment of message.attachments||[])actionButton(article,'下载 '+attachment.name,async()=>{
-      const blob=await request(roomPath()+'/attachments/'+message.id+'/'+attachment.id,'GET',undefined,true);
-      const url=URL.createObjectURL(blob),link=node('a');link.href=url;link.download=attachment.name;link.click();
-      setTimeout(()=>URL.revokeObjectURL(url),1000);report('已将原群组文件交给浏览器下载。');
-    });
-    messages.append(article);
+    card.append(actions);
   }
-  if(!historyRows.length)messages.append(node('p','暂无团队动态。','muted'));
+  return card;
+}
+function applyWorkFilters(){
+  const query=el('work-search').value.trim().toLowerCase();
+  let visible=0;
+  for(const card of el('work-cards').children){
+    card.hidden=!(workFilter==='all'||card.dataset.workGroup===workFilter)||!card.textContent.toLowerCase().includes(query);
+    if(!card.hidden)visible++;
+  }
+  for(const card of el('decisions').children){
+    card.hidden=!(workFilter==='all'||workFilter==='attention')||!card.textContent.toLowerCase().includes(query);
+    if(!card.hidden)visible++;
+  }
+  el('decisions').hidden=Array.from(el('decisions').children).every(card=>card.hidden);
+  const empty=el('work-empty');
+  empty.hidden=visible>0;
+  empty.textContent=query||workFilter!=='all'?'没有匹配的工作。':'暂无已加载的派活。';
+  for(const button of document.querySelectorAll('[data-work-filter]')){
+    button.setAttribute('aria-pressed',String(button.dataset.workFilter===workFilter));
+  }
+}
+function selectWorkFilter(filter){
+  workFilter=filter;
+  applyWorkFilters();
+}
+function setupWorkFilters(){
+  for(const [key,label] of [['all','全部'],...workStatuses]){
+    const pill=node('button',label);
+    pill.type='button';
+    pill.dataset.workFilter=key;
+    pill.addEventListener('click',()=>selectWorkFilter(key));
+    el('work-filters').append(pill);
+    if(key==='all')continue;
+    const card=node('button',undefined,'kpi-card');
+    card.type='button';
+    card.dataset.workFilter=key;
+    const value=node('strong','0','kpi-value');
+    value.id='work-status-'+key;
+    card.append(node('span',label,'kpi-label'),value);
+    card.addEventListener('click',()=>selectWorkFilter(workFilter===key?'all':key));
+    el('work-kpis').append(card);
+  }
+  el('work-search').addEventListener('input',applyWorkFilters);
+}
+function renderMessages(){
+  const cards=el('work-cards'),unmatched=el('decisions'),messages=el('messages');
   el('older').hidden=!cursor;
+  const signature=JSON.stringify([selectedId,current.active?.requestId,current.status,decisionSignature,current.workflows,historyRows,Array.from(runRows.values())]);
+  if(signature===workListSignature)return;
+  workListSignature=signature;
+  const focused=document.activeElement;
+  const openSections=new Set(Array.from(cards.querySelectorAll('details[open]'),details=>details.dataset.section));
+  const eventsByRequest=new Map();
+  for(const message of historyRows){
+    if(!eventsByRequest.has(message.requestId))eventsByRequest.set(message.requestId,[]);
+    eventsByRequest.get(message.requestId).push(message);
+  }
+  const decisionsByRequest=Map.groupBy(decisionCards,card=>card.dataset.turnId);
+  const requests=historyRows.filter(message=>message.role==='user').reverse();
+  const rendered=requests.map(message=>{
+    const id=message.requestId,decisions=decisionsByRequest.get(id)||[];
+    const events=eventsByRequest.get(id).filter(event=>event.role!=='user');
+    eventsByRequest.delete(id);
+    decisionsByRequest.delete(id);
+    return renderWorkCard(message,runRows.get(id),events,decisions,openSections);
+  });
+  cards.replaceChildren(...rendered);
+  unmatched.replaceChildren(...Array.from(decisionsByRequest.values()).flat());
+  // Keep the full transcript accessible even when work cards are filtered.
+  messages.replaceChildren(...historyRows.map(workEvent));
+  if(!historyRows.length)messages.append(node('p','暂无团队动态。','muted'));
+
+  const counts=new Map(workStatuses.map(([key])=>[key,0]));
+  counts.set('attention',unmatched.childElementCount);
+  for(const card of rendered){
+    const key=card.dataset.workGroup;
+    if(counts.has(key))counts.set(key,counts.get(key)+1);
+  }
+  for(const [key,count] of counts)el('work-status-'+key).textContent=count;
+  el('total-work-count').textContent=requests.length;
+  const badge=el('work-count');
+  badge.textContent=decisionCards.length?decisionCards.length+' 待处理':requests.length;
+  badge.dataset.tone=decisionCards.length?'attention':'';
+  applyWorkFilters();
+  if((cards.contains(focused)||unmatched.contains(focused))&&!focused.closest('[hidden]'))focused.focus({preventScroll:true});
+}
+function renderMembers(){
+  const active=current.active;
+  const signature=JSON.stringify([current.id,current.members,current.control,active?.memberId,active?.revision,active?.workspace,current.status]);
+  if(signature===memberSignature)return;
+  memberSignature=signature;
+  el('current-members').replaceChildren(...current.members.map(member=>{
+    const row=node('li',undefined,'member-card'),workspace=member.workspace||current.workspace;
+    const identity=node('div',undefined,'member-identity'),name=node('span',member.name,'member-name');
+    const meta=node('small',workspace===state.workspace?'当前项目':'跨项目 · '+displayMemberWorkspace(workspace),'muted');
+    meta.title=workspace;
+    name.append(meta);
+    identity.append(memberAvatar(member.name),name);
+    const actions=node('div',undefined,'member-actions'),button=node('button','派活给此成员');
+    if(active?.memberId===member.id&&active.revision===member.revision&&(active.workspace||current.workspace)===workspace){
+      const badge=node('span',labels[current.status],'team-badge');
+      badge.dataset.tone=workGroup(current.status);
+      actions.append(badge);
+    }
+    button.type='button';
+    button.disabled=current.control!=='active';
+    button.addEventListener('click',()=>{
+      if(!leave())return;
+      report('');
+      showTeamView('dispatch');
+      const target=el('target'),value='member:'+member.id;
+      if(target.value!==value)el('scope-confirm').checked=false;
+      target.value=value;
+      renderScope();
+      el('work-panel').open=true;
+      el('work-scope').closest('details').open=!el('scope-label').hidden;
+      el('message').focus();
+    });
+    actions.append(button);
+    row.append(identity,actions);
+    return row;
+  }));
 }
 function renderTeam(reset=false){
   el('editor').hidden=el('intro').hidden=true;
@@ -556,26 +785,21 @@ function renderTeam(reset=false){
   const teamStatus=current.control==='active'?'':labels[current.control]||current.control;
   el('team-state').textContent=teamStatus;
   el('team-state').hidden=!teamStatus;
-  el('member-count').textContent=current.members.length;
-  el('current-members').replaceChildren(...current.members.map(member=>{
-    const row=node('li'),workspace=member.workspace||current.workspace;
-    const meta=node('small',workspace===current.workspace?'成员':displayMemberWorkspace(workspace),'muted member-meta');
-    meta.title=workspace;row.append(memberAvatar(member.name),node('span',member.name,'member-name'),meta);return row;
-  }));
-  const flows=current.workflows;
-  el('workflow-count').textContent=flows.length+' 个流程'+(flows.length?' · '+flows.map(flow=>flow.title).join('、'):'');
-  const scheduled=current.routines.filter(rule=>rule.status==='scheduled').length;
-  el('routine-count').textContent=scheduled+' 个已安排日程';
-  el('routine-team').textContent=current.title;
-  const runs=Array.from(runRows.values());
-  el('work-count').textContent='进行中 '+runs.filter(run=>run.status==='running'||run.status==='waiting_user').length+' · 排队 '+runs.filter(run=>run.status==='queued').length;
-  renderTargets(reset);renderWorkflowCatalog();renderRoutines();renderDecisions();renderMessages();renderList();
-  const decisionCount=el('decisions').childElementCount;
+  el('member-count').textContent=el('member-tab-count').textContent=current.members.length;
+  el('workflow-count').textContent=current.workflows.length+current.routines.length;
+  renderMembers();
+  renderTargets(reset);
+  renderWorkflowCatalog();
+  renderRoutines();
+  renderDecisions();
+  const decisionCount=decisionCards.length;
+  el('pending-count').textContent=decisionCount;
   el('team-questions').hidden=!decisionCount;
-  const openQuestion=current.questions[0],active=historyRows.find(row=>row.role==='user'&&row.requestId===openQuestion?.turnId);
-  el('pending-work-title').textContent=active?.text||'需要处理的团队事项';
-  el('pending-work-note').textContent=decisionCount+' 项待处理'+(openQuestion?' · '+openQuestion.name:'');
-  showTeamView(reset||teamView==='questions'&&!decisionCount?'workflow':teamView);
+  el('pending-work-title').textContent=decisionCount+' 项需要你处理';
+  el('pending-work-note').textContent='查看待处理工作';
+  renderMessages();
+  renderList();
+  showTeamView(reset?'members':teamView);
 }
 async function loadTeam(reset=false,selected=selectedId){
   if(!selected)return;
@@ -588,10 +812,11 @@ async function loadTeam(reset=false,selected=selectedId){
   for(const run of view.runs)runRows.set(run.requestId,run);
   for(const message of view.messages)merged.set(message.id,message);
   historyRows=Array.from(merged.values()).sort((a,b)=>a.id-b.id);cursor=reset?view.nextBefore:cursor;
-  const index=state.teams.findIndex(team=>team.id===view.id);
-  if(index>=0)state.teams[index]=view;else state.teams.push(view);
+  const tone=pendingDecisions(view)||view.status==='waiting_user'?'attention':view.status==='running'?'running':'';
+  teamDetails.set(view.id,{workflows:view.workflows.length,tone});
   if(reset){
-    workPending=undefined;selectedRoutineId='';
+    workPending=undefined;selectedRoutineId='';workFilter='all';
+    el('work-search').value='';el('history').open=false;
     el('receipt').textContent='';el('message').value='';el('files').value='';el('scope-confirm').checked=false;
     el('work-panel').open=false;el('new-work').hidden=true;el('routine-history').hidden=true;
   }
@@ -605,8 +830,7 @@ async function refresh(){
   workspace.title=state.workspace;
   el('team-nav-project').textContent=workspace.textContent;
   el('team-nav-project').title=state.workspace;
-  el('routine-workspace').textContent=workspace.textContent;
-  el('create').disabled=el('sidebar-create').disabled=el('refresh').disabled=false;
+  el('create').disabled=el('refresh').disabled=false;
   el('intro').hidden=Boolean(editing||selectedId);
   const missing = state.assistants.length < 2;
   el('intro-title').textContent = missing ? '先准备两位助手' : state.teams.length ? '选择一个团队' : '还没有团队';
@@ -616,28 +840,46 @@ async function refresh(){
   renderList();
   if(editing)renderPicker(picked);else if(selectedId)await loadTeam();
 }
-for(const id of ['create','sidebar-create','intro-create'])el(id).addEventListener('click',()=>{
+for(const id of ['create','intro-create'])el(id).addEventListener('click',()=>{
   if(busy)return;
   if(editing||workflowEditing||routineEditing){report('先保存或取消当前修改。',true);return;}
-  if(state.assistants.length < 2) { el('intro').hidden=false; el('setup-assistants').focus(); return; }
+  if(state.assistants.length < 2) {
+    if(selectedId)report('请先在我的助手中准备两位可选助手。',true);
+    else el('setup-assistants').focus();
+    return;
+  }
   beginEdit(true);
 });
 el('setup-assistants').addEventListener('click',()=>void perform(async()=>{const link=await request('/assistants-link','POST',{});location.assign(link.url);}));
-el('team-workflows').addEventListener('click',()=>{report('');showTeamView('workflow');});
-el('team-dispatch').addEventListener('click',()=>{
-  report('');showTeamView('dispatch');el('work-panel').open=true;
-});
-el('team-routines').addEventListener('click',()=>{
-  report('');showTeamView('routines');el('new-routine').focus();
-});
-el('back-routines').addEventListener('click',()=>{
-  if(routineEditing){report('请先保存或取消日程编辑。',true);return;}
-  showTeamView('workflow');el('team-routines').focus();
+setupWorkFilters();
+for(const [view,tabId] of teamTabs){
+  el(tabId).addEventListener('click',()=>{
+    if(!leave())return;
+    report('');
+    showTeamView(view);
+  });
+}
+el('team-tabs').addEventListener('keydown',event=>{
+  const index=teamTabs.findIndex(([,id])=>id===event.target.id);
+  if(index<0)return;
+  const last=teamTabs.length-1,previous=(index+last)%teamTabs.length,next=(index+1)%teamTabs.length;
+  const destination={ArrowLeft:previous,ArrowRight:next,Home:0,End:last}[event.key];
+  if(destination===undefined)return;
+  event.preventDefault();
+  if(!leave())return;
+  const [view,tabId]=teamTabs[destination];
+  showTeamView(view);
+  el(tabId).focus();
 });
 el('team-questions').addEventListener('click',()=>{
-  report('');showTeamView(teamView==='questions'?'overview':'questions');
+  if(!leave())return;
+  report('');
+  el('work-search').value='';
+  selectWorkFilter('attention');
+  showTeamView('dispatch');
+  const pending=el('work-tab').querySelector('#decisions:not([hidden]) :is(button,textarea), .work-card[data-work-group=attention]:not([hidden]) .card :is(button,textarea)');
+  (pending||el('work-tab')).focus();
 });
-el('close-inspector').addEventListener('click',()=>{showTeamView('overview');el('team-workflows').focus();});
 el('edit').addEventListener('click',()=>beginEdit());el('cancel-edit').addEventListener('click',()=>{editing=undefined;el('editor').hidden=true;if(current)renderTeam();else el('intro').hidden=false;});
 el('refresh').addEventListener('click',()=>void perform(async()=>{await refresh();report(editing||workflowEditing||routineEditing?'列表已刷新，你的修改已保留。':'已刷新团队状态。');}));
 el('team-form').addEventListener('submit',event=>{event.preventDefault();void perform(async()=>{const members=Array.from(el('members').querySelectorAll('input:checked')).map(input=>{const [id,revision,workspace]=JSON.parse(input.value);return {id,revision,workspace};});if(members.length<2||members.length>8)throw new Error('请选择 2–8 位不同成员。');const body={title:el('title').value,members,...(editing.id?{revision:editing.revision}:{})},path=editing.id?'/teams/'+editing.id:'/teams',signature=JSON.stringify([path,body]);if(pending?.signature!==signature)pending={signature,id:crypto.randomUUID()};const saved=await request(path,editing.id?'PATCH':'POST',{...body,requestId:pending.id});editing=undefined;await refresh();await loadTeam(true,saved.id);report('团队已保存。');});});
@@ -669,5 +911,5 @@ ${teamRoutinesScript}
 ${teamQuestionScript}
 ${workspaceConversationScript}
 setInterval(async()=>{if(busy||refreshing||editing||workflowEditing||routineEditing||!token||document.hidden||!current||!current.active&&!current.routines.some(rule=>rule.status==='scheduled'))return;refreshing=true;try{await loadTeam();}catch(error){report(error.message,true);}finally{refreshing=false;}},2000);
-open().catch(error=>report(error.message,true));
+open().then(()=>report('')).catch(error=>report(error.message,true));
 </script></body></html>`;

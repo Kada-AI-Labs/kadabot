@@ -30,3 +30,12 @@
 - **核验与来源严格分层**：明确区分“已核验 / 已读取 / 未提供”，不把文件存在或工具运行当成结论已核实。
 - **文案面向用户**：不在产品界面暴露“团队修订”“日程修订”“草稿”“UUID”“SHA256”等内部技术字段，内部幂等与版本校验继续由原接口承载。
 - **历史设计归档**：早期 Apple 风格原稿与 D01–D04 品牌融合稿保留在 `docs/prototypes/kada-workbench/` 供追溯。
+
+## 设置页全量改版（参照 `cankao/` Apache-2.0，2026-12-07 ~ 12-08 逐页确认）
+
+- **设计原则**：全部设置页沿用现有中性浅灰画布（`#f7f8fa`）、纯白圆角面块（`#ffffff`）、柔紫激活/紫色开关（`#7040bf`）与哑光石墨主按钮（`#1f242d`），以「跨电脑派工」为视觉锚点，统一保留持久设置侧栏、真实数据概览卡片、下划线页签、细线列表与深色模式变量支持。所有结构均参照 `cankao/` 许可兼容的 Apache-2.0 成熟实现（`suparagent @ f2ae9d0`、`OpenMausBot @ 3aec210`、`rakazo @ e64d732`、`Codync @ 9dae3e2`、`Amuse @ a71da98873f0`），并已在对应源码文件头保留固定提交出处与适配说明（不移植非商用许可仓库代码）。
+- **代码落地状态（15 / 15 已改写，全部未验证）**：
+  - **助手与工作**：`src/assistant-teams-page.ts`（含 `src/team-routines-page.ts` / `src/team-question-page.ts` 对齐）、`src/project-assistants-page.ts`、`src/memory-management-page.ts`、`src/daily-budget-page.ts`（`src/project-model-page.ts` 与 `src/model-login-page.ts` 先前已定稿提交）
+  - **应用与资料**：`src/project-mcp-page.ts` & `src/mcp-connections-page.ts`、`src/skills-catalog-page.ts`、`src/browser-logins-page.ts`、`src/template-install-page.ts`、`src/saved-pages-page.ts` & `src/saved-pages-style.ts`
+  - **设备与连接**：`src/channels-hub-page.ts`、`src/organization-page.ts`、`src/subscription-page.ts`、`src/gmail-watch-page.ts`、`src/calendar-watch-page.ts`、`src/teaching-page.ts`（`src/computer-work-page.ts` 为视觉基准未改动）
+- **离线设计稿归档（仅作交互与视觉参考，不接真实 API，不作为运行效果或验收证据）**：均保存在 `docs/prototypes/kada-workbench/settings/`（`teams-cankao-v3.html`、`assistants-cankao-v1.html`、`memory-cankao-v1.html`、`budget-cankao-v1.html`、`apps-tools-cankao-v1.html`、`skills-cankao-v1.html`、`logins-cankao-v1.html`、`templates-cankao-v1.html`、`saved-pages-cankao-v1.html`、`channels-cankao-v1.html`、`organization-cankao-v1.html`、`subscriptions-cankao-v1.html`、`gmail-watch-cankao-v1.html`、`calendar-watch-cankao-v1.html`、`teaching-cankao-v1.html`）。

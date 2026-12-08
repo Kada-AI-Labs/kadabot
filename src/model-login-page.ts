@@ -15,7 +15,6 @@ export function modelLoginPage(nonce: string) {
       ${workspaceSettingsStyle}
       ${providerBrandStyle}
       .settings-shell .settings-window { background: var(--inspector-bg); }
-      .settings-management .settings-content { max-width: 860px; }
       .model-login-ready { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 14px; border-radius: 13px; background: var(--panel); }
       .model-login-ready .settings-empty-icon { flex: none; width: 40px; height: 40px; margin: 0; border: 0; background: var(--surface); color: var(--ink); box-shadow: var(--card-shadow); }
       .model-login-ready .settings-help { flex: 1 1 220px; margin: 0; }

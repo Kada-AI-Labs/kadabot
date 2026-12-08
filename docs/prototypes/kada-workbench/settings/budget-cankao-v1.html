@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>每日预算 · 参照 cankao（rakazo + OpenMausBot）设计稿</title>
+<style>
+  html, body { margin: 0; padding: 0; background: transparent; border: 0; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+
+  .stage {
+    --bg: #f7f8fa;
+    --surface: #ffffff;
+    --inset: #f3f5f8;
+    --ink: #17202e;
+    --muted: #556274;
+    --subtle: #828e9f;
+    --line: rgba(15, 23, 42, 0.09);
+    --control-line: rgba(15, 23, 42, 0.14);
+    --primary: #1f242d;
+    --primary-hover: #323946;
+    --brand: #7040bf;
+    --brand-ink: #572da6;
+    --brand-soft: rgba(112, 64, 191, 0.09);
+    --brand-border: rgba(112, 64, 191, 0.24);
+    --mint: #0f764b;
+    --mint-bg: #e7f8ef;
+    --amber: #9a4d09;
+    --amber-bg: #fef7e6;
+    --amber-border: rgba(217, 119, 6, 0.28);
+    --danger: #b42318;
+    --danger-bg: #feecec;
+    --hover: rgba(15, 23, 42, 0.036);
+    --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    font: 13.5px/1.55 var(--font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Noto Sans SC", "Segoe UI", system-ui, sans-serif);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--bg);
+    overflow: hidden;
+  }
+
+  .stage :is(button, input) { font: inherit; color: inherit; }
+  .stage :is(button, input):focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+
+  /* Unified Settings Topbar */
+  .topbar {
+    display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 18px;
+    background: rgba(255, 255, 255, 0.92); border-bottom: 1px solid var(--line);
+  }
+  .topbar-back {
+    display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; margin-left: -8px;
+    border: 0; border-radius: 7px; background: transparent; color: var(--muted); font-size: 12.5px; cursor: pointer;
+  }
+  .topbar-back:hover { background: var(--hover); color: var(--ink); }
+  .topbar-sep { color: rgba(15, 23, 42, 0.24); font-size: 12.5px; }
+  .topbar-crumb { font-size: 12.5px; font-weight: 500; color: var(--muted); }
+  .project-pill {
+    margin-left: auto; padding: 3px 10px; border: 1px solid var(--line);
+    border-radius: 999px; background: var(--inset); color: var(--muted); font-size: 12px;
+  }
+
+  .canvas { padding: 18px 20px 22px; display: flex; flex-direction: column; gap: 16px; }
+  .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+  .page-head h1 { margin: 0; font-size: 20px; line-height: 1.25; font-weight: 650; letter-spacing: -0.02em; }
+  .page-head p { margin: 3px 0 0; color: var(--muted); font-size: 12.5px; }
+
+  /* Surface */
+  .group-title { margin: 0 0 7px 2px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+  .surface {
+    border: 1px solid var(--line); border-radius: 12px; background: var(--surface);
+    box-shadow: var(--card-shadow); overflow: hidden;
+  }
+
+  /* Overview card (OpenMausBot UsageSection + rakazo SpendingLimitSettings) */
+  .overview-top { padding: 16px 18px 14px; display: flex; flex-direction: column; gap: 12px; }
+  .overview-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .overview-label { font-size: 12px; color: var(--muted); }
+  .overview-amount { display: flex; align-items: baseline; gap: 6px; margin-top: 2px; flex-wrap: wrap; }
+  .amount-used { font-size: 26px; line-height: 1.15; font-weight: 680; letter-spacing: -0.02em; color: var(--ink); }
+  .amount-sep { font-size: 16px; color: var(--subtle); }
+  .amount-limit { font-size: 15px; font-weight: 500; color: var(--muted); }
+
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px;
+    border-radius: 999px; font-size: 11.5px; font-weight: 550;
+    background: var(--inset); color: var(--muted); border: 1px solid var(--line);
+  }
+  .status-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--subtle); }
+  .status-pill.ready { background: var(--mint-bg); color: var(--mint); border-color: rgba(15, 118, 75, 0.2); }
+  .status-pill.ready .dot { background: var(--mint); }
+  .status-pill.warn { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-border); }
+  .status-pill.warn .dot { background: #d97706; }
+  .status-pill.error { background: var(--danger-bg); color: var(--danger); border-color: rgba(180, 35, 24, 0.22); }
+  .status-pill.error .dot { background: var(--danger); }
+
+  .progress-track { height: 7px; width: 100%; border-radius: 999px; background: var(--inset); overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 999px; background: var(--brand); transition: width 0.2s ease, background 0.2s ease; }
+  .progress-fill.warn { background: #d97706; }
+  .progress-fill.error { background: var(--danger); }
+
+  .metrics-grid {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid var(--line); background: var(--bg);
+  }
+  .metric-cell { padding: 11px 18px; border-right: 1px solid var(--line); }
+  .metric-cell:last-child { border-right: 0; }
+  .metric-k { display: block; font-size: 11.5px; color: var(--subtle); }
+  .metric-v { display: block; margin-top: 2px; font-size: 13.5px; font-weight: 600; color: var(--ink); }
+
+  /* SettingsGroup rows */
+  .s-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    min-height: 56px; padding: 12px 16px; border-bottom: 1px solid var(--line);
+  }
+  .s-row:last-child { border-bottom: 0; }
+  .s-row-copy { min-width: 0; flex: 1; }
+  .s-row-copy label, .s-row-copy strong { display: block; font-size: 13.5px; font-weight: 550; color: var(--ink); }
+  .s-row-copy small { display: block; margin-top: 1px; font-size: 12px; color: var(--muted); }
+  .s-row-ctrl { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: none; }
+
+  .input-wrap {
+    display: flex; align-items: center; width: 210px; height: 34px;
+    border: 1px solid var(--control-line); border-radius: 8px; background: var(--surface);
+    overflow: hidden;
+  }
+  .input-wrap:focus-within { border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand-soft); }
+  .input-prefix {
+    padding: 0 9px; font-size: 12px; font-weight: 550; color: var(--subtle);
+    border-right: 1px solid var(--line); background: var(--bg); height: 100%; display: grid; place-items: center;
+  }
+  .input-wrap input {
+    flex: 1; min-width: 0; height: 100%; padding: 0 10px; border: 0; background: transparent;
+    font-size: 13px; outline: none;
+  }
+  .input-wrap input:disabled { background: var(--inset); color: var(--subtle); }
+
+  .presets { display: flex; gap: 5px; }
+  .preset-btn {
+    height: 23px; padding: 0 8px; border: 1px solid var(--line); border-radius: 999px;
+    background: var(--surface); color: var(--muted); font-size: 11.5px; cursor: pointer;
+  }
+  .preset-btn:hover { background: var(--inset); color: var(--ink); }
+  .preset-btn[aria-pressed="true"] { border-color: var(--brand-border); background: var(--brand-soft); color: var(--brand-ink); font-weight: 600; }
+
+  .switch {
+    position: relative; width: 36px; height: 21px; border: 0; border-radius: 999px;
+    background: rgba(15, 23, 42, 0.16); padding: 0; cursor: pointer; flex: none; transition: background 0.15s ease;
+  }
+  .switch::after {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 17px; height: 17px;
+    border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.22); transition: transform 0.15s ease;
+  }
+  .switch[aria-checked="true"] { background: var(--brand); }
+  .switch[aria-checked="true"]::after { transform: translateX(15px); }
+
+  /* Card footer */
+  .card-footer {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 11px 16px; border-top: 1px solid var(--line); background: var(--bg);
+  }
+  .footer-note { font-size: 12px; color: var(--muted); }
+  .footer-note.dirty { color: var(--amber); font-weight: 550; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 31px; padding: 0 14px; border: 1px solid var(--control-line); border-radius: 8px;
+    background: var(--surface); color: var(--ink); font-size: 12.5px; font-weight: 500; cursor: pointer;
+  }
+  .btn.primary { border-color: var(--primary); background: var(--primary); color: #fff; }
+  .btn.primary:hover:not(:disabled) { background: var(--primary-hover); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .pricing-note { margin: 0 2px; font-size: 12px; color: var(--subtle); }
+
+  @media (max-width: 600px) {
+    .metrics-grid { grid-template-columns: 1fr; }
+    .metric-cell { border-right: 0; border-bottom: 1px solid var(--line); }
+    .metric-cell:last-child { border-bottom: 0; }
+    .s-row { flex-direction: column; align-items: stretch; }
+    .s-row-ctrl { align-items: stretch; }
+    .input-wrap { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <header class="topbar">
+    <button type="button" class="topbar-back">← 返回设置</button>
+    <span class="topbar-sep">/</span>
+    <span class="topbar-crumb">每日预算</span>
+    <span class="project-pill">jiahuanl</span>
+  </header>
+
+  <main class="canvas">
+    <div class="page-head">
+      <div>
+        <h1>每日预算</h1>
+        <p>设置本机每日模型费用上限，超限时自动暂停新的模型工作并保留现有任务。</p>
+      </div>
+    </div>
+
+    <section class="surface" aria-label="今日支出概览">
+      <div class="overview-top">
+        <div class="overview-head">
+          <div>
+            <div class="overview-label">今日已支出 · USD</div>
+            <div class="overview-amount">
+              <span class="amount-used" id="v-used">US$1.8420</span>
+              <span class="amount-sep">/</span>
+              <span class="amount-limit" id="v-limit">US$5.0000</span>
+            </div>
+          </div>
+          <span class="status-pill ready" id="v-pill"><span class="dot"></span><span id="v-pill-text">预算正常</span></span>
+        </div>
+        <div class="progress-track" id="v-track"><div class="progress-fill" id="v-fill" style="width:36.8%"></div></div>
+      </div>
+      <div class="metrics-grid">
+        <div class="metric-cell"><span class="metric-k">今日剩余</span><span class="metric-v" id="v-rem">US$3.1580</span></div>
+        <div class="metric-cell"><span class="metric-k">今日 Token</span><span class="metric-v">428,910</span></div>
+        <div class="metric-cell"><span class="metric-k">下次重置</span><span class="metric-v" id="v-reset">12月9日 00:00 · Asia/Shanghai</span></div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="group-title">预算规则</h2>
+      <div class="surface">
+        <div class="s-row">
+          <div class="s-row-copy">
+            <strong>达到上限时暂停</strong>
+            <small>暂停新的模型工作，保留原有任务与聊天记录</small>
+          </div>
+          <button type="button" class="switch" id="sw-pause" aria-checked="true"></button>
+        </div>
+
+        <div class="s-row">
+          <div class="s-row-copy">
+            <label for="in-limit">每日上限</label>
+            <small>按自然日累计估算金额，留空表示不设上限</small>
+          </div>
+          <div class="s-row-ctrl">
+            <div class="input-wrap">
+              <span class="input-prefix">USD</span>
+              <input id="in-limit" type="number" min="0.000001" step="any" value="5" placeholder="不限">
+            </div>
+            <div class="presets" id="presets">
+              <button type="button" class="preset-btn" data-val="2">$2</button>
+              <button type="button" class="preset-btn" data-val="5" aria-pressed="true">$5</button>
+              <button type="button" class="preset-btn" data-val="10">$10</button>
+              <button type="button" class="preset-btn" data-val="20">$20</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="s-row">
+          <div class="s-row-copy">
+            <label for="in-zone">重置时区</label>
+            <small>每天当地 00:00 自动重置今日支出</small>
+          </div>
+          <div class="s-row-ctrl">
+            <div class="input-wrap">
+              <input id="in-zone" value="Asia/Shanghai" placeholder="Asia/Shanghai">
+            </div>
+          </div>
+        </div>
+
+        <div class="card-footer">
+          <span class="footer-note" id="save-note">当前配置已生效</span>
+          <button type="button" class="btn primary" id="btn-save" disabled>保存</button>
+        </div>
+      </div>
+    </section>
+
+    <p class="pricing-note">按 Pi 使用量估算。供应商账单与在途费用可能不同。</p>
+  </main>
+</div>
+
+<script>
+(() => {
+  const used = 1.842;
+  let limitVal = 5;
+  let pauseOn = true;
+  let zone = 'Asia/Shanghai';
+  let dirty = false;
+
+  const fmt = n => new Intl.NumberFormat('zh-CN', { style: 'currency', currency: 'USD', minimumFractionDigits: 4, maximumFractionDigits: 4 }).format(n);
+  const inLimit = document.getElementById('in-limit');
+  const inZone = document.getElementById('in-zone');
+  const swPause = document.getElementById('sw-pause');
+  const btnSave = document.getElementById('btn-save');
+  const saveNote = document.getElementById('save-note');
+
+  function render() {
+    const hasLimit = pauseOn && Number.isFinite(limitVal) && limitVal > 0;
+    const ratio = hasLimit ? used / limitVal : 0;
+    const blocked = hasLimit && used >= limitVal;
+    const near = hasLimit && !blocked && ratio >= 0.8;
+
+    document.getElementById('v-used').textContent = fmt(used);
+    document.getElementById('v-limit').textContent = hasLimit ? fmt(limitVal) : '未设上限';
+    document.getElementById('v-rem').textContent = hasLimit ? fmt(Math.max(0, limitVal - used)) : '未设上限';
+    document.getElementById('v-reset').textContent = `12月9日 00:00 · ${zone || 'UTC'}`;
+
+    const pill = document.getElementById('v-pill');
+    const pillText = document.getElementById('v-pill-text');
+    pill.className = 'status-pill ' + (blocked ? 'error' : near ? 'warn' : hasLimit ? 'ready' : '');
+    pillText.textContent = blocked ? '已达上限 · 已暂停' : near ? '接近上限' : hasLimit ? '预算正常' : '未设上限';
+
+    const track = document.getElementById('v-track');
+    const fill = document.getElementById('v-fill');
+    track.hidden = !hasLimit;
+    fill.style.width = `${Math.min(100, ratio * 100).toFixed(1)}%`;
+    fill.className = 'progress-fill ' + (blocked ? 'error' : near ? 'warn' : '');
+
+    swPause.setAttribute('aria-checked', String(pauseOn));
+    document.querySelectorAll('.preset-btn').forEach(b => {
+      b.setAttribute('aria-pressed', String(hasLimit && Number(b.dataset.val) === limitVal));
+    });
+    btnSave.disabled = !dirty;
+    saveNote.className = 'footer-note' + (dirty ? ' dirty' : '');
+    if (dirty) saveNote.textContent = '有未保存修改';
+  }
+
+  swPause.addEventListener('click', () => {
+    pauseOn = !pauseOn;
+    if (!pauseOn) { inLimit.value = ''; limitVal = NaN; }
+    else if (!inLimit.value) { inLimit.value = '5'; limitVal = 5; }
+    dirty = true;
+    render();
+  });
+
+  inLimit.addEventListener('input', () => {
+    const n = Number(inLimit.value);
+    pauseOn = inLimit.value !== '';
+    limitVal = n;
+    dirty = true;
+    render();
+  });
+
+  inZone.addEventListener('input', () => { zone = inZone.value.trim(); dirty = true; render(); });
+
+  document.querySelectorAll('.preset-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      limitVal = Number(b.dataset.val);
+      inLimit.value = String(limitVal);
+      pauseOn = true;
+      dirty = true;
+      render();
+    });
+  });
+
+  btnSave.addEventListener('click', () => {
+    dirty = false;
+    saveNote.textContent = '预算已保存（离线示例）。';
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

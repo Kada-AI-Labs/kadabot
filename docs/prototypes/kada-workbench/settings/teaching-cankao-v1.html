@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>示范教助手 · 参照 cankao（OpenMausBot + rakazo + suparagent）设计稿</title>
+<style>
+  html, body { margin: 0; padding: 0; background: transparent; border: 0; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+
+  .stage {
+    --bg: #f7f8fa;
+    --surface: #ffffff;
+    --inset: #f3f5f8;
+    --ink: #17202e;
+    --muted: #556274;
+    --subtle: #828e9f;
+    --line: rgba(15, 23, 42, 0.09);
+    --control-line: rgba(15, 23, 42, 0.14);
+    --primary: #1f242d;
+    --primary-hover: #323946;
+    --brand: #7040bf;
+    --brand-ink: #572da6;
+    --brand-soft: rgba(112, 64, 191, 0.09);
+    --brand-border: rgba(112, 64, 191, 0.24);
+    --mint: #0f764b;
+    --mint-bg: #e7f8ef;
+    --amber: #9a4d09;
+    --amber-bg: #fef7e6;
+    --amber-border: rgba(217, 119, 6, 0.28);
+    --danger: #b42318;
+    --danger-bg: #feecec;
+    --hover: rgba(15, 23, 42, 0.036);
+    --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    font: 13.5px/1.55 var(--font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Noto Sans SC", "Segoe UI", system-ui, sans-serif);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--bg);
+    overflow: hidden;
+  }
+
+  .stage :is(button, input, select, textarea) { font: inherit; color: inherit; }
+  .stage :is(button, input, select, textarea):focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+  .icon { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+  .topbar {
+    display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 18px;
+    background: rgba(255, 255, 255, 0.92); border-bottom: 1px solid var(--line);
+  }
+  .topbar-back {
+    display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; margin-left: -8px;
+    border: 0; border-radius: 7px; background: transparent; color: var(--muted); font-size: 12.5px; cursor: pointer;
+  }
+  .topbar-back:hover { background: var(--hover); color: var(--ink); }
+  .topbar-sep { color: rgba(15, 23, 42, 0.24); font-size: 12.5px; }
+  .topbar-crumb { font-size: 12.5px; font-weight: 500; color: var(--muted); }
+  .mode-pill {
+    margin-left: auto; display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px;
+    border: 1px solid var(--line); border-radius: 999px; background: var(--inset); color: var(--muted); font-size: 11.5px;
+  }
+
+  .canvas { padding: 18px 20px 22px; display: flex; flex-direction: column; gap: 14px; }
+  .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .page-head h1 { margin: 0; font-size: 20px; line-height: 1.25; font-weight: 650; letter-spacing: -0.02em; }
+  .page-head p { margin: 3px 0 0; color: var(--muted); font-size: 12.5px; }
+  .head-actions { display: flex; align-items: center; gap: 6px; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    height: 30px; padding: 0 11px; border: 1px solid var(--control-line); border-radius: 8px;
+    background: var(--surface); color: var(--ink); font-size: 12px; font-weight: 500; cursor: pointer;
+  }
+  .btn:hover:not(:disabled) { background: var(--inset); }
+  .btn.primary { border-color: var(--primary); background: var(--primary); color: #fff; }
+  .btn.primary:hover:not(:disabled) { background: var(--primary-hover); }
+  .btn.sm { height: 26px; padding: 0 9px; font-size: 11.5px; border-radius: 7px; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .kpi-card {
+    padding: 11px 14px; border: 1px solid var(--line); border-radius: 11px;
+    background: var(--surface); box-shadow: var(--card-shadow);
+  }
+  .kpi-label { display: block; font-size: 11.5px; color: var(--muted); }
+  .kpi-value { display: block; margin-top: 2px; font-size: 18px; line-height: 1.25; font-weight: 650; }
+
+  .surface {
+    border: 1px solid var(--line); border-radius: 12px; background: var(--surface);
+    box-shadow: var(--card-shadow); overflow: hidden;
+  }
+
+  .card-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 10px 15px; border-bottom: 1px solid var(--line); background: var(--bg);
+  }
+  .card-head-left { display: flex; align-items: center; gap: 9px; }
+  .card-head strong { font-size: 13px; font-weight: 600; }
+  .card-head small { font-size: 11.5px; color: var(--muted); }
+
+  .form-body { padding: 13px 15px 14px; display: flex; flex-direction: column; gap: 10px; }
+  .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .field label { display: block; margin-bottom: 3px; font-size: 11.5px; font-weight: 550; color: var(--muted); }
+  .field :is(input, select, textarea) {
+    width: 100%; padding: 6px 9px; border: 1px solid var(--control-line);
+    border-radius: 7px; background: var(--surface); font-size: 12.5px;
+  }
+  .field :is(input, select) { height: 31px; }
+  .field textarea { min-height: 52px; resize: vertical; }
+  .form-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .form-foot span { font-size: 11.5px; color: var(--muted); }
+
+  /* Recording workbench (OpenMausBot RemoteDesktopPanel) */
+  .rec-screen {
+    margin: 12px 15px 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
+    background: linear-gradient(135deg, #f3f5f8 0%, #eaeef4 100%);
+    padding: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    min-height: 112px; color: var(--muted); font-size: 12px;
+  }
+  .rec-controls { padding: 12px 15px 14px; display: flex; flex-direction: column; gap: 9px; }
+  .switch-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 7px 11px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); font-size: 12px;
+  }
+  .switch { position: relative; display: inline-flex; width: 34px; height: 19px; flex: none; cursor: pointer; }
+  .switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+  .switch-track { width: 100%; height: 100%; border-radius: 999px; background: #cbd5e1; transition: background 0.15s ease; }
+  .switch-thumb {
+    position: absolute; top: 2px; left: 2px; width: 15px; height: 15px; border-radius: 50%;
+    background: #fff; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.2); transition: transform 0.15s ease;
+  }
+  .switch input:checked + .switch-track { background: var(--brand); }
+  .switch input:checked + .switch-track .switch-thumb { transform: translateX(15px); }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px; height: 19px; padding: 0 7px;
+    border-radius: 999px; font-size: 11px; font-weight: 550;
+    background: var(--inset); color: var(--muted); border: 1px solid var(--line);
+  }
+  .badge.mint { background: var(--mint-bg); color: var(--mint); border-color: rgba(15, 118, 75, 0.2); }
+  .badge.warn { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-border); }
+  .badge.danger { background: var(--danger-bg); color: var(--danger); border-color: rgba(180, 35, 24, 0.2); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--mint); }
+  .dot.warn { background: #d97706; }
+  .dot.rec { background: var(--danger); }
+
+  /* Drafts master-detail */
+  .split { display: grid; grid-template-columns: 214px minmax(0, 1fr); min-height: 290px; }
+  .draft-rail { border-right: 1px solid var(--line); background: var(--bg); display: flex; flex-direction: column; }
+  .pill-row { display: flex; gap: 4px; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  .pill-btn {
+    flex: 1; height: 23px; padding: 0 5px; border: 1px solid var(--line); border-radius: 999px;
+    background: var(--surface); color: var(--muted); font-size: 11px; cursor: pointer;
+  }
+  .pill-btn[aria-pressed="true"] { border-color: var(--brand-border); background: var(--brand-soft); color: var(--brand-ink); font-weight: 600; }
+
+  .draft-item {
+    display: flex; align-items: flex-start; gap: 8px; width: 100%; padding: 10px 12px;
+    border: 0; border-bottom: 1px solid var(--line); border-left: 2px solid transparent;
+    background: transparent; text-align: left; cursor: pointer;
+  }
+  .draft-item:hover { background: var(--hover); }
+  .draft-item[aria-current="true"] { background: var(--brand-soft); border-left-color: var(--brand); }
+  .draft-item[aria-current="true"] .d-name { color: var(--brand-ink); }
+  .draft-item .dot { margin-top: 6px; }
+  .d-copy { min-width: 0; flex: 1; }
+  .d-name { display: block; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .d-meta { display: block; font-size: 11px; color: var(--muted); }
+
+  .detail { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 11px; min-width: 0; }
+  .detail-head { display: flex; align-items: flex-start; gap: 10px; }
+  .lead-tile {
+    display: inline-grid; place-items: center; width: 32px; height: 32px; flex: none;
+    border-radius: 8px; background: var(--brand-soft); border: 1px solid var(--brand-border); color: var(--brand-ink);
+  }
+  .title-line { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .title-line h2 { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14.5px; font-weight: 650; }
+  .meta-line { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+
+  .steps-list { margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); }
+  .steps-list li {
+    display: flex; align-items: flex-start; gap: 9px; padding: 8px 12px;
+    border-bottom: 1px solid var(--line); font-size: 12.5px;
+  }
+  .steps-list li:last-child { border-bottom: 0; }
+  .step-num {
+    display: inline-grid; place-items: center; width: 19px; height: 19px; flex: none; margin-top: 1px;
+    border-radius: 999px; background: var(--brand-soft); color: var(--brand-ink);
+    font-size: 11px; font-weight: 650;
+  }
+
+  .save-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 10px 13px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg);
+    margin-top: auto;
+  }
+  .save-bar strong { display: block; font-size: 12.5px; font-weight: 600; }
+  .save-bar small { display: block; font-size: 11.5px; color: var(--muted); }
+
+  .toast {
+    padding: 8px 12px; border-radius: 9px; border: 1px solid var(--brand-border);
+    background: var(--brand-soft); color: var(--brand-ink); font-size: 12px;
+  }
+
+  @media (max-width: 660px) {
+    .kpi-grid, .split, .form-grid { grid-template-columns: 1fr; }
+    .draft-rail { border-right: 0; border-bottom: 1px solid var(--line); }
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <header class="topbar">
+    <button type="button" class="topbar-back">
+      <svg class="icon" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
+      返回设置
+    </button>
+    <span class="topbar-sep">/</span>
+    <span class="topbar-crumb">示范教助手</span>
+    <span class="mode-pill" id="mode-pill">已授权桌面 1 台</span>
+  </header>
+
+  <div class="canvas">
+    <div class="page-head">
+      <div>
+        <h1>示范教助手</h1>
+        <p>演示桌面操作并自动整理为步骤草稿，经你审阅后再保存为项目 Skill。</p>
+      </div>
+      <div class="head-actions">
+        <button type="button" class="btn" id="btn-toggle-rec">预览录制工作台</button>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <span class="kpi-label">可用桌面驱动</span>
+        <span class="kpi-value">1</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">草稿待审阅</span>
+        <span class="kpi-value">1</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">已保存 Skill</span>
+        <span class="kpi-value">1</span>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" hidden></div>
+
+    <!-- Mode A: Create form -->
+    <section class="surface" id="create-card">
+      <div class="card-head">
+        <div class="card-head-left">
+          <strong>新建桌面示范</strong>
+          <small>Skill 名称仅限小写字母、数字与短横线</small>
+        </div>
+      </div>
+      <div class="form-body">
+        <div class="form-grid">
+          <div class="field"><label>Skill 名称</label><input id="inp-name" value="export-monthly-invoice" style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"></div>
+          <div class="field"><label>已有桌面</label><select><option>本机浏览器驱动 · agent-browser</option></select></div>
+        </div>
+        <div class="field"><label>示范目标</label><textarea id="inp-goal">打开财务后台，按上月筛选已结算账单并导出 CSV 到项目目录。</textarea></div>
+        <div class="form-foot">
+          <span>录制过程限时 10 分钟，敏感输入默认开启且不写入步骤。</span>
+          <button type="button" class="btn primary" id="btn-start">接管并开始示范</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Mode B: Recording workbench -->
+    <section class="surface" id="rec-card" hidden>
+      <div class="card-head">
+        <div class="card-head-left">
+          <span class="badge danger"><span class="dot rec"></span>正在录制</span>
+          <strong style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">export-monthly-invoice</strong>
+          <small>限时 10 分钟 · 输入结果未知时先刷新画面</small>
+        </div>
+        <div class="head-actions">
+          <button type="button" class="btn sm" id="btn-frame">刷新画面</button>
+          <button type="button" class="btn sm primary" id="btn-stop">停止录制</button>
+        </div>
+      </div>
+      <div class="rec-screen">
+        <svg class="icon" style="width:22px;height:22px" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
+        <span>原桌面实时画面区域（点击画面任意位置即可向原桌面发送左键点击）</span>
+      </div>
+      <div class="rec-controls">
+        <div class="switch-row">
+          <span><strong>敏感输入</strong> · 文字与按键不写入步骤（输入密码或验证码前请保持开启）</span>
+          <label class="switch"><input type="checkbox" checked><span class="switch-track"><span class="switch-thumb"></span></span></label>
+        </div>
+        <div style="display:flex;gap:7px;flex-wrap:wrap">
+          <input style="flex:1;min-width:160px;height:30px;padding:0 9px;border:1px solid var(--control-line);border-radius:7px;background:var(--surface);font-size:12px" placeholder="输入要发送到桌面的文字…">
+          <button type="button" class="btn sm">输入文字</button>
+          <button type="button" class="btn sm">向上滚动</button>
+          <button type="button" class="btn sm">向下滚动</button>
+          <input style="width:92px;height:30px;padding:0 8px;border:1px solid var(--control-line);border-radius:7px;background:var(--surface);font-size:12px" placeholder="Ctrl+S">
+          <button type="button" class="btn sm">发送</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Drafts master-detail -->
+    <section class="surface">
+      <div class="card-head">
+        <div class="card-head-left">
+          <strong>示范记录</strong>
+          <small>2 条记录 · 审阅后可保存为项目 Skill</small>
+        </div>
+      </div>
+      <div class="split">
+        <aside class="draft-rail">
+          <div class="pill-row">
+            <button type="button" class="pill-btn" data-filter="all" aria-pressed="true">全部</button>
+            <button type="button" class="pill-btn" data-filter="draft" aria-pressed="false">待审阅</button>
+            <button type="button" class="pill-btn" data-filter="saved" aria-pressed="false">已保存</button>
+          </div>
+          <nav id="draft-list">
+            <button type="button" class="draft-item" data-id="d1" data-status="draft" aria-current="true">
+              <span class="dot warn"></span>
+              <span class="d-copy">
+                <span class="d-name">export-monthly-invoice</span>
+                <span class="d-meta">3 个步骤 · 草稿待审阅</span>
+              </span>
+            </button>
+            <button type="button" class="draft-item" data-id="d2" data-status="saved" aria-current="false">
+              <span class="dot"></span>
+              <span class="d-copy">
+                <span class="d-name">sync-crm-leads</span>
+                <span class="d-meta">4 个步骤 · 已保存 v1</span>
+              </span>
+            </button>
+          </nav>
+        </aside>
+
+        <section class="detail" id="draft-detail"></section>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+const drafts = {
+  d1: {
+    name: 'export-monthly-invoice', status: 'draft', badge: '草稿待审阅', badgeCls: 'warn',
+    goal: '打开财务后台，按上月筛选已结算账单并导出 CSV 到项目目录。',
+    steps: [
+      '在财务后台导航栏进入「结算明细」，将时间范围切换为「上月」。',
+      '勾选状态筛选「已结算」，确认列表记录数非空。',
+      '点击右上角「导出 CSV」，等待文件落地并校验表头字段完整。'
+    ],
+    savedInfo: ''
+  },
+  d2: {
+    name: 'sync-crm-leads', status: 'saved', badge: '已保存', badgeCls: 'mint',
+    goal: '从 CRM 看板筛选本周新增高意向线索并整理成 Markdown 表格。',
+    steps: [
+      '打开 CRM 销售管道页面并切换至「本周新增」视图。',
+      '按意向等级「A 级」过滤列表，逐条记录公司与负责人。',
+      '核对去重后写入工作区 reports/leads.md。'
+    ],
+    savedInfo: '.kada/skills/sync-crm-leads/SKILL.md · v1'
+  }
+};
+let cur = 'd1';
+let recMode = false;
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.hidden = false;
+}
+
+function renderDraft() {
+  const d = drafts[cur];
+  document.getElementById('draft-detail').innerHTML = `
+    <div class="detail-head">
+      <span class="lead-tile"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m10 9 5 3-5 3V9Z"/></svg></span>
+      <div>
+        <div class="title-line"><h2>${d.name}</h2><span class="badge ${d.badgeCls}">${d.badge}</span></div>
+        <p class="meta-line">${d.goal}</p>
+      </div>
+    </div>
+    <ol class="steps-list">
+      ${d.steps.map((s, i) => `<li><span class="step-num">${i + 1}</span><span>${s}</span></li>`).join('')}
+    </ol>
+    <div class="save-bar">
+      <div>
+        <strong>${d.status === 'draft' ? '保存 Skill' : '已保存 Skill'}</strong>
+        <small>${d.status === 'draft' ? '先审阅上方示范步骤与审批边界。' : d.savedInfo}</small>
+      </div>
+      ${d.status === 'draft' ? '<button type="button" class="btn sm primary" id="btn-save-skill">已审阅，保存</button>' : '<span class="badge mint">已入库</span>'}
+    </div>
+  `;
+  const btn = document.getElementById('btn-save-skill');
+  if (btn) btn.onclick = () => {
+    d.status = 'saved'; d.badge = '已保存'; d.badgeCls = 'mint';
+    d.savedInfo = '.kada/skills/' + d.name + '/SKILL.md · v1';
+    renderDraft();
+    toast('演示：已确认审阅并保存为项目 Skill。');
+  };
+}
+
+function setRec(on) {
+  recMode = on;
+  document.getElementById('create-card').hidden = on;
+  document.getElementById('rec-card').hidden = !on;
+  document.getElementById('btn-toggle-rec').textContent = on ? '返回新建表单' : '预览录制工作台';
+}
+
+document.getElementById('btn-toggle-rec').onclick = () => setRec(!recMode);
+document.getElementById('btn-start').onclick = () => { setRec(true); toast('演示：已接管桌面并进入录制工作台。'); };
+document.getElementById('btn-stop').onclick = () => { setRec(false); toast('演示：已停止录制并生成示范草稿，请在下方审阅。'); };
+document.getElementById('btn-frame').onclick = () => toast('演示：已刷新原桌面画面帧。');
+
+document.querySelectorAll('.draft-item').forEach(btn => {
+  btn.onclick = () => {
+    cur = btn.dataset.id;
+    document.querySelectorAll('.draft-item').forEach(b => b.setAttribute('aria-current', String(b === btn)));
+    renderDraft();
+  };
+});
+
+document.querySelectorAll('.pill-btn').forEach(btn => {
+  btn.onclick = () => {
+    const f = btn.dataset.filter;
+    document.querySelectorAll('.pill-btn').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+    document.querySelectorAll('.draft-item').forEach(el => {
+      el.hidden = f !== 'all' && el.dataset.status !== f;
+    });
+  };
+});
+
+renderDraft();
+</script>
+</body>
+</html>
