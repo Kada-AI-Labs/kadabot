@@ -43,7 +43,7 @@ test('the local MCP connection page manages the same tested definitions and glob
   t.after(async () => { await server.close(); await fixture.close(); });
   const client = createClient(config);
   const { url } = await client.request<{ url: string }>('/v1/settings/mcp/connections-link', 'POST', {});
-  assert.match(await (await fetch(url)).text(), /MCP 连接/);
+  assert.match(await (await fetch(new URL('/mcp-connections?legacy=1', url))).text(), /MCP 连接/);
   const location = new URL(url);
   assert.equal((await fetch(location.origin + '/v1/settings/mcp/connections-link', { method: 'POST' })).status, 401);
   const call = (route: string, method: string, token?: string, input?: unknown) => fetch(location.origin + location.pathname + '/' + route, {
@@ -90,7 +90,9 @@ test('the local MCP page edits only the linked project and distinguishes inherit
   await mkdir(other);
   const client = createClient(config);
   const { url } = await client.request<{ url: string }>('/v1/settings/mcp/link', 'POST', { workspace: fixture.workspace });
-  assert.match(await (await fetch(url)).text(), /项目 MCP 工具/);
+  const legacyUrl = new URL(url);
+  legacyUrl.searchParams.set('legacy', '1');
+  assert.match(await (await fetch(legacyUrl)).text(), /项目 MCP 工具/);
   const location = new URL(url);
   const call = (route: string, method: string, token?: string, input?: unknown) => fetch(location.origin + location.pathname + '/' + route, {
     method, headers: { ...(token ? { Authorization: 'Bearer ' + token } : {}), ...(input !== undefined ? { 'Content-Type': 'application/json' } : {}) },

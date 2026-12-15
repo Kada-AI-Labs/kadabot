@@ -11,6 +11,7 @@ import { artifactList } from './artifacts.js';
 import { startPageRevision,readPageRevision,publishPageRevision } from './page-revisions.js';
 import type { Organizations } from './organizations.js';
 import { z } from 'zod';
+import { tryServeSpaShell } from './web-spa.js';
 
 export function createSavedPagesAccess(pages:SavedPages,runtime:LocalRuntime,previews:ReturnType<typeof createPagePreviews>,origin:string,readBody:(req:IncomingMessage)=>Promise<Record<string,unknown>>,organizations:Organizations){
   const prefix='/saved-pages',host=new URL(origin).host,sessions=createLocalBrowserSessions();
@@ -19,6 +20,7 @@ export function createSavedPagesAccess(pages:SavedPages,runtime:LocalRuntime,pre
     if(url.pathname!==prefix&&!url.pathname.startsWith(prefix+'/'))return false;
     const send=(status:number,value:unknown)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(value));return true;};
     if(req.headers.host!==host||req.headers.origin&&req.headers.origin!==origin||!['GET','HEAD'].includes(req.method??'')&&req.headers.origin!==origin)return send(403,{error:'请使用本机页面管理入口。'});
+    if(await tryServeSpaShell(req,res,url))return true;
     if(url.pathname===prefix&&req.method==='GET'){
       const nonce=randomBytes(18).toString('base64url');res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff',
         'Content-Security-Policy':`default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; connect-src 'self'; frame-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'`});res.end(pagesDocument(true,nonce));return true;
@@ -99,7 +101,7 @@ export function createSavedPagesAccess(pages:SavedPages,runtime:LocalRuntime,pre
       const binding=await pages.dataBinding(id!,ownerPageActor,info.currentVersion,workspace);if(!binding)throw new SavedPageError(409,'Enable data for this page first.');
       if(req.method==='GET')return send(200,{...await pages.readData(id!,info.currentVersion,binding.generation,ownerPageActor,workspace),version:info.currentVersion,generation:binding.generation});
       if(req.method==='POST'){
-        const {version,generation,...input}=await readBody(req);if(version!==info.currentVersion||generation!==binding.generation)throw new SavedPageError(409,'The original page version or data scope changed. Reload before writing.');
+        const {version,generation,...input}=await readBody(req);if(version!==info.currentVersion||generation!==binding.generation)throw new SavedPageError(409,'The original page version or data scope changed. Reopen this page before writing.');
         return send(200,await pages.writeData(id!,info.currentVersion,binding.generation,ownerPageActor,input,workspace));
       }
     }

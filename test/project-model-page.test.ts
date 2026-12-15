@@ -26,7 +26,7 @@ test('the local model page checks, sets and clears only the project attached to 
   const existing = await server.runtime.create('Existing chat configuration.', fixture.workspace, [], { chat: true });
   const client = createClient(settings);
   const result = await client.request<{ url: string }>('/v1/settings/models/link', 'POST', { workspace: fixture.workspace });
-  const page = await fetch(result.url);
+  const page = await fetch(new URL('/project-model?legacy=1', result.url));
   assert.equal(page.status, 200);
   assert.match(await page.text(), /项目模型/);
   const base = new URL(result.url);

@@ -9,7 +9,11 @@ type Inbox = {read:Record<string,number>; reminders:Notification[]};
 const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const visible = new Set(['completed','failed','waiting_user','blocked','needs_attention','clarifying','awaiting_confirmation','budget_limited']);
 
-export function taskNotifications(status: TaskStatus): Notification[] {
+type NotificationSource = Pick<TaskStatus,
+  'id' | 'goal' | 'userQuestion' | 'approvals' | 'routineOccurrenceId' | 'routineNotifyOnChange' |
+  'roomQuestions' | 'workflowApprovals'>;
+
+export function taskNotifications(status: NotificationSource): Notification[] {
   const memberQuestions=(status.roomQuestions??[]).map(question=>({id:hash([status.id,'room-question',question.turnId,question.id]),taskId:status.id,revision:question.revision,event:'waiting_user',at:question.createdAt,detail:`${question.name}: an original team work needs information.\nrooms questions ${status.id}`,readAt:null}));
   const workflowDecisions=(status.workflowApprovals??[]).map(approval=>({id:hash([status.id,'workflow-approval',approval.turnId,approval.id,approval.digest]),taskId:status.id,
     revision:approval.workflowRevision,event:'waiting_user',at:approval.createdAt,detail:`${approval.title}: ${approval.prompt}\nrooms workflow-approvals ${status.id}`,readAt:null}));
@@ -36,8 +40,7 @@ export class NotificationStore {
     try { return await readJson<Inbox>(this.path); }
     catch(error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') return {read:{},reminders:[]}; throw error; }
   }
-  async list(derived:Notification[]) {
-    const stored = await this.load();
+  private events(stored: Inbox, derived: Notification[]) {
     const previous = new Map<string,string>();
     const changed = derived.toSorted((a,b) => a.at-b.at).filter(event => {
       if (!event.changeGroup || !event.resultHash) return true;
@@ -45,17 +48,29 @@ export class NotificationStore {
       previous.set(event.changeGroup,event.resultHash);
       return last !== event.resultHash;
     });
-    const events = new Map([...stored.reminders,...changed].map(event => [event.id,event]));
+    return new Map([...stored.reminders,...changed].map(event => [event.id,event]));
+  }
+  async list(derived:Notification[]) {
+    const stored = await this.load(), events = this.events(stored, derived);
     return [...events.values()].map(event => ({...event,readAt:stored.read[event.id] ?? null})).sort((a,b) => b.at-a.at || a.id.localeCompare(b.id));
   }
   async mark(ids:string[],derived:Notification[]) {
+    return this.markSelected(derived, () => ids);
+  }
+  markTask(taskId: string, derived: Notification[]) {
+    return this.markSelected(derived, events => [...events.values()].filter(row => row.taskId === taskId).map(row => row.id));
+  }
+  private markSelected(derived: Notification[], select: (events: Map<string, Notification>) => string[]) {
     return this.changes.run(async () => {
-      const stored = await this.load(), events = await this.list(derived);
-      for (const id of ids) {
-        if (!events.some(event => event.id === id)) throw new Error('Notification not found.');
-        stored.read[id] ??= Date.now();
+      const stored = await this.load(), events = this.events(stored, derived);
+      let changed = false;
+      for (const id of select(events)) {
+        if (!events.has(id)) throw new Error('Notification not found.');
+        if (stored.read[id] !== undefined) continue;
+        stored.read[id] = Date.now();
+        changed = true;
       }
-      await atomicJson(this.path,stored);
+      if (changed) await atomicJson(this.path,stored);
       return {ok:true};
     });
   }

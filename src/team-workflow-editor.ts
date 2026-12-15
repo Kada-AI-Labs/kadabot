@@ -21,24 +21,24 @@ export const workflowEditorStyle=String.raw`
 #wf-graph .wf-note { fill: var(--surface); }
 #wf-graph .wf-annotation-text { font-size: inherit; fill: inherit; font-weight: inherit; }
 
-#wf-graph text { font: 13px var(--ui-font); fill: var(--ink); font-variant-numeric: tabular-nums; }
-#wf-graph .wf-node-title { font-size: 15px; font-weight: 600; }
-#wf-graph .wf-edge { font-size: 11px; fill: var(--muted); }
+#wf-graph text { font:var(--font-control)/var(--line-control) var(--ui-font); fill: var(--ink); font-variant-numeric: tabular-nums; }
+#wf-graph .wf-node-title { font-size:var(--font-body);line-height:var(--line-body); font-weight: 600; }
+#wf-graph .wf-edge { font-size:var(--font-caption);line-height:var(--line-caption); fill: var(--muted); }
 #wf-graph .wf-node-icon { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.6; }
-.wf-extra-tools { margin-top: 8px; font-size: 14px; }
+.wf-extra-tools { margin-top: 8px; font-size:var(--font-body);line-height:var(--line-body); }
 .wf-extra-tools .actions { justify-content: flex-start; }
 #wf-annotation-editor { min-inline-size: 0; border: 0; padding: 0; }
 .wf-inspector { display: flex; flex-direction: column; padding: 20px; border-left: 1px solid var(--line); background: var(--inspector-bg); }
-.wf-inspector > h2 { padding-bottom: 14px; border-bottom: 1px solid var(--line); font-size: 16px; }
-#wf-node-editor > label { display: block; margin-block: 14px; font-size: 14px; font-weight: 550; }
+.wf-inspector > h2 { margin:0 0 8px; font-size:var(--font-section);line-height:var(--line-section);text-wrap:balance; }
+#wf-node-editor > label { display: block; margin-block: 14px; font-size:var(--font-body);line-height:var(--line-body); font-weight: 550; }
 #wf-node-editor :is(input, select, textarea) { margin: 7px 0 0; font-weight: 400; }
 #wf-node-editor > label :is(input, select) { min-height: 36px; padding-inline: .85em; }
 #wf-step-options label { display: block; margin-block: 10px 15px; font-weight: 550; }
 #wf-step-options textarea { min-height: 74px; }
-.workflow-options { margin-top: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.workflow-options { margin-top: 16px; border: 0; border-radius: 0; background: transparent; }
 .workflow-options > summary { margin-bottom: 9px; }
 .wf-inspector .wf-save-actions { margin: auto 0 0; padding-top: 15px; border-top: 1px solid var(--line); }
-.wf-save-actions button { min-height: 36px; min-width: 108px; padding-inline: 16px; font-size: 13px; font-weight: 550; }
+.wf-save-actions button { min-height: 36px; min-width: 108px; padding-inline: 16px; font-size:var(--font-control);line-height:var(--line-control); font-weight: 550; }
 @media (min-width: 801px) {
   #workflow-editor, #workflow-form, .wf-layout { height: 100%; min-height: 0; }
   .wf-canvas { min-height: 0; overflow: auto; }
@@ -49,6 +49,7 @@ export const workflowEditorStyle=String.raw`
 @media (max-width: 800px) {
   .wf-layout { grid-template-columns: minmax(0, 1fr); }
   .wf-canvas { min-height: 0; padding: 12px 14px; }
+  .wf-canvas .actions :is(button,select), .wf-inspector .actions button, .wf-extra-tools > summary, .workflow-options > summary { min-height: 44px; }
   #wf-graph { flex: none; width: min(100%, 430px); height: 320px; min-height: 260px; margin: 6px auto 0; }
   .wf-inspector { border-left: 0; border-top: 1px solid var(--line); padding: 18px; }
   #wf-node-editor > label :is(input,select) { min-height: 44px; }
@@ -94,11 +95,11 @@ function renderWorkflowCatalog(){
   workflowCatalogSignature=signature;
   const list=el('workflow-list');list.replaceChildren();
   for(const flow of current.workflows){
-    const button=actionButton(list,'',()=>beginWorkflow(flow.id));
+    const button=actionButton(list,'',()=>beginWorkflow(flow.id));button.classList.add('settings-row');
     const description=node('span');description.append(node('strong',flow.title),node('small',flow.steps.length+' 个步骤'));
     button.append(description,teamIcon('team-chevron'));
   }
-  if(!current.workflows.length)list.append(node('p','此团队还没有流程。','muted'));
+  if(!current.workflows.length){const empty=node('div',undefined,'settings-empty');empty.append(node('strong','尚无保存的流程'),node('p','新建流程，连接成员步骤与人工节点。'));actionButton(empty,'新建流程',()=>beginWorkflow());list.append(empty);}
 }
 function wfSelect(label,id,options,value,change){
   const holder=node('label',label),select=node('select');select.id=id;
@@ -371,9 +372,9 @@ el('wf-graph').addEventListener('pointerdown',event=>{
   const svg=el('wf-graph'),canvas=workflowEditing.canvas,target=event.button===0?event.target.closest('[data-wf-step],[data-wf-annotation]'):null;
   if(target)wfSelectCanvasItem(target);
   const item=target?(wfAnnotation?canvas.annotations.find(item=>item.id===wfAnnotation):canvas.positions[wfNode]):undefined;
-  wfDrag={pointerId:event.pointerId,snapshot:structuredClone(canvas),clientX:event.clientX,clientY:event.clientY,
+  wfDrag={pointerId:event.pointerId,snapshot:structuredClone(canvas),clientX:event.clientX,clientY:event.clientY,started:false,
     annotation:wfAnnotation,step:wfNode,item:!!target,resize:!!event.target.closest('[data-wf-resize]'),...(item?.type==='section'?{contained:wfContained(canvas,item)}:{})};
-  event.preventDefault();svg.focus();svg.setPointerCapture(event.pointerId);svg.dataset.dragging='true';drawWorkflowGraph();
+  event.preventDefault();svg.focus();svg.setPointerCapture(event.pointerId);drawWorkflowGraph();
 });
 el('wf-graph').addEventListener('pointermove',event=>{
   if(wfPaint?.pointerId===event.pointerId&&workflowEditing){
@@ -384,6 +385,7 @@ el('wf-graph').addEventListener('pointermove',event=>{
   }
   if(wfConnecting?.pointerId===event.pointerId&&workflowEditing){const rect=el('wf-graph').getBoundingClientRect();wfConnecting.point=wfWorldPoint(event.clientX-rect.left,event.clientY-rect.top,workflowEditing.canvas.viewport);drawWorkflowGraph();return;}
   const drag=wfDrag;if(!drag||drag.pointerId!==event.pointerId||!workflowEditing)return;
+  if(!drag.started){if(Math.hypot(event.clientX-drag.clientX,event.clientY-drag.clientY)<=5)return;drag.started=true;el('wf-graph').dataset.dragging='true';}
   const canvas=workflowEditing.canvas,view=drag.snapshot.viewport,dx=(event.clientX-drag.clientX)/view.zoom,dy=(event.clientY-drag.clientY)/view.zoom;
   if(!drag.item){wfApplyView({...view,x:view.x+event.clientX-drag.clientX,y:view.y+event.clientY-drag.clientY});return;}
   const target=drag.annotation?canvas.annotations.find(item=>item.id===drag.annotation):canvas.positions[drag.step],start=drag.annotation?drag.snapshot.annotations.find(item=>item.id===drag.annotation):drag.snapshot.positions[drag.step];
@@ -408,6 +410,7 @@ el('wf-graph').addEventListener('wheel',event=>{
 el('wf-graph').addEventListener('keydown',event=>{
   if(event.key==='Escape'&&wfPaint){event.preventDefault();wfFinishPaint(true);report('已取消本次绘制，原画布保留。');return;}
   if(wfPaint)return;
+  if(event.key==='Escape'&&wfDrag){event.preventDefault();event.stopPropagation();const item=wfDrag.item;wfFinishDrag(true);if(item)wfFocusCanvasItem();else el('wf-graph').focus();report('已取消本次拖动，原画布保留。');return;}
   if(!workflowEditing||el('wf-fields').disabled||wfDrag)return;
   if(event.key==='Escape'&&wfConnecting){event.preventDefault();wfCancelConnection();drawWorkflowGraph();report('已取消接线，原分支保留。');return;}
   const port=event.target.closest('[data-wf-input],[data-wf-output]'),wire=event.target.closest('[data-wf-wire]');

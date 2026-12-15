@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { tryServeSpaShell } from './web-spa.js';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createLocalBrowserSessions } from './local-browser-sessions.js';
 import type { RemoteComputerWork } from './remote-computer-work.js';
@@ -15,6 +16,7 @@ export function createComputerWorkAccess(work: RemoteComputerWork, links:NativeC
     if(url.pathname!==prefix&&!url.pathname.startsWith(prefix+'/'))return false;
     const send=(status:number,value:unknown)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(value));return true;};
     if(req.headers.host!==host||req.headers.origin&&req.headers.origin!==origin||!['GET','HEAD'].includes(req.method??'')&&req.headers.origin!==origin)return send(403,{error:'Use the original local computer work page.'});
+    if(await tryServeSpaShell(req,res,url))return true;
     if(url.pathname===prefix&&req.method==='GET'){
       const nonce=randomBytes(18).toString('base64url');res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff',
         'Content-Security-Policy':`default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'`});res.end(computerWorkDocument(nonce));return true;

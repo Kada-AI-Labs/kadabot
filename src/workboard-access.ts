@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { workboardPage } from './workboard-page.js';
+import { tryServeSpaShell } from './web-spa.js';
 import { WorkItemError, type WorkItemRun, type WorkItems } from './work-items.js';
 import { createLocalBrowserSessions } from './local-browser-sessions.js';
 import type { ProjectCalendars } from './project-calendars.js';
@@ -27,6 +28,7 @@ export function createWorkboardAccess<T extends WorkItemRun>(items: WorkItems<T>
     };
     if (req.headers.host !== host || req.headers.origin && req.headers.origin !== origin) return send(403, { error: 'Use the local workboard address.' });
     if (path === boardPrefix && req.method === 'GET') {
+      if (await tryServeSpaShell(req, res, url)) return true;
       const nonce = randomBytes(18).toString('base64url');
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer',
         'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'` });

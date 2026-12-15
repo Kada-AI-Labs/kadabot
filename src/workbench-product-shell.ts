@@ -1,5 +1,6 @@
 import { kadaBrandMark, kadaBrandSymbol } from './kada-brand.js';
 import { workspaceIcon, workspaceIcons } from './workspace-shell.js';
+import { brandIcons } from './brand-icons.js';
 
 // Adapted from Amuse AppShell at a71da98873f0 (Apache-2.0); see third_party/Amuse/FRONTEND-SOURCES.json.
 const navigation = (id: string, name: string, icon: string, extra = '') =>
@@ -87,7 +88,7 @@ export function settingsProductRailMarkup(options: { includeBaseIcons?: boolean;
   const baseIcons = options.includeBaseIcons !== false ? workspaceIcons : '';
   const brandSymbol = options.includeBrandSymbol !== false ? kadaBrandSymbol : '';
   const active = options.active ?? 'settings';
-  return `${brandSymbol}${baseIcons}${productRailSymbols}
+  return `${brandSymbol}${baseIcons}${productRailSymbols}${brandIcons}
 <nav class="product-rail" aria-label="Kada 导航">
   <a class="product-profile" id="rail-assistants" href="/workbench?view=settings&amp;panel=assistants" aria-label="我的助手" title="我的助手"${active === 'assistants' ? ' aria-current="page"' : ''}>${kadaBrandMark}</a>
   <div class="product-rail-main">
@@ -120,6 +121,7 @@ export const productMobileLinksMarkup = String.raw`
 
 export const productShellMarkup = String.raw`
 ${kadaBrandSymbol}
+${brandIcons}
 ${productRailSymbols}
 <nav class="product-rail" aria-label="Kada 导航">
   <button type="button" class="product-profile" id="assistant-settings" aria-label="我的助手" title="我的助手">${kadaBrandMark}</button>

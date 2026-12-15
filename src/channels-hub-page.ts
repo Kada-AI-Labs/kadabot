@@ -1,6 +1,8 @@
 import { kadaWebTheme } from './web-theme.js';
 import { settingsSidebarScript, workspaceSettingsStyle } from './workspace-settings.js';
 import { settingsProductRailMarkup } from './workbench-product-shell.js';
+import { workspaceIcon } from './workspace-shell.js';
+import { settingsFormGroup, settingsLinkRow, settingsPageHeader } from './settings-components.js';
 
 // Reuses Kada's Sequoia shell, adapted from Amuse AppShell @ a71da98873f0 (Apache-2.0).
 // Grouped hairline rows and expandable setup guidance follow rakazo@e64d732 (Apache-2.0),
@@ -9,7 +11,7 @@ import { settingsProductRailMarkup } from './workbench-product-shell.js';
 // src/components/PairedPhones.tsx and src/components/SettingsPrimitives.tsx.
 // Device hierarchy and empty state follow Codync@9dae3e2 (Apache-2.0),
 // apps/desktop/src/renderer/views/settings/AuthorizedDevicesSection.tsx.
-// Underline tabs and the KPI strip follow suparagent@f2ae9d0 (Apache-2.0), frontend/components/chat/TeamPanel.tsx.
+// Underline tabs follow suparagent@f2ae9d0 (Apache-2.0), frontend/components/chat/TeamPanel.tsx.
 export const channelsHubPage = String.raw`<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -19,85 +21,73 @@ export const channelsHubPage = String.raw`<!doctype html>
 <style>
 ${kadaWebTheme}
 ${workspaceSettingsStyle}
-.settings-shell .settings-window { min-width: 0; background: var(--inspector-bg, #f7f8fa); }
+.settings-shell .settings-window { min-width: 0; background: var(--inspector-bg); }
 .settings-management .kada-titlebar #workspace { max-width: min(240px, 45vw); }
-.channels-settings { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 14px; font-size: 13.5px; }
-.channels-settings .settings-page-head { gap: 12px; margin: 0; }
-.channels-settings .settings-subtitle { margin-top: 3px; font-size: 12.5px; }
-.channels-settings #refresh { min-height: 31px; padding: 0 11px; border: 1px solid var(--control-line, rgba(15, 23, 42, .14)); border-radius: 8px; background: var(--surface, #fff); font-size: 12.5px; font-weight: 500; }
-.channels-settings #refresh:hover:not(:disabled) { background: var(--panel, #f3f5f8); }
+.channels-settings {     font-size: var(--settings-font-body);line-height:var(--line-body); }
+.channels-settings .settings-subtitle { margin-top: var(--settings-space-1); font-size: var(--settings-font-control);line-height:var(--line-control); }
+.channels-settings #status:not(:empty) { margin: 0; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: var(--settings-font-caption);line-height:var(--line-caption); overflow-wrap: anywhere; }
+.channels-settings #status.error { color: var(--error); }
 
-.channel-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.channel-kpis .c1-surface { padding: 11px 14px; border-radius: 11px; }
-.channel-kpi-label { display: block; color: var(--muted, #556274); font-size: 11.5px; }
-.channel-kpi-value { display: block; margin-top: 2px; font-size: 18px; line-height: 1.25; font-weight: 650; }
-.channel-kpi-value small { color: var(--muted, #556274); font-size: 12px; font-weight: 500; }
-.channels-settings #status:not(:empty) { margin: 0; padding: 8px 12px; border-color: var(--brand-border, rgba(112, 64, 191, .24)); border-radius: 9px; background: var(--brand-soft, rgba(112, 64, 191, .09)); color: var(--brand-ink, #572da6); font-size: 12px; overflow-wrap: anywhere; }
-.channels-settings #status.error { border-color: color-mix(in srgb, var(--error, #b42318) 24%, transparent); background: var(--error-bg, #feecec); color: var(--error, #b42318); }
+#groups { border-radius: var(--settings-radius-card); }
+.channel-tab-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 0 var(--settings-space-2); border-bottom: 1px solid var(--line); }
+.channels-settings [role=tabpanel] { display: flex; flex-direction: column; gap: var(--settings-group-gap); min-width: 0; }
+.channel-tabs { display: flex; gap: var(--settings-space-1); max-width: 100%; overflow-x: auto; margin-bottom: -1px; }
+.channel-tabs button { display: inline-flex; flex: none; align-items: center; gap: var(--settings-space-1); min-height: var(--settings-control-height); padding: 0 var(--settings-space-2); border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--muted); font-weight: 500; white-space: nowrap; }
+.channel-tabs button:hover, .channel-tabs button[aria-selected=true] { color: var(--ink); }
+.channel-tabs button[aria-selected=true] { border-bottom-color: var(--brand); font-weight: 600; }
+.channel-filters { display: flex; flex-wrap: wrap; gap: var(--settings-space-1); margin-inline-start: auto; padding: var(--settings-space-1) 0 var(--settings-space-1); }
+.channel-filters button { min-height: var(--settings-control-height); padding: 0 var(--settings-space-2); border: 1px solid var(--line); border-radius:var(--settings-radius-control); background: var(--surface); color: var(--muted); font-size: var(--settings-font-caption);line-height:var(--line-caption); }
+.channel-filters button:hover { background: var(--panel); }
+.channel-filters button[aria-pressed=true] { border-color: var(--brand-border); background: var(--brand-soft); color: var(--brand-ink); }
 
-#groups { border-radius: 12px; }
-.channel-tab-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 0 10px; padding: 6px 16px 0; border-bottom: 1px solid var(--line); }
-.channel-tabs { display: flex; gap: 4px; max-width: 100%; overflow-x: auto; margin-bottom: -1px; }
-.channel-tabs button { display: inline-flex; flex: none; align-items: center; gap: 6px; min-height: 38px; padding: 0 10px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--muted, #556274); font-weight: 500; white-space: nowrap; }
-.channel-tabs button:hover, .channel-tabs button[aria-selected=true] { color: var(--ink, #17202e); }
-.channel-tabs button[aria-selected=true] { border-bottom-color: var(--brand, #7040bf); font-weight: 600; }
-.channel-filters { display: flex; flex-wrap: wrap; gap: 5px; margin-inline-start: auto; padding: 3px 0 6px; }
-.channel-filters button { min-height: 25px; padding: 0 9px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface, #fff); color: var(--muted, #556274); font-size: 11.5px; }
-.channel-filters button:hover { background: var(--panel, #f3f5f8); }
-.channel-filters button[aria-pressed=true], .channel-tile.ready, .channel-badge.accent { border-color: var(--brand-border, rgba(112, 64, 191, .24)); background: var(--brand-soft, rgba(112, 64, 191, .09)); color: var(--brand-ink, #572da6); }
-
-.channel-group-head { display: flex; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; padding: 9px 16px; border-bottom: 1px solid var(--line); background: var(--inspector-bg, #f7f8fa); color: var(--muted, #556274); font-size: 11.5px; }
-.channel-group-head h3 { margin: 0; color: inherit; font-size: inherit; line-height: inherit; letter-spacing: .02em; }
-.channel-group:not([hidden]) ~ .channel-group:not([hidden]) { border-top: 1px solid var(--line); }
 .channel-entry { margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
-.channel-entry:not([hidden]) ~ .channel-entry:not([hidden]), .device-row + .device-row { border-top: 1px solid var(--line); }
-.channel-entry > summary, .device-row { display: flex; align-items: center; gap: 11px; min-height: 54px; padding: 11px 16px; }
+.channel-entry > summary, .device-row { display: flex; align-items: center;    }
 .channel-entry > summary { margin: 0; border: 0; list-style: none; }
 .channel-entry > summary::-webkit-details-marker { display: none; }
-.channel-entry > summary:hover { background: var(--hover, rgba(15, 23, 42, .036)); }
+.channel-entry > summary:hover { background: var(--hover); }
 .channel-tabs button:focus-visible, .channel-entry > summary:focus-visible, #groups [role=tabpanel]:focus-visible { outline-offset: -2px; }
-.channel-tile { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel, #f3f5f8); color: var(--muted, #556274); font-weight: 650; }
+.channels-settings .workspace-icon { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .channel-icon { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .channel-copy { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.channel-title { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 7px; }
-.channel-title strong { font-size: 13.5px; font-weight: 550; }
-.channel-title .device-id { min-width: 0; font: 600 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-.channel-meta { display: block; margin-top: 1px; color: var(--muted, #556274); font-size: 12px; font-weight: 400; }
-.channel-badge { display: inline-flex; align-items: center; flex: none; gap: 5px; min-height: 19px; padding: 0 7px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel, #f3f5f8); color: var(--muted, #556274); font-size: 11px; font-weight: 550; }
-.channel-badge.mint { border-color: color-mix(in srgb, var(--mint-ink, #0f764b) 20%, transparent); background: var(--mint-bg, #e7f8ef); color: var(--mint-ink, #0f764b); }
-.channel-disclosure { display: flex; align-items: center; flex: none; gap: 6px; color: var(--muted, #556274); font-size: 12px; font-weight: 400; }
+.channel-title { display: flex; align-items: center; flex-wrap: wrap; gap: var(--settings-space-1) var(--settings-space-2); }
+.channel-title strong { font-size: var(--settings-font-body);line-height:var(--line-body); font-weight: 550; }
+.channel-title .device-id { min-width: 0; font:600 var(--font-control)/var(--line-control) var(--mono-font); }
+.channel-meta { display: block; margin-top: var(--settings-space-1); color: var(--muted); font-size: var(--settings-font-caption);line-height:var(--line-caption); font-weight: 400; }
+.channel-badge { display: inline-flex; align-items: center; flex: none; gap: var(--settings-space-1); padding: 0; border: 0; background: transparent; color: var(--muted); font-size: var(--settings-font-caption);line-height:var(--line-caption); font-weight: 450; }
+.channel-badge .c1-dot { display: none; }
+.channel-status { display: inline-flex; align-items: center; gap: var(--settings-space-2); }
+.channel-disclosure { display: flex; align-items: center; flex: none; gap: var(--settings-space-1); color: var(--muted); font-size: var(--settings-font-caption);line-height:var(--line-caption); font-weight: 400; }
 .channel-disclosure .channel-icon { transition: transform .14s ease; }
 .channel-entry[open] .channel-disclosure .channel-icon { transform: rotate(90deg); }
-.channel-hint { display: grid; gap: 7px; padding: 11px 16px 13px 59px; border-top: 1px solid var(--line); background: var(--inspector-bg, #f7f8fa); color: var(--muted, #556274); font-size: 12px; overflow-wrap: anywhere; }
-.channel-hint-line { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 6px; }
-.channel-hint code { min-width: 0; padding: 1px 7px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface, #fff); color: var(--ink, #17202e); font: 11.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-#groups .settings-empty { min-height: 132px; padding: 24px 16px; }
+.channel-hint { display:grid;gap:var(--settings-space-2);padding:14px 0 14px 44px;border-bottom:1px solid var(--line);background:transparent;color:var(--muted);font-size:var(--settings-font-caption);line-height:var(--line-caption);overflow-wrap:anywhere; }
+.channel-hint-line { display: flex; align-items: center; flex-wrap: wrap; gap: var(--settings-space-1) var(--settings-space-1); }
+.channel-hint code { min-width:0;padding:var(--settings-space-1) var(--settings-space-2);border:0;border-radius:var(--settings-radius-control);background:var(--panel);color:var(--ink);font:var(--font-caption)/var(--line-caption) var(--mono-font); }
+.device-row .settings-row-chevron { display: none; }
 
 @media (max-width: 640px) {
-  .channel-kpis { grid-template-columns: minmax(0, 1fr); }
-  .channel-hint { padding-inline-start: 16px; }
-  .channel-tabs button { padding-inline: 7px; }
+  .channel-hint { padding-inline-start: var(--settings-space-4); }
+  .channel-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; overflow: visible; }
+  .channel-tabs button { min-width: 0; gap: var(--settings-space-1); padding-inline: var(--settings-space-1); white-space: normal; }
 }
 @media (prefers-reduced-motion: reduce) {
   .channel-disclosure .channel-icon { transition: none; }
 }
 </style>
+<link rel="icon" href="/workbench/icon.svg">
 </head>
 <body class="kada-desktop kada-controls light-workspace product-ui workspace-settings settings-shell settings-management">${settingsProductRailMarkup({ panel: 'channels', active: 'settings' })}
 <main class="kada-window settings-window">
   <header class="kada-titlebar"><a class="settings-back" href="/workbench?view=settings">← 返回设置</a><h1>消息渠道与设备</h1><p id="workspace"></p></header>
   <div class="settings-content channels-settings">
-    <header class="settings-page-head">
-      <div><h2>消息渠道与设备</h2><p id="channel-overview" class="settings-subtitle" aria-live="polite"></p></div>
-      <button id="refresh" type="button" disabled>刷新</button>
-    </header>
-    <div class="channel-kpis" role="group" aria-label="消息渠道与设备概览">
-      <div class="c1-surface"><span class="channel-kpi-label">已配置渠道</span><strong class="channel-kpi-value"><span id="channel-count">—</span> <small>/ 11</small></strong></div>
-      <div class="c1-surface"><span class="channel-kpi-label">已配对设备</span><strong class="channel-kpi-value" id="device-count">—</strong></div>
-      <div class="c1-surface"><span class="channel-kpi-label">手机远程与语音</span><strong class="channel-kpi-value"><span id="mobile-count">—</span> <small>/ 4</small></strong></div>
+    ${settingsPageHeader({ title: '消息渠道与设备', subtitle: '连接常用消息渠道，查看已配对的设备。' })}
+    <div hidden>
+      <p id="channel-overview" aria-live="polite"></p><span id="channel-count">—</span><span id="device-count">—</span><span id="mobile-count">—</span>
     </div>
     <p id="status" role="status" aria-live="polite">正在读取…</p>
-    <div id="groups" class="c1-surface">
+    <template id="channel-group-template">${settingsFormGroup({ title: '渠道', meta: '<span class="channel-caption"></span>', body: '<div class="channel-rows"></div>' })}</template>
+    <template id="channel-row-template">${settingsLinkRow({ tag: 'summary', label: '渠道', icon: '<span></span>', valueHtml: '', chevron: workspaceIcon('forward') })}</template>
+    <template id="device-row-template">${settingsLinkRow({ tag: 'div', label: '设备', className: 'device-row', icon: '<span></span>', valueHtml: '', chevron: '' })}</template>
+    <div id="groups" class="settings-form-stack">
       <div class="channel-tab-bar">
         <div class="channel-tabs" role="tablist" aria-label="消息渠道与设备">
           <button id="im-tab" type="button" role="tab" aria-controls="im-panel" aria-selected="true">即时通讯 <span class="channel-badge">7</span></button>
@@ -124,9 +114,8 @@ const tabs = [...groups.querySelectorAll('[role="tab"]')];
 const filterBar = field('im-filters');
 const filters = [...filterBar.querySelectorAll('button')];
 const filterEmpty = element('p', '没有符合当前筛选的即时通讯渠道。', 'settings-list-empty');
-const phoneIcon = 'M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM12 17h.01';
 const sessionKey = 'kada-channels-hub-session';
-let token, busy = true, selectedFilter = 'all';
+let token, selectedFilter = 'all';
 function element(tag, text, className) {
   const node = document.createElement(tag);
   if (text !== undefined) node.textContent = text;
@@ -145,12 +134,12 @@ async function request(path, method = 'GET', value) {
   return result;
 }
 function section(panel, title, caption) {
-  const group = element('section', undefined, 'channel-group');
-  const head = element('div', undefined, 'channel-group-head');
-  head.append(element('h3', title), element('span', caption));
-  group.append(head);
+  const group = field('channel-group-template').content.firstElementChild.cloneNode(true);
+  group.classList.add('channel-group');
+  group.querySelector('h3').textContent = title;
+  group.querySelector('.channel-caption').textContent = caption;
   panel.append(group);
-  return group;
+  return group.querySelector('.channel-rows');
 }
 function svgIcon(pathData) {
   const namespace = 'http://www.w3.org/2000/svg';
@@ -173,29 +162,30 @@ function badge(label, tone, state) {
   }
   return badge;
 }
-function fillRow(row, mark, name, meta, ready, ...badges) {
-  const tile = element('span', undefined, ready ? 'channel-tile ready' : 'channel-tile');
-  tile.setAttribute('aria-hidden', 'true');
-  if (typeof mark === 'string') tile.textContent = mark;
-  else tile.append(mark);
+function fillRow(row, mark, name, meta, ...badges) {
+  const tile = brandIcon(mark);
   const title = element('span', undefined, 'channel-title');
-  title.append(name, ...badges);
-  const copy = element('span', undefined, 'channel-copy');
-  copy.append(title, element('span', meta, 'channel-meta'));
-  row.append(tile, copy);
+  title.append(name);
+  const copy = row.querySelector('.c1-row-copy');
+  copy.classList.add('channel-copy');
+  copy.replaceChildren(title, element('span', meta, 'channel-meta'));
+  row.querySelector('.settings-row-icon').replaceChildren(tile);
+  const value = row.querySelector('.settings-row-value');
+  value.classList.add('channel-status');
+  value.replaceChildren(...badges);
 }
 function channelRow({ key, mark, name, configured, meta, configKey, guidance, envVars = [], open }) {
   const item = element('details', undefined, 'channel-entry');
   item.dataset.channel = key;
   item.dataset.configured = String(configured);
   item.open = open;
-  const row = element('summary');
-  const statusBadge = configured ? badge('已载入配置', 'mint', 'ready') : badge('未配置', '', 'idle');
-  fillRow(row, mark, element('strong', name), meta, configured, statusBadge);
+  const row = field('channel-row-template').content.firstElementChild.cloneNode(true);
+  const statusBadge = configured ? badge('已配置', 'mint', 'ready') : badge('未配置', '', 'idle');
+  fillRow(row, mark, element('strong', name), meta, statusBadge);
   const disclosure = element('span', undefined, 'channel-disclosure');
   const toggleLabel = element('span', open ? '收起' : '配置指引');
   disclosure.append(toggleLabel, svgIcon('m9 18 6-6-6-6'));
-  row.append(disclosure);
+  row.querySelector('.settings-row-chevron').replaceChildren(disclosure);
   item.addEventListener('toggle', () => { toggleLabel.textContent = item.open ? '收起' : '配置指引'; });
 
   const hint = element('div', undefined, 'channel-hint');
@@ -265,15 +255,15 @@ function render(state) {
   devicesPanel.replaceChildren();
 
   const domesticChannels = [
-    ['feishu', '飞', '填写 appId、userId、secretEnv、pairingTokenEnv。可选 groups 与 privateChats。'],
-    ['dingtalk', '钉', '填写 appId、userId、secretEnv、pairingTokenEnv。可选 groups 与 privateChats。'],
-    ['wecom', '企', '填写 appId、userId、secretEnv、pairingTokenEnv。可选 groups 与 privateChats。'],
+    ['feishu', 'feishu', '填写 appId、userId、secretEnv、pairingTokenEnv。可选 groups 与 privateChats。'],
+    ['dingtalk', 'dingtalk', '填写 appId、userId、secretEnv、pairingTokenEnv。可选 groups 与 privateChats。'],
+    ['wecom', 'wecom', '填写 appId、userId、secretEnv、pairingTokenEnv。可选 groups 与 privateChats。'],
   ];
   const internationalChannels = [
-    ['telegram', 'T', '填写 userId、botTokenEnv、pairingTokenEnv。'],
-    ['discord', 'D', '填写 userId、botTokenEnv、pairingTokenEnv。'],
-    ['slack', 'S', '填写 userId、appTokenEnv、botTokenEnv、pairingTokenEnv。'],
-    ['teams', 'M', '填写 clientId、tenantId、userId、clientSecretEnv、pairingTokenEnv。'],
+    ['telegram', 'telegram', '填写 userId、botTokenEnv、pairingTokenEnv。'],
+    ['discord', 'discord', '填写 userId、botTokenEnv、pairingTokenEnv。'],
+    ['slack', 'slack', '填写 userId、appTokenEnv、botTokenEnv、pairingTokenEnv。'],
+    ['teams', 'teams', '填写 clientId、tenantId、userId、clientSecretEnv、pairingTokenEnv。'],
   ];
   const { remoteWeb, nativeMobile, realtimeVoice, voiceNotes, devices } = state;
   const mobileActive = [remoteWeb, nativeMobile, realtimeVoice, voiceNotes].filter(channel => channel.configured).length;
@@ -294,7 +284,7 @@ function render(state) {
   for (const [group, channels] of imGroups) {
     for (const [key, mark, guidance] of channels) {
       const channel = state[key];
-      let meta = 'config.json → ' + channel.configKey;
+      let meta = '连接后可接收和回复消息';
       if (channel.configured) {
         meta = 'groupCount' in channel
           ? channel.groupCount + ' 个群聊 · ' + channel.privateChatCount + ' 个专属会话'
@@ -308,42 +298,35 @@ function render(state) {
 
   const mobile = section(mobilePanel, '手机远程与实时语音', '4 项接入能力');
   mobile.append(
-    channelRow({ key: 'remoteWeb', mark: svgIcon('M7 17 17 7M7 7h10v10'), name: '手机 Web 远程入口', configured: remoteWeb.configured,
-      meta: remoteWeb.configured ? remoteWeb.origin + ' · 推送' + (remoteWeb.pushEnabled ? '已开启' : '未开启') : 'config.json → remoteOrigin',
+    channelRow({ key: 'remoteWeb', mark: 'remote', name: '手机 Web 远程入口', configured: remoteWeb.configured,
+      meta: remoteWeb.configured ? remoteWeb.origin + ' · 推送' + (remoteWeb.pushEnabled ? '已开启' : '未开启') : '连接手机后可远程访问工作台',
       configKey: 'remoteOrigin', guidance: '填写 HTTPS 来源，可选 remotePush。通过 Kada 的设备配对流程授权手机访问。', open: openRows.has('remoteWeb') }),
-    channelRow({ key: 'nativeMobile', mark: svgIcon(phoneIcon), name: '原生移动端', configured: nativeMobile.configured,
-      meta: nativeMobile.name || 'config.json → nativeMobile', configKey: 'nativeMobile.name',
+    channelRow({ key: 'nativeMobile', mark: 'phone', name: '原生移动端', configured: nativeMobile.configured,
+      meta: nativeMobile.name || '连接手机 App，接收消息与通知', configKey: 'nativeMobile.name',
       guidance: '可选 discovery、relayOrigin、relayTokenEnv、pushRelayOrigin。使用中继时，将密钥存入 relayTokenEnv 指向的环境变量。', open: openRows.has('nativeMobile') }),
-    channelRow({ key: 'realtimeVoice', mark: svgIcon('M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM19 10v2a7 7 0 0 1-14 0v-2M12 19v3'),
+    channelRow({ key: 'realtimeVoice', mark: 'voice',
       name: '实时语音通话', configured: realtimeVoice.configured,
-      meta: realtimeVoice.configured ? [realtimeVoice.provider === 'gemini' ? 'Gemini' : 'OpenAI', realtimeVoice.model, realtimeVoice.voice].join(' · ') : 'config.json → realtimeVoice',
+      meta: realtimeVoice.configured ? [realtimeVoice.provider === 'gemini' ? 'Gemini' : 'OpenAI', realtimeVoice.model, realtimeVoice.voice].join(' · ') : '配置后可与助手实时通话',
       configKey: 'realtimeVoice', guidance: '配置 provider、tokenEnv、model、voice、transcribeModel。', envVars: realtimeVoice.envVars, open: openRows.has('realtimeVoice') }),
-    channelRow({ key: 'voiceNotes', mark: svgIcon('M4 12h2M9 7v10M14 5v14M19 9v6'), name: '语音转写', configured: voiceNotes.configured,
-      meta: '环境变量 SILICONFLOW_API_KEY', guidance: '设置环境变量后，即可在支持语音消息的已配对渠道中使用，无需单独配置 config.json。',
+    channelRow({ key: 'voiceNotes', mark: 'transcript', name: '语音转写', configured: voiceNotes.configured,
+      meta: '将收到的语音消息转为文字', guidance: '设置环境变量后，即可在支持语音消息的已配对渠道中使用，无需单独配置 config.json。',
       envVars: ['SILICONFLOW_API_KEY'], open: openRows.has('voiceNotes') }),
   );
 
   const paired = section(devicesPanel, '已配对设备', deviceCount + ' 台设备');
   if (!devices.length) {
-    const empty = element('div', undefined, 'settings-empty');
-    empty.append(element('strong', '暂无配对设备'), element('p', '从 Kada 的设备配对入口连接。'));
+    const empty = settingsEmptyState('暂无配对设备', '从 Kada 的设备配对入口连接。');
     paired.append(empty);
   }
   for (const device of devices) {
-    const row = element('div', undefined, 'device-row');
+    const row = field('device-row-template').content.firstElementChild.cloneNode(true);
     const assistantBadge = device.hasAssistantChat ? badge('已关联助手', 'accent') : badge('尚未关联助手');
-    fillRow(row, svgIcon(phoneIcon), element('strong', device.deviceId, 'device-id'), '账户：' + device.accountId, true, badge('已配对', 'mint', 'ready'), assistantBadge);
+    fillRow(row, 'devices', element('strong', device.deviceId, 'device-id'), '账户：' + device.accountId, badge('已配对', 'mint', 'ready'), assistantBadge);
     paired.append(row);
   }
 }
 async function refresh() { render(await request('state')); }
-field('refresh').addEventListener('click', async () => {
-  if (busy) return;
-  busy = true; field('refresh').disabled = true; status.classList.remove('error'); status.textContent = '正在刷新…';
-  try { await refresh(); status.textContent = '状态已刷新。'; }
-  catch (error) { status.classList.add('error'); status.textContent = error.message; }
-  finally { busy = false; field('refresh').disabled = false; }
-});
+
 async function open() {
   const ticket = location.hash.slice(1);
   if (ticket) { history.replaceState(null, '', location.pathname); token = (await request('session', 'POST', { ticket })).token; sessionStorage.setItem(sessionKey, token); }
@@ -351,7 +334,7 @@ async function open() {
   if (!token) throw new Error('请从 Kada 设置打开消息渠道与设备。');
   await refresh(); status.textContent = '';
 }
-open().catch(error => { status.classList.add('error'); status.textContent = error.message; }).finally(() => { busy = false; field('refresh').disabled = false; });
+open().catch(error => { status.classList.add('error'); status.textContent = error.message; });
 </script>
 </body>
 </html>`;

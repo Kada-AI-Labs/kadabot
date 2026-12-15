@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { createServer } from 'node:net';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -144,6 +144,31 @@ test('C02 model switching, scoped phone pairing and durable reminders work throu
   } finally { await server.close(); await f.close(); }
 });
 
+test('marking a conversation read only opens its own status and preserves the original read time', async t => {
+  const f = await scriptedFixture(() => fauxAssistantMessage(fauxToolCall('task_submit',
+    { summary: 'Done', artifacts: [] }), { stopReason: 'toolUse' }));
+  t.after(() => f.close());
+  const a = await f.runtime.create('first task'), b = await f.runtime.create('other task');
+  for (const task of [a, b]) await until(() => f.runtime.status(task.id), row => row.status === 'completed');
+  const spy = t.mock.method(f.runtime, 'metadata');
+  const context = t.mock.method(f.runtime['active'].get(a.id)!.root, 'context');
+  await f.runtime.readTaskNotifications(a.id);
+  assert.deepEqual([...new Set(spy.mock.calls.map(call => call.arguments[0]))], [a.id]);
+  assert.equal(context.mock.callCount(), 0);
+  const path = join(f.settings.dataDir, 'notifications.json');
+  const before = await stat(path, { bigint: true });
+  const first = await f.runtime.notifications();
+  assert.ok(first.find(row => row.taskId === a.id)?.readAt);
+  assert.equal(first.find(row => row.taskId === b.id)?.readAt, null);
+  await f.runtime.readTaskNotifications(a.id);
+  const after = await stat(path, { bigint: true });
+  assert.equal(after.mtimeNs, before.mtimeNs);
+  assert.equal(after.ino, before.ino);
+  assert.deepEqual(await f.runtime.notifications(), first);
+  await Promise.all([a, b].map(task => f.runtime.readTaskNotifications(task.id)));
+  assert.ok((await f.runtime.notifications()).every(row => row.readAt !== null));
+});
+
 test('R03 repeated routine deliveries notify only when the verified output changes', async () => {
   const f = await scriptedFixture(() => fauxAssistantMessage(fauxToolCall('task_submit',{summary:'Project summary',artifacts:['summary.txt']}),{stopReason:'toolUse'}));
   try {
@@ -153,7 +178,9 @@ test('R03 repeated routine deliveries notify only when the verified output chang
       return until(() => f.runtime.status(task.id),status => status.status === 'completed');
     };
     await run('2026-11-23T12:00:00.000Z');
-    await run('2026-11-24T12:00:00.000Z');
+    const repeated = await run('2026-11-24T12:00:00.000Z');
+    await f.runtime.readTaskNotifications(repeated.id);
+    assert.equal((await f.runtime.notifications()).find(event => event.event === 'completed')?.readAt, null);
     assert.equal((await f.runtime.notifications()).filter(event => event.event === 'completed').length,1);
     await writeFile(join(f.workspace,'summary.txt'),'new work');
     await run('2026-11-25T12:00:00.000Z');

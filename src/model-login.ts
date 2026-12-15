@@ -3,6 +3,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import type { AuthEvent, AuthPrompt, AuthType, CredentialInfo, Models } from "@earendil-works/pi-ai";
 import { CredentialSynchronizationError, SettingsManager } from "@earendil-works/pi-coding-agent";
 import { modelLoginPage } from "./model-login-page.js";
+import { tryServeSpaShell } from './web-spa.js';
 
 // Pots BotLogins AuthInteraction, short-lived browser ownership and literalKey; no provider auth copied.
 // Fixed source/license: third_party/Pots/MODEL-LOGIN-SOURCES.json.
@@ -101,6 +102,7 @@ export function createModelLoginAccess(
       return send(403, { error: "Use the original model sign-in address." });
     }
     if (request.method === "GET" && url.pathname === "/remote/model-login") {
+      if (await tryServeSpaShell(request, response, new URL(url.pathname + url.search, origin.origin))) return true;
       const nonce = randomBytes(18).toString("base64url");
       response.writeHead(200, {
         "Content-Type": "text/html; charset=utf-8",

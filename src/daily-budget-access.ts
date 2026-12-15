@@ -3,6 +3,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import type { DailyBudget } from "./daily-budget.js";
 import { createLocalBrowserSessions } from "./local-browser-sessions.js";
 import { dailyBudgetPage } from './daily-budget-page.js';
+import { tryServeSpaShell } from './web-spa.js';
 
 /** Owner-only account-wide budget; project workbench tickets never inherit this permission. */
 export function createDailyBudgetAccess(
@@ -31,6 +32,7 @@ export function createDailyBudgetAccess(
       return send(403, { error: "Use the original owner budget page." });
     }
     if (req.method === "GET" && url.pathname === "/daily-budget") {
+      if (await tryServeSpaShell(req, res, url)) return true;
       const nonce = randomBytes(18).toString("base64url");
       res.writeHead(200, {
         "Content-Type": "text/html; charset=utf-8",

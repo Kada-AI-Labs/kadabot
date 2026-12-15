@@ -5,6 +5,7 @@ import { createLocalBrowserSessions } from './local-browser-sessions.js';
 import { projectMcpPage } from './project-mcp-page.js';
 import { calendarOptionsTool, type ProjectCalendars } from './project-calendars.js';
 import type { ProjectGmail } from './project-gmail.js';
+import { tryServeSpaShell } from './web-spa.js';
 
 const prefix = '/project-mcp';
 
@@ -24,6 +25,7 @@ export function createProjectMcpAccess(mcp: McpTools, apps: { gmail: ProjectGmai
     };
     if (req.headers.host !== host || req.headers.origin && req.headers.origin !== origin) return send(403, { error: 'Use the local project tools address.' });
     if (path === prefix && req.method === 'GET') {
+      if (await tryServeSpaShell(req, res, url)) return true;
       const nonce = randomBytes(18).toString('base64url');
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer',
         'X-Content-Type-Options': 'nosniff',

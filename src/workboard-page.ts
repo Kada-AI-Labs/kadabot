@@ -29,7 +29,8 @@ export const workboardPage = String.raw`<!doctype html>
     <symbol id="i-board-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
     <symbol id="i-board-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/></symbol>
   </svg>
-  <template id="empty-board"><div class="board-empty"><span>${workspaceIcon('checklist')}</span><p>还没有任务</p><small>新建任务后，可以交给助手准备执行方案。</small><button type="button" class="primary" data-create-task>新建任务</button></div></template>
+  <template id="empty-board"><div class="board-empty"><span class="board-empty-symbol" aria-hidden="true">${workspaceIcon('checklist')}</span><div class="board-empty-copy"><h2>还没有任务</h2><p>记下要做的事，再交给助手准备执行方案。</p></div><button type="button" class="action quiet board-empty-action" data-create-task>${workspaceIcon('add')}<span>新建任务</span></button></div></template>
+  <template id="board-search-icon">${workspaceIcon('search')}</template>
   <template id="open-icon">${workspaceIcon('open')}</template>
   <template id="parked-icon">${workspaceIcon('parked')}</template>
   <template id="done-icon">${workspaceIcon('done')}</template>
@@ -39,12 +40,13 @@ export const workboardPage = String.raw`<!doctype html>
     ${workboardProductRailMarkup}
     ${workspaceSidebar(true, productMobileLinksMarkup)}
     <main class="board-main">
-      <header class="workspace-toolbar board-toolbar">
+      <header class="board-heading">
         <div class="board-identity">
-          <button id="toggle" class="workspace-icon-button" type="button" aria-label="切换侧栏" aria-controls="sidebar" aria-expanded="true"><svg class="workspace-icon board-pane-icon" aria-hidden="true"><use href="#i-pane"/></svg><svg class="workspace-icon board-menu-icon" aria-hidden="true"><use href="#i-board-menu"/></svg></button>
-          <h1>我的任务</h1><span class="board-project-pill">${workspaceIcon('folder')}<span id="project"></span></span>
+          <button id="toggle" class="workspace-icon-button" type="button" aria-label="切换侧栏" aria-controls="sidebar" aria-expanded="true" hidden><svg class="workspace-icon board-pane-icon" aria-hidden="true"><use href="#i-pane"/></svg><svg class="workspace-icon board-menu-icon" aria-hidden="true"><use href="#i-board-menu"/></svg></button>
+          <h1>我的任务</h1><p>把要做的事交给 Kada，随时回来查看进展。</p>
+          <span class="board-project-pill" hidden><span id="project"></span></span>
         </div>
-        <div id="toolbar" hidden>
+        <div id="toolbar" class="workspace-toolbar board-toolbar" hidden>
           <div class="board-view" role="group" aria-label="看板视图">
             <button id="items-view" type="button" aria-pressed="true" aria-controls="board">工作项</button>
             <button id="deadlines" type="button" aria-pressed="false" aria-controls="board">日历</button>
@@ -55,8 +57,7 @@ export const workboardPage = String.raw`<!doctype html>
           </div>
         </div>
       </header>
-      <div class="board-heading"><div><h2>我的任务</h2><p>把要做的事交给 Kada，随时回来查看进展。</p></div></div>
-      <div class="board-tools">
+      <div class="board-tools" id="board-tools" hidden>
         <nav class="board-filters" aria-label="任务筛选" id="task-filters">
           <button type="button" data-filter="all" aria-pressed="true">全部<small id="filter-all">0</small></button>
           <button type="button" data-filter="open" aria-pressed="false">待办<small id="filter-open">0</small></button>
@@ -107,9 +108,8 @@ export const workboardPage = String.raw`<!doctype html>
     </dialog>
   </div>
   <div id="board-menu" class="workspace-popover" popover role="group" aria-label="看板操作">
-    <button id="menu-add-item" type="button">${workspaceIcon('add')}新建工作项</button>
+    <button id="menu-add-item" type="button" hidden>${workspaceIcon('add')}新建工作项</button>
     <button id="add-column" type="button">添加分组</button>
-    <button id="refresh" type="button">刷新看板</button>
     <div id="group-options"></div>
   </div>
   <script nonce="__BOARD_NONCE__">
@@ -141,6 +141,16 @@ export const workboardPage = String.raw`<!doctype html>
     node.type = 'button';
     node.addEventListener('click', onClick);
     return node;
+  }
+  function boardEmpty(title, description, icon) {
+    const state = element(panel, 'div', undefined, 'board-empty');
+    const symbol = element(state, 'span', undefined, 'board-empty-symbol');
+    symbol.setAttribute('aria-hidden', 'true');
+    symbol.append(get(icon).content.cloneNode(true));
+    const copy = element(state, 'div', undefined, 'board-empty-copy');
+    element(copy, 'h2', title);
+    element(copy, 'p', description);
+    return state;
   }
   function setStatus(text, error = false) {
     get('status').textContent = text;
@@ -205,7 +215,7 @@ export const workboardPage = String.raw`<!doctype html>
   async function save(action, result, closeDialog = true) {
     if (busy) return;
     if (pendingSave) {
-      const message = pendingSave.applied ? '上次保存已完成，请先重新读取看板。' : '请先确认上次保存结果，再继续编辑。';
+      const message = pendingSave.applied ? '上次保存已完成，请先确认保存结果。' : '请先确认上次保存结果，再继续编辑。';
       setStatus(message, true);
       if (editor.open) get('editor-error').textContent = message;
       syncSaveRecovery();
@@ -216,6 +226,7 @@ export const workboardPage = String.raw`<!doctype html>
   }
   function syncSaveRecovery() {
     fields.inert = busy || Boolean(pendingSave);
+    for (const control of [get('add-item'), get('menu-add-item'), get('add-column'), ...panel.querySelectorAll('[data-create-task]')]) control.disabled = launching || busy || Boolean(pendingSave || launchIntent);
     get('editor-saving').hidden = !busy;
     get('prepare-item').disabled = launching || busy || Boolean(pendingSave || launchIntent);
     get('edit-item').disabled = launching || busy || Boolean(pendingSave || launchIntent);
@@ -226,14 +237,14 @@ export const workboardPage = String.raw`<!doctype html>
       const control = get(id);
       control.hidden = !pendingSave;
       control.disabled = busy;
-      control.textContent = pendingSave?.applied ? '重新读取看板' : '确认保存结果';
+      control.textContent = '确认保存结果';
     }
   }
   async function performSave(intent) {
     if (busy) return;
     busy = true;
     syncSaveRecovery();
-    setStatus(intent.applied ? '正在重新读取看板' : '正在保存');
+    setStatus(intent.applied ? '正在确认保存结果' : '正在保存');
     get('editor-error').textContent = '';
     try {
       if (!intent.applied) {
@@ -246,7 +257,7 @@ export const workboardPage = String.raw`<!doctype html>
       setStatus(intent.result);
     } catch (error) {
       if (!intent.applied && error.status) pendingSave = undefined;
-      const message = intent.applied ? intent.result + '，但未能重新读取看板。请重新读取。'
+      const message = intent.applied ? intent.result + '，但看板状态尚未确认。请确认保存结果。'
         : pendingSave ? '尚未收到保存结果。请确认刚才提交的内容，当前输入已保留。' : error.message;
       setStatus(message, true);
       if (editor.open) get('editor-error').textContent = message;
@@ -630,8 +641,9 @@ export const workboardPage = String.raw`<!doctype html>
     entries.sort((a, b) => a.day.localeCompare(b.day) || a.time.localeCompare(b.time) || a.title.localeCompare(b.title));
     const empty = panel.querySelector('.empty');
     if (!entries.length) {
-      const message = empty ?? element(panel, 'p', undefined, 'empty');
-      message.textContent = externalCalendar?.configured ? '本月没有截止时间或外部日程' : '本月没有设定截止时间的工作项';
+      const message = empty ?? boardEmpty('本月没有日程', '', 'calendar-icon');
+      message.classList.add('empty');
+      message.querySelector('.board-empty-copy p').textContent = externalCalendar?.configured ? '本月没有截止时间或外部日程。可以切换月份查看。' : '给任务设定截止时间后，会显示在这里。';
       return;
     }
     empty?.remove();
@@ -703,18 +715,27 @@ export const workboardPage = String.raw`<!doctype html>
     for (const column of board.columns) for (const item of column.items) { counts.all++; counts[item.status]++; }
     for (const key of Object.keys(counts)) get('filter-' + key).textContent = counts[key];
     for (const control of get('task-filters').querySelectorAll('[data-filter]')) control.setAttribute('aria-pressed', String(control.dataset.filter === taskFilter));
+    const filtered = taskFilter !== 'all' || Boolean(query);
+    const emptyCollection = !counts.all && !filtered;
     const empty = !viewingDeadlines && !board.columns.some(column => column.items.some(visible));
     panel.classList.toggle('empty-board', empty);
+    get('board-tools').hidden = viewingDeadlines || emptyCollection;
+    get('add-item').hidden = !viewingDeadlines && emptyCollection;
+    get('items-view').hidden = !viewingDeadlines && emptyCollection;
+    get('toolbar').dataset.empty = String(!viewingDeadlines && emptyCollection);
     get('deadline-controls').hidden = !viewingDeadlines;
     get('calendar-status').hidden = !viewingDeadlines;
     get('items-view').setAttribute('aria-pressed', String(!viewingDeadlines));
     get('deadlines').setAttribute('aria-pressed', String(viewingDeadlines));
     if (viewingDeadlines) { renderDeadlines(); renderDetail(); return; }
     if (empty) {
-      if (counts.all) {
-        const state = element(panel, 'div', undefined, 'board-empty');
-        element(state, 'p', query ? '没有找到“' + get('task-search').value.trim() + '”相关的任务。' : '当前状态下没有任务。');
-        button(state, '清除筛选', () => { taskFilter = 'all'; get('task-search').value = ''; render(); get('task-search').focus(); }, 'quiet');
+      if (filtered) {
+        const state = boardEmpty('没有匹配的任务', query ? '没有找到“' + get('task-search').value.trim() + '”相关的任务。' : '当前状态下没有任务，试试其他筛选。', 'board-search-icon');
+        button(state, '清除筛选', () => {
+          taskFilter = 'all'; get('task-search').value = ''; render();
+          if (!get('board-tools').hidden) get('task-search').focus();
+          else panel.querySelector('[data-create-task]').focus();
+        }, 'quiet board-empty-action');
       } else {
         panel.append(get('empty-board').content.cloneNode(true));
         panel.querySelector('[data-create-task]')?.addEventListener('click', () => itemEditor());
@@ -865,11 +886,6 @@ export const workboardPage = String.raw`<!doctype html>
   get('deadline-prev').addEventListener('click', () => shiftMonth(-1));
   get('deadline-today').addEventListener('click', () => { agendaMonth = new Date(); void loadCalendar(); });
   get('deadline-next').addEventListener('click', () => shiftMonth(1));
-  get('refresh').addEventListener('click', async () => {
-    boardMenu.hidePopover();
-    await save(async () => {}, '已刷新', false);
-    if (viewingDeadlines) await loadCalendar();
-  });
   get('close-editor').addEventListener('click', () => { if (!busy) editor.close(); });
   editor.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
   for (const id of ['save-retry', 'editor-save-retry']) get(id).addEventListener('click', () => {
@@ -925,9 +941,7 @@ export const workboardPage = String.raw`<!doctype html>
     get('return-workbench').hidden = false;
     setStatus(error.message, true);
     panel.replaceChildren();
-    const state = element(panel, 'div', undefined, 'board-empty');
-    element(state, 'p', '任务暂时无法加载。');
-    button(state, '重新读取', () => location.reload(), 'quiet');
+    boardEmpty('暂时无法加载任务', '请从工作台重新进入项目看板。', 'open-icon');
   });
   </script>
 </body>

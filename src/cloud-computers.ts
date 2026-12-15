@@ -1,11 +1,13 @@
 // Original Boat receipts and native E2B ID-first integration; source/license boundaries: third_party/E2BDesktop/SOURCES.json.
 import { createHash,randomUUID } from 'node:crypto';
 import { join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { BoatError,boatAccountSchema } from './ports/boat-provider.js';
 import { E2BError } from './ports/e2b-provider.js';
-import { createCloudProvider,cloudMachineId,cloudMachineSchema,cloudMachineReady,cloudMachineStopped,type CloudProvider,type CloudProviderConfig,type CloudMachine } from './ports/cloud-provider.js';
+import { createCloudProvider,cloudProviderSchema,cloudMachineId,cloudMachineSchema,cloudMachineReady,cloudMachineStopped,type CloudProvider,type CloudProviderConfig,type CloudMachine } from './ports/cloud-provider.js';
+import { CredentialProtection,type ProtectedCredentialFile } from './credential-protection.js';
 import { runBoatDesktopTool,boatDesktopCommand,boatDesktopBudgetMs,boatWorkspaceTools } from './ports/boat-desktop-commands.js';
 import { boatWorkSchema,boatWorkPending,boatWorkResult,boatCommandResultSchema,type BoatWork } from './ports/boat-desktop-work.js';
 import { readBoatCommand,startBoatCommand } from './ports/boat-desktop-processes.js';
@@ -56,14 +58,132 @@ export type CloudViewerTarget={workspace:string;provider:string;machineId:string
 const hash=(value:unknown)=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 export class CloudComputerError extends Error{constructor(readonly status:number,message:string){super(message);}}
 
+const providerToken=z.string().min(1).max(8192).regex(/^[\x21-\x7e]+$/);
+const connectInput=z.object({
+  id:providerId.optional(),provider:z.enum(['e2b','boat']).optional(),
+  name:z.string().trim().min(1).max(80).regex(/^[^\x00-\x1f\x7f]+$/).optional(),
+  api:z.string().max(2048).regex(/^https?:\/\/[^\s\\?#]+$/i).optional(),
+  domain:z.string().optional(),template:z.string().optional(),apiKey:providerToken,
+}).strict();
+const localEntry=z.object({source:z.enum(['local','config']),config:cloudProviderSchema,apiKey:providerToken}).strict();
+const localProviders=z.object({version:z.literal(1),entries:z.array(localEntry)}).strict();
+type LocalEntry=z.output<typeof localEntry>;
+const providerDefaults={
+  e2b:{name:'E2B',tokenEnv:'E2B_API_KEY'},
+  boat:{name:'Boat',tokenEnv:'BOAT_API_TOKEN'},
+};
+
 export class CloudComputers{
   private readonly file:string;private readonly changes=new SerialQueue();private readonly abort=new AbortController();
   private readonly desktops=new Map<string,Awaited<ReturnType<typeof createBoatDesktop>>>();
   private readonly running=new Set<Promise<unknown>>();
-  constructor(private readonly dataDir:string,private readonly providers:readonly CloudProviderConfig[],private readonly options:{fetch?:typeof fetch;busy?:(provider:string,workspace:string)=>boolean;desktopChanged?:(profile:string,bridge:ComputerBridge|undefined)=>void}={}){this.file=join(dataDir,'cloud-computers.json');}
-  private async load(create=true):Promise<Store>{const raw=await readJson<unknown>(this.file).catch(error=>{if((error as NodeJS.ErrnoException).code!=='ENOENT')throw error;});if(raw===undefined){const value:Store={version:1,installationId:randomUUID(),revision:1,resources:[],operations:[],work:[],recoveries:[],viewers:[]};if(create)await atomicJson(this.file,value);return value;}const parsed=storeSchema.safeParse(raw);if(!parsed.success)throw new CloudComputerError(409,'The original cloud computer records are invalid; preserve and restore them.');return parsed.data;}
+  private readonly providerFile:string;
+  private readonly protection:CredentialProtection;
+  private local=new Map<string,LocalEntry>();
+  private providersLoaded=false;
+  constructor(private readonly dataDir:string,private readonly configProviders:readonly CloudProviderConfig[],private readonly options:{fetch?:typeof fetch;busy?:(provider:string,workspace:string)=>boolean;desktopChanged?:(profile:string,bridge:ComputerBridge|undefined)=>void}={}){
+    this.file=join(dataDir,'cloud-computers.json');
+    this.providerFile=join(dataDir,'cloud-providers.json');
+    this.protection=new CredentialProtection(dataDir,'kada/cloud-computer-providers/v1');
+  }
+  // Called inside changes. Only a missing envelope is an empty store. Never overwrite a key we couldn't open.
+  private async ensureProvidersLoaded(){
+    if(this.providersLoaded)return this.local;
+    try{
+      const file=await readJson<ProtectedCredentialFile>(this.providerFile).catch(error=>{
+        if((error as NodeJS.ErrnoException).code!=='ENOENT')throw error;
+      });
+      const entries=file===undefined?[]:localProviders.parse(JSON.parse(await this.protection.open(file))).entries;
+      const local=new Map(entries.map(entry=>[entry.config.id,entry]));
+      if(local.size!==entries.length)throw new Error('Duplicate cloud provider.');
+      this.local=local;
+      this.providersLoaded=true;
+      return local;
+    }catch{throw new CloudComputerError(409,'无法解密或读取本机云电脑连接，请使用原系统账户恢复凭据。');}
+  }
+  private async saveProviders(next:Map<string,LocalEntry>){
+    try{
+      const sealed=await this.protection.seal(JSON.stringify({version:1,entries:[...next.values()]}));
+      await atomicJson(this.providerFile,sealed);
+    }catch{throw new CloudComputerError(500,'无法加密保存云电脑连接，请检查本机凭据和目录权限。');}
+    this.local=next;
+  }
+  private get providers(){
+    const providers=[...this.configProviders];
+    for(const entry of this.local.values()){
+      if(entry.source==='local'&&!this.configProviders.some(row=>row.id===entry.config.id))providers.push(entry.config);
+    }
+    return providers;
+  }
+  private configured(id:string){return this.configProviders.find(row=>row.id===id);}
+  private credential(config:CloudProviderConfig){
+    const configured=this.configured(config.id);
+    const entry=this.local.get(config.id);
+    // A UI-defined endpoint can never receive a process secret. Bind fallback keys to the original config.
+    const source=configured?'config':'local';
+    const local=entry?.source===source&&isDeepStrictEqual(entry.config,config)?entry.apiKey:undefined;
+    const env=configured&&process.env[configured.tokenEnv];
+    return {source,token:env||local,credentialSource:env?'env':local?'local':'none',hasLocalCredential:!!local} as const;
+  }
+  private publicProvider(config:CloudProviderConfig){
+    const {token,...info}=this.credential(config);
+    const {id,name,provider,api,tokenEnv}=config;
+    return {id,name,provider,api,tokenEnv,...(config.provider==='e2b'?{domain:config.domain,template:config.template}:{}),
+      ...info,credentialAvailable:providerToken.safeParse(token).success};
+  }
+  connectProvider(raw:unknown){
+    return this.changes.run(async()=>{
+      const input=connectInput.safeParse(raw);
+      if(!input.success)throw new CloudComputerError(400,'请检查连接名称、API 地址和密钥。密钥应为 1–8192 个不含空格的可打印 ASCII 字符。');
+      const {apiKey,id:requested,provider:kind,...fields}=input.data;
+      const id=requested??kind;
+      if(!id)throw new CloudComputerError(400,'请选择云电脑服务。');
+      const local=await this.ensureProvidersLoaded();
+      const existing=this.providers.find(row=>row.id===id);
+      const provider=kind??existing?.provider;
+      if(!provider)throw new CloudComputerError(400,'请选择云电脑服务。');
+      if(existing&&existing.provider!==provider)throw new CloudComputerError(409,'此连接名称已用于其他云电脑服务。');
+      const parsed=cloudProviderSchema.safeParse({...providerDefaults[provider],...existing,id,provider,...fields});
+      if(!parsed.success)throw new CloudComputerError(400,'请检查 API 地址、域名和模板。仅支持 HTTPS 或本机回环地址。');
+      // A key rotation cannot redirect an existing connection or change its binding.
+      if(existing&&!isDeepStrictEqual(existing,parsed.data)){
+        throw new CloudComputerError(409,'更新密钥时不能更改原连接的名称和服务地址。');
+      }
+      if(!existing&&this.providers.length>=16)throw new CloudComputerError(409,'最多可连接 16 个云电脑服务。');
+      const config=existing??parsed.data;
+      // An accidental paste into a public field would otherwise expose the same key in state and receipts.
+      if(Object.values(config).some(value=>value===apiKey||apiKey.length>=8&&value.includes(apiKey))){
+        throw new CloudComputerError(400,'请只在密钥框中填写密钥，检查连接名称和高级选项。');
+      }
+      const source=this.configured(id)?'config':'local';
+      await this.saveProviders(new Map(local).set(id,{source,config,apiKey}));
+      return this.publicProvider(config);
+    });
+  }
+  disconnectProvider(id:string){
+    return this.changes.run(async()=>{
+      if(!providerId.safeParse(id).success)throw new CloudComputerError(400,'请选择有效的云电脑连接。');
+      const state=await this.load(false);
+      const config=this.config(id);
+      const unfinished=(row:Operation|Recovery)=>row.input.provider===id&&(row.status==='pending'||row.status==='unknown');
+      if(state.resources.some(row=>row.provider===id)||state.operations.some(unfinished)||state.recoveries.some(unfinished)){
+        throw new CloudComputerError(409,'仍有项目绑定了云电脑，或有操作尚未确认。请先处理相关资源和恢复记录。');
+      }
+      if(!this.credential(config).hasLocalCredential)throw new CloudComputerError(409,'此连接没有可移除的本机密钥。');
+      const next=new Map(this.local);
+      next.delete(id);
+      await this.saveProviders(next);
+      return {disconnected:true,id};
+    });
+  }
+  private async load(create=true):Promise<Store>{
+    await this.ensureProvidersLoaded();
+    const raw=await readJson<unknown>(this.file).catch(error=>{if((error as NodeJS.ErrnoException).code!=='ENOENT')throw error;});if(raw===undefined){const value:Store={version:1,installationId:randomUUID(),revision:1,resources:[],operations:[],work:[],recoveries:[],viewers:[]};if(create)await atomicJson(this.file,value);return value;}const parsed=storeSchema.safeParse(raw);if(!parsed.success)throw new CloudComputerError(409,'The original cloud computer records are invalid; preserve and restore them.');return parsed.data;}
   private config(id:string){const provider=this.providers.find(row=>row.id===id);if(!provider)throw new CloudComputerError(404,'Choose an explicitly configured cloud provider.');return provider;}
-  private client(id:string){return createCloudProvider(this.config(id),this.options.fetch);}
+  private client(id:string,send=this.options.fetch){
+    const config=this.config(id);
+    return createCloudProvider(config,send,()=>this.credential(config).token);
+  }
   private binding(id:string){return hash(this.config(id));}
   private api(id:string){return new URL(this.config(id).api).href.replace(/\/$/,'');}
   private key(provider:string,workspace:string){return hash([provider,workspace]);}
@@ -76,13 +196,22 @@ export class CloudComputers{
   private publicRecovery(row:Recovery){return {id:row.id,requestId:row.requestId,provider:row.input.provider,kind:row.input.kind,status:row.status,phase:row.phase,createdAt:row.createdAt,updatedAt:row.updatedAt,input:row.input,proof:row.proof,account:row.account,before:row.before?this.publicResource(row.before):null,target:row.target,operationId:row.operationId??null,error:row.error??null,result:row.result?this.publicResource(row.result):null};}
   private pending(state:Store,provider:string,workspace:string){return state.operations.find(row=>!row.supersededBy&&row.workspace===workspace&&row.input.provider===provider&&(row.status==='pending'||row.status==='unknown'))??state.recoveries.find(row=>row.workspace===workspace&&row.input.provider===provider&&(row.status==='pending'||row.status==='unknown'));}
   async state(workspace:string){const root=(await Workspace.open(workspace,{create:false})).root;return this.changes.run(async()=>{const state=await this.load();return {workspace:root,revision:state.revision,
-    providers:this.providers.map(row=>({id:row.id,name:row.name,provider:row.provider,api:row.api,tokenEnv:row.tokenEnv,credentialAvailable:!!process.env[row.tokenEnv]})),
+    providers:this.providers.map(row=>this.publicProvider(row)),
     resources:state.resources.filter(row=>row.workspace===root).map(row=>this.publicResource(row)),desktopConnections:state.resources.filter(row=>row.workspace===root).map(row=>({profile:this.desktopProfile(row),status:this.desktops.get(row.key)?.bridge.status()??null})),operations:state.operations.filter(row=>row.workspace===root).map(row=>this.publicOperation(row)),work:state.work.filter(row=>row.workspace===root).map(row=>this.publicWork(row)),recoveries:state.recoveries.filter(row=>row.workspace===root).map(row=>this.publicRecovery(row))};});}
   private managementKey(workspace:string,provider:string,credentialHash:string){return hash(['kada/paired-cloud-management-binding/v1',workspace,provider,this.binding(provider),credentialHash]);}
   private async managementRoot(workspace:string){try{return (await Workspace.open(workspace,{create:false})).root;}catch(error){const code=(error as NodeJS.ErrnoException).code;if(code==='ENOENT'||code==='ENOTDIR'||code==='EACCES'||code==='EPERM')throw new CloudComputerError(409,'The original cloud management project is unavailable.');throw error;}}
   /** Local configuration and the original credential hash only; sharing never probes or adopts a provider account. */
-  async managementBinding(workspace:string,provider:string){const root=await this.managementRoot(workspace),client=this.client(provider);return {workspace:root,provider,bindingKey:this.managementKey(root,provider,client.credentialHash),name:this.config(provider).name};}
-  private async managementContext(grant:SharedCloudManagementGrant){const root=await this.managementRoot(grant.workspace),client=this.client(grant.provider);if(root!==grant.workspace||this.managementKey(root,grant.provider,client.credentialHash)!==grant.bindingKey)throw new CloudComputerError(409,'The original management project, provider or account configuration changed.');return {root,client};}
+  async managementBinding(workspace:string,provider:string){
+    const root=await this.managementRoot(workspace);
+    return this.changes.run(async()=>{
+      await this.ensureProvidersLoaded();
+      const client=this.client(provider);
+      return {workspace:root,provider,bindingKey:this.managementKey(root,provider,client.credentialHash),name:client.config.name};
+    });
+  }
+  private async managementContext(grant:SharedCloudManagementGrant){
+    await this.ensureProvidersLoaded();
+    const root=await this.managementRoot(grant.workspace),client=this.client(grant.provider);if(root!==grant.workspace||this.managementKey(root,grant.provider,client.credentialHash)!==grant.bindingKey)throw new CloudComputerError(409,'The original management project, provider or account configuration changed.');return {root,client};}
   private managementResource(state:Store,grant:SharedCloudManagementGrant,client:CloudProvider){const row=state.resources.find(row=>row.key===this.key(grant.provider,grant.workspace));if(row&&(row.bindingHash!==this.binding(grant.provider)||row.credentialHash!==client.credentialHash))throw new CloudComputerError(409,'The bound computer belongs to another original provider or account configuration.');return row;}
   private managementIdle(state:Store,grant:SharedCloudManagementGrant,actor:string,scopeId:string){const row=state.resources.find(row=>row.key===this.key(grant.provider,grant.workspace)),desktop=row?this.desktops.get(row.key)?.bridge.status():undefined;
     if(row?.humanHold||this.options.busy?.(grant.provider,grant.workspace)||desktop&&(desktop.busy||desktop.owner||desktop.takingOver||desktop.mode==='user'))throw new CloudComputerError(409,'The original cloud computer is busy, owned by an active task or held by the user.');
@@ -139,7 +268,7 @@ export class CloudComputers{
     const row=this.managementResource(state,grant,client)!,{kind:requestedKind,...rawArgs}=normalized,kind=requestedKind==='phone_upload'?'copy_to_computer':requestedKind==='phone_download'?'copy_from_computer':requestedKind;
     const args:Record<string,unknown>=normalized.kind==='phone_upload'?{from:normalized.name,path:normalized.path}:normalized.kind==='phone_download'?{path:normalized.path,to:normalized.name}:boatDesktopCommand(kind,rawArgs).args;
     if(normalized.kind==='phone_upload'||normalized.kind==='phone_download')management.phone={name:normalized.name,phase:normalized.kind==='phone_upload'?'awaiting_content':'sent',...(normalized.kind==='phone_upload'?{expected:{bytes:normalized.bytes,sha256:normalized.sha256},receivedBytes:0}:{})};
-    const signal=AbortSignal.any([this.abort.signal,AbortSignal.timeout(boatDesktopBudgetMs(kind)-5000)]),provider=createCloudProvider(this.config(grant.provider),async(request,init)=>{if(await this.managementRoot(grant.workspace)!==grant.workspace)throw new CloudComputerError(409,'The original management project changed.');admit();if(!client.credentialCurrent())throw new CloudComputerError(409,'The original management credential changed.');return (this.options.fetch??fetch)(request,init);});
+    const signal=AbortSignal.any([this.abort.signal,AbortSignal.timeout(boatDesktopBudgetMs(kind)-5000)]),provider=this.client(grant.provider,async(request,init)=>{if(await this.managementRoot(grant.workspace)!==grant.workspace)throw new CloudComputerError(409,'The original management project changed.');admit();if(!client.credentialCurrent())throw new CloudComputerError(409,'The original management credential changed.');return (this.options.fetch??fetch)(request,init);});
     if(provider.credentialHash!==client.credentialHash)throw new CloudComputerError(409,'The original management credential changed.');
     const machine=await provider.get(row.machine.id,signal);if(!machine||machine.name!==row.expectedName||machine.access==='view'||!cloudMachineReady(machine.state))throw new CloudComputerError(409,'The original named cloud computer is unavailable, changed or view-only. It was not started or replaced.');admit();
     const id=hash(['kada/paired-cloud-management-request/v1',actor,scopeId,input.requestId]),base={id,resourceKey:row.key,workspace:row.workspace,provider:row.provider,machineId:row.machine.id,driverKey:hash(['kada/paired-cloud-management-work/v1',scopeId,row.key,row.machine.id,row.bindingHash,row.credentialHash]),ownerHash:actor,fingerprint:hash(requestedKind.startsWith('phone_')?[requestedKind,normalized]:[kind,args]),revision:1,createdAt:Date.now(),updatedAt:Date.now(),management};
@@ -161,7 +290,7 @@ export class CloudComputers{
     if(!work||work.kind!=='exec')throw new CloudComputerError(404,'This original background process does not belong to the current paired identity and grant.');
     if(work.state==='finished'||work.state==='lost'||work.state==='refused'||!work.processId)return this.managementWork(work);
     const row=this.managementResource(state,grant,client);if(!row||row.machine.id!==work.machineId||work.driverKey!==hash(['kada/paired-cloud-management-work/v1',scopeId,row.key,row.machine.id,row.bindingHash,row.credentialHash]))throw new CloudComputerError(409,'The original process account or computer changed; its receipt was retained.');
-    const signal=AbortSignal.any([this.abort.signal,AbortSignal.timeout(50000)]),provider=createCloudProvider(this.config(grant.provider),async(request,init)=>{if(await this.managementRoot(grant.workspace)!==grant.workspace)throw new CloudComputerError(409,'The original process project changed.');live();if(this.managementKey(grant.workspace,grant.provider,client.credentialHash)!==grant.bindingKey||!client.credentialCurrent())throw new CloudComputerError(409,'The original process account changed.');return (this.options.fetch??fetch)(request,init);});
+    const signal=AbortSignal.any([this.abort.signal,AbortSignal.timeout(50000)]),provider=this.client(grant.provider,async(request,init)=>{if(await this.managementRoot(grant.workspace)!==grant.workspace)throw new CloudComputerError(409,'The original process project changed.');live();if(this.managementKey(grant.workspace,grant.provider,client.credentialHash)!==grant.bindingKey||!client.credentialCurrent())throw new CloudComputerError(409,'The original process account changed.');return (this.options.fetch??fetch)(request,init);});
     const machine=await provider.get(row.machine.id,signal);if(!machine||machine.name!==row.expectedName||!cloudMachineReady(machine.state))throw new CloudComputerError(409,'The original cloud computer is not ready to read this process.');
     await readBoatCommand(provider,row.machine.id,work,0,signal,()=>this.persistWork(state,work));return this.managementWork(work);
   }));}
@@ -206,7 +335,7 @@ export class CloudComputers{
     if(management.bindingKey!==grant.bindingKey||work.workspace!==grant.workspace||work.provider!==grant.provider)throw new CloudComputerError(409,'The original phone upload grant or provider changed.');const result=()=>({scopeId,kind:'phone_upload' as const,requestId:management.requestId,result:this.managementWork(work)});
     if(work.state!=='unknown'||phone.phase!=='awaiting_content')return result();if(!phone.expected||(phone.receivedBytes??0)!==phone.expected.bytes)throw new CloudComputerError(409,'Receive every original phone file part before committing this upload.');
     const row=this.managementPhoneResource(state,grant,scopeId,work,client),admit=()=>this.managementAdmission(state,grant,actor,scopeId,live);admit();if(this.pending(state,grant.provider,grant.workspace))throw new CloudComputerError(409,'Resolve the original lifecycle operation before committing this phone file.');
-    const signal=AbortSignal.any([this.abort.signal,AbortSignal.timeout(boatDesktopBudgetMs('copy_to_computer')-5000)]),provider=createCloudProvider(this.config(grant.provider),async(request,init)=>{if(await this.managementRoot(grant.workspace)!==grant.workspace)throw new CloudComputerError(409,'The original phone upload project changed.');admit();if(!client.credentialCurrent())throw new CloudComputerError(409,'The original phone upload credential changed.');return (this.options.fetch??fetch)(request,init);});
+    const signal=AbortSignal.any([this.abort.signal,AbortSignal.timeout(boatDesktopBudgetMs('copy_to_computer')-5000)]),provider=this.client(grant.provider,async(request,init)=>{if(await this.managementRoot(grant.workspace)!==grant.workspace)throw new CloudComputerError(409,'The original phone upload project changed.');admit();if(!client.credentialCurrent())throw new CloudComputerError(409,'The original phone upload credential changed.');return (this.options.fetch??fetch)(request,init);});
     if(provider.credentialHash!==client.credentialHash)throw new CloudComputerError(409,'The original phone upload credential changed.');const machine=await provider.get(row.machine.id,signal);if(!machine||machine.name!==row.expectedName||machine.access==='view'||!cloudMachineReady(machine.state))throw new CloudComputerError(409,'The original named cloud computer is unavailable, changed or view-only. This phone upload was not sent.');admit();
     try{work.file=await uploadCachedBoatPhoneFile(provider,row.machine.id,work.destination,this.dataDir,work.id,phone.expected,signal,async()=>{
       // The complete digest is checked before persisting sent; a lost PUT answer never authorizes a second upload.
@@ -238,7 +367,7 @@ export class CloudComputers{
   }
   private async nativeRecoveryClient(state:Store,grant:SharedCloudManagementGrant,actor:string,live:()=>void){
     await this.managementContext(grant);const admit=()=>this.nativeRecoveryAdmission(state,grant,actor,live);admit();
-    const client=createCloudProvider(this.config(grant.provider),async(request,init)=>{if(await this.managementRoot(grant.workspace)!==grant.workspace)throw new CloudComputerError(409,'The original recovery project changed.');admit();return (this.options.fetch??fetch)(request,init);});return {client,admit};
+    const client=this.client(grant.provider,async(request,init)=>{if(await this.managementRoot(grant.workspace)!==grant.workspace)throw new CloudComputerError(409,'The original recovery project changed.');admit();return (this.options.fetch??fetch)(request,init);});return {client,admit};
   }
   private nativeRecoveryAuthority(state:Store,grant:SharedCloudManagementGrant,actor:string,input:CloudRecoveryInput){
     if('operationId' in input&&input.operationId&&!state.operations.some(row=>row.id===input.operationId&&row.workspace===grant.workspace&&row.input.provider===grant.provider&&row.management?.actor===actor))throw new CloudComputerError(404,'Choose a lifecycle request from this same original pairing and project.');
@@ -268,7 +397,21 @@ export class CloudComputers{
   nativeRecoveryResume(grant:SharedCloudManagementGrant,actor:string,scopeId:string,input:CloudRecoveryApply,live:()=>void){return this.track(this.changes.run(async()=>{const state=await this.load(false),original=this.nativeRecoveryOriginal(state,actor,scopeId,input);if(!original)throw new CloudComputerError(404,'The original recovery has no accepted record; do not create a replacement.');if(original.workspace!==grant.workspace||original.input.provider!==grant.provider||original.nativeRecovery!.bindingKey!==grant.bindingKey)throw new CloudComputerError(409,'The original recovery grant or target changed.');const {client,admit}=await this.nativeRecoveryClient(state,grant,actor,live);await this.performRecovery(state,original,client,admit);return this.nativeRecoveryEnvelope(scopeId,input,original);}));}
   async nativeRecoveryStop(actor:string,scopeId:string,input:CloudRecoveryApply){return this.changes.run(async()=>{const state=await this.load(false),original=this.nativeRecoveryOriginal(state,actor,scopeId,input);if(!original)return this.nativeRecoveryEnvelope(scopeId,input);if(original.status==='pending'||original.status==='unknown'){original.status='cancelled';original.updatedAt=Date.now();original.error='Only this original recovery was stopped; no cloud effect or unresolved lifecycle fence was undone.';state.revision++;await atomicJson(this.file,state);}return this.nativeRecoveryEnvelope(scopeId,input,original);});}
   private claimedElsewhere(state:Store,id:string,api:string,key:string){return state.resources.some(row=>row.machine.id===id&&row.key!==key&&(!row.api||row.api===api))||state.operations.some(row=>!row.supersededBy&&(row.status==='pending'||row.status==='unknown')&&(row.boxId===id||row.expectedId===id)&&this.key(row.input.provider,row.workspace)!==key&&(!row.api||row.api===api));}
-  inventory(workspace:string,provider:string){return this.track((async()=>{const root=(await Workspace.open(workspace,{create:false})).root,client=this.client(provider),bindingHash=this.binding(provider),api=this.api(provider),signal=AbortSignal.any([this.abort.signal,AbortSignal.timeout(90000)]),account=await client.account(signal),machines=await client.list(signal);if(!client.credentialCurrent()||bindingHash!==this.binding(provider))throw new CloudComputerError(409,'The selected provider account changed while reading its inventory.');return this.changes.run(async()=>{const state=await this.load(),key=this.key(provider,root);return {workspace:root,provider,account,api,revision:state.revision,inventoryDigest:hash([bindingHash,client.credentialHash,account,machines]),machines:machines.map(machine=>({machine,claimedElsewhere:this.claimedElsewhere(state,machine.id,api,key),knownHere:state.resources.some(row=>row.key===key&&row.machine.id===machine.id),matchesOriginal:state.operations.filter(row=>row.workspace===root&&row.input.provider===provider&&row.input.action==='create'&&(row.boxId===machine.id||row.expectedName===machine.name)).map(row=>row.id)}))};});})());}
+  inventory(workspace:string,provider:string){return this.track((async()=>{
+    const root=(await Workspace.open(workspace,{create:false})).root;
+    const client=await this.changes.run(async()=>{
+      await this.ensureProvidersLoaded();
+      return this.client(provider);
+    });
+    const bindingHash=hash(client.config),api=new URL(client.config.api).href.replace(/\/$/,'');
+    const signal=AbortSignal.any([this.abort.signal,AbortSignal.timeout(90000)]);
+    const account=await client.account(signal),machines=await client.list(signal);
+    return this.changes.run(async()=>{
+      if(!client.credentialCurrent()||bindingHash!==this.binding(provider))throw new CloudComputerError(409,'The selected provider account changed while reading its inventory.');
+      const state=await this.load(),key=this.key(provider,root);
+      return {workspace:root,provider,account,api,revision:state.revision,inventoryDigest:hash([bindingHash,client.credentialHash,account,machines]),machines:machines.map(machine=>({machine,claimedElsewhere:this.claimedElsewhere(state,machine.id,api,key),knownHere:state.resources.some(row=>row.key===key&&row.machine.id===machine.id),matchesOriginal:state.operations.filter(row=>row.workspace===root&&row.input.provider===provider&&row.input.action==='create'&&(row.boxId===machine.id||row.expectedName===machine.name)).map(row=>row.id)}))};
+    });
+  })());}
   private async recoveryPlan(state:Store,workspace:string,input:z.output<typeof recoveryInput>,originalClient?:CloudProvider){
     const provider=input.provider,key=this.key(provider,workspace),before=state.resources.find(row=>row.key===key)??null;
     if(state.recoveries.some(row=>row.workspace===workspace&&row.input.provider===provider&&(row.status==='pending'||row.status==='unknown')))throw new CloudComputerError(409,'Continue or stop the original pending recovery before choosing another.');
@@ -354,7 +497,10 @@ export class CloudComputers{
   private async detachDesktop(row:Resource){const handle=this.desktops.get(row.key);if(!handle)return;this.options.desktopChanged?.(this.desktopProfile(row),undefined);await handle.close();}
   private async saveHumanHold(resourceKey:string,driver:string,take:boolean,owner?:string){await this.changes.run(async()=>{const state=await this.load(),row=state.resources.find(row=>row.key===resourceKey);if(!row||this.desktopKey(row)!==driver)throw new CloudComputerError(409,'The original cloud computer changed before its human control record.');if(!take&&owner&&row.humanHold?.owner!==owner)throw new CloudComputerError(409,'This old viewer cannot return another human hold.');const next=take?{driver,...(owner?{owner}:{})}:undefined;if(JSON.stringify(row.humanHold)===JSON.stringify(next))return;if(next)row.humanHold=next;else delete row.humanHold;state.revision++;await atomicJson(this.file,state);});}
   /** Restore only the locally opted-in MCP wiring; no provider probe, wake or desktop command at startup. */
-  async restoreDesktops(){if(!this.providers.length)return [];return this.changes.run(async()=>{const state=await this.load(),unavailable:{profile:string;problem:string}[]=[];for(const row of state.resources.filter(row=>row.desktopEnabled)){
+  async restoreDesktops(){return this.changes.run(async()=>{
+    await this.ensureProvidersLoaded();
+    if(!this.providers.length)return [];
+    const state=await this.load(),unavailable:{profile:string;problem:string}[]=[];for(const row of state.resources.filter(row=>row.desktopEnabled)){
     try{const client=this.client(row.provider);if(row.bindingHash!==this.binding(row.provider)||row.credentialHash!==client.credentialHash)throw new CloudComputerError(409,'The original cloud computer account or configuration changed.');await this.attachDesktop(row);}
     catch(error){if(!(error instanceof BoatError||error instanceof CloudComputerError))throw error;unavailable.push({profile:this.desktopProfile(row),problem:error.message});}
   }return unavailable;});}
@@ -471,7 +617,7 @@ export class CloudComputers{
   private async perform(state:Store,operation:Operation,admit?:()=>void){
     if(operation.status==='complete'||operation.status==='refused')return this.publicOperation(operation);
     if(operation.supersededBy||operation.recoveryIntentId&&state.recoveries.some(row=>row.id===operation.recoveryIntentId&&(row.status==='pending'||row.status==='unknown')))return this.publicOperation(operation);
-    const {provider,action}=operation.input,key=this.key(provider,operation.workspace),client=admit?createCloudProvider(this.config(provider),async(input,init)=>{if(await this.managementRoot(operation.workspace)!==operation.workspace)throw new CloudComputerError(409,'The original management project changed.');admit();return (this.options.fetch??fetch)(input,init);}):this.client(provider),current=state.resources.find(row=>row.key===key),signal=this.abort.signal;
+    const {provider,action}=operation.input,key=this.key(provider,operation.workspace),client=admit?this.client(provider,async(input,init)=>{if(await this.managementRoot(operation.workspace)!==operation.workspace)throw new CloudComputerError(409,'The original management project changed.');admit();return (this.options.fetch??fetch)(input,init);}):this.client(provider),current=state.resources.find(row=>row.key===key),signal=this.abort.signal;
     if(operation.bindingHash!==this.binding(provider)||operation.credentialHash!==client.credentialHash)throw new CloudComputerError(409,'The original cloud operation cannot change provider credentials or target.');
     try{
       const desktop=current?this.desktops.get(current.key)?.bridge.status():undefined;

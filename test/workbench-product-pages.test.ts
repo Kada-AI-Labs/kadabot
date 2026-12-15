@@ -178,7 +178,6 @@ test('follow-ups keep an explicit next-run callout, paused history and a return-
   assert.match(followupsViewScript, /'下次', 'followups-next-label'/);
   assert.match(followupsViewStyle, /@media \(min-width: 760px\)/);
   assert.match(followupsViewStyle, /\.followups-next \{ grid-column: 3; justify-content: end; justify-self: end;/);
-  assert.match(followupsViewStyle, /\.followups-highlight \{[^}]*border-radius: 10px;[^}]*var\(--mint-bg[^}]*var\(--mint-ink/);
   assert.match(followupsViewScript, /'followups-paused'/);
   assert.match(followupsViewScript, /run\.taskStatus === 'completed'[\s\S]*?select\(run\.taskId\)/);
   assert.match(followupsViewScript, /select\(rule\.sourceId\), 'followups-thread-link'/);

@@ -415,7 +415,7 @@ try {
       else if (action === 'show') result = await request(path + '/' + segment(rest[0]));
       else if(action==='task-directory'&&rest.length===1)result=await request('/v1/tasks/'+segment(rest[0])+'/assistant-directory');
       else if(action==='refresh-task'&&rest.length===2){
-        if(!await client.healthy('assistant-directory-refresh'))throw new Error('请连接支持会话内助手名单刷新的后台版本。');
+        if(!await client.healthy('assistant-directory-refresh'))throw new Error('请连接支持会话内助手名单更新的后台版本。');
         result=await request('/v1/tasks/'+segment(rest[0])+'/assistant-directory','POST',await json(rest[1]));
       }
       else if (action === 'add') {

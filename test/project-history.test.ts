@@ -202,6 +202,38 @@ test('delegated workers never inherit project history tools from their parent', 
   } finally { await f.close(); }
 });
 
+test('project history observes Pi commits after a search and never admits unsubmitted messages', async t => {
+  const f = await scriptedFixture(() => fauxAssistantMessage('Receipt saved.'));
+  let runtime = f.runtime;
+  t.after(async () => { await runtime.close(); await f.close(); });
+  const source = await runtime.create('KADA_HISTORY_SEED', f.workspace, [], { chat: true });
+  const caller = await runtime.create('Read project notes', f.workspace, [], { chat: true });
+  for (const task of [source, caller]) await until(() => runtime.status(task.id), row => row.status === 'answered');
+  const find = (term: string) => runtime.searchHistory(caller.id, term);
+  assert.equal((await find('kada_history_seed')).length, 1);
+  assert.deepEqual(await find('kada_history_change'), []);
+  const active = runtime['active'].get(source.id)!;
+  const append = (text: string) => active.harness.commit(tx => tx.appendEntry(active.root.id, {
+    kind: UserEntry.kind, model: [{ role: 'user', content: text, timestamp: Date.now() }],
+  }), BACKGROUND_CONTEXT);
+  const hidden = await append('KADA_HISTORY_CHANGE excluded');
+  const visible = await append('KADA_HISTORY_CHANGE visible');
+  assert.deepEqual(await find('KADA_HISTORY_CHANGE'), []);
+  await active.harness.commit(async tx => {
+    await tx.createSubmission({ type: 'input', conversationId: active.root.id, requestId: 'user:more',
+      status: 'done', entry: visible.id });
+  }, BACKGROUND_CONTEXT);
+  const hits = await find('kada_history_change');
+  assert.deepEqual(hits.map(hit => hit.entryId), [visible.id]);
+  hits[0]!.snippet = 'mutated by caller';
+  assert.equal((await find('visible'))[0]?.snippet, 'KADA_HISTORY_CHANGE visible');
+  await assert.rejects(runtime.readHistory(caller.id, source.id, hidden.id), /History message not found/);
+  assert.equal((await runtime.readHistory(caller.id, source.id, visible.id)).text, 'KADA_HISTORY_CHANGE visible');
+  await runtime.close();
+  runtime = new LocalRuntime(f.settings, { models: f.models });
+  assert.deepEqual((await find('KADA_HISTORY_CHANGE')).map(row => row.entryId), [visible.id]);
+});
+
 test('an empty historical session fails explicitly instead of reporting no matching history', async t => {
   const f = await scriptedFixture(() => fauxAssistantMessage('Saved original history.'));
   let runtime = f.runtime;

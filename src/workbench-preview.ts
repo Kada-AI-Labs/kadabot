@@ -37,9 +37,9 @@ export const workbenchPreviewScript = String.raw`
         if (preview !== record || !quicklook.open) return;
         if (failure.status === 409) rememberInspectorFile(record, 'changed');
         const message = failure.status === 409 ? '文件已在验收后变化，请回到原会话核对交付。'
-          : failure.status === 401 ? '工作台连接已失效，请从 Kada 重新打开。' : '暂时无法读取预览，请重试。原交付文件和任务记录保留。';
+          : failure.status === 401 ? '工作台连接已失效，请从 Kada 重新打开。' : '暂时无法读取预览，请重新打开此交付。原交付文件和任务记录保留。';
         const notice = element('p', message); notice.setAttribute('role', 'alert');
-        const retry = button('重试预览', () => loadPreview(record));
+        const retry = button('重新打开文件', () => loadPreview(record));
         const detail = element('details'); detail.append(element('summary', '错误详情'), element('pre', failure.message));
         content.replaceChildren(notice, retry, detail);
       } finally {

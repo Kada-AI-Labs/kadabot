@@ -1,6 +1,6 @@
 import { kadaWebTheme } from './web-theme.js';
 import { kadaBrandSymbol } from './kada-brand.js';
-import { workspaceConversationScript, workspaceIcon, workspaceIcons, workspaceNavigation, workspaceToolbarActions, workspacePopoverScript } from './workspace-shell.js';
+import { workspaceConversationScript, workspaceIcon, workspaceIcons, workspaceNavigation, workspacePopoverScript } from './workspace-shell.js';
 import { settingsProductRailMarkup } from './workbench-product-shell.js';
 import { settingsSidebarScript, workspaceSettingsStyle, workspaceSettingsScript } from './workspace-settings.js';
 import { workspaceFeedbackScript } from './workspace-feedback.js';
@@ -14,92 +14,73 @@ export const workspaceSnapshotPage = String.raw`<!doctype html>
   <style>
     ${kadaWebTheme}
     ${workspaceSettingsStyle}
-    .snapshot-main { min-width: 0; flex: 1; width: 100%; max-width: 1240px; margin-inline: auto; padding: 24px 28px; }
     .snapshot-window .workspace-toolbar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center;
       gap: 12px; min-height: 52px; }
-    .snapshot-navigation, .snapshot-actions, .workspace-toolbar-actions { display: flex; align-items: center; gap: 4px; }
-    .snapshot-actions { margin-inline-start: auto; }
+    .snapshot-navigation { display: flex; align-items: center; gap: var(--space-label); }
     .snapshot-heading { min-width: 0; }
     .snapshot-heading h1, .snapshot-heading p { margin: 0; overflow-wrap: anywhere; }
-    .snapshot-heading p { color: var(--muted); font-size: 12px; }
     .workspace-icon { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
     button.workspace-icon-button { display: inline-grid; place-items: center; width: 34px; min-height: 34px; flex: none; padding: 0;
       border: 0; background: transparent; color: var(--muted); }
-    .settings-page-head h2 { margin: 0; font-size: 22px; font-weight: 650; }
-    .settings-subtitle { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
-    #new-snapshot { justify-self: end; display: flex; align-items: center; gap: 7px; background: var(--primary); border-color: var(--primary); color: var(--primary-fg, #fff); }
+    #new-snapshot { background: var(--primary); border-color: var(--primary); color: var(--primary-fg); }
     @media (hover: hover) { #new-snapshot:hover:not(:disabled) { background: var(--primary-hover); } }
     #create { margin: 0; border: 1px solid var(--window-line); border-radius: 12px; background: var(--surface); color: var(--ink); box-shadow: var(--dialog-shadow); overflow: auto; }
     #create:popover-open { display: grid; gap: 10px; width: min(300px, calc(100vw - 28px)); padding: 14px; }
-    #create #save { width: auto; padding-inline: 15px; background: var(--primary); }
+    #create #save { width: auto; padding-inline: 15px; background: var(--primary); color:var(--primary-fg); }
     @media (hover: hover) { #create #save:hover:not(:disabled) { background: var(--primary-hover); } }
     #create label, .metadata { color: var(--muted); }
     #label { width: 100%; }
-    .snapshot-layout { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 20px; align-items: start; font-size: 14px; }
     #settings { min-width: 0; }
-    #settings > h3 { margin: 0 12px 10px; color: var(--muted); font-size: 12px; font-weight: 600; }
+    #settings h3 { margin: 0; color: var(--muted); font-size:var(--font-caption);line-height:var(--line-caption); font-weight: 600; }
     #snapshots, #changes { margin: 0; padding: 0; list-style: none; }
-    #snapshots { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--card-shadow); overflow: hidden; }
     #snapshots li, #changes li { border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
     #snapshots li:last-child { border-bottom: 0; }
-    #snapshots button { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
-      gap: 5px 12px; width: 100%; min-height: 64px;
-      padding: 12px 14px; text-align: start; border: 0; border-radius: 0; background: transparent; }
-    @media (hover: hover) { #snapshots button:hover { background: var(--hover); } }
-    #snapshots button[aria-current] { background: var(--brand-soft); color: var(--brand-ink); }
-    #snapshots button strong { display: block; }
-    #snapshots .metadata { display: flex; flex-wrap: wrap; align-items: center; gap: .38em; font-size: 12px; font-variant-numeric: tabular-nums; }
+    #snapshots .snapshot-entry { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center;
+      gap: var(--space-label) var(--space-heading); width: 100%; min-height: var(--settings-row-height);
+      padding: var(--settings-row-padding); text-align: start; border: 0; border-radius: 0; background: transparent; }
+    #snapshots .snapshot-entry > .metadata { grid-column: 2; }
+    @media (hover: hover) { #snapshots .snapshot-entry:hover { background: var(--hover); } }
+    #snapshots .snapshot-entry[aria-current] { background: var(--brand-soft); color: var(--brand-ink); }
+    #snapshots .snapshot-entry strong { display: block; }
+    #snapshots .metadata { display: flex; flex-wrap: wrap; align-items: center; gap: .38em; font-size:var(--font-caption);line-height:var(--line-caption); font-variant-numeric: tabular-nums; }
     #snapshots .metadata .workspace-icon { width: 1em; height: 1em; }
     .snapshot-window #navigation:not(:has(button:not([hidden]))) { display: none; }
-    .snapshot-context { margin-top: 14px; padding-inline: 14px; }
-    .snapshot-context summary { font-size: 13px; color: var(--muted); }
-    .snapshot-project { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
+    .snapshot-context { flex:none;margin:0;padding-inline:var(--settings-list-padding);border:0;border-top:1px solid var(--line);border-radius:0;background:var(--inspector-bg); }
+    .snapshot-context summary { font-size:var(--font-control);line-height:var(--line-control); color: var(--muted); }
+    .snapshot-project { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size:var(--font-caption);line-height:var(--line-caption); }
     .snapshot-context :is(.workspace-nav,.workspace-threads) { display: grid; gap: 3px; margin-bottom: 12px; }
-    .snapshot-context :is(.nav-button,.thread-button) { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 9px; border: 0; background: transparent; text-align: start; font-size: 13px; }
+    .snapshot-context :is(.nav-button,.thread-button) { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 9px; border: 0; background: transparent; text-align: start; font-size:var(--font-control);line-height:var(--line-control); }
     .snapshot-context :is(.nav-button,.thread-button) span { min-width: 0; overflow-wrap: anywhere; }
     .snapshot-context #count { margin-inline-start: auto; }
-    #preview { min-width: 0; align-self: start; padding: 18px; border: 1px solid var(--line); border-radius: 12px;
-      background: var(--surface); box-shadow: var(--card-shadow); }
-    #preview-title { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
-    #preview-meta { margin: 6px 0 16px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
-    #no-preview { display: grid; place-content: center; min-height: 220px; padding: 24px; margin: 0; border: 1px dashed var(--control-line); border-radius: 12px; color: var(--muted); background: var(--panel); text-align: center; }
+    #preview { display:flex;flex-direction:column;flex:1;min-width:0; }
+    #preview-title { margin: 0; font-size:var(--font-section); font-weight: 600; line-height:var(--line-section); overflow-wrap: anywhere; }
+    #preview-meta { margin: 6px 0 16px; color: var(--muted); font-size:var(--font-caption);line-height:var(--line-caption); font-variant-numeric: tabular-nums; }
     .has-preview #no-preview { display: none; }
     #changes { max-height: 48dvh; overflow: auto; overscroll-behavior: contain; }
     #changes li { display: flex; align-items: center; gap: 10px; min-height: 44px; padding-block: 10px; word-break: break-word; }
     #changes li:first-child { border-top: 1px solid var(--line); }
     .change-kind { padding: 2px 8px; border-radius: 999px; flex: none;
-      background: var(--brand-soft); color: var(--brand-ink); font-size: 12px; }
+      background: var(--brand-soft); color: var(--brand-ink); font-size:var(--font-caption);line-height:var(--line-caption); }
     .change-kind[data-kind="remove"] { color: var(--error); background: var(--error-bg); }
-    #restore-note { margin: 16px 0; font-size: .87em; color: var(--muted); }
-    #restore { width: 100%; min-height: 36px; }
-    #status { margin: 18px 0 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; color: var(--muted); background: var(--panel); font-size: 13px; }
+    #restore-note { margin: 16px 0; font-size:var(--font-caption);line-height:var(--line-caption); color: var(--muted); }
+    #restore { align-self:flex-end;margin-top:auto; }
+    #status { margin: 18px 0 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; color: var(--muted); background: var(--panel); font-size:var(--font-control);line-height:var(--line-control); }
     #status:empty { display: none; }
     #status.error { color:var(--error); }
-    .snapshot-empty { padding:24px 16px; color:var(--muted); line-height:1.8; }
-    .snapshot-empty p { margin:0 0 12px; }
-    .snapshot-window .primary.accent { background:var(--primary);border-color:var(--primary); }
-    .snapshot-actions .workspace-toolbar-actions [data-workspace-view=search], .snapshot-actions .workspace-toolbar-actions [data-workspace-view=inbox] { display:none; }
+    #snapshots .snapshot-empty { display:flex;flex:1;border:0; }
+    .snapshot-empty .settings-empty { flex:1;padding:var(--settings-list-padding); }
+    .snapshot-empty .settings-empty::before { display:none; }
     @media (min-width: 1021px) {
       body.settings-shell:has(#snapshot-window.sidebar-closed) { grid-template-columns: var(--rail-width) minmax(0, 1fr); }
       body:has(#snapshot-window.sidebar-closed) > .settings-nav-sidebar { display: none; }
     }
     @media (max-width: 1020px) { #toggle-sidebar { display: none; } }
-    @media (max-width: 1200px) { .snapshot-layout { grid-template-columns: minmax(0, 1fr); } }
     @media (max-width: 680px) {
-      .snapshot-main { padding: 20px 16px max(20px, env(safe-area-inset-bottom)); }
       .snapshot-window .workspace-toolbar { flex-wrap: wrap; gap: 8px; }
-      #no-preview { display: none; }
       .snapshot-navigation { gap: 0; }
       #snapshot-forward { display: none; }
-      .snapshot-actions { gap: 0; }
-      .snapshot-actions .workspace-toolbar-actions { gap: 0; }
-      .snapshot-actions .workspace-icon-button { width: 44px; height: 44px; }
-      #back { width: 44px; height: 44px; }
-      #new-snapshot { padding-inline: 7px; }
-      #new-snapshot, #restore { min-height: 44px; }
+      button.workspace-icon-button { width:44px;min-height:44px; }
       .snapshot-context :is(.nav-button,.thread-button) { min-height: 44px; }
-      #snapshots button { grid-template-columns: auto minmax(0, 1fr); }
-      #snapshots button > .metadata { grid-column: 2; }
     }
   </style>
 </head>
@@ -118,16 +99,12 @@ ${settingsProductRailMarkup({ includeBaseIcons: false, includeBrandSymbol: false
       <button id="toggle-sidebar" class="workspace-icon-button" type="button" aria-label="切换侧栏" aria-pressed="false">${workspaceIcon('pane')}</button>
     </div>
     <div class="snapshot-heading"><h1>工作区快照</h1></div>
-    <div class="snapshot-actions">
-      <button id="new-snapshot" type="button" popovertarget="create" hidden>${workspaceIcon('add')}保存快照</button>
-      ${workspaceToolbarActions()}
-    </div>
   </header>
-  <div class="snapshot-main">
-    <header class="settings-page-head"><div><h2>工作区快照</h2><p id="workspace" class="settings-subtitle"></p></div></header>
-    <div id="snapshot-layout" class="snapshot-layout" hidden>
-      <section id="settings" aria-label="已有快照">
-        <h3>已保存的快照</h3>
+  <div class="snapshot-main settings-content">
+    <header class="settings-page-head"><div><h2>工作区快照</h2><p id="workspace" class="settings-subtitle"></p></div><button id="new-snapshot" class="primary" type="button" popovertarget="create" hidden>${workspaceIcon('add')}保存快照</button></header>
+    <div id="snapshot-layout" class="settings-surface" hidden><div class="snapshot-layout settings-split">
+      <section id="settings" class="settings-list" aria-label="已有快照">
+        <div class="settings-list-tools"><h3>已保存的快照</h3></div>
         <ul id="snapshots"></ul>
         <details class="snapshot-context"><summary>当前项目与会话</summary>
           <p class="snapshot-project">${workspaceIcon('folder')}<span id="sidebar-project"></span></p>
@@ -135,15 +112,15 @@ ${settingsProductRailMarkup({ includeBaseIcons: false, includeBrandSymbol: false
           <nav id="settings-threads" class="workspace-threads" aria-label="最近会话" hidden></nav>
         </details>
       </section>
-      <p id="no-preview">选中快照后查看恢复差异。</p>
+      <div class="settings-detail"><div id="no-preview" class="settings-empty"><strong>选择一个快照</strong><p>选中快照后查看恢复差异。</p></div>
       <section id="preview" aria-labelledby="preview-title" hidden>
         <div class="kada-titlebar-actions"><h2 id="preview-title" tabindex="-1">恢复预览</h2><button id="close-preview" class="workspace-icon-button" type="button" aria-label="关闭恢复预览">${workspaceIcon('close')}</button></div>
         <p id="preview-meta"></p>
         <ul id="changes"></ul>
         <p id="restore-note">恢复后将替换当前工作区文件。</p>
-        <button class="primary accent" id="restore" type="button">确认恢复</button>
+        <button id="restore" type="button">确认恢复</button>
       </section>
-    </div>
+      </div></div></div>
     <p id="status" role="status" aria-live="polite"></p>
   </div>
 </main>
@@ -205,9 +182,10 @@ async function request(path, method = 'GET', input) {
 }
 
 function controls() {
-  label.disabled = field('save').disabled = field('new-snapshot').disabled = busy;
+  label.disabled = field('new-snapshot').disabled = busy;
+  field('save').disabled = busy || Boolean(savedSnapshot);
   label.disabled ||= Boolean(savedSnapshot);
-  if (!busy) field('save').textContent = savedSnapshot ? '重新读取快照列表' : '保存';
+  if (!busy) field('save').textContent = savedSnapshot ? '已保存' : '保存';
   for (const button of list.querySelectorAll('button')) button.disabled = busy;
   field('restore').disabled = busy || !preview?.changes.length;
 }
@@ -220,7 +198,7 @@ async function perform(action, progress, control) {
   controls();
   if (control) workspaceButtonBusy(control, true, progress + '…');
   try { await action(); }
-  catch (error) { status.classList.add('error'); status.textContent = savedSnapshot ? '快照已保存，但列表未能重新读取。请重新读取列表，原名称已保留。' : error.message; }
+  catch (error) { status.classList.add('error'); status.textContent = savedSnapshot ? '快照已保存，但列表读取失败。请重新进入此页查看，原名称已保留。' : error.message; }
   finally { busy = false; if (control) workspaceButtonBusy(control, false); controls(); }
 }
 
@@ -272,6 +250,7 @@ async function refresh() {
     copy.append(name, date);
     const button = document.createElement('button');
     button.type = 'button';
+    button.className = 'snapshot-entry';
     button.value = item.id;
     button.setAttribute('aria-label', '预览恢复 ' + item.label);
     button.addEventListener('click', () => void perform(async () => {
@@ -285,10 +264,13 @@ async function refresh() {
   if (!state.snapshots.length) {
     const row = document.createElement('li');
     row.className = 'snapshot-empty';
-    const message = document.createElement('p'); message.textContent = '还没有工作区快照。保存后，可以在这里比较和恢复文件。';
+    const empty = document.createElement('div'); empty.className = 'settings-empty';
+    const title = document.createElement('strong'); title.textContent = '还没有工作区快照';
+    const message = document.createElement('p'); message.textContent = '保存后，可以在这里比较和恢复文件。';
     const create = document.createElement('button'); create.type = 'button'; create.textContent = '保存第一个快照';
+    create.className = 'secondary';
     create.setAttribute('popovertarget', 'create');
-    row.append(message, create);
+    empty.append(title, message, create); row.append(empty);
     list.append(row);
   }
   field('snapshot-layout').hidden = field('new-snapshot').hidden = false;
@@ -300,13 +282,14 @@ async function refresh() {
 
 field('create').addEventListener('submit', event => {
   event.preventDefault();
+  if (savedSnapshot) return;
   void perform(async () => {
-    if (!savedSnapshot) savedSnapshot = await request('snapshots', 'POST', {label: label.value});
+    savedSnapshot = await request('snapshots', 'POST', {label: label.value});
     await refresh();
     savedSnapshot = undefined; label.value = ''; guard.reset();
     field('create').hidePopover();
     status.textContent = '已保存快照';
-  }, savedSnapshot ? '正在重新读取' : '正在保存', field('save'));
+  }, '正在保存', field('save'));
 });
 field('restore').addEventListener('click', () => void perform(async () => {
   const chosen = preview;

@@ -78,6 +78,7 @@ import { pageShareTokenFromSlug } from './ports/saved-page-contracts.js';
 import { throttleKey, windowCounter } from './ports/page-share-window-counter.js';
 import { createVoiceCallAccess } from './voice-call-access.js';
 import { NativeMobile } from './native-mobile.js';
+import { serveWebAsset } from './web-spa.js';
 
 async function body(request: IncomingMessage,limit=65_536): Promise<Record<string, unknown>> {
   const chunks: Buffer[] = [];
@@ -179,6 +180,10 @@ export async function serve(config: Config, options?: RuntimeOptions) {
     try {
       if (!ready || !runtime) return send(503, { error: "Runtime is starting" });
       const url = new URL(req.url ?? "/", `http://127.0.0.1:${config.port}`);
+      // Compiled assets are public; honor only the already configured model-login origin.
+      const assetOrigin = config.remoteOrigin && req.headers.host?.toLowerCase() === new URL(config.remoteOrigin).host
+        ? config.remoteOrigin : url.origin;
+      if (await serveWebAsset(req, res, new URL(req.url ?? '/', assetOrigin))) return;
       if(await nativeMobile.handle(req,res,url,body))return;
       if(pairedCloudViewer&&await pairedCloudViewer.handle(req,res,url))return;
       if (chartPreviews.handle(req, res, url)) return;
@@ -1221,7 +1226,7 @@ export async function serve(config: Config, options?: RuntimeOptions) {
       `http://127.0.0.1:${config.port}`, body);
     snapshotsBrowser = createWorkspaceSnapshotAccess(runtime, `http://127.0.0.1:${config.port}`, body);
     mcpConnections = createMcpConnectionsAccess(runtime.mcp, `http://127.0.0.1:${config.port}`, body);
-    projectAssistants = createProjectAssistantsAccess(runtime.assistants, models, `http://127.0.0.1:${config.port}`, body,
+    projectAssistants = createProjectAssistantsAccess(runtime.assistants, models, `http://127.0.0.1:${config.port}`, req => body(req, 131_072),
       workspace => runtime!.skillCatalog(workspace), workspace => runtime!.computerProfiles(workspace).map(({ name, connected }) => ({ name, connected })),
       workspace => runtime!.providers.selected(config.model, workspace));
     assistantTeams=createAssistantTeamsAccess(runtime,`http://127.0.0.1:${config.port}`,body,projectAssistants.link);

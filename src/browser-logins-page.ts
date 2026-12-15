@@ -1,7 +1,9 @@
+import { brandIcon } from './brand-icons.js';
 import { kadaWebTheme } from './web-theme.js';
 import { settingsSidebarScript, workspaceSettingsStyle } from './workspace-settings.js';
 import { settingsProductRailMarkup } from './workbench-product-shell.js';
 import { workspaceIcon } from './workspace-shell.js';
+import { resourceListSurface, settingsEmptyCard, settingsFormGroup, settingsPageHeader } from './settings-components.js';
 
 const loginEmptyIcon = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="5"/><path d="m11.5 11.5 9-9m-3 3 3 3m-6 0 3 3"/></svg>';
 
@@ -11,100 +13,104 @@ const loginEmptyIcon = '<svg viewBox="0 0 24 24" width="24" height="24" fill="no
 // Vault filters, expandable credentials, and hairline rows follow rakazo@e64d732 (Apache-2.0),
 // apps/web/src/components/vault/VaultSettings.tsx and apps/web/src/components/settings/SettingsRows.tsx.
 // Surface and section headers follow OpenMausBot@3aec210 (Apache-2.0), src/components/SettingsPrimitives.tsx.
-// Underline tabs and KPI hierarchy follow suparagent@f2ae9d0 (Apache-2.0), frontend/components/chat/TeamPanel.tsx.
+// Tab semantics follow suparagent@f2ae9d0 (Apache-2.0), frontend/components/chat/TeamPanel.tsx.
 // Adapted to Kada's Settings shell, theme tokens, and owner login API.
 export function browserLoginsDocument(nonce:string){return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>网页登录资料 · Kada</title><style>${kadaWebTheme}${workspaceSettingsStyle}
-.settings-shell .settings-window { min-width: 0; background: var(--inspector-bg, #f7f8fa); }
+.settings-shell .settings-window { min-width: 0; background: var(--inspector-bg); }
 .settings-management .kada-titlebar h1 { flex: none; }
 .settings-management .kada-titlebar #project { max-width: min(240px, 45vw); }
-.login-settings { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 15px; font-size: 13.5px; }
+.login-settings {     font-size: var(--settings-font-body);line-height:var(--line-body); }
 .login-settings :is(section, form, fieldset) { min-width: 0; }
 .login-settings :is(h2, h3, p) { margin: 0; }
-.login-settings .muted { color: var(--muted, #556274); overflow-wrap: anywhere; }
-.login-settings .c1-surface { border-radius: 12px; }
-.login-settings .settings-page-head { gap: 12px; margin: 0; }
-.login-settings .settings-page-head .settings-subtitle { margin-top: 3px; font-size: 12.5px; }
-#login-count:not(:empty)::before { content: ' · '; }
-.login-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.login-actions button { min-height: 27px; padding: 3px 9px; font-size: 12px; }
-.settings-page-head .login-actions button { min-height: 31px; padding-inline: 11px; font-size: 12.5px; }
-.login-actions button:not(.primary, .danger-ghost):hover:not(:disabled) { background: var(--panel, #f3f5f8); }
-.login-actions .danger-ghost { border-color: transparent; background: transparent; color: var(--error, #b42318); }
-.login-actions .danger-ghost:hover:not(:disabled) { background: var(--error-bg, #feecec); }
-.login-settings button:disabled, .login-settings input[type=checkbox]:disabled { opacity: .45; cursor: not-allowed; }
-
-.login-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.login-settings .login-kpi { padding: 11px 14px; border-radius: 11px; }
-.login-kpi span { display: block; color: var(--muted, #556274); font-size: 11.5px; }
-.login-kpi strong { display: block; margin-top: 2px; font-size: 18px; line-height: 1.25; font-weight: 650; }
-.login-settings .login-vault { gap: 12px; flex-wrap: wrap; }
+.login-settings .muted { color: var(--muted); overflow-wrap: anywhere; }
+.login-settings .c1-surface { border-radius: var(--settings-radius-card); }
+.login-settings .settings-page-head .settings-subtitle { margin-top: var(--settings-space-1); font-size: var(--settings-font-control);line-height:var(--line-control); }
+.login-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--settings-space-1); }
+.login-actions button { min-height: var(--settings-control-height); padding: var(--settings-space-1) var(--settings-space-2); font-size: var(--settings-font-caption);line-height:var(--line-caption); }
+.login-actions button:not(.primary, .danger-ghost) { border-color:var(--control-line);border-radius:var(--settings-radius-control);background:transparent;padding-inline:11px;font-weight:500; }
+.login-actions button:not(.primary, .danger-ghost):hover:not(:disabled) { background: var(--hover); }
+.login-actions .danger-ghost { border-color: transparent; background: transparent; color: var(--error); }
+.login-actions .danger-ghost:hover:not(:disabled) { background: var(--error-bg); }
+.login-settings button:disabled { cursor:not-allowed; }
+.login-settings input[type=checkbox]:disabled { opacity:.45;cursor:not-allowed; }
+.login-settings .login-vault { gap: var(--settings-space-3); flex-wrap: wrap; }
 .login-vault .c1-row-copy { overflow-wrap: anywhere; }
+.login-vault #linked-status { color: var(--muted); font-size: var(--settings-font-caption); line-height: var(--settings-line-caption); }
+.login-vault .c1-row-copy .login-vault-status { display:flex;align-items:center;gap:6px; }
+.login-vault #linked-dot { display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--control-line); }
+.login-vault #linked-dot[data-state=ready] { background:var(--mint-ink); }
 .login-vault .login-actions { margin-inline-start: auto; }
-.login-settings .c1-hero-icon { width: 32px; height: 32px; border-radius: 8px; color: var(--muted, #556274); }
-.login-settings .c1-hero-icon svg { width: 16px; height: 16px; }
-.login-badge { display: inline-flex; align-items: center; gap: 5px; min-height: 19px; padding: 0 7px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel, #f3f5f8); color: var(--muted, #556274); font-size: 11px; font-weight: 550; }
-.login-badge.accent, .login-filters button[aria-pressed=true] { border-color: var(--brand-border, rgba(112,64,191,.24)); background: var(--brand-soft, rgba(112,64,191,.09)); color: var(--brand-ink, #572da6); }
-.login-badge:has(#linked-dot[data-state=ready]) { border-color: color-mix(in srgb, var(--mint-ink) 20%, transparent); background: var(--mint-bg); color: var(--mint-ink); }
-.login-badge:has(#linked-dot[data-state=warn]) { border-color: color-mix(in srgb, var(--amber-ink) 28%, transparent); background: var(--amber-bg); color: var(--amber-ink); }
+.login-settings .c1-hero-icon {    color: var(--muted); }
+.login-settings .c1-hero-icon svg { width: var(--settings-glyph-size); height: var(--settings-glyph-size); }
+.login-badge { display: inline-flex; align-items: center; gap: var(--settings-space-1); min-height: 19px; padding: 0 var(--settings-space-2); border: 1px solid var(--line); border-radius: var(--settings-radius-pill); background: var(--panel); color: var(--muted); font-size: var(--settings-font-caption);line-height:var(--line-caption); font-weight: 550; }
+.login-badge.accent, .login-filters button[aria-pressed=true] { border-color: var(--brand-border); background: var(--brand-soft); color: var(--brand-ink); }
 
-.login-tabs { display: flex; gap: 4px; padding: 6px 16px 0; border-bottom: 1px solid var(--line); overflow-x: auto; }
-.login-tabs button { display: inline-flex; flex: none; align-items: center; gap: 6px; min-height: 38px; padding: 0 10px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--muted, #556274); font-weight: 500; white-space: nowrap; }
-.login-tabs button:hover:not(:disabled), .login-tabs button[aria-selected=true] { background: transparent; color: var(--ink, #17202e); }
-.login-tabs button[aria-selected=true] { border-bottom-color: var(--brand, #7040bf); font-weight: 600; }
+.login-tabs { display:flex;flex:none;min-width:0;max-width:100%;gap:2px;padding:2px;border-radius:var(--settings-radius-control);background:var(--panel);overflow-x:auto;scrollbar-width:none; }
+.login-tabs::-webkit-scrollbar { display:none; }
+.login-tabs button { display:inline-flex;flex:none;align-items:center;gap:var(--settings-space-1);min-height:28px;padding:4px 10px;border:0;border-radius:5px;background:transparent;color:var(--muted);font-weight:500;white-space:nowrap;box-shadow:none; }
+.login-tabs button:hover:not(:disabled):not([aria-selected=true]) { background:var(--hover);color:var(--ink); }
+.login-tabs button[aria-selected=true] { background:var(--surface);color:var(--ink);font-weight:600; }
+.login-tabs .login-badge { min-height:0;padding:0 2px;border:0;border-radius:0;background:transparent;font-weight:500; }
 .login-tabs button:focus-visible, .login-entry summary:focus-visible { outline-offset: -3px; }
-.login-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 11px 16px; border-bottom: 1px solid var(--line); background: var(--inspector-bg, #f7f8fa); }
-.login-filters { display: flex; flex-wrap: wrap; gap: 5px; }
-.login-filters button { min-height: 27px; padding: 2px 10px; border-color: var(--line); border-radius: 999px; color: var(--muted, #556274); font-size: 12px; }
-.login-toolbar .c1-search-bar { flex: 1 1 180px; min-width: 0; max-width: 240px; min-height: 29px; padding: 0 9px; border: 1px solid var(--control-line); border-radius: var(--control-radius); background: var(--surface, #fff); }
-.login-toolbar .c1-search-bar input { font-size: 12px; }
+.login-toolbar { display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--settings-space-2);padding:10px 0;border-bottom:1px solid var(--line);background:transparent; }
+.login-list-tools { display: flex; align-items: center; justify-content: flex-end; flex: 1 1 auto; gap: var(--settings-space-2); min-width: 0; }
+.login-list-tools > select { flex: none; width: auto; min-width: 108px; max-width: 180px; }
+.login-list-tools .c1-search-bar { flex: 1 1 180px; min-width: 140px; max-width: 240px; }
+.login-list-tools .c1-search-bar input { width: 100%; min-width: 0; }
+.login-filters { display: flex; flex-wrap: wrap; gap: var(--settings-space-1); }
+.login-filters button { min-height: var(--settings-control-height); padding: var(--settings-space-1) var(--settings-space-2); border-color: var(--line); border-radius:var(--settings-radius-control); color: var(--muted); font-size: var(--settings-font-caption);line-height:var(--line-caption); }
+.login-toolbar .c1-search-bar { flex:1 1 180px;min-width:0;max-width:240px;min-height:var(--settings-control-height);padding:0 var(--settings-space-2); }
+.login-toolbar .c1-search-bar input { font-size: var(--settings-font-caption);line-height:var(--line-caption); }
 
 .login-entry { padding: 0; border: 0; border-radius: 0; }
-.login-entry:not([hidden]) ~ .login-entry:not([hidden]) { border-top: 1px solid var(--line); }
-.login-entry > summary { display: flex; align-items: center; gap: 11px; min-height: 52px; margin: 0; padding: 11px 16px; border: 0; list-style: none; }
+.login-entry > summary { display:flex;align-items:center;gap:var(--settings-space-3);min-height:52px;margin:0;padding:14px 0;border:0;border-bottom:1px solid var(--line);list-style:none; }
 .login-entry > summary::-webkit-details-marker { display: none; }
+.login-entry > summary > .c1-row-copy { flex: 1; min-width: 0; }
 .login-entry > summary:hover { background: var(--hover); }
-.login-entry > summary > .workspace-icon { width: 15px; height: 15px; flex: none; color: var(--muted, #556274); transition: transform .14s ease; }
+.login-entry > summary > .workspace-icon { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; color: var(--muted); transition: transform .14s ease; }
 .login-entry[open] > summary > .workspace-icon { transform: rotate(90deg); }
-.login-entry-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; }
-.login-entry-name { color: var(--ink, #17202e); font: 600 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+.login-entry-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--settings-space-1) var(--settings-space-2); }
+.login-entry-name { color:var(--ink);font-size:var(--settings-font-body);line-height:var(--settings-line-body);font-weight:560;overflow-wrap:anywhere; }
 .login-entry .login-origin { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .login-entry .login-profile { max-width: 35%; overflow-wrap: anywhere; }
-.login-entry-detail { display: grid; gap: 10px; padding: 11px 16px 13px 59px; border-top: 1px solid var(--line); background: var(--inspector-bg, #f7f8fa); font-size: 12px; }
-.login-settings .settings-empty { min-height: 148px; padding: 24px 16px; }
+.login-entry-detail { display:grid;gap:var(--settings-space-2);padding:14px 0 14px 26px;border-bottom:1px solid var(--line);background:transparent;font-size:var(--settings-font-caption);line-height:var(--line-caption); }
 
 .login-settings :is(#notice, #pending):not([hidden]) { margin: 0; }
-.login-settings #notice:not(:empty) { padding: 8px 12px; font-size: 12px; }
-.login-settings #pending:not([hidden]) { border-color: color-mix(in srgb, var(--amber-ink, #9a4d09) 32%, transparent); }
-.login-settings :is(#editor, #receipt, .login-target) { padding: 14px 16px; }
-.login-settings :is(#editor, #receipt, .login-target, #pending) { display: grid; gap: 8px; }
-.login-settings :is(#editor, #receipt, .login-target) :is(h2, h3) { font-size: 14px; font-weight: 600; }
-#editor { border-bottom: 1px solid var(--line); background: var(--inspector-bg, #f7f8fa); }
-#editor p { font-size: 12px; }
-#editor fieldset { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 0; border: 0; background: transparent; }
+.login-settings #notice:not(:empty) { padding: var(--settings-space-2) var(--settings-space-3); font-size: var(--settings-font-caption);line-height:var(--line-caption); }
+.login-settings #pending:not([hidden]) { border-color: color-mix(in srgb, var(--amber-ink) 32%, transparent); }
+.login-settings :is(#editor,#receipt,.login-target) { padding:14px 0; }
+.login-settings :is(#editor, #receipt, .login-target, #pending) { display: grid; gap: var(--settings-space-2); }
+.login-settings :is(#editor, #receipt, .login-target) :is(h2, h3) { font-size: var(--settings-font-body);line-height:var(--line-body); font-weight: 600; }
+#editor { border-bottom: 1px solid var(--line); background: var(--inspector-bg); }
+#editor p { font-size: var(--settings-font-caption);line-height:var(--line-caption); }
+#editor fieldset { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--settings-space-2); padding: 0; border: 0; background: transparent; }
 #editor fieldset > :is(p, .login-actions) { grid-column: 1 / -1; }
 #editor .login-actions { justify-content: flex-end; }
-.login-field { display: grid; gap: 4px; min-width: 0; font-size: 12px; font-weight: 550; }
-.login-settings :is(.login-field input, select) { width: 100%; min-height: 32px; font-size: 12.5px; }
+.login-field { display: grid; gap: var(--settings-space-1); min-width: 0; font-size: var(--settings-font-caption);line-height:var(--line-caption); font-weight: 550; }
+.login-settings .login-field :is(input, select) { width: 100%; min-height: 32px; font-size: var(--settings-font-control);line-height:var(--line-control); }
 
 #task { width: min(100%, 360px); }
-.login-task-label { font-size: 12.5px; font-weight: 550; }
-.login-task-label small { display: block; font-size: 12px; font-weight: 400; }
+.login-task-label { font-size: var(--settings-font-control);line-height:var(--line-control); font-weight: 550; }
+.login-task-label small { display: block; font-size: var(--settings-font-caption);line-height:var(--line-caption); font-weight: 400; }
 .login-target + .login-target { border-top: 1px solid var(--line); }
-.login-target :is(.muted, .error) { font-size: 12px; }
-.login-target .error { padding: 8px 10px; border-radius: 8px; background: var(--error-bg, #feecec); overflow-wrap: anywhere; }
-.login-target .login-approval { justify-content: space-between; padding: 9px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--inspector-bg, #f7f8fa); font-size: 13px; font-weight: 550; }
+.login-target :is(.muted, .error) { font-size: var(--settings-font-caption);line-height:var(--line-caption); }
+.login-target .error { padding: var(--settings-space-2) var(--settings-space-2); border-radius: var(--settings-radius-control); background: var(--error-bg); overflow-wrap: anywhere; }
+.login-target .login-approval { justify-content: space-between; padding: var(--settings-space-2) var(--settings-space-3); border: 1px solid var(--line); border-radius: var(--settings-radius-control); background: var(--inspector-bg); font-size: var(--settings-font-control);line-height:var(--line-control); font-weight: 550; }
 .login-approval input[type=checkbox] { width: 34px; height: 20px; min-height: 20px; }
 .login-approval input[type=checkbox]::before { width: 16px; height: 16px; }
 .login-approval input[type=checkbox]:checked::before { transform: translateX(14px); }
-#receipt pre { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--panel, #f3f5f8); white-space: pre-wrap; overflow-wrap: anywhere; }
+#receipt pre { margin: 0; padding: var(--settings-space-2) var(--settings-space-3); border-radius: var(--settings-radius-control); background: var(--panel); white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 680px) {
+  .login-list-tools { flex-basis: 100%; flex-wrap: wrap; }
+  .login-list-tools .c1-search-bar { max-width: none; }
+  .login-approval { min-height: var(--settings-control-height); }
   .login-settings .login-vault .login-actions { flex-basis: 100%; margin-inline-start: 0; }
-  .login-settings :is(.login-tabs button, .login-actions button, .login-filters button, .login-toolbar .c1-search-bar, .login-field input, select) { min-height: 44px; }
-  .login-settings :is(.login-field input, .c1-search-bar input, select) { font-size: 16px; }
+  .login-settings :is(.login-tabs button, .login-actions button, .login-filters button, .login-toolbar .c1-search-bar, .login-field input, select) { min-height: var(--settings-control-height); }
+  .login-settings :is(.login-field input, .c1-search-bar input, select) { font-size: var(--settings-font-section);line-height:var(--line-section); }
 }
 @media (max-width: 600px) {
-  .login-kpis, #editor fieldset { grid-template-columns: minmax(0, 1fr); }
-  .login-entry-detail { padding-inline-start: 16px; }
+  #editor fieldset { grid-template-columns: minmax(0, 1fr); }
+  .login-entry-detail { padding-inline-start: var(--settings-space-4); }
   .login-toolbar .c1-search-bar { max-width: none; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -115,44 +121,37 @@ export function browserLoginsDocument(nonce:string){return `<!doctype html><html
 <main class="kada-window settings-window">
   <header class="kada-titlebar"><a class="settings-back" href="/workbench?view=settings">← 返回设置</a><h1>网页登录资料</h1><p id="project" class="muted"></p></header>
   <div class="settings-content login-settings">
-    <header class="settings-page-head">
-      <div>
-        <h2>网页登录资料</h2>
-        <p class="settings-subtitle">管理本机加密资料与 Bitwarden 引用，每次填充均需主人批准。<span id="login-count"></span></p>
-      </div>
-      <div class="login-actions"><button id="reload" type="button">刷新</button><button id="new" class="primary" type="button" data-mutation>添加登录资料</button></div>
-    </header>
+    ${settingsPageHeader({ title: '网页登录资料', subtitle: '自动填充前始终需要你确认。', actions: '<button id="new" class="primary" type="button" data-mutation>添加登录资料</button>' })}
     <p id="notice" role="status" aria-live="polite"></p>
     <section id="pending" class="c1-surface" hidden></section>
-    <div class="login-kpis" role="group" aria-label="网页登录资料概览">
-      <div class="c1-surface login-kpi"><span>本地加密资料</span><strong id="local-count">—</strong></div>
-      <div class="c1-surface login-kpi"><span>Bitwarden 引用</span><strong id="linked-count">—</strong></div>
-      <div class="c1-surface login-kpi"><span>登录待办任务</span><strong id="task-count">—</strong></div>
+    <div hidden>
+      <span id="login-count"></span><span id="local-count"></span><span id="linked-count"></span><span id="task-count"></span>
     </div>
-    <section class="c1-surface" aria-label="Bitwarden">
-      <div class="c1-row login-vault">
-        <span class="c1-hero-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l7 4v5c0 5-3.5 8-7 9-3.5-1-7-4-7-9V7l7-4z"/></svg></span>
+    ${settingsFormGroup({ title:'外部密码库', body: `
+      <div class="settings-form-row c1-row login-vault">
+        ${brandIcon('bitwarden')}
         <div class="c1-row-copy">
-          <strong>Bitwarden 外部密码库</strong>
-          <span class="login-badge"><span id="linked-dot" class="c1-dot" aria-hidden="true"></span><span id="linked-status" role="status">读取中…</span></span>
+          <strong>Bitwarden</strong>
+          <small class="login-vault-status"><span id="linked-dot" aria-hidden="true"></span><span id="linked-status" role="status">读取中…</span></small>
         </div>
-        <div class="login-actions"><button id="linked-connect" type="button" data-mutation>连接 Bitwarden</button><button id="linked-items" type="button" data-mutation data-linked hidden>选择条目</button><button id="linked-disconnect" type="button" data-mutation data-linked hidden>断开</button><button id="linked-state" type="button">刷新状态</button></div>
+        <div class="login-actions"><button id="linked-connect" type="button" data-mutation>连接 Bitwarden</button><button id="linked-items" type="button" data-mutation data-linked hidden>选择条目</button><button id="linked-disconnect" type="button" data-mutation data-linked hidden>断开</button></div>
       </div>
-    </section>
-    <div class="c1-surface">
+    ` })}
+    ${resourceListSurface({ label: '网页登录资料', toolbar: `
       <div id="login-tabs" class="login-tabs" role="tablist" aria-label="网页登录资料">
-        <button id="entries-tab" type="button" role="tab" aria-controls="entries-panel" aria-selected="true">已保存资料 <span class="login-badge" id="entries-tab-count">—</span></button>
-        <button id="targets-tab" type="button" role="tab" aria-controls="targets-panel" aria-selected="false" tabindex="-1">登录待办 <span class="login-badge" id="targets-tab-count">—</span></button>
+        <button id="entries-tab" type="button" role="tab" aria-controls="entries-panel" aria-selected="true">已保存资料 <span class="login-badge settings-badge" id="entries-tab-count">—</span></button>
+        <button id="targets-tab" type="button" role="tab" aria-controls="targets-panel" aria-selected="false" tabindex="-1">登录待办 <span class="login-badge settings-badge" id="targets-tab-count">—</span></button>
       </div>
-      <div id="entries-panel" role="tabpanel" aria-labelledby="entries-tab">
-        <div class="login-toolbar">
-          <div class="login-filters" role="group" aria-label="资料来源">
+      <div id="login-list-tools" class="login-list-tools">
+          <div class="login-filters" role="group" aria-label="资料来源" hidden>
             <button type="button" data-filter="all" aria-pressed="true">全部</button>
             <button type="button" data-filter="local" aria-pressed="false">本地资料</button>
-            <button type="button" data-filter="linked" aria-pressed="false">Bitwarden 引用</button>
+            <button type="button" data-filter="linked" aria-pressed="false">Bitwarden</button>
           </div>
           <label class="c1-search-bar">${workspaceIcon('search')}<input id="login-search" type="search" placeholder="搜索名称或网站…" aria-label="搜索登录资料"></label>
-        </div>
+          <select id="login-source-filter" aria-label="资料来源"><option value="all">全部来源</option><option value="local">本地资料</option><option value="linked">Bitwarden</option></select>
+      </div>`, body: `
+      <div id="entries-panel" role="tabpanel" aria-labelledby="entries-tab">
         <section id="editor" hidden></section>
         <section id="entries" aria-label="当前项目的登录资料"></section>
       </div>
@@ -161,24 +160,26 @@ export function browserLoginsDocument(nonce:string){return `<!doctype html><html
           <label for="task" class="login-task-label">选择任务或群组<small class="muted">每次填充单独批准</small></label>
           <select id="task" aria-label="任务或群组"></select>
         </div>
-        <div id="targets"><div class="settings-empty"><strong>选择任务或群组</strong></div></div>
+        <div id="targets">${settingsEmptyCard({ icon: loginEmptyIcon, title: '选择任务或群组', description: '查看登录待办并确认本次填充。' })}</div>
       </div>
-    </div>
+    ` })}
     <section id="receipt" class="c1-surface" hidden></section>
   </div>
 </main>
 <template id="login-chevron">${workspaceIcon('forward')}</template>
 <template id="login-empty-icon">${loginEmptyIcon}</template>
+<template id="login-empty-card">${settingsEmptyCard({ icon: loginEmptyIcon, title: '还没有登录资料', description: '添加登录资料后，可在这里查看和管理。' })}</template>
 <script nonce="${nonce}">${settingsSidebarScript}${script}</script></body></html>`;}
 
 const script=String.raw`
 'use strict';
 const el=id=>document.getElementById(id),prefix='/browser-logins',authStorageKey='kada-browser-logins';
 const tabs=Array.from(el('login-tabs').querySelectorAll('[role=tab]'));
-const filters=Array.from(el('entries-panel').querySelectorAll('[data-filter]'));
+const filters=Array.from(el('login-list-tools').querySelectorAll('[data-filter]'));
 let token=sessionStorage.getItem(authStorageKey)||'',state,busy=false,storageKey,saveBody,editorFields,selected='',readVersion=0,linkedState={connected:false};
 function node(tag,text,parent){const item=document.createElement(tag);if(text!==undefined)item.textContent=text;if(parent)parent.append(item);return item;}
 function activateTab(activeTab){
+  el('login-list-tools').hidden=activeTab!==el('entries-tab');
   for(const tab of tabs){
     const active=tab===activeTab;
     tab.setAttribute('aria-selected',String(active));
@@ -212,7 +213,6 @@ function lock(){
     approve.disabled=locked||!hasLogin;
     fill.disabled=locked||!hasLogin||!approve.checked;
   }
-  el('reload').disabled=el('linked-state').disabled=busy;
   el('task').disabled=locked;
   if(editorFields)editorFields.disabled=busy||intent?.kind==='fill'||intent?.link===true||intent?.kind==='save'&&!!saveBody;
 }
@@ -257,10 +257,10 @@ function editorActions(parent,closeLabel,submitLabel){
 }
 function openEditor(row,frozen){
   if(!state||busy||pending()&&!frozen)return;
-  const panel=showEditor('local',row?'替换原登录资料':frozen?'重输原保存内容':'保存登录资料','账号与密码只在此主人表单输入，保存后清除。保存资料不会允许任何助手自动使用它。');
+  const panel=showEditor('local',row?'替换登录资料':frozen?'重新输入登录资料':'保存登录资料','账号与密码只在此表单输入，保存后清除。每次自动填充均需你确认。');
   const form=node('form',undefined,panel),fields=node('fieldset',undefined,form);
   editorFields=fields;
-  const meta=frozen||row||{},name=field(fields,'识别名称',meta.name||''),origin=field(fields,'精确网站 origin',meta.origin||'','url');
+  const meta=frozen||row||{},name=field(fields,'识别名称',meta.name||''),origin=field(fields,'网站地址',meta.origin||'','url');
   name.required=origin.required=true;name.pattern='[a-z][a-z0-9_-]{0,63}';name.maxLength=64;origin.maxLength=2048;
   const username=field(fields,'账号'),password=field(fields,'密码','','password');
   username.dataset.secret=password.dataset.secret='true';username.maxLength=password.maxLength=512;password.required=true;
@@ -299,7 +299,7 @@ async function openLinkedEditor(row){
   let focus;
   try{
     const value=await api('/linked/items',undefined,240000);
-    const panel=showEditor('linked',row?'更换原资料的 Bitwarden 引用':'链接 Bitwarden 登录到当前项目','只保存原条目引用、精确网站和浏览器配置。密码在你批准原任务填充时从同一账号读取。');
+    const panel=showEditor('linked',row?'更换 Bitwarden 登录资料':'添加 Bitwarden 登录资料','选择登录条目与网站。每次填充均需你确认，密码仍由 Bitwarden 保存。');
     if(!value.items.length){
       node('p','这个已连接账号没有可链接的登录条目。',panel);
       editorFields=undefined;
@@ -309,11 +309,11 @@ async function openLinkedEditor(row){
     }
     const form=node('form',undefined,panel),fields=node('fieldset',undefined,form);
     editorFields=fields;
-    const item=node('select',undefined,fieldLabel(fields,'登录条目')),origin=node('select',undefined,fieldLabel(fields,'精确网站 origin')),name=field(fields,'当前项目内的识别名称',row?.name||''),profile=node('select',undefined,fieldLabel(fields,'原浏览器配置'));
+    const item=node('select',undefined,fieldLabel(fields,'登录条目')),origin=node('select',undefined,fieldLabel(fields,'网站地址')),name=field(fields,'识别名称',row?.name||''),profile=node('select',undefined,fieldLabel(fields,'浏览器配置'));
     focus=item;
     item.required=origin.required=name.required=true;name.pattern='[a-z][a-z0-9_-]{0,63}';name.maxLength=64;name.disabled=!!row;
     node('option','明确选择一份登录条目',item).value='';for(const [index,entry]of value.items.entries())node('option',entry.title+' · '+entry.reference.itemId,item).value=String(index);node('option','先选择原登录条目',origin).value='';const identity=node('p','',fields);identity.className='muted';item.addEventListener('change',()=>{const entry=item.value===''?undefined:value.items[Number(item.value)];origin.replaceChildren();node('option','明确选择一个精确网站',origin).value='';if(entry){for(const site of entry.origins)node('option',site,origin).value=site;identity.textContent='原账号：'+entry.reference.accountId+' · '+entry.reference.server;}else identity.textContent='';});
-    const profiles=[null,...new Set([...state.profiles,...state.entries.map(entry=>entry.browserProfile).filter(Boolean)])];for(const value of profiles)node('option',value||'默认浏览器',profile).value=value||'';profile.value=row?.browserProfile||'';node('p',row?'将替换当前项目的 '+row.name+' · 修订 '+row.revision+'；原回执继续保留。':'新名称使用修订 0 创建；已有同名资料须从其原条目更换。',fields).className='muted';
+    const profiles=[null,...new Set([...state.profiles,...state.entries.map(entry=>entry.browserProfile).filter(Boolean)])];for(const value of profiles)node('option',value||'默认浏览器',profile).value=value||'';profile.value=row?.browserProfile||'';node('p',row?'将替换 '+row.name+'，已有记录会保留。':'同名资料请从列表中选择后更换。',fields).className='muted';
     editorActions(fields,'关闭选择','链接到当前项目');
     form.addEventListener('submit',event=>{event.preventDefault();if(busy||pending())return;const entry=item.value===''?undefined:value.items[Number(item.value)];if(!entry||!entry.origins.includes(origin.value)){notice('请选择原条目支持的精确网站。',true);return;}const metadata={name:name.value,origin:origin.value,browserProfile:profile.value||null,external:entry.reference,expectedRevision:row?.revision??0},requestId=crypto.randomUUID();setPending({kind:'save',link:true,requestId,metadata});void sendLink({...metadata,requestId});});
   }finally{busy=false;lock();focus?.focus();}
@@ -348,20 +348,17 @@ function renderEntries(){
     entry.dataset.source=row.external?'linked':'local';
     entry.dataset.search=[row.name,row.origin,profile,row.external?.itemId,row.external?.accountId].join('\n').toLowerCase();
     entry.open=expanded.has(row.name);
-    const icon=node('span',undefined,summary);
-    icon.className='c1-hero-icon';
-    icon.setAttribute('aria-hidden','true');
-    icon.append(el('login-empty-icon').content.cloneNode(true));
+    summary.append(brandIcon(row.origin || row.name));
     const copy=node('span',undefined,summary);
     copy.className='c1-row-copy';
     const title=node('span',undefined,copy);
     title.className='login-entry-title';
     node('span',row.name,title).className='login-entry-name';
-    node('span',row.external?'Bitwarden 引用':'本地资料',title).className=row.external?'login-badge accent':'login-badge';
+    node('span',row.external?'Bitwarden':'本地资料',title).className=row.external?'login-badge accent':'login-badge';
     const origin=node('small',row.origin,copy);
     origin.className='login-origin';
     origin.title=row.origin;
-    node('span',profile,summary).className='login-badge login-profile';
+    node('span',profile,summary).className='login-badge login-profile settings-badge';
     summary.append(el('login-chevron').content.cloneNode(true));
     const detail=node('div',undefined,entry);
     detail.className='login-entry-detail';
@@ -371,7 +368,7 @@ function renderEntries(){
     if(row.external)node('p','Bitwarden 引用：'+row.external.accountId+' · '+row.external.server+' · '+row.external.itemId,metadata);
     const actions=node('div',undefined,detail);actions.className='login-actions';
     button(actions,row.external?'改为本地资料':'替换资料',()=>openEditor(row),true);
-    button(actions,row.external?'更换引用':'改用 Bitwarden',()=>openLinkedEditor(row),true).dataset.linked='true';
+    button(actions,row.external?'更换 Bitwarden 资料':'改用 Bitwarden',()=>openLinkedEditor(row),true).dataset.linked='true';
     button(actions,'删除资料',async()=>{
       if(busy||pending())return;
       busy=true;lock();
@@ -407,10 +404,10 @@ async function refresh(){
   if(selected)await readTargets();
 }
 function appendEmpty(panel,title){
-  const box=node('div',undefined,panel);box.className='settings-empty';
-  const icon=node('span',undefined,box);icon.className='settings-empty-icon';icon.setAttribute('aria-hidden','true');
-  icon.append(el('login-empty-icon').content.cloneNode(true));
-  node('strong',title,box);
+  const empty=el('login-empty-card').content.firstElementChild.cloneNode(true);
+  empty.querySelector('strong').textContent=title;
+  empty.querySelector('p').textContent=panel.id==='targets'?'选择任务后，查看登录待办。':'添加登录资料后，可在这里查看和管理。';
+  panel.append(empty);
 }
 function targetsEmpty(title){
   const panel=el('targets');
@@ -433,7 +430,7 @@ async function readTargets(){
   panel.replaceChildren();
   for(const row of value.targets){
     const target=node('section',undefined,panel);target.className='login-target';
-    node('h3',(row.label||'登录请求')+' · '+row.target.kind,target);
+    node('h3',row.label||'登录请求',target);
     node('p',JSON.stringify(row.target),target).className='muted target-identity';
     if(row.problem)node('p',row.problem,target).className='error';
     if(row.origin)node('p',row.origin+' · '+(row.browserProfile||'默认浏览器'),target).className='muted';
@@ -442,7 +439,7 @@ async function readTargets(){
     if(row.available){
       const login=node('select',undefined,fieldLabel(target,'本次填充的登录资料'));
       for(const entry of [{name:'',revision:0},...row.logins]){
-        node('option',entry.name?entry.name+' · 修订 '+entry.revision:'选择匹配资料',login).value=entry.name;
+        node('option',entry.name||'选择匹配资料',login).value=entry.name;
       }
       login.dataset.mutation='true';
       const approval=node('label',undefined,target);approval.className='login-approval';
@@ -496,9 +493,14 @@ el('login-tabs').addEventListener('keydown',event=>{
 });
 for(const filter of filters)filter.addEventListener('click',()=>{
   for(const item of filters)item.setAttribute('aria-pressed',String(item===filter));
+  el('login-source-filter').value=filter.dataset.filter;
+  filterEntries();
+});
+el('login-source-filter').addEventListener('change',()=>{
+  for(const item of filters)item.setAttribute('aria-pressed',String(item.dataset.filter===el('login-source-filter').value));
   filterEntries();
 });
 el('login-search').addEventListener('input',filterEntries);
-el('reload').addEventListener('click',()=>refresh().catch(error=>notice(error.message,true)));el('new').addEventListener('click',()=>openEditor());el('linked-state').addEventListener('click',()=>readLinkedState().catch(error=>notice(error.message,true)));el('linked-connect').addEventListener('click',openConnect);el('linked-items').addEventListener('click',()=>openLinkedEditor().catch(error=>notice(error.message,true)));el('linked-disconnect').addEventListener('click',()=>disconnectLinked().catch(error=>notice(error.message,true)));el('task').addEventListener('change',()=>readTargets().catch(error=>notice(error.message,true)));addEventListener('pagehide',forgetInput);
+el('new').addEventListener('click',()=>openEditor());el('linked-connect').addEventListener('click',openConnect);el('linked-items').addEventListener('click',()=>openLinkedEditor().catch(error=>notice(error.message,true)));el('linked-disconnect').addEventListener('click',()=>disconnectLinked().catch(error=>notice(error.message,true)));el('task').addEventListener('change',()=>readTargets().catch(error=>notice(error.message,true)));addEventListener('pagehide',forgetInput);
 (async()=>{if(location.hash){const ticket=location.hash.slice(1);history.replaceState(null,'',location.pathname);const value=await api('/session',{ticket});token=value.token;sessionStorage.setItem(authStorageKey,token);}if(!token)throw new Error('请从本机工作台重新打开网页登录。');await refresh();})().catch(error=>notice(error.message,true));
 `;

@@ -15,15 +15,24 @@ export function historyQuery(query: string, limit: number) {
 
 export function historyMatch(message: HistoryMessage, terms: string[]) {
   const folded = message.text.toLowerCase();
-  if (!terms.every(term => folded.includes(term))) return;
-  let score = 0;
-  for (const term of terms) for (let at = 0; (at = folded.indexOf(term, at)) !== -1; at += term.length) score++;
-  const first = Math.min(...terms.map(term => folded.indexOf(term)));
-  let original = 0, foldedAt = 0;
-  for (const character of message.text) {
-    const next = foldedAt + character.toLowerCase().length;
-    if (next > first) break;
-    foldedAt = next; original += character.length;
+  let first = folded.length, score = 0;
+  for (const term of terms) {
+    const start = folded.indexOf(term);
+    if (start < 0) return;
+    first = Math.min(first, start);
+    for (let at = start; at !== -1; at = folded.indexOf(term, at + term.length)) score++;
+  }
+  // Lowercasing can expand characters such as İ. Only remap offsets in that case
+  // or when the match starts in the middle of a surrogate pair.
+  let original = first;
+  if (folded.length !== message.text.length || /[\uDC00-\uDFFF]/.test(folded.charAt(first))) {
+    original = 0;
+    let foldedAt = 0;
+    for (const character of message.text) {
+      const next = foldedAt + character.toLowerCase().length;
+      if (next > first) break;
+      foldedAt = next; original += character.length;
+    }
   }
   const from = Math.max(0, original - 80), text = message.text.slice(from, from + 400);
   const { text: _full, ...source } = message;

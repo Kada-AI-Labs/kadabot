@@ -3,6 +3,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { basename } from 'node:path';
 import { createLocalBrowserSessions } from './local-browser-sessions.js';
 import { memoryManagementPage } from './memory-management-page.js';
+import { tryServeSpaShell } from './web-spa.js';
 import type { LocalRuntime } from './runtime.js';
 import { MemoryMutationError } from './user-memory.js';
 import { Workspace } from './workspace.js';
@@ -32,6 +33,7 @@ export function createMemoryManagementAccess(
     };
     if (req.headers.host !== host || req.headers.origin && req.headers.origin !== origin) return send(403, { error: '请使用 Kada 的本地记忆管理地址。' });
     if (path === prefix && req.method === 'GET') {
+      if (await tryServeSpaShell(req, res, url)) return true;
       const nonce = randomBytes(18).toString('base64url');
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff',
         'Content-Security-Policy': `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` });
@@ -46,15 +48,17 @@ export function createMemoryManagementAccess(
       const project = sessions.scope(req.headers.authorization);
       if (!project) return send(401, { error: '请从 Kada 设置重新打开长期记忆。' });
       if (path === prefix + '/state' && req.method === 'GET') {
-        const enabled = runtime.config.discovery === true;
+        const enabled = runtime.isMemoryEnabled();
         return send(200, { workspace: project, workspaceName: basename(project), memory: await runtime.localMemory(project),
           capture: enabled ? await runtime.memoryCapture(project) : { enabled: false },
           review: enabled ? await runtime.memoryReview(project) : { enabled: false },
           candidates: enabled ? await runtime.memoryCandidates(project) : [] });
       }
-      if ((path === prefix + '/capture' || path === prefix + '/review') && req.method === 'POST') {
-        const input = await readBody(req);
-        if (typeof input.enabled !== 'boolean' || Object.keys(input).some(key => key !== 'enabled')) return send(400, { error: '请提供是否启用的布尔值。' });
+      if ((path === prefix + '/enabled' || path === prefix + '/capture' || path === prefix + '/review') && req.method === 'POST') {
+        if (path === prefix + '/enabled' && req.headers.origin !== origin) return send(403, { error: '请使用 Kada 的本地记忆管理地址。' });
+        const input = await readBody(req).catch(() => undefined);
+        if (!input || typeof input.enabled !== 'boolean' || Object.keys(input).some(key => key !== 'enabled')) return send(400, { error: '请提供是否启用的布尔值。' });
+        if (path === prefix + '/enabled') return send(200, await runtime.setMemoryEnabled(input.enabled));
         return send(200, path.endsWith('/capture') ? await runtime.memoryCapture(project, input.enabled) : await runtime.memoryReview(project, input.enabled));
       }
       if (path === prefix + '/change' && req.method === 'POST') {
@@ -74,8 +78,8 @@ export function createMemoryManagementAccess(
       }
       return send(404, { error: '未找到记忆管理操作。' });
     } catch (error) {
-      if (error instanceof MemoryMutationError) return send(error.status, { error: runtime.config.discovery !== true ? '长期记忆尚未启用，请先在配置中开启 discovery。'
-        : error.status === 409 ? '记忆、来源或审核状态已发生变化，请刷新后重试。'
+      if (error instanceof MemoryMutationError) return send(error.status, { error: !runtime.isMemoryEnabled() ? '长期记忆已暂停，请先开启长期记忆。'
+        : error.status === 409 ? '记忆、来源或审核状态已发生变化，请重新进入此页后重试。'
         : error.status === 404 ? '当前项目中未找到这条记忆或候选。' : '无法保存记忆，请使用 1–640 个字符且不含凭据的文字，并保留原始版本。' });
       return send(500, { error: '记忆管理请求失败，请稍后重试。' });
     }

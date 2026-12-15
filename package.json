@@ -8,6 +8,8 @@
     "node": ">=24.7.0"
   },
   "scripts": {
+    "dev:web": "npm --prefix web run dev",
+    "build:web": "npm --prefix web run build",
     "dev": "tsx src/cli.ts serve",
     "chat": "tsx src/cli.ts chat",
     "pet": "tsx src/pet.ts",

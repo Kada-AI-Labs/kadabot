@@ -18,11 +18,12 @@ export class BoatError extends Error{constructor(readonly status:number,message:
 export class BoatProvider{
   readonly credentialHash:string;
   private readonly token:string;
-  constructor(readonly config:BoatProviderConfig,private readonly send:typeof fetch=fetch){
-    const token=process.env[config.tokenEnv];if(!token||token.length>8192||/[^\x21-\x7e]/.test(token))throw new BoatError(503,'The original configured cloud provider credential is unavailable.');
+  constructor(readonly config:BoatProviderConfig,private readonly send:typeof fetch=fetch,
+    private readonly resolveToken:()=>string|undefined=()=>process.env[config.tokenEnv]){
+    const token=this.resolveToken();if(!token||token.length>8192||/[^\x21-\x7e]/.test(token))throw new BoatError(503,'The original configured cloud provider credential is unavailable.');
     this.token=token;this.credentialHash=createHash('sha256').update(token).digest('hex');
   }
-  credentialCurrent(){return process.env[this.config.tokenEnv]===this.token;}
+  credentialCurrent(){return this.resolveToken()===this.token;}
   async account(signal?:AbortSignal){const raw=await this.request('/me',{},signal),parsed=z.object({user:boatAccountSchema}).safeParse(raw);if(!parsed.success||[parsed.data.user.id,parsed.data.user.login,parsed.data.user.displayName].some(value=>value?.includes(this.token)))throw new BoatError(502,'The provider did not identify its original account safely.');return parsed.data.user;}
   async request(path:string,init:RequestInit={},signal?:AbortSignal,maxBytes=1024*1024){
     const base=this.config.api.replace(/\/$/,''),url=new URL(base+path),origin=new URL(base).origin;

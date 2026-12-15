@@ -1,8 +1,14 @@
 // Adapted from Suparagent desktop/preload.js, f2ae9d0f5cc40e9acca9133be1b7abe9cb9af4fc (Apache-2.0).
-// Kada changes: local-splash-only bridge, fixed actions, isolated DOM listeners; no workbench/credential IPC.
+// Kada changes: fixed startup actions and a main-window-only workspace link; no config/API-key IPC.
 const { contextBridge, ipcRenderer } = require('electron');
 const splashArgument = process.argv.find(value => value.startsWith('--kada-splash-url='));
 const splashUrl = splashArgument?.slice('--kada-splash-url='.length);
+
+if (splashUrl && window.top === window && window.location.protocol === 'http:' && window.location.hostname === '127.0.0.1') {
+  contextBridge.exposeInMainWorld('kadaWorkbench', {
+    requestLink: expectedWorkspace => ipcRenderer.invoke('kada:workbench-link', expectedWorkspace),
+  });
+}
 
 if (splashUrl && window.location.href === splashUrl && window.top === window) {
   const listeners = new Set();
@@ -24,7 +30,7 @@ if (splashUrl && window.location.href === splashUrl && window.top === window) {
     currentState = state;
     document.getElementById('heading').textContent = state.status === 'error' ? '暂时无法连接' : '正在准备你的工作台';
     document.getElementById('message').textContent = state.message;
-    document.getElementById('workspace').textContent = state.workspacePath || '尚未选择';
+    document.getElementById('workspace').textContent = state.workspacePath || '默认工作区';
     document.getElementById('configuration').textContent = state.configPath || '桌面默认配置 · ~/.kada';
     const progress = document.getElementById('progress');
     progress.hidden = state.status === 'error';

@@ -65,11 +65,11 @@ export const providerBrandIconScript = String.raw`
     ['amazon', 'bedrock'], ['bedrock', 'bedrock'], ['aws', 'bedrock'],
   ]);
 
-  function providerBrandIcon(id) {
+  function providerBrandIcon(id, inline = false) {
     const provider = id.toLowerCase().split(/[-_]/)[0];
     const ns = 'http://www.w3.org/2000/svg';
     const tile = document.createElement('span');
-    tile.className = 'provider-brand';
+    tile.className = 'provider-brand' + (inline ? ' settings-inline-brand' : '');
     tile.setAttribute('aria-hidden', 'true');
     const svg = document.createElementNS(ns, 'svg');
     svg.setAttribute('viewBox', '0 0 24 24');

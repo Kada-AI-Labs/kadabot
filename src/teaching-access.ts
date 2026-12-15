@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { tryServeSpaShell } from './web-spa.js';
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Teaching } from "./teaching.js";
 import { createLocalBrowserSessions } from "./local-browser-sessions.js";
@@ -33,6 +34,7 @@ export function createTeachingAccess(
     if (req.headers.host !== host || req.headers.origin && req.headers.origin !== origin) {
       return send(403, { error: "Use the original owner teaching page." });
     }
+    if (await tryServeSpaShell(req, res, url)) return true;
     if (req.method === "GET" && url.pathname === "/teaching") {
       const nonce = randomBytes(18).toString("base64url");
       res.writeHead(200, {

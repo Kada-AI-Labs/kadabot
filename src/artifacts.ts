@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { basename, dirname, extname, join, relative, resolve } from 'node:path';
-import type { TaskStatus } from './client.js';
+import type { TaskSummary } from './client.js';
 import { Workspace,type PathSnapshot,type FileSnapshot } from './workspace.js';
 import type { GoalState } from './goal.js';
 import { publishAssistantBytes } from './assistant-files.js';
@@ -44,7 +44,7 @@ export class ArtifactError extends Error {
 }
 
 /** Recheck the bytes on every open; a completed task does not keep a mutable file verified. */
-export async function artifactTarget(status: TaskStatus, index: number,deliveryId?:string) {
+export async function artifactTarget(status: TaskSummary, index: number,deliveryId?:string) {
   if(deliveryId!==undefined){
     const delivery=status.deliveries.find(delivery=>delivery.id===deliveryId),artifact=delivery?.artifacts[index];
     if(!Number.isSafeInteger(index)||index<0||!delivery||!artifact)throw new ArtifactError(404,'Artifact delivery not found.');
@@ -77,7 +77,7 @@ export async function artifactTarget(status: TaskStatus, index: number,deliveryI
   return {index, path,workspace:workspace.root, name:basename(path), kind:directory ? 'directory' as const : 'file' as const, bytes:current.bytes, sha256:current.sha256};
 }
 
-export async function artifactList(status: TaskStatus,history=false) {
+export async function artifactList(status: TaskSummary,history=false) {
   const current=await Promise.all((status.goal?.candidate?.artifacts ?? []).map(async (path,index) => {
     try { return {...await artifactTarget(status,index), state:'verified' as const}; }
     catch (error) {

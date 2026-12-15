@@ -75,6 +75,12 @@ test('ordinary chat lists related threads and archives only settled work under i
   assert.equal(unresolved.thread?.archivedAt, undefined);
   assert.equal((await f.runtime.status(unrelated)).thread, undefined);
   assert.deepEqual((await f.runtime.list('archived')).map(item => item.id).sort(), [settled, sibling].sort());
+  const directory = await f.runtime.workbenchDirectory(f.workspace);
+  const visible = await f.runtime.list('all', f.workspace);
+  assert.deepEqual(directory.rows.map(({ id, status, group }) => [id, status, group]),
+    visible.map(({ id, status, group }) => [id, status, group]));
+  assert(!directory.rows.some(row => row.id === settled || row.id === sibling));
+  assert.deepEqual(directory.inbox, await f.runtime.notifications(f.workspace));
   const archived = await f.runtime.status(settled);
   assert.equal(archived.goal?.candidate?.id, original.goal?.candidate?.id);
   assert.equal(archived.budget.totalTokens, original.budget.totalTokens);

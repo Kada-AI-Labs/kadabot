@@ -1,4 +1,5 @@
 import { createHash,randomBytes } from 'node:crypto';
+import { tryServeSpaShell } from './web-spa.js';
 import type { IncomingMessage,ServerResponse } from 'node:http';
 import { z } from 'zod';
 import type { LocalRuntime } from './runtime.js';
@@ -21,7 +22,7 @@ export function createGmailWatchAccess(runtime:LocalRuntime,origin:string,readBo
     const parsed=ruleInput.safeParse(raw);if(!parsed.success)throw new GmailWatchError(400,'Choose the original Gmail profile, native event action and explicit task budget.');
     const value=parsed.data;profile(value.profileId);
     if(value.action==='task'&&!value.budget||value.action==='notify'&&(value.assistant||value.budget))throw new GmailWatchError(400,'A task needs an explicit budget; a notification cannot add an assistant or budget.');
-    return {value,input:{id:ruleId(workspace,value.requestId),workspace,action:value.action,objective:value.objective,...(value.assistant?{assistant:value.assistant}:{}),...(value.budget?{budget:value.budget}:{}),schedule:{kind:'event' as const},event:{source:'webhook',type:'gmail-watch',equals:{profileId:value.profileId}},overlapPolicy:'skip' as const,budgetPolicy:'pause' as const}};
+    return {value,input:{id:ruleId(workspace,value.requestId),workspace,action:value.action,objective:value.objective,...(value.assistant?{assistant:value.assistant}:{}),...(value.budget?{budget:value.budget}:{}),schedule:{kind:'event' as const},event:{source:'webhook',type:'gmail-watch',equals:{profileId:value.profileId}},...(value.action==='task'?{overlapPolicy:'skip' as const}:{}),budgetPolicy:'pause' as const}};
   }
   async function ruleReceipt(workspace:string,raw:unknown){
     const {value,input}=await rule(workspace,raw),saved=await runtime.routines.createReceipt(input.id,input);
@@ -32,6 +33,7 @@ export function createGmailWatchAccess(runtime:LocalRuntime,origin:string,readBo
     if(url.pathname!==prefix&&!url.pathname.startsWith(prefix+'/'))return false;
     const send=(status:number,value:unknown)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(value));return true;};
     if(req.headers.host!==host||req.headers.origin&&req.headers.origin!==origin||!['GET','HEAD'].includes(req.method??'')&&req.headers.origin!==origin)return send(403,{error:'Use the original local Gmail watch page.'});
+    if(await tryServeSpaShell(req,res,url))return true;
     if(url.pathname===prefix&&req.method==='GET'){const nonce=randomBytes(18).toString('base64url');res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Content-Security-Policy':`default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'`});res.end(gmailWatchDocument(nonce));return true;}
     if(url.pathname===prefix+'/session'&&req.method==='POST'){const token=sessions.exchange((await readBody(req)).ticket);return token?send(200,{token}):send(401,{error:'Open Gmail watch again from the original workbench.'});}
     const workspace=sessions.scope(req.headers.authorization);if(!workspace)return send(401,{error:'Open Gmail watch again from the original workbench.'});

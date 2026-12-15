@@ -95,7 +95,7 @@ function harness(history?: (url: URL, init: RequestInit) => Response | Promise<R
       });
       let reloaded = false;
       const nodes = new Map<string, Element>();
-      const windowHandlers = new Map<string, () => void>();
+      const windowHandlers = new Map<string, () => Promise<void> | void>();
       let poll: () => Promise<void>;
       class MediaRecorderFixture extends EventTarget {
         state = "inactive";
@@ -117,7 +117,7 @@ function harness(history?: (url: URL, init: RequestInit) => Response | Promise<R
       };
       runInNewContext(remoteScript, {
         document: { getElementById: field, createElement: (tagName: string) => Object.assign(new Element(), { tagName }), addEventListener() {} },
-        window: { addEventListener(type: string, handler: () => void) { windowHandlers.set(type, handler); } },
+        window: { addEventListener(type: string, handler: () => Promise<void> | void) { windowHandlers.set(type, handler); } },
         ...(push ? { PushManager: {}, Notification: { requestPermission: push.permission } } : {}),
         location, history: { replaceState(_state: unknown, _title: string, path: string) {
           location.href = new URL(path, location).href;
@@ -196,6 +196,7 @@ function harness(history?: (url: URL, init: RequestInit) => Response | Promise<R
           await new Promise<void>(resolve => setImmediate(resolve));
         },
         poll: () => poll(),
+        focus: () => windowHandlers.get("focus")!(),
         receiptText: () => field("uncertain").children.map((child) => child.textContent),
         action: (label: string) => field("uncertain").children.find((child) => child.textContent === label),
         async type(text: string) {
@@ -437,7 +438,7 @@ test("the pending list opens the original conversation and drops tasks that are 
   assert.equal(page.field("conversation").value, "report");
   assert.equal(page.field("messages").children[0]!.children[1]!.textContent, "Original report request");
   waiting = false;
-  await page.field("refresh-conversations").trigger("click");
+  await page.focus();
   assert.equal(page.field("pending-work").hidden, true);
   assert.equal(page.field("conversation").value, "report");
   page.field("conversation").value = conversationId;
@@ -505,7 +506,7 @@ test("late approval lists and decisions cannot change a replacement pairing", as
   assert.ok(oldAllow);
   const deciding = oldAllow.trigger("click");
   deferList = true;
-  const refreshing = page.field("refresh-conversations").trigger("click");
+  const refreshing = page.focus();
   page.field("token").value = "replacement/account";
   await page.field("pair-form").trigger("submit");
   staleList.resolve(Response.json([action]));
@@ -569,7 +570,7 @@ test("shared threads open and page the original history, reply and clear revoked
   const detail = page.field('shared-thread-detail');
   assert.match(visibleText(detail), /Original shared note/);
   assert.match(visibleText(detail), /Newest original message/);
-  await page.field('refresh-conversations').trigger('click');
+  await page.focus();
   await find(detail, 'Older messages')!.trigger('click');
   assert.match(visibleText(detail), /Earlier original message/);
   await find(detail, 'Second')!.trigger('click');
@@ -577,7 +578,7 @@ test("shared threads open and page the original history, reply and clear revoked
   assert.equal(answer?.questionId, '19');
   assert.equal(answer?.answer, 'Second');
   shared = false;
-  await page.field('refresh-conversations').trigger('click');
+  await page.focus();
   assert.equal(page.field('shared-threads').hidden, true);
   assert.deepEqual(detail.children, []);
   assert.equal(page.field('prompt').value, 'Keep this separate draft');
@@ -595,7 +596,7 @@ test('a late shared thread response cannot restore revoked history', async () =>
   const opening = page.field('shared-thread-list').children[0]!.children[0]!.trigger('click');
   await requested.promise;
   shared = false;
-  await page.field('refresh-conversations').trigger('click');
+  await page.focus();
   delayed.resolve(Response.json({ ...row, messages: [{ text: 'Revoked history' }], notes: [], artifacts: [] }));
   await opening;
   assert.equal(page.field('shared-threads').hidden, true);
@@ -643,7 +644,7 @@ test('shared task controls use the displayed brief and unlock the refreshed orig
   assert.deepEqual(requests[0], { revision: 7, digest: 'displayed-brief-digest' });
   const stopping = find(detail, 'Pause')!.trigger('click');
   await paused.promise;
-  await page.field('refresh-conversations').trigger('click');
+  await page.focus();
   assert.equal(find(detail, 'Continue')!.disabled, true);
   pauseReceipt.resolve(Response.json({ updated: true }));
   await stopping;
@@ -677,7 +678,7 @@ test("shared work items display their revision and run status without changing c
   assert.match(visibleText(detail), /Prepare the next release.*Waiting for you.*Which version\?.*Completed.*Notes drafted\./);
   assert.equal(page.field("prompt").value, "Keep this draft");
   shared = false;
-  await page.field("refresh-conversations").trigger("click");
+  await page.focus();
   assert.equal(page.field("shared-work-items").hidden, true);
   assert.deepEqual(detail.children, []);
 });
@@ -707,7 +708,7 @@ test("a late work item detail cannot restore revoked data after a list refresh",
   const opening = page.field("work-item-list").children[0]!.children[0]!.trigger("click");
   await requested.promise;
   shared = false;
-  await page.field("refresh-conversations").trigger("click");
+  await page.focus();
   delayed.resolve(Response.json({ ...workItemRow, objective: "Revoked objective", runs: [] }));
   await opening;
   assert.equal(page.field("shared-work-items").hidden, true);
@@ -747,7 +748,7 @@ test('a question choice retries its original answer after a lost receipt and pre
   await csv().trigger('click');
   assert.equal(answers.length, 1);
   await page.poll();
-  const retry = findButtons(page.field('task')).find(node => node.textContent === 'Retry answer')!;
+  const retry = findButtons(page.field('task')).find(node => node.textContent === 'Continue answer')!;
   assert(retry, 'Original answer retry stays available after refresh');
   const before = lists;
   await retry.parentNode!.trigger('submit');
@@ -802,7 +803,7 @@ test("a late shared run response cannot restore a revoked work item", async () =
   const opening = sharedRun(detail).children[0]!.trigger("click");
   await Promise.race([requested.promise, opening]);
   shared = false;
-  await page.field("refresh-conversations").trigger("click");
+  await page.focus();
   delayed.resolve(Response.json({ objective: "Revoked run goal", steps: [], childQuestions: [] }));
   await opening;
   assert.equal(page.field("shared-work-items").hidden, true);
@@ -840,12 +841,12 @@ test("shared run answers preserve the original request on retry and leave chat d
   const input = form.children[1]!;
   assert.ok(input, "The shared question needs an answer input.");
   input.value = "Use November 25.";
-  await page.field("refresh-conversations").trigger("click");
+  await page.focus();
   const restored = sharedRun(detail).children.at(-1)!.children.at(-1)!;
   assert.equal(restored, form);
   assert.equal(input.value, "Use November 25.");
   await form.trigger("submit");
-  assert.match(visibleText(form), /Retry answer/);
+  assert.match(visibleText(form), /Continue answer/);
   assert.equal(input.value, "Use November 25.");
   await form.trigger("submit");
   assert.equal(answers.length, 2);
@@ -901,8 +902,8 @@ test("shared child answers keep their draft through run controls and retry the s
   assert.equal(panel().children.at(-1), form);
   assert.equal(input.value, "Use USD.");
   await form.trigger("submit");
-  assert.match(visibleText(form), /Retry answer/);
-  await page.field("refresh-conversations").trigger("click");
+  assert.match(visibleText(form), /Continue answer/);
+  await page.focus();
   assert.equal(panel().children.at(-1), form);
   await form.trigger("submit");
   assert.equal(replies.length, 2);
@@ -937,7 +938,7 @@ test("refreshing a shared run during control delivery unlocks its latest control
   const buttons = () => sharedRun(detail).children.at(-1)!.children.flatMap(row => row.children);
   const stopping = buttons().find(button => button.textContent === "Pause")!.trigger("click");
   await requested.promise;
-  await page.field("refresh-conversations").trigger("click");
+  await page.focus();
   assert.equal(buttons().find(button => button.textContent === "Pause")?.disabled, true);
   paused = true;
   response.resolve(Response.json({ updated: true }));
@@ -1191,7 +1192,7 @@ test("child answers preserve typed text during polling and reuse their request a
   assert.equal(input.value, "October.");
   await form.trigger("submit");
   assert.equal(input.value, "October.");
-  assert.match(form.children[5]!.textContent, /retry/i);
+  assert.match(form.children[5]!.textContent, /continue/i);
   await form.trigger("submit");
   assert.deepEqual(replies, [
     { childId: 7, questionId: "19", requestId: replies[0]!.requestId, answer: "October." },
@@ -1236,14 +1237,14 @@ test("reload restores the pending text and retries the original message only on 
   const device = harness();
   const original = await device.open();
   await original.send();
-  assert.equal(original.action("Retry send"), undefined);
+  assert.equal(original.action("Continue sending"), undefined);
   const reload = await device.open();
   assert.ok(reload.receiptText().includes(draft), "the restored receipt shows the original text");
   assert.equal(device.messages.length, 1);
   assert.ok(device.requests.includes(receiptUrl + device.messages[0]!.messageId));
   assert.equal(device.messages[0]!.text, draft);
   assert.deepEqual(device.messages[0]!.attachmentIds, ["uploaded-file"]);
-  await reload.action("Retry send")!.trigger("click");
+  await reload.action("Continue sending")!.trigger("click");
   assert.deepEqual(device.messages, [device.messages[0], device.messages[0]]);
   assert.equal(device.uploads(), 1);
   assert.equal(reload.field("uncertain").hidden, true);
@@ -1266,7 +1267,7 @@ test("retry checks for a receipt that arrived after the last delivery check", as
   await (await device.open()).send();
   const reload = await device.open();
   device.confirm();
-  await reload.action("Retry send")!.trigger("click");
+  await reload.action("Continue sending")!.trigger("click");
   assert.equal(device.messages.length, 1);
   assert.equal(reload.field("uncertain").hidden, true);
 });
@@ -1276,7 +1277,7 @@ test("an expired attachment allows the user to reattach files with their text in
   await (await device.open()).send();
   const reload = await device.open();
   device.failNext("expired");
-  await reload.action("Retry send")!.trigger("click");
+  await reload.action("Continue sending")!.trigger("click");
   assert.match(reload.field("status").textContent, /expired.*attach/i);
   assert.equal(reload.field("prompt").value, draft);
   assert.equal(reload.field("files").disabled, false);
@@ -1377,7 +1378,7 @@ test("a stale retry cannot submit the discarded message after a newer message is
   const device = harness();
   await (await device.open()).send();
   const stale = await device.open();
-  const retry = stale.action("Retry send")!;
+  const retry = stale.action("Continue sending")!;
   const other = await device.open();
   await other.action("Discard pending message")!.trigger("click");
   await other.type("New pending message");
@@ -1443,7 +1444,7 @@ test("legacy pending IDs can be checked and dismissed without a retry payload", 
   device.local.set("kada:pending:account:phone", JSON.stringify([[conversationId, "legacy-id"]]));
   const reload = await device.open();
   assert.ok(device.requests.includes(receiptUrl + "legacy-id"));
-  assert.equal(reload.action("Retry send"), undefined);
+  assert.equal(reload.action("Continue sending"), undefined);
   await reload.action("Dismiss")!.trigger("click");
   assert.equal((await device.open()).field("send").disabled, false);
   assert.deepEqual(device.messages, []);

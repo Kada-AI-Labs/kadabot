@@ -5,6 +5,7 @@ import type { LocalRuntime } from './runtime.js';
 import { createLocalBrowserSessions } from './local-browser-sessions.js';
 import { Workspace } from './workspace.js';
 import { browserLoginsDocument } from './browser-logins-page.js';
+import { tryServeSpaShell } from './web-spa.js';
 
 // Original OpenMaus owner login forms/cards mapped to existing local project tickets and protected storage.
 // Fixed source/license: third_party/OpenMausBot/LOGIN-SOURCES.json; values never enter model tools.
@@ -16,6 +17,7 @@ export function createBrowserLoginAccess(runtime:LocalRuntime,origin:string,read
     if(url.pathname!==prefix&&!url.pathname.startsWith(prefix+'/'))return false;
     const send=(status:number,value:unknown)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(value));return true;};
     if(req.headers.host!==host||req.headers.origin&&req.headers.origin!==origin||!['GET','HEAD'].includes(req.method??'')&&req.headers.origin!==origin)return send(403,{error:'Use the original local owner login page.'});
+    if(await tryServeSpaShell(req,res,url))return true;
     if(url.pathname===prefix&&req.method==='GET'){const nonce=randomBytes(18).toString('base64url');res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Content-Security-Policy':`default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'`});res.end(browserLoginsDocument(nonce));return true;}
     if(url.pathname===prefix+'/session'&&req.method==='POST'){const token=sessions.exchange((await readBody(req)).ticket);return token?send(200,{token}):send(401,{error:'Open browser logins again from the original workbench.'});}
     const grant=sessions.scope(req.headers.authorization);if(!grant)return send(401,{error:'Open browser logins again from the original workbench.'});const {workspace,project}=JSON.parse(grant) as {workspace:string;project:string};

@@ -6,6 +6,7 @@ import { workspaceConversationScript, workspaceIcon, workspaceIcons, workspaceSh
 import { workspaceSettingsScript, workspaceSettingsStyle } from './workspace-settings.js';
 import { workspaceFeedbackScript } from './workspace-feedback.js';
 import { settingsProductRailMarkup } from './workbench-product-shell.js';
+import { resourceListSurface, settingsEmptyCard, settingsFormGroup, settingsPageHeader } from './settings-components.js';
 
 export const mcpConnectionsPage = String.raw`<!doctype html>
 <html lang="zh-CN">
@@ -19,51 +20,48 @@ export const mcpConnectionsPage = String.raw`<!doctype html>
     ${workspaceSettingsStyle}
     .settings-shell .connections-window { min-width: 0; background: var(--inspector-bg); }
     .connections-window .workspace-toolbar-actions { margin-inline-start: auto; }
-    .connections-window .settings-content { display: grid; gap: 16px; align-content: start; }
-    .connections-window .settings-page-head { margin: 0; }
-    .connections-window .settings-subtitle { margin-block-start: 3px; font-size: 12.5px; }
-    #connections { display: grid; gap: 16px; }
-    .connections-window .c1-search-bar { width: min(100%, 300px); border: 1px solid var(--control-line); background: var(--surface); }
-    .connection-row + .connection-row { border-top: 1px solid var(--line); }
-    .workspace-settings button.connection-choice { justify-content: flex-start; gap: 10px; width: 100%; min-height: 54px; padding: 10px 16px; border: 0;
+    #connections { display:grid;gap:var(--settings-group-gap); }
+    .connections-window .c1-search-bar { width:min(100%,300px); }
+    .workspace-settings button.connection-choice { justify-content:flex-start;gap:var(--settings-space-2);width:100%;min-height:52px;padding:14px 0;border:0;border-bottom:1px solid var(--line);
       border-radius: 0; background: transparent; text-align: start; overflow-wrap: anywhere; }
     .workspace-settings button.connection-choice:hover:not(:disabled) { background: var(--hover); }
     .connection-choice:focus-visible { outline-offset: -2px; }
     .workspace-settings button.connection-choice[aria-current] { background: var(--brand-soft); }
     .connection-choice[aria-current] strong { color: var(--brand-ink); }
-    .connection-icon { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 8px; background: var(--panel); color: var(--muted); }
+    .connection-icon { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: var(--settings-radius-control); background: var(--panel); color: var(--muted); }
     .connection-icon .workspace-icon, .connection-chevron .workspace-icon { width: 16px; height: 16px; }
     .connection-chevron { display: inline-flex; flex: none; color: var(--muted); }
     .connection-choice[aria-expanded="true"] .connection-chevron { rotate: 90deg; }
-    .connection-badge { display: inline-flex; flex: none; align-items: center; gap: 5px; padding: 0 7px; border: 1px solid var(--line);
-      border-radius: 999px; background: var(--panel); color: var(--muted); font-size: 11px; white-space: nowrap; }
-    .connection-badge:has([data-state="ready"]) { background: var(--mint-bg); color: var(--mint-ink); }
-    .connection-badge:has([data-state="error"]) { background: var(--error-bg); color: var(--error); }
-    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; }
+    .connection-badge { display: inline-flex; flex: none; align-items: center; gap: var(--settings-space-1); padding: 0; border: 0;
+      border-radius: 0; background: transparent; color: var(--muted); font-size: var(--settings-font-caption);line-height:var(--line-caption); white-space: nowrap; }
+    .connection-badge:has([data-state="error"]) { color: var(--error); }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--settings-space-2); margin: var(--settings-space-2) 0; }
     #tools fieldset { margin: 0; padding: 0; border: 0; min-inline-size: 0; background: transparent; }
-    #tools legend { padding: 8px 0 4px; }
+    #tools legend { padding: var(--settings-space-2) 0 var(--settings-space-1); }
     #tools label { overflow-wrap: anywhere; min-height: 44px; padding-inline: 0; border-bottom: 1px solid var(--line); }
-    #tools > button { margin-block: 8px; }
+    #tools > button { margin-block: var(--settings-space-2); }
     .connections-window #status:not(:empty) { overflow-wrap: anywhere; margin: 0; }
-    #connection-actions { padding: 10px 16px; margin: 0; gap: 8px; border-top: 1px solid var(--line); background: var(--inspector-bg); }
-    .connection-switch { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 8px; padding-inline-end: 50px;
+    #connection-actions { padding:14px 0;margin:0;gap:var(--settings-space-2);background:transparent; }
+    .connection-switch { position: relative; display: inline-flex; align-items: center; gap: var(--settings-space-2); min-height: 36px; padding: var(--settings-space-1) var(--settings-space-2); padding-inline-end: 50px;
       border-color: transparent; background: transparent; }
     .connection-switch::after { content: ""; position: absolute; inset-inline-end: 5px; top: calc(50% - 11px); width: 38px; height: 22px;
-      border-radius: 999px; background: color-mix(in srgb, var(--ink) 18%, transparent); }
+      border-radius: var(--settings-radius-pill); background: color-mix(in srgb, var(--ink) 18%, transparent); }
     .connection-switch::before { content: ""; position: absolute; z-index: 1; inset-inline-end: 25px; top: calc(50% - 9px); width: 18px; height: 18px;
-      border-radius: 50%; background: white; box-shadow: 0 1px 3px var(--line); transition: inset-inline-end .15s ease; }
+      border-radius:50%;background:var(--switch-thumb);box-shadow:none;transition:inset-inline-end .15s ease; }
     .connection-switch[aria-checked=true]::after { background: var(--brand); }
     .connection-switch[aria-checked=true]::before { inset-inline-end: 7px; }
-    #register { padding: 14px 16px 4px; }
-    #register h2 { margin: 0 0 10px; font-size: 15px; }
-    #connection-tools { margin: 0; padding: 0 16px; border: 0; border-radius: 0; background: var(--inspector-bg); }
+    #register { padding: 0; }
+    #definition-form { padding:14px 0;border:0;border-radius:0;background:transparent; }
+    #connection-tools { margin:0;padding:0;border:0;border-radius:0;background:transparent; }
     #connection-tools summary { margin: 0; border-top: 1px solid var(--line); }
     #definition { display: block; width: 100%; min-height: clamp(150px, 14vw, 215px); resize: vertical;
-      padding: .75em 1.1em; background: var(--panel); font: 13px/1.6 "SFMono-Regular", "Cascadia Mono", monospace; }
+      padding: .75em 1.1em; background: var(--panel); font:var(--font-control)/var(--line-control) var(--mono-font); }
     #definition::placeholder { color: var(--muted); }
-    #connection-tools[open] { padding-bottom: 8px; }
+    #connection-tools[open] { padding-bottom: var(--settings-space-2); }
     @media (max-width: 680px) {
-      .connections-window .c1-search-bar, #connection-actions button { min-height: 44px; }
+      .connection-choice { flex-wrap: wrap; }
+      .connection-choice .connection-badge { margin-inline-start: auto; }
+      .connections-window .c1-search-bar, #connection-actions button { min-height: var(--settings-control-height); }
     }
     @media (prefers-reduced-motion: reduce) { .connection-switch::before { transition: none; } }
   </style>
@@ -82,23 +80,17 @@ ${settingsProductRailMarkup({ panel: 'mcp', includeBaseIcons: false, includeBran
     ${workspaceToolbarActions()}
   </header>
   <div class="settings-content">
-    <header class="settings-page-head">
-      <div><h2>MCP 连接</h2><p id="connection-intro" class="settings-subtitle">登记 MCP 连接，管理工具与单次批准范围。</p></div>
-      <div class="actions">
-        <button id="refresh" class="secondary" type="button" aria-label="刷新连接" hidden>${workspaceIcon('refresh')}刷新</button>
-        <button id="add-connection" class="primary" type="button" aria-expanded="false" aria-controls="register" disabled>+ 添加连接</button>
-      </div>
-    </header>
-    <section id="connections" hidden aria-label="已登记连接">
-      <section id="register" class="c1-surface" hidden aria-labelledby="definition-title">
-        <h2 id="definition-title">连接定义 JSON</h2>
+    ${settingsPageHeader({ title: 'MCP 连接', subtitle: '连接应用，选择可用工具。', subtitleId: 'connection-intro', actions: '<button id="add-connection" class="primary" type="button" aria-expanded="false" aria-controls="register" disabled>添加连接</button>' })}
+    <section id="connections" class="settings-stack" hidden aria-label="已登记连接">
+      <section id="register" hidden aria-labelledby="definition-title">
+        ${settingsFormGroup({ title: '添加连接', titleId: 'definition-title', body: String.raw`
         <form id="definition-form">
           <textarea id="definition" aria-label="连接定义 JSON" required spellcheck="false" placeholder="粘贴 MCP 连接定义 JSON"></textarea>
           <div class="actions"><button type="submit" class="primary" id="register-button">保存连接</button><button id="cancel-registration" type="button">收起</button></div>
         </form>
+        ` })}
       </section>
-      <label class="c1-search-bar">${workspaceIcon('search')}<input id="connection-search" type="search" aria-label="搜索连接" placeholder="搜索连接"></label>
-      <div id="connection-choices" class="c1-surface"></div>
+      ${resourceListSurface({ label: 'MCP 连接', toolbar: `<label class="c1-search-bar">${workspaceIcon('search')}<input id="connection-search" type="search" aria-label="搜索连接" placeholder="搜索连接"></label>`, body: '<div id="connection-choices"></div>' })}
     </section>
     <details id="connection-tools" class="kada-disclosure" hidden>
       <summary>工具与单次批准</summary>
@@ -108,6 +100,7 @@ ${settingsProductRailMarkup({ panel: 'mcp', includeBaseIcons: false, includeBran
     <a id="authorization" target="_blank" rel="noopener noreferrer" hidden>继续 OAuth 登录</a>
   </div>
 </main>
+<template id="connection-empty-card">${settingsEmptyCard({ icon: workspaceIcon('globe'), title: '还没有连接', description: '添加连接后，选择助手可以使用的工具。' })}</template>
 <script nonce="__MCP_CONNECTIONS_NONCE__">
 ${workspaceConversationScript}
 ${workspaceSettingsScript}
@@ -189,7 +182,6 @@ function renderDetail() {
   actions.className = 'actions';
   sources.after(toolPanel);
   sources.replaceChildren();
-  field('connection-intro').textContent = rows.filter(row => row.enabled).length + ' 个已启用 · ' + rows.length + ' 个连接';
   for (const entry of rows) {
     const row = document.createElement('div'), copy = document.createElement('span'), name = document.createElement('strong');
     row.className = 'connection-row';
@@ -203,7 +195,7 @@ function renderDetail() {
     const detail = document.createElement('small');
     detail.textContent = entry.transport;
     const badge = document.createElement('span'), dot = document.createElement('span');
-    badge.className = 'connection-badge';
+    badge.className='connection-badge';
     dot.className = 'c1-dot';
     dot.dataset.state = entry.test?.status === 'failed' ? 'error' : entry.enabled ? 'ready' : 'warn';
     const testStatus = entry.test?.status === 'ok' ? '测试通过' : entry.test?.message || '未测试';
@@ -214,7 +206,7 @@ function renderDetail() {
     dot.setAttribute('aria-hidden', 'true');
     badge.append(dot, entry.test?.status === 'failed' ? '测试失败' : availability);
     copy.append(name, detail);
-    choice.append(field('connection-icon').content.cloneNode(true), copy, badge, field('connection-chevron').content.cloneNode(true));
+    choice.append(brandIcon(entry.name || entry.id), copy, badge, field('connection-chevron').content.cloneNode(true));
     choice.setAttribute('aria-expanded', String(entry === connection));
     if (entry === connection) {
       choice.setAttribute('aria-current', 'true');
@@ -222,9 +214,9 @@ function renderDetail() {
     }
     if (entry.id === focused) choice.focus({ preventScroll: true });
   }
-  const empty = document.createElement('div');
+  const empty = field('connection-empty-card').content.firstElementChild.cloneNode(true);
   empty.id = 'connections-empty';
-  empty.className = 'settings-list-empty';
+  empty.classList.add('settings-list-empty');
   empty.setAttribute('role', 'status');
   sources.append(empty);
   filterConnections();
@@ -315,7 +307,7 @@ async function refresh(preferred) {
   rows = (await request('state')).connections;
   const chosen = preferred || selected;
   selected = rows.some(row => row.id === chosen) ? chosen : rows[0]?.id;
-  field('connections').hidden = field('refresh').hidden = false;
+  field('connections').hidden = false;
   field('add-connection').disabled = false;
   if (!busy) renderDetail();
 }
@@ -338,7 +330,7 @@ function filterConnections() {
   const empty = field('connections-empty');
   if (empty) {
     empty.hidden = matches > 0;
-    empty.textContent = rows.length ? '没有匹配的连接' : '暂无连接';
+    empty.replaceChildren(...settingsEmptyState(rows.length ? '没有匹配的连接' : '暂无连接', '添加连接后，可在这里查看状态与工具。').children);
   }
 }
 function showRegistration(open) {
@@ -350,10 +342,7 @@ function showRegistration(open) {
 field('connection-search').addEventListener('input', filterConnections);
 field('add-connection').addEventListener('click', () => showRegistration(true));
 field('cancel-registration').addEventListener('click', () => showRegistration(false));
-field('refresh').addEventListener('click', () => { if (busy || !confirmChanges(toolGuards)) return; void perform(async () => {
-  await refresh();
-  status.textContent = '连接状态已刷新';
-}, '正在刷新'); });
+
 field('definition-form').addEventListener('submit', event => {
   event.preventDefault();
   if (busy || !confirmChanges(toolGuards)) return;

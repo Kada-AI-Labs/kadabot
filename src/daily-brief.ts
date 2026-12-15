@@ -151,7 +151,7 @@ export class DailyBrief {
       const saved = await this.load();
       const state = saved[project];
       if (!state?.card?.rows.some(row => row.key === key)) {
-        throw new Error("The original briefing item changed. Refresh first.");
+        throw new Error("The original briefing item changed. Reopen the feed before continuing.");
       }
 
       state.dismissed = [...new Set([...state.dismissed, key])].slice(-200);

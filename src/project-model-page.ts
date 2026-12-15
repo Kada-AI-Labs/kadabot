@@ -5,6 +5,7 @@ import { workspaceSettingsScript, workspaceSettingsStyle } from './workspace-set
 import { workspaceFeedbackScript } from './workspace-feedback.js';
 import { settingsProductRailMarkup } from './workbench-product-shell.js';
 import { providerBrandIcons, providerBrandIconScript, providerBrandStyle } from './provider-brand-icons.js';
+import { resourceListSurface, settingsFormGroup, settingsPageHeader } from './settings-components.js';
 
 export const projectModelPage = String.raw`<!doctype html>
 <html lang="zh-CN">
@@ -19,38 +20,34 @@ export const projectModelPage = String.raw`<!doctype html>
     ${providerBrandStyle}
     main { display: flex; flex-direction: column; }
     .settings-shell .settings-window { min-width: 0; background: var(--inspector-bg); }
-    .kada-titlebar { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 12px; }
-    .workspace-settings .kada-titlebar h1 { grid-column: 2; min-width: 0; color: var(--muted); font-size: 13px; font-weight: 450; text-align: start; }
-    .kada-titlebar h1::before { content: '/'; margin-right: 8px; }
+    .kada-titlebar { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: var(--settings-space-3); }
+    .workspace-settings .kada-titlebar h1 { grid-column: 2; min-width: 0; color: var(--muted); font-size: var(--settings-font-control);line-height:var(--line-control); font-weight: 450; text-align: start; }
+    .kada-titlebar h1::before { content: '/'; margin-right: var(--settings-space-2); }
     .kada-titlebar .workspace-toolbar-actions { grid-column: 3; justify-self: end; }
-    .model-back { display: inline-flex; align-items: center; justify-self: start; font-size: 13px; color: var(--muted); text-decoration: none; }
+    .model-back { display: inline-flex; align-items: center; justify-self: start; font-size: var(--settings-font-control);line-height:var(--line-control); color: var(--muted); text-decoration: none; }
     @media (hover: hover) { .model-back:hover { color: var(--ink); } }
-    .model-content { display: flex; flex-direction: column; }
-    .model-heading { margin-bottom: 18px; }
-    #project { margin: 4px 0 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
-    #settings { display: grid; gap: 14px; }
-    #active-model-hero { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 13px; box-shadow: var(--card-shadow); }
-    #active-model-hero .provider-brand { width: 40px; height: 40px; border-radius: 10px; background: var(--panel); }
-    #active-model-hero .provider-brand svg { width: 22px; height: 22px; }
+    #project { margin: var(--settings-space-1) 0 0; color: var(--muted); font-size: var(--settings-font-control);line-height:var(--line-control); overflow-wrap: anywhere; }
+    #active-model-hero { min-width: 0; }
+    #active-model-hero .provider-brand svg { width: var(--settings-glyph-size); height: var(--settings-glyph-size); }
     .model-identity { flex: 1; min-width: 0; text-align: start; overflow-wrap: anywhere; }
-    #selected { display: inline; font-weight: 650; font-size: 16px; letter-spacing: -.02em; }
+    #selected { display: inline; font-weight: 650; font-size: var(--settings-font-section);line-height:var(--line-section); letter-spacing: -.02em; }
     #active-model-hero .provider-dot { margin-inline-start: 8px; vertical-align: .1em; }
-    .model-vendor { display: block; color: var(--muted); font-size: 12px; }
-    .model-catalog { padding: 10px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); box-shadow: var(--card-shadow); }
-    .model-search-box { display: flex; align-items: center; gap: 8px; padding-inline: 10px; border-radius: 8px; background: var(--panel); color: var(--muted); }
-    .model-search-box:focus-within { outline: 2px solid var(--focus); outline-offset: 1px; }
+    .model-vendor { display: block; color: var(--muted); font-size: var(--settings-font-caption);line-height:var(--line-caption); }
+    .model-catalog-toolbar { width: 100%; min-width: 0; }
+    .model-search-box { display:flex;align-items:center;gap:var(--settings-space-2);padding-inline:var(--settings-space-2);border:1px solid transparent;border-radius:var(--settings-radius-control);background:var(--panel);color:var(--muted); }
+    .model-search-box:focus-within { border-color:var(--brand);background:var(--surface); }
     .model-search-box svg { flex: none; width: 16px; height: 16px; }
     #model-search { padding-inline: 0; border: 0; background: transparent; outline: none; }
-    .model-search-box kbd { flex: none; padding: 1px 5px; border: 1px solid var(--control-line); border-radius: 4px; font: inherit; font-size: 11px; }
+    .model-search-box kbd { flex: none; padding: var(--settings-space-1) var(--settings-space-1); border: 1px solid var(--control-line); border-radius: 4px; font: inherit; font-size: var(--settings-font-caption); line-height: var(--settings-line-caption); }
     #model-search-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    #model-filters { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 5px; padding: 8px 2px 6px; }
+    #model-filters { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: var(--settings-space-1); padding: var(--settings-space-2) var(--settings-space-1) var(--settings-space-1); }
     #model-filters::-webkit-scrollbar { display: none; }
-    #model-filters button { display: inline-flex; align-items: center; justify-content: center; flex: none; gap: 5px; min-height: 30px; padding: 0 10px; border-radius: 8px; border-color: transparent; background: transparent; color: var(--muted); font-size: 12.5px; font-weight: 500; white-space: nowrap; }
-    #model-filters .provider-brand { width: auto; height: auto; background: transparent; color: inherit; }
-    #model-filters .provider-brand svg { width: 16px; height: 16px; }
+    #model-filters button { display: inline-flex; align-items: center; justify-content: center; flex: none; gap: var(--settings-space-1); min-height: var(--settings-control-height); padding: 0 var(--settings-space-2); border-radius: var(--settings-radius-control); border-color: transparent; background: transparent; color: var(--muted); font-size: var(--settings-font-control);line-height:var(--line-control); font-weight: 500; white-space: nowrap; }
+    #model-filters .provider-brand {    color: inherit; }
+    #model-filters .provider-brand svg { width: var(--settings-glyph-size); height: var(--settings-glyph-size); }
     #model-filters button[aria-pressed="true"] { border-color: var(--brand-border); background: var(--brand-soft); color: var(--brand-ink); font-weight: 600; }
-    #model-list { max-height: clamp(200px, 44vh, 360px); overflow-y: auto; scrollbar-width: thin; padding: 3px; }
-    .model-option { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 6px 10px; border-radius: 9px; border-color: transparent; background: transparent; }
+    #model-list { max-height:clamp(200px,44vh,360px);overflow-y:auto;scrollbar-width:thin;padding:0; }
+    .model-option { display:flex;align-items:center;gap:var(--settings-space-2);width:100%;min-height:52px;padding:14px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent; }
     .model-option[aria-selected="true"] { background: var(--brand-soft); }
     .model-name { display: block; font-weight: 550; }
     .model-tick { flex: none; width: 18px; height: 18px; color: var(--brand-ink); visibility: hidden; }
@@ -58,27 +55,28 @@ export const projectModelPage = String.raw`<!doctype html>
     @media (hover: hover) {
       #model-filters button[aria-pressed="false"]:hover:not(:disabled), .model-option[aria-selected="false"]:hover:not(:disabled) { background: var(--panel); }
     }
-    #model-empty { margin: 8px; color: var(--muted); font-size: 13px; }
-    :is(#check,#reset,#save) { min-height: 36px; font-size: 13px; }
+    #model-empty { margin: var(--settings-space-2); color: var(--muted); font-size: var(--settings-font-control);line-height:var(--line-control); }
+    :is(#check,#reset,#save) { min-height:var(--settings-control-height);font-size:var(--settings-font-control);line-height:var(--line-control); }
     #check { flex: none; background: var(--surface); }
     #reset { border-color: transparent; background: transparent; color: var(--muted); }
     @media (hover: hover) { #check:hover:not(:disabled), #reset:hover:not(:disabled) { background: var(--hover); } }
-    #status, #model-hint { margin: 4px 0 0; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
-    #status { margin-top: 12px; }
+    #status, #model-hint { margin: var(--settings-space-1) 0 0; color: var(--muted); font-size: var(--settings-font-caption);line-height:var(--line-caption); overflow-wrap: anywhere; }
+    #status { margin-top: var(--settings-space-3); }
     :is(#status,#model-hint):empty { display: none; }
     #status.error { color: var(--error); }
     #status.available { color: var(--mint-ink); }
     #save { min-width: 82px; background: var(--primary); color: var(--primary-fg); }
     #save:hover:not(:disabled) { background: var(--primary-hover); }
-    .model-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
+    .model-footer { display:flex;align-items:center;justify-content:space-between;gap:var(--settings-space-3);padding:14px 0; }
+    .model-footer:has(#model-hint:empty):has(#model-actions[hidden]) { display: none; }
     #model-actions { margin: 0 0 0 auto; padding: 0; border: 0; background: transparent; box-shadow: none; }
     @media(min-width:681px) {
       .settings-shell .settings-window { min-height: 0; height: 100%; overflow: hidden; }
       .settings-shell .model-content { flex: 1; min-height: 0; overflow: auto; }
     }
     @media(max-width:680px) {
-      :is(#check,#reset,#save,#model-search,#model-filters button) { min-height: 44px; }
-      #model-search { font-size: 16px; }
+      :is(#check,#reset,#save,#model-search,#model-filters button) { min-height: var(--settings-control-height); }
+      #model-search { font-size: var(--settings-font-section);line-height:var(--line-section); }
       .model-search-box kbd { display: none; }
       #model-actions { bottom: max(4px,env(safe-area-inset-bottom)); }
     }
@@ -92,44 +90,42 @@ ${settingsProductRailMarkup({ panel: 'model', includeBaseIcons: false, includeBr
 <main class="kada-window settings-window">
   <header class="kada-titlebar"><a id="model-back" href="/workbench?view=settings" class="model-back">← 返回设置</a><h1>项目模型</h1>${workspaceToolbarActions()}</header>
   <div class="model-content settings-content">
-    <header class="model-heading"><h1 class="settings-page-title">项目模型</h1><p id="project"></p></header>
-    <section id="settings" aria-label="模型设置" hidden>
-      <div id="active-model-hero">
+    ${settingsPageHeader({ title: '项目模型', subtitle: '选择当前项目使用的模型。', subtitleId: 'project' })}
+    <section id="settings" class="settings-form-stack" aria-label="模型设置" hidden>
+      ${settingsFormGroup({ title: '当前模型', body: String.raw`<div id="active-model-hero" class="settings-form-row">
         <span id="active-model-icon"></span>
         <div class="model-identity">
           <span id="selected"></span><span id="active-model-dot"></span>
           <span id="active-model-provider" class="model-vendor"></span>
         </div>
         <button type="button" id="check" aria-describedby="model-hint">测试</button>
-      </div>
-      <div class="model-catalog">
-        <div class="model-search-box">
+      </div>` })}
+      ${resourceListSurface({ label: '选择模型', toolbar: String.raw`<div class="model-catalog-toolbar"><div class="model-search-box">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><use href="#i-search"></use></svg>
           <input id="model-search" class="workspace-model-search" type="search" aria-label="搜索模型" placeholder="搜索模型…" aria-controls="model-list" aria-describedby="model-search-status" aria-keyshortcuts="Control+K Meta+K">
           <kbd id="model-shortcut" aria-hidden="true">Ctrl K</kbd>
-        </div>
+        </div><div id="model-filters" role="group" aria-label="按供应商筛选"></div></div>`, body: String.raw`
         <select id="model" hidden aria-hidden="true" aria-describedby="model-search-status"></select>
         <p id="model-search-status" class="workspace-model-status" role="status"></p>
-        <div id="model-filters" role="group" aria-label="按供应商筛选"></div>
         <div id="model-list" role="listbox" aria-label="模型"></div>
         <p id="model-empty" hidden>没有匹配的模型</p>
         <template id="model-option">
-          <button type="button" class="model-option" role="option">
+          <button type="button" class="model-option settings-row" role="option">
             <span class="model-identity"><span class="model-name"></span><span class="model-vendor"></span></span>
             <span class="provider-dot"></span>
             <svg class="model-tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg>
           </button>
         </template>
-      </div>
+        <div class="model-footer">
+          <p id="model-hint"></p>
+          <div class="kada-action-row" id="model-actions" hidden>
+            <button type="button" id="reset" hidden>恢复全局</button>
+            <button type="button" id="save" class="primary">保存</button>
+          </div>
+        </div>` })}
     </section>
     <p id="status" role="status" aria-live="polite"></p>
-    <div class="model-footer">
-      <p id="model-hint"></p>
-      <div class="kada-action-row" id="model-actions" hidden>
-        <button type="button" id="reset" hidden>恢复全局</button>
-        <button type="button" id="save" class="primary">保存</button>
-      </div>
-    </div>
+
   </div>
 </main>
 <script nonce="__MODEL_NONCE__">
@@ -195,8 +191,10 @@ function controls() {
   model.disabled = search.disabled = busy || !catalog.length;
   check.disabled = busy || !item;
   save.disabled = busy || !verified;
+  save.hidden = !pending && !busy;
   reset.hidden = !settings?.override;
   reset.disabled = busy || !settings?.override;
+  field('model-actions').hidden = save.hidden && reset.hidden;
   field('model-hint').textContent = busy || !item || verified ? '' :
     !item.configured ? '请先连接此供应商的账号。' : '保存前请测试连接。';
   updateList();
@@ -238,7 +236,7 @@ function catalogFilter(id) {
   button.title = id ? vendorName(id) : '全部';
   button.setAttribute('aria-label', button.title);
   if (!id) { button.textContent = '全部'; return button; }
-  if (brandKind(id) !== 'other') button.append(providerBrandIcon(id));
+  if (brandKind(id) !== 'other') button.append(providerBrandIcon(id, true));
   else button.textContent = vendorName(id);
   return button;
 }
@@ -296,7 +294,7 @@ async function refresh(preferred) {
   search.value = query;
   if (query) search.dispatchEvent(new Event('input'));
   if (!preferred) unsaved.reset();
-  field('settings').hidden = field('model-actions').hidden = false;
+  field('settings').hidden = false;
   controls();
 }
 

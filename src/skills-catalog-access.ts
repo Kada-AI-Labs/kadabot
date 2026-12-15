@@ -5,6 +5,7 @@ import { createLocalBrowserSessions } from './local-browser-sessions.js';
 import type { LocalRuntime } from './runtime.js';
 import { skillsCatalogPage } from './skills-catalog-page.js';
 import { Workspace } from './workspace.js';
+import { tryServeSpaShell } from './web-spa.js';
 
 const prefix = '/skills-catalog';
 
@@ -30,6 +31,7 @@ export function createSkillsCatalogAccess(
       return true;
     };
     if (req.headers.host !== host || req.headers.origin && req.headers.origin !== origin) return send(403, { error: '请使用 Kada 的本地技能目录地址。' });
+    if (await tryServeSpaShell(req, res, url)) return true;
     if (path === prefix && req.method === 'GET') {
       const nonce = randomBytes(18).toString('base64url');
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff',
@@ -53,7 +55,7 @@ export function createSkillsCatalogAccess(
       }
       return send(404, { error: '未找到技能目录操作。' });
     } catch {
-      return send(500, { error: '技能目录请求失败，请刷新后重试。' });
+      return send(500, { error: '技能目录请求失败，请重新进入技能目录后重试。' });
     }
   }
   return { link, handle };

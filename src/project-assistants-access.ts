@@ -6,6 +6,7 @@ import { AssistantError, assistantProject, type Assistants } from './assistants.
 import { createLocalBrowserSessions } from './local-browser-sessions.js';
 import { projectAssistantsPage } from './project-assistants-page.js';
 import type { SkillCatalogEntry } from './skills.js';
+import { tryServeSpaShell } from './web-spa.js';
 
 const prefix = '/project-assistants';
 function settingsInput(project:string,input:Record<string,unknown>,namespace:'browser-'|'phone-'){
@@ -51,6 +52,7 @@ export function createProjectAssistantsAccess(assistants: Assistants, models: Mo
     };
     if (req.headers.host !== host || req.headers.origin && req.headers.origin !== origin) return send(403, { error: 'Use the local project assistants address.' });
     if (path === prefix && req.method === 'GET') {
+      if (await tryServeSpaShell(req, res, url)) return true;
       const nonce = randomBytes(18).toString('base64url');
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer',
         'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'` });

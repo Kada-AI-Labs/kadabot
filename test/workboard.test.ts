@@ -105,7 +105,7 @@ test('a browser workboard ticket grants only the original project and only board
   assert.equal((await use(remote, 'GET', undefined, phone.token)).status, 200);
   assert.equal((await use(grantPath, 'DELETE', undefined, manager)).status, 200);
   assert.equal((await use(remote, 'GET', undefined, phone.token)).status, 404);
-  const page = await fetch(origin + '/workboard');
+  const page = await fetch(origin + '/workboard?legacy=1');
   assert.equal(page.status, 200);
   assert.match(page.headers.get('content-security-policy') ?? '', /script-src 'nonce-/);
   const html = await page.text();

@@ -10,7 +10,7 @@ export const workspaceFeedbackStyle = String.raw`
   .workspace-action-busy { position: relative; cursor: progress; }
   .workspace-action-busy > span:first-child { visibility: hidden; }
   .workspace-action-busy > span:last-child { position: absolute; inset: 0; display: grid; place-items: center; }
-  .workspace-zone-status { margin: 5px 0 0; color: var(--muted); font-size: 12px; line-height: 1.7; font-weight: 400; }
+  .workspace-zone-status { margin: 5px 0 0; color: var(--muted); font-size:var(--font-caption); line-height:var(--line-caption); font-weight: 400; }
   .workspace-zone-status:empty { display: none; }
   .workspace-skeleton[aria-hidden] { pointer-events: none; }
 `;

@@ -59,7 +59,7 @@ function loadSettings() {
   if (config) settings.configPath = path.resolve(config);
   if (cwd || config) settings.configCwd = path.resolve(cwd || path.dirname(settings.configPath));
   settings.configCwd ||= settings.configPath ? path.dirname(settings.configPath) : app.isPackaged ? os.homedir() : path.resolve(__dirname, '../..');
-  settings.workspacePath = workspace ? path.resolve(workspace) : settings.workspacePath || os.homedir();
+  if (workspace) settings.workspacePath = path.resolve(workspace);
   // Pin a discovered legacy configuration so later launches retain its cwd-relative data directory.
   if (!settings.configPath && fs.existsSync(path.join(settings.configCwd, 'harness.config.json'))) settings.configPath = path.join(settings.configCwd, 'harness.config.json');
 }
@@ -161,6 +161,11 @@ function installPermissions() {
 function closeChildren() { for (const child of children) child.destroy(); children.clear(); }
 
 async function connect(restart = false) {
+  if (!settings.workspacePath) {
+    const workspace = path.join(os.homedir(), 'Kada');
+    fs.mkdirSync(workspace, { recursive: true });
+    settings.workspacePath = workspace;
+  }
   closeChildren();
   origin = null;
   await showSplash({ status: 'loading', step: 1, message: restart ? '正在重新连接本机后台…' : '正在连接本机后台…', diagnostics: '', code: undefined });
@@ -254,6 +259,21 @@ function registerIpc() {
   handle('kada:retry', () => runAction(() => connect(true)));
   handle('kada:choose-workspace', () => runAction(chooseWorkspace));
   handle('kada:import-config', () => runAction(importConfig));
+  const workspacePages = new Set(['/workbench', '/workboard', '/project-mcp', '/project-assistants', '/daily-budget', '/project-model', '/memory-management', '/mcp-connections', '/remote/model-login', '/assistant-teams', '/browser-logins', '/skills-catalog', '/template-installs', '/saved-pages', '/channels', '/organization-manager', '/computer-work', '/cloud-computers', '/app-subscriptions', '/gmail-watches', '/calendar-watches', '/teaching']);
+  ipcMain.handle('kada:workbench-link', async (event, expectedWorkspace) => {
+    if (!window || window.isDestroyed() || event.sender !== window.webContents || event.senderFrame !== window.webContents.mainFrame || !origin || !sameOrigin(event.senderFrame.url, origin) || !workspacePages.has(new URL(event.senderFrame.url).pathname)) {
+      throw new Error('工作区连接仅用于当前 Kada 主窗口。');
+    }
+    if (expectedWorkspace !== undefined && (typeof expectedWorkspace !== 'string' || !path.isAbsolute(expectedWorkspace) || expectedWorkspace.includes('\0') || path.relative(fs.realpathSync(settings.workspacePath), expectedWorkspace) !== '')) {
+      throw new Error('当前工作区与桌面目录不一致，连接未切换。');
+    }
+    if (!backend || quitting) throw new Error('本机后台尚未就绪。');
+    const service = backend, localOrigin = origin;
+    const link = await service.mintLink(settings.workspacePath);
+    if (backend !== service || origin !== localOrigin) throw new Error('本机后台连接已变化。');
+    // Only the native-selected workspace's short-lived link crosses this bridge.
+    return { url: localOrigin + link.url };
+  });
 }
 
 if (acquireSingleInstance(app, () => [window])) {

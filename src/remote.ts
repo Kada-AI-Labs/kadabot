@@ -867,7 +867,7 @@ export function createRemoteHandler(runtime: LocalRuntime, options: RemoteOption
         if(!options.sharedDevices)throw new HttpError(403,'The original native authorization is unavailable.');
         const completed=await options.sharedDevices.withPairedDevice(device.tokenHash,async current=>{const grant=await nativeConnectionScope(runtime.mcp,current,context.connectionId,context.grantId);if(grant.binding!==context.binding)throw new HttpError(409,'The original application definition changed.');await runtime.mcp.finishLogin(state,url.searchParams.get('code')??'',url.searchParams.has('error'),context);return true;},'identity');
         if(!completed)throw new HttpError(403,'The original mobile authorization was withdrawn.');
-        send(response,200,{message:'应用授权已保存。请回到 Kada 的原应用连接页刷新，再明确选择并启用工具。'});return true;
+        send(response,200,{message:'应用授权已保存。请重新进入 Kada 的原应用连接页，再明确选择并启用工具。'});return true;
       }
       if (method === "GET" && route === "/remote/manifest.webmanifest") {
         response.writeHead(200, { "Content-Type": "application/manifest+json; charset=utf-8" });

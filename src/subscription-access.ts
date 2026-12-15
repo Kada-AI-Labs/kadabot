@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { tryServeSpaShell } from './web-spa.js';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { z } from 'zod';
 import type { LocalRuntime } from './runtime.js';
@@ -28,6 +29,7 @@ export function createSubscriptionAccess(runtime: LocalRuntime, origin: string, 
     };
     if (req.headers.host !== host || req.headers.origin && req.headers.origin !== origin ||
       !['GET', 'HEAD'].includes(req.method ?? '') && req.headers.origin !== origin) return send(403, { error: 'Use the original local subscription page.' });
+    if (await tryServeSpaShell(req, res, url)) return true;
     if (url.pathname === prefix && req.method === 'GET') {
       const nonce = randomBytes(18).toString('base64url');
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff',
@@ -63,7 +65,7 @@ export function createSubscriptionAccess(runtime: LocalRuntime, origin: string, 
       if (value.assistant && !(await runtime.assistants.list(workspace)).some(row => row.id === value.assistant!.id && row.revision === value.assistant!.revision)) throw new SubscriptionError(409, 'The selected project assistant changed.');
       return send(201, await runtime.routines.create({ id: 'app-event-' + value.requestId, action: value.action, objective: value.objective, workspace,
         ...(value.assistant ? { assistant: value.assistant } : {}), ...(value.budget ? { budget: value.budget } : {}),
-        schedule: { kind: 'event' }, event: { source: 'webhook', type: 'app-event', equals: value.equals }, overlapPolicy: 'skip', budgetPolicy: 'pause' }));
+        schedule: { kind: 'event' }, event: { source: 'webhook', type: 'app-event', equals: value.equals }, ...(value.action === 'task' ? { overlapPolicy: 'skip' as const } : {}), budgetPolicy: 'pause' }));
     }
     if (url.pathname === prefix + '/subscriptions' && req.method === 'POST') return send(200, await subscriptions.save(await readBody(req)));
     const operation = /^\/app-subscriptions\/operations\/([A-Za-z0-9_-]{1,120})$/.exec(url.pathname);

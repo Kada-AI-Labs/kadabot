@@ -1,4 +1,4 @@
-import { stat } from 'node:fs/promises';
+import { mkdir, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { createConnection, createServer } from 'node:net';
@@ -106,7 +106,8 @@ async function start() {
     config = await loadConfig(configPath);
     // This default belongs only to desktop startup; imported cwd-relative .harness stays untouched.
     if (!exists && process.env.HARNESS_DATA_DIR === undefined) config.dataDir = resolve(process.env.KADA_DESKTOP_DATA_DIR ?? join(homedir(), '.kada'));
-    workspace = resolve(initialCwd, args.values.workspace ?? homedir());
+    workspace = resolve(initialCwd, args.values.workspace ?? join(homedir(), 'Kada'));
+    if (args.values.workspace === undefined) await mkdir(workspace, { recursive: true });
     if (!(await stat(workspace)).isDirectory()) throw new Error('Missing project directory');
   } catch {
     throw failure('BOOT_FAILED', '无法读取项目或配置。请选择现有项目目录，或导入原 harness.config.json（会保留其 .harness 和凭据）。');

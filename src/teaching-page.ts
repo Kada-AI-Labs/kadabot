@@ -3,11 +3,14 @@
 // OpenMausBot@3aec210 (Apache-2.0): src/components/remote-desktop-panel.tsx and
 // src/components/SettingsPrimitives.tsx (desktop viewport and rounded surface cards).
 // Codync@9dae3e2 (Apache-2.0): apps/desktop/src/renderer/components/RecordingPill.tsx (recording status pill).
-// suparagent@f2ae9d0 (Apache-2.0): frontend/components/chat/TeamPanel.tsx (KPI strip and master-detail surfaces).
+// suparagent@f2ae9d0 (Apache-2.0): frontend/components/chat/TeamPanel.tsx (master-detail surfaces).
 // Adapted to the Kada Settings shell, theme tokens, and existing teaching session protocol.
 import { kadaWebTheme } from "./web-theme.js";
+import { brandIcon } from './brand-icons.js';
 import { settingsSidebarScript, workspaceSettingsStyle } from "./workspace-settings.js";
 import { settingsProductRailMarkup } from "./workbench-product-shell.js";
+import { masterDetailSurface, settingsEmptyCard, settingsPageHeader } from './settings-components.js';
+import { workspaceIcon } from './workspace-shell.js';
 
 export function teachingPage(nonce: string) {
   return String.raw`<!doctype html>
@@ -19,108 +22,107 @@ export function teachingPage(nonce: string) {
     <style>
       ${kadaWebTheme}
       ${workspaceSettingsStyle}
-      .settings-shell .settings-window { min-width: 0; background: var(--inspector-bg, #f7f8fa); }
-      .teaching-crumb { display: inline-flex; align-items: center; gap: 8px; color: var(--muted, #556274); font-size: 12.5px; font-weight: 500; }
-      .teaching-crumb > span { color: color-mix(in srgb, var(--muted, #556274) 55%, transparent); }
-      .settings-management .teaching-titlebar #mode-pill[data-recording] { color: var(--error, #b42318); background: var(--error-bg, #feecec); }
-      .teaching-page { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 14px; color: var(--ink, #17202e); font-size: 13.5px; }
+      .settings-shell .settings-window { min-width: 0; background: var(--inspector-bg); }
+      .teaching-crumb { display: inline-flex; align-items: center; gap: var(--settings-space-2); color: var(--muted); font-size: var(--settings-font-control);line-height:var(--line-control); font-weight: 500; }
+      .teaching-crumb > span { color: color-mix(in srgb, var(--muted) 55%, transparent); }
+      .settings-management .teaching-titlebar #mode-pill[data-recording] { color: var(--error); background: var(--error-bg); }
+      .teaching-page {     color: var(--ink); font-size: var(--settings-font-body);line-height:var(--line-body); }
       .teaching-page [hidden] { display: none !important; }
       .teaching-page :is(h1,h2,h3,p) { margin: 0; }
-      .teaching-page :is(#teaching-overview,.teaching-meta) { margin-top: 3px; color: var(--muted, #556274); font-size: 12.5px; }
-      .teaching-page .teaching-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .teaching-page :is(#teaching-overview,.teaching-meta) { margin-top: var(--settings-space-1); color: var(--muted); font-size: var(--settings-font-control);line-height:var(--line-control); }
+      .teaching-page .teaching-mono { font-family:var(--mono-font); }
       .teaching-page :is(.teaching-actions,.teaching-card-head,.teaching-head-copy,.teaching-form-foot,.teaching-title-line,.teaching-save) {
-        display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0;
+        display: flex; align-items: center; gap: var(--settings-space-2); flex-wrap: wrap; min-width: 0;
       }
       .teaching-page :is(.teaching-card-head,.teaching-form-foot,.teaching-save) { justify-content: space-between; }
       .teaching-form-foot button { margin-inline-start: auto; }
-      .teaching-page :is(.teaching-card-head,.teaching-switch,.teaching-save,.teaching-draft-rail) { background: var(--inspector-bg, #f7f8fa); }
-      .teaching-page button { min-height: 30px; padding: 4px 11px; border-radius: 8px; font-size: 12px; font-weight: 500; }
-      .teaching-page button.primary { border-color: var(--primary, #1f242d); background: var(--primary, #1f242d); color: var(--primary-fg, #fff); }
-      .teaching-page button.primary:hover:enabled { background: var(--primary-hover, #323946); }
-      .teaching-page :is(.teaching-actions,.teaching-save) button { min-height: 26px; padding: 3px 9px; border-radius: 7px; font-size: 11.5px; }
-      .teaching-page .teaching-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; font-variant-numeric: tabular-nums; }
-      .teaching-page .teaching-kpi { padding: 11px 14px; border-radius: 11px; }
-      .teaching-kpi span { display: block; color: var(--muted, #556274); font-size: 11.5px; }
-      .teaching-kpi strong { display: block; margin-top: 2px; font-size: 18px; line-height: 1.25; font-weight: 650; }
-      .teaching-page :is(.teaching-fields,#drafts) { min-width: 0; margin: 0; border-radius: 12px; }
-      .teaching-card-head { padding: 10px 15px; border-bottom: 1px solid var(--line, rgba(15, 23, 42, .09)); }
-      .teaching-card-head :is(h2,strong), .teaching-no-driver h2 { font-size: 13px; font-weight: 600; }
-      .teaching-page small { color: var(--muted, #556274); font-size: 11.5px; }
+      .teaching-page :is(.teaching-card-head,.teaching-switch,.teaching-save,.teaching-draft-rail) { background: transparent; }
+      .teaching-page button { min-height: var(--settings-control-height); padding: var(--settings-space-1) var(--settings-space-3); border-radius: var(--settings-radius-control); font-size: var(--settings-font-caption);line-height:var(--line-caption); font-weight: 500; }
+      .teaching-page button.primary { border-color: var(--primary); background: var(--primary); color: var(--primary-fg); }
+      .teaching-page button.primary:hover:enabled { background: var(--primary-hover); }
+      .teaching-page :is(.teaching-actions,.teaching-save) button { min-height: var(--settings-control-height); padding: var(--settings-space-1) var(--settings-space-2); border-radius: var(--settings-radius-control); font-size: var(--settings-font-caption);line-height:var(--line-caption); }
+      .teaching-page :is(.teaching-fields,#drafts) { min-width: 0; margin: 0; border-radius: var(--settings-radius-card); }
+      .teaching-page > .teaching-fields { border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;box-shadow:none; }
+      .teaching-page #drafts { display: flex; flex-direction: column; }
+      .settings-content .settings-split > .teaching-detail-pane { padding: 0; }
+      .teaching-card-head { padding: var(--settings-space-2) var(--settings-space-4); border-bottom: 1px solid var(--line); }
+      .settings-list-tools .teaching-card-head { padding: 0; border: 0; }
+      .teaching-card-head :is(h2,strong), .teaching-no-driver h2 { font-size: var(--settings-font-control);line-height:var(--line-control); font-weight: 600; }
+      .teaching-page small { color: var(--muted); font-size: var(--settings-font-caption);line-height:var(--line-caption); }
       .teaching-page #recording-name { overflow-wrap: anywhere; }
-      .teaching-page :is(.teaching-form-body,.teaching-console,.teaching-no-driver) { display: grid; gap: 10px; padding: 13px 15px 14px; }
-      .teaching-page .teaching-no-driver { gap: 3px; }
-      .teaching-page .teaching-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-      .teaching-field { display: grid; gap: 3px; min-width: 0; color: var(--muted, #556274); font-size: 11.5px; font-weight: 550; }
+      .teaching-page :is(.teaching-form-body,.teaching-console,.teaching-no-driver) { display: grid; gap: var(--settings-space-2); padding: var(--settings-space-3) var(--settings-space-4) var(--settings-space-3); }
+      .teaching-page .teaching-no-driver { gap: var(--settings-space-1); }
+      .teaching-page .teaching-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--settings-space-2); }
+      .teaching-field { display: grid; gap: var(--settings-space-1); min-width: 0; color: var(--muted); font-size: var(--settings-font-caption);line-height:var(--line-caption); font-weight: 550; }
       .teaching-page .teaching-field :is(input,select,textarea) {
-        box-sizing: border-box; width: 100%; min-width: 0; border: 1px solid var(--control-line, rgba(15, 23, 42, .14));
-        border-radius: 7px; background-color: var(--surface, #fff); color: var(--ink, #17202e); font-size: 12.5px; font-weight: 400;
+        box-sizing:border-box;width:100%;min-width:0;color:var(--ink);font-size:var(--settings-font-control);line-height:var(--line-control);font-weight:400;
       }
-      .teaching-page .teaching-field :is(input,select) { min-height: 31px; }
-      .teaching-page .teaching-field :is(input,textarea) { padding: 6px 9px; }
+      .teaching-page .teaching-field :is(input,select) { min-height:var(--settings-control-height); }
+      .teaching-page .teaching-field :is(input,textarea) { padding: var(--settings-space-1) var(--settings-space-2); }
       .teaching-page .teaching-field textarea { min-height: 52px; resize: vertical; }
-      .teaching-page #status:not(:empty) { margin: 0; padding: 8px 12px; border-color: var(--brand-border, rgba(112, 64, 191, .24)); border-radius: 9px; background: var(--brand-soft, rgba(112, 64, 191, .09)); color: var(--brand-ink, #572da6); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+      .teaching-page #status:not(:empty) { margin: 0; padding: var(--settings-space-2) var(--settings-space-3); border-color: var(--brand-border); border-radius: var(--settings-radius-control); background: var(--brand-soft); color: var(--brand-ink); font-size: var(--settings-font-caption);line-height:var(--line-caption); white-space: pre-wrap; overflow-wrap: anywhere; }
 
-      .teaching-screen { margin: 12px 15px 0; overflow: hidden; border: 1px solid var(--line, rgba(15, 23, 42, .09)); border-radius: 10px; background: var(--panel, #f3f5f8); }
+      .teaching-screen { margin: var(--settings-space-3) var(--settings-space-4) 0; overflow: hidden; border: 1px solid var(--line); border-radius: var(--settings-radius-control); background: var(--panel); }
       #screen { display: block; width: 100%; height: auto; touch-action: none; cursor: crosshair; }
       #screen:not([hidden]) + .teaching-screen-hint { display: none; }
-      .teaching-screen-hint { display: grid; place-content: center; justify-items: center; gap: 6px; min-height: 112px; padding: 18px; background: linear-gradient(135deg, var(--panel, #f3f5f8), color-mix(in srgb, var(--panel, #f3f5f8) 95%, var(--ink, #17202e))); color: var(--muted, #556274); font-size: 12px; text-align: center; }
+      .teaching-screen-hint { display:grid;place-content:center;justify-items:center;gap:var(--settings-space-1);min-height:112px;padding:var(--settings-space-4);background:var(--panel);color:var(--muted);font-size:var(--settings-font-caption);line-height:var(--line-caption);text-align:center; }
       .teaching-icon { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
       .teaching-screen-hint .teaching-icon { width: 22px; height: 22px; }
-      .teaching-page .teaching-switch { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 11px; border: 1px solid var(--line, rgba(15, 23, 42, .09)); border-radius: 8px; font-size: 12px; cursor: pointer; }
+      .teaching-page .teaching-switch { display: flex; align-items: center; justify-content: space-between; gap: var(--settings-space-2); min-height: var(--settings-control-height); padding: var(--settings-space-2) 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; font-size: var(--settings-font-caption);line-height:var(--line-caption); cursor: pointer; }
       .teaching-page .teaching-switch input { width: 34px; height: 19px; min-height: 19px; }
       .teaching-page .teaching-switch input::before { width: 15px; height: 15px; }
-      .teaching-page .teaching-switch input:checked { background: var(--brand, #7040bf); }
+      .teaching-page .teaching-switch input:checked { background: var(--brand); }
       .teaching-page .teaching-switch input:checked::before { transform: translateX(15px); }
-      .teaching-page .teaching-shortcut { display: flex; align-items: end; gap: 7px; }
+      .teaching-page .teaching-shortcut { display: flex; align-items: end; gap: var(--settings-space-2); }
       .teaching-shortcut .teaching-field { width: min(100%, 130px); }
       .teaching-page #shortcut { min-height: 31px; }
-      .teaching-page .teaching-badge { display: inline-flex; align-items: center; flex: none; gap: 5px; min-height: 19px; padding: 0 7px; border: 1px solid; border-radius: 999px; font-size: 11px; font-weight: 550; }
-      .teaching-badge.mint { border-color: color-mix(in srgb, var(--mint-ink, #0f764b) 20%, transparent); background: var(--mint-bg, #e7f8ef); color: var(--mint-ink, #0f764b); }
-      .teaching-badge.warn { border-color: color-mix(in srgb, var(--amber-ink, #9a4d09) 28%, transparent); background: var(--amber-bg, #fef7e6); color: var(--amber-ink, #9a4d09); }
-      .teaching-badge.danger { border-color: color-mix(in srgb, var(--error, #b42318) 20%, transparent); background: var(--error-bg, #feecec); color: var(--error, #b42318); }
+      .teaching-page .teaching-badge { display: inline-flex; align-items: center; flex: none; gap: var(--settings-space-1); min-height: 19px; padding: 0 var(--settings-space-2); border: 1px solid; border-radius: var(--settings-radius-pill); font-size: var(--settings-font-caption);line-height:var(--line-caption); font-weight: 550; }
+      .teaching-badge.mint { border-color: color-mix(in srgb, var(--mint-ink) 20%, transparent); background: var(--mint-bg); color: var(--mint-ink); }
+      .teaching-badge.warn { border-color: color-mix(in srgb, var(--amber-ink) 28%, transparent); background: var(--amber-bg); color: var(--amber-ink); }
+      .teaching-badge.danger { border-color: color-mix(in srgb, var(--error) 20%, transparent); background: var(--error-bg); color: var(--error); }
 
-      .teaching-split { display: grid; grid-template-columns: minmax(150px, min(33%, 214px)) minmax(0, 1fr); min-height: 290px; }
-      .teaching-draft-rail { min-width: 0; border-inline-end: 1px solid var(--line, rgba(15, 23, 42, .09)); }
-      .teaching-filters { display: flex; gap: 4px; padding: 8px 10px; border-bottom: 1px solid var(--line, rgba(15, 23, 42, .09)); }
-      .teaching-page .teaching-filters button { flex: 1; min-height: 23px; padding: 0 4px; border-color: var(--line, rgba(15, 23, 42, .09)); border-radius: 999px; color: var(--muted, #556274); font-size: 11px; white-space: nowrap; }
-      .teaching-filters button[aria-pressed="true"] { border-color: var(--brand-border, rgba(112, 64, 191, .24)); background: var(--brand-soft, rgba(112, 64, 191, .09)); color: var(--brand-ink, #572da6); font-weight: 600; }
-      .teaching-page #draft-list .teaching-draft-item { display: flex; align-items: flex-start; gap: 8px; width: 100%; margin: 0; padding: 10px 12px; border: 0; border-bottom: 1px solid var(--line, rgba(15, 23, 42, .09)); border-inline-start: 2px solid transparent; border-radius: 0; background: transparent; text-align: start; }
-      .teaching-page #draft-list .teaching-draft-item:hover:enabled { background: var(--hover, rgba(15, 23, 42, .036)); }
-      .teaching-page #draft-list .teaching-draft-item[aria-current="true"] { border-inline-start-color: var(--brand, #7040bf); background: var(--brand-soft, rgba(112, 64, 191, .09)); }
-      .teaching-draft-item[aria-current="true"] strong { color: var(--brand-ink, #572da6); }
-      .teaching-draft-item .c1-dot { margin-top: 6px; }
+      .teaching-draft-rail { min-width: 0; border-inline-end: 1px solid var(--line); }
+      .teaching-filters { display: flex; gap: var(--settings-space-1); }
+      .teaching-page .teaching-filters button { flex: 1; min-height: var(--settings-control-height); padding: 0 var(--settings-space-1); border-color: var(--line); border-radius:var(--settings-radius-control); color: var(--muted); font-size: var(--settings-font-caption);line-height:var(--line-caption); white-space: nowrap; }
+      .teaching-filters button[aria-pressed="true"] { border-color: var(--brand-border); background: var(--brand-soft); color: var(--brand-ink); font-weight: 600; }
+      .teaching-page #draft-list .teaching-draft-item { display: flex; align-items: flex-start; gap: var(--settings-space-2); width: 100%; margin: 0; padding: var(--settings-space-2) var(--settings-space-3); border: 0; border-bottom: 1px solid var(--line); border-inline-start: 2px solid transparent; border-radius: 0; background: transparent; text-align: start; }
+      .teaching-page #draft-list .teaching-draft-item:hover:enabled { background: var(--hover); }
+      .teaching-page #draft-list .teaching-draft-item[aria-current="true"] { border-inline-start-color: var(--brand); background: var(--brand-soft); }
+      .teaching-draft-item[aria-current="true"] strong { color: var(--brand-ink); }
+      .teaching-draft-item .c1-dot { margin-top: var(--settings-space-1); }
       .teaching-draft-item > span:last-child { min-width: 0; }
       .teaching-draft-item :is(strong,small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .teaching-draft-item strong { font-size: 12.5px; font-weight: 600; }
-      .teaching-draft-item small { font-size: 11px; }
+      .teaching-draft-item strong { font-size: var(--settings-font-control);line-height:var(--line-control); font-weight: 600; }
+      .teaching-draft-item small { font-size: var(--settings-font-caption);line-height:var(--line-caption); }
       .teaching-page #draft-list button:focus-visible { outline-offset: -2px; }
-      .teaching-page #draft-list-empty { padding: 10px 12px; color: var(--muted, #556274); font-size: 11.5px; }
 
-      .teaching-detail { display: flex; flex-direction: column; gap: 11px; min-width: 0; padding: 14px 16px 16px; overflow-wrap: anywhere; }
+      .teaching-detail { display: flex; flex-direction: column; gap: var(--settings-space-3); min-width: 0; padding: var(--settings-space-3) var(--settings-space-4) var(--settings-space-4); overflow-wrap: anywhere; }
       .teaching-detail > .settings-empty { flex: 1; min-height: 0; }
-      .teaching-detail-head { display: flex; align-items: flex-start; gap: 10px; }
+      .teaching-detail-head { display: flex; align-items: flex-start; gap: var(--settings-space-2); }
       .teaching-detail-head > div { min-width: 0; }
-      .teaching-lead-tile { display: inline-grid; place-items: center; width: 32px; height: 32px; flex: none; border: 1px solid var(--brand-border, rgba(112, 64, 191, .24)); border-radius: 8px; background: var(--brand-soft, rgba(112, 64, 191, .09)); color: var(--brand-ink, #572da6); }
-      .teaching-title-line h3 { font-size: 14.5px; font-weight: 650; }
-      .teaching-steps { margin: 0; padding: 0; list-style: none; border-radius: 10px; }
-      .teaching-steps > li { display: flex; align-items: flex-start; gap: 9px; padding: 8px 12px; border-bottom: 1px solid var(--line, rgba(15, 23, 42, .09)); font-size: 12.5px; }
+      .teaching-lead-tile { display: inline-grid; place-items: center;   flex: none; border: 1px solid var(--brand-border);   color: var(--brand-ink); }
+      .teaching-title-line h3 { font-size: var(--settings-font-section);line-height:var(--line-section); font-weight: 650; }
+      .teaching-page .teaching-steps { margin: 0; padding: 0; list-style: none; border: 0; border-radius: 0; background: transparent; }
+      .teaching-steps > li { display: flex; align-items: flex-start; gap: var(--settings-space-2); padding: var(--settings-space-2) var(--settings-space-3); border-bottom: 1px solid var(--line); font-size: var(--settings-font-control);line-height:var(--line-control); }
       .teaching-steps > li:last-child { border-bottom: 0; }
-      .teaching-step-number { display: inline-grid; place-items: center; width: 19px; height: 19px; flex: none; margin-top: 1px; border-radius: 50%; background: var(--brand-soft, rgba(112, 64, 191, .09)); color: var(--brand-ink, #572da6); font-size: 11px; font-weight: 650; }
-      .teaching-page .teaching-disclosure { padding: 0 12px; border-radius: 10px; }
-      .teaching-disclosure > summary { padding: 8px 0; font-size: 12.5px; cursor: pointer; }
-      .teaching-review { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 12px; margin: 0; padding: 9px 0 12px; border-top: 1px solid var(--line, rgba(15, 23, 42, .09)); font-size: 12px; }
-      .teaching-review dt { color: var(--muted, #556274); font-weight: 550; }
+      .teaching-step-number { display: inline-grid; place-items: center; width: 19px; height: 19px; flex: none; margin-top: var(--settings-space-1); border-radius: 50%; background: var(--brand-soft); color: var(--brand-ink); font-size: var(--settings-font-caption);line-height:var(--line-caption); font-weight: 650; }
+      .teaching-page .teaching-disclosure { padding: 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; }
+      .teaching-disclosure > summary { padding: var(--settings-space-2) 0; font-size: var(--settings-font-control);line-height:var(--line-control); cursor: pointer; }
+      .teaching-review { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--settings-space-2) var(--settings-space-3); margin: 0; padding: var(--settings-space-2) 0 var(--settings-space-3); border-top: 1px solid var(--line); font-size: var(--settings-font-caption);line-height:var(--line-caption); }
+      .teaching-review dt { color: var(--muted); font-weight: 550; }
       .teaching-review dd { margin: 0; white-space: pre-wrap; }
-      .teaching-save { margin-top: auto; padding: 10px 13px; border: 1px solid var(--line, rgba(15, 23, 42, .09)); border-radius: 10px; }
+      .teaching-save { margin-top: auto; padding: var(--settings-space-3) 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; }
       .teaching-save > div { min-width: 0; }
       .teaching-save :is(strong,small) { display: block; }
-      .teaching-save strong { font-size: 12.5px; font-weight: 600; }
+      .teaching-save strong { font-size: var(--settings-font-control);line-height:var(--line-control); font-weight: 600; }
       @media (max-width: 680px) {
-        .teaching-page button, .teaching-page :is(.teaching-actions,.teaching-filters,.teaching-save) button, .teaching-page #shortcut { min-height: 44px; }
+        .teaching-page :is(.teaching-switch,.teaching-disclosure > summary) { min-height: var(--settings-control-height); }
+        .teaching-page .teaching-field :is(input,select,textarea) { min-height: var(--settings-control-height); font-size: var(--settings-font-section); line-height: var(--line-section); }
+        .teaching-page button, .teaching-page :is(.teaching-actions,.teaching-filters,.teaching-save) button, .teaching-page #shortcut { min-height: var(--settings-control-height); }
       }
       @media (max-width: 660px) {
-        .teaching-page :is(.teaching-kpis,.teaching-form-grid,.teaching-split) { grid-template-columns: minmax(0, 1fr); }
-        .teaching-draft-rail { border-inline-end: 0; border-bottom: 1px solid var(--line, rgba(15, 23, 42, .09)); }
+        .teaching-page :is(.teaching-form-grid,.teaching-split) { grid-template-columns: minmax(0, 1fr); }
+        .teaching-draft-rail { border-inline-end: 0; border-bottom: 1px solid var(--line); }
       }
     </style>
   </head>
@@ -133,26 +135,19 @@ export function teachingPage(nonce: string) {
         <p id="mode-pill">读取中…</p>
       </header>
       <div class="settings-content teaching-page">
-        <header>
-          <h1 class="settings-page-title">示范教助手</h1>
-          <p id="teaching-overview">演示桌面操作并自动整理为步骤草稿，经你审阅后再保存为项目 Skill。</p>
-        </header>
-        <div class="teaching-kpis" role="group" aria-label="示范概览">
-          <div class="c1-surface teaching-kpi"><span>可用桌面驱动</span><strong id="profile-count">—</strong></div>
-          <div class="c1-surface teaching-kpi"><span>草稿待审阅</span><strong id="draft-count">—</strong></div>
-          <div class="c1-surface teaching-kpi"><span>已保存 Skill</span><strong id="saved-count">—</strong></div>
-        </div>
+        ${settingsPageHeader({ title: '示范教助手', subtitle: '演示操作，审阅后保存为助手技能。', subtitleId: 'teaching-overview', actions: '<button id="new-teaching" class="primary" type="button" disabled>新建示范</button>' })}
+        <div hidden><span id="profile-count"></span><span id="draft-count"></span><span id="saved-count"></span></div>
         <p id="status" role="status" aria-live="polite" hidden></p>
         <form id="create" class="teaching-fields c1-surface" aria-labelledby="create-title" hidden>
           <header class="teaching-card-head">
             <div class="teaching-head-copy">
               <h2 id="create-title">新建桌面示范</h2>
-              <small id="name-rule">Skill 名称仅限小写字母、数字与短横线</small>
+              <small id="name-rule">技能名称仅限小写字母、数字与短横线</small>
             </div>
           </header>
           <div class="teaching-form-body">
             <div class="teaching-form-grid">
-              <label class="teaching-field">Skill 名称
+              <label class="teaching-field">技能名称
                 <input id="name" class="teaching-mono" aria-describedby="name-rule" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" maxlength="64">
               </label>
               <label class="teaching-field">已有桌面<select id="profile"></select></label>
@@ -160,23 +155,23 @@ export function teachingPage(nonce: string) {
             <label class="teaching-field">示范目标<textarea id="goal" required maxlength="300"></textarea></label>
             <div class="teaching-form-foot">
               <small>录制过程限时 10 分钟，敏感输入默认开启且不写入步骤。</small>
+              <button id="cancel-teaching" type="button">取消</button>
               <button class="primary" type="submit">接管并开始示范</button>
             </div>
           </div>
         </form>
-        <section id="no-driver" class="teaching-no-driver c1-surface" aria-labelledby="no-driver-title" hidden>
+        <section id="no-driver" class="teaching-no-driver" aria-labelledby="no-driver-title" hidden>
           <h2 id="no-driver-title">暂无已授权桌面</h2>
           <p class="teaching-meta">请在原电脑配置并授权桌面驱动，再重新打开此页开始示范。</p>
         </section>
         <section id="recording" class="teaching-fields c1-surface" aria-labelledby="recording-label recording-name" hidden>
           <header class="teaching-card-head">
             <div class="teaching-head-copy">
-              <span id="recording-label" class="teaching-badge danger"><span class="c1-dot" data-state="error" aria-hidden="true"></span>正在录制</span>
+              <span id="recording-label" class="teaching-badge danger settings-badge"><span class="c1-dot" data-state="error" aria-hidden="true"></span>正在录制</span>
               <strong id="recording-name" class="teaching-mono"></strong>
-              <small>录制限时 10 分钟，输入结果未知时先刷新画面</small>
+              <small>录制限时 10 分钟，输入结果未知时请核对自动更新的画面</small>
             </div>
             <div class="teaching-actions">
-              <button id="frame" type="button">刷新画面</button>
               <button id="stop" class="primary" type="button">停止录制</button>
             </div>
           </header>
@@ -184,7 +179,7 @@ export function teachingPage(nonce: string) {
             <canvas id="screen" hidden role="img" aria-label="原桌面画面"></canvas>
             <div class="teaching-screen-hint">
               <svg class="teaching-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
-              <span>点击「刷新画面」读取原桌面帧。在画面中点击即可定位。</span>
+              <span>进入录制或完成操作后会自动读取桌面画面。在画面中点击即可定位。</span>
             </div>
           </div>
           <div class="teaching-console">
@@ -206,34 +201,27 @@ export function teachingPage(nonce: string) {
             </div>
           </div>
         </section>
-        <section id="drafts" class="c1-surface" aria-labelledby="drafts-title">
-          <header class="teaching-card-head">
+        <section id="drafts" aria-labelledby="drafts-title">
+          ${masterDetailSurface({ id: 'teaching-master-detail', empty: true, listLabel: '示范记录', listClassName: 'teaching-draft-rail', detailClassName: 'teaching-detail-pane', splitClassName: 'teaching-split', list: String.raw`
+          <div class="settings-list-tools"><header class="teaching-card-head">
             <div class="teaching-head-copy">
               <h2 id="drafts-title">示范记录</h2>
               <small id="drafts-summary">读取中…</small>
             </div>
           </header>
-          <div class="teaching-split">
-            <aside class="teaching-draft-rail">
               <div id="draft-filters" class="teaching-filters" role="group" aria-label="筛选示范记录">
                 <button type="button" data-filter="all" aria-pressed="true">全部</button>
                 <button type="button" data-filter="draft" aria-pressed="false">待审阅</button>
                 <button type="button" data-filter="saved" aria-pressed="false">已保存</button>
-              </div>
+              </div></div>
               <nav id="draft-list" aria-label="示范记录"></nav>
-              <p id="draft-list-empty" hidden>此筛选下暂无记录。</p>
-            </aside>
-            <section id="draft-detail" class="teaching-detail" aria-label="记录详情">
-              <div class="settings-empty"><strong>选择示范记录</strong></div>
-            </section>
-          </div>
+              <div id="draft-list-empty" class="settings-list-empty" hidden><strong>暂无示范记录</strong><p>新的示范记录会显示在这里。</p></div>
+            `, detail: String.raw`<section id="draft-detail" class="teaching-detail" aria-label="记录详情">${settingsEmptyCard({ icon: workspaceIcon('product-skills'), title: '选择示范记录', description: '查看步骤并保存为助手技能。' })}</section>`, emptyState: settingsEmptyCard({ icon: workspaceIcon('product-skills'), title: '还没有示范记录', description: '演示一次操作，让助手学会新的方法。', actions: '<button id="teaching-empty-new" type="button" disabled>新建示范</button>' }) })}
         </section>
       </div>
     </main>
     <template id="teaching-record-icon">
-      <span class="teaching-lead-tile" aria-hidden="true">
-        <svg class="teaching-icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m10 9 5 3-5 3V9Z"/></svg>
-      </span>
+      ${brandIcon('teach')}
     </template>
     <script nonce="${nonce}">${settingsSidebarScript}
       const el = id => document.getElementById(id);
@@ -248,6 +236,7 @@ export function teachingPage(nonce: string) {
       let createRequest;
       let selectedId;
       let draftFilter = "all";
+      let creating = false;
       history.replaceState(null, "", location.pathname);
 
       async function api(path, input) {
@@ -282,8 +271,14 @@ export function teachingPage(nonce: string) {
           frame = undefined;
           showStatus(error.message);
         } finally {
+          try { await observe(); }
+          catch (error) {
+            frame = undefined;
+            showStatus([el("status").textContent, "画面读取失败：" + error.message].filter(Boolean).join(" "));
+          }
           busy = false;
           document.querySelectorAll("button").forEach(button => button.disabled = false);
+          for (const id of ["new-teaching", "teaching-empty-new"]) el(id).disabled = !state?.profiles.length || !!current;
         }
       }
 
@@ -301,13 +296,9 @@ export function teachingPage(nonce: string) {
         const detail = el("draft-detail");
         detail.replaceChildren();
         if (!item) {
-          const empty = node("div");
-          empty.className = "settings-empty";
           const hasRecords = !!el("draft-list").querySelector("button");
           const title = hasRecords ? "选择示范记录" : "暂无示范记录";
-          empty.append(el("teaching-record-icon").content.cloneNode(true), node("strong", title));
-          if (!hasRecords && current) empty.append(node("p", "停止录制后，可在这里审阅示范草稿。"));
-          else if (!hasRecords && state.profiles.length) empty.append(node("p", "接管已有桌面后开始演示。"));
+          const empty = settingsEmptyState(title, !hasRecords && current ? "停止录制后，可在这里审阅示范草稿。" : "接管已有桌面后开始演示。");
           detail.append(empty);
           return;
         }
@@ -387,7 +378,7 @@ export function teachingPage(nonce: string) {
           button.hidden = draftFilter !== "all" && button.dataset.status !== draftFilter;
           if (!button.hidden) visible = true;
         }
-        el("draft-list-empty").hidden = !state || draftFilter === "all" || visible;
+        el("draft-list-empty").hidden = !state || Boolean(visible);
       }
 
       function renderLibrary() {
@@ -395,7 +386,9 @@ export function teachingPage(nonce: string) {
         const list = el("draft-list");
         list.replaceChildren();
         const items = state.items.filter(row => row.status !== "recording");
-        el("drafts-summary").textContent = items.length + " 条记录 · 审阅后可保存为项目 Skill";
+        el("teaching-master-detail").dataset.empty = String(items.length === 0);
+        el("drafts").hidden = items.length === 0 && (Boolean(current) || creating);
+        el("drafts-summary").textContent = items.length + " 条记录";
         for (const item of items) {
           const summary = node("button");
           summary.type = "button";
@@ -442,13 +435,13 @@ export function teachingPage(nonce: string) {
         const mode = el("mode-pill");
         mode.toggleAttribute("data-recording", !!current);
         mode.textContent = current ? "正在录制" : "已授权桌面 " + profileCount + " 台";
-        el("create").hidden = !profileCount || !!current;
+        if (current) creating = false;
+        el("create").hidden = !creating || !profileCount || !!current;
         el("no-driver").hidden = !!profileCount || !!current;
         el("recording").hidden = !current;
         el("recording-name").textContent = current ? current.name : "";
-        el("teaching-overview").textContent = current ? "正在录制桌面示范，停止后可审阅步骤草稿。" :
-          profileCount ? "演示桌面操作并自动整理为步骤草稿，经你审阅后再保存为项目 Skill。" :
-          "授权桌面驱动后，即可录制示范并整理为项目 Skill。";
+        el("teaching-overview").textContent = current ? "正在录制，停止后即可审阅步骤。" : "演示操作，审阅后保存为助手技能。";
+        for (const id of ["new-teaching", "teaching-empty-new"]) el(id).disabled = !profileCount || !!current;
         renderLibrary();
       }
 
@@ -489,10 +482,23 @@ export function teachingPage(nonce: string) {
           input: value,
           sensitive: el("sensitive").checked,
         });
-        if (result.unknown) throw new Error("原输入结果未知；请刷新画面，不要重复输入。");
-        await observe();
+        if (result.unknown) throw new Error("原输入结果未知；请核对自动更新的画面，不要重复输入。");
       }
 
+      for (const id of ["new-teaching", "teaching-empty-new"]) el(id).onclick = () => {
+        if (busy || current || !state?.profiles.length) return;
+        creating = true;
+        el("create").hidden = false;
+        renderLibrary();
+        el("name").focus();
+      };
+      el("cancel-teaching").onclick = () => {
+        if (busy) return;
+        creating = false;
+        el("create").hidden = true;
+        renderLibrary();
+        el("new-teaching").focus();
+      };
       el("create").onsubmit = event => {
         event.preventDefault();
         void perform(async () => {
@@ -504,10 +510,8 @@ export function teachingPage(nonce: string) {
           }
           await api("start", { ...fields, requestId: createRequest.id });
           await load();
-          await observe();
         });
       };
-      el("frame").onclick = () => void perform(observe);
       el("stop").onclick = () => void perform(async () => {
         selectedId = current.id;
         await api(current.id + "/stop", {});
@@ -544,13 +548,13 @@ export function teachingPage(nonce: string) {
         };
       }
 
-      (async () => {
+      void perform(async () => {
         if (ticket) {
           token = (await api("session", { ticket })).token;
           sessionStorage.setItem("kada-teaching", token);
         }
         await load();
-      })().catch(error => showStatus(error.message));
+      });
       addEventListener("pagehide", () => {
         el("text").value = "";
         el("keys").value = "";

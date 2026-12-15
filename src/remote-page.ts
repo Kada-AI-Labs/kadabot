@@ -1,6 +1,7 @@
 import { kadaWebTheme } from './web-theme.js';
 import { kadaBrandMark, kadaBrandSymbol } from './kada-brand.js';
 import { workspaceIcon, workspaceIcons } from './workspace-shell.js';
+import { settingsFrameStyle } from './settings-frame.js';
 
 export const remotePage = String.raw`<!doctype html>
 <html lang="zh-CN">
@@ -11,45 +12,44 @@ export const remotePage = String.raw`<!doctype html>
   <link rel="manifest" href="/remote/manifest.webmanifest">
   <style>
     ${kadaWebTheme}
-    body.kada-desktop { overflow-x: clip; background: var(--panel); -webkit-font-smoothing: antialiased; }
+    ${settingsFrameStyle}
+    body.kada-desktop { height:100dvh; min-height:0; padding:0; overflow:hidden; background:var(--surface); -webkit-font-smoothing:antialiased; }
     main.kada-window {
-      --window-width: 34rem;
+      --window-width: none;
       --phone-gutter: clamp(13px, 3.5vw, 18px);
       --reply-indent: clamp(39px, 10.55vw, 54px);
-      --composer-bottom: calc(12px + env(safe-area-inset-bottom));
+      --composer-bottom: 0px;
       --phone-glass: var(--surface);
-      --phone-shadow: var(--card-shadow);
-      min-height: calc(100dvh - 2 * var(--window-gutter)); display: flex; flex-direction: column;
-      background: var(--inspector-bg); color: var(--ink); overflow-wrap: anywhere;
-      font-size: 14px; font-variant-numeric: tabular-nums;
+      --phone-shadow: none;
+      height:100dvh; min-height:0; display:flex; flex-direction:column;
+      border:0; border-radius:0; box-shadow:none; background:var(--surface); color:var(--ink); overflow-wrap:anywhere;
+      font-size:var(--font-body);line-height:var(--line-body); font-variant-numeric: tabular-nums;
     }
-    main > .kada-content, #assistant { display: flex; flex: 1; flex-direction: column; min-width: 0; }
-    main > .kada-content { padding: 0 var(--phone-gutter) var(--phone-gutter); }
-    main:has(#assistant[data-view=chat]:not([hidden])) > .kada-content { padding-bottom: var(--composer-bottom); }
+    main > .kada-content, #assistant { display:flex; flex:1; flex-direction:column; min-width:0; min-height:0; }
+    main > .kada-content { width:100%; max-width:var(--settings-content-width); margin-inline:auto; padding:0 var(--settings-content-inline) max(var(--settings-content-bottom),env(safe-area-inset-bottom)); overflow:hidden; }
+    main:has(#pair:not([hidden])) > .kada-content { overflow-y:auto; }
     button { min-width: 44px; min-height: 44px; max-width: 100%; padding: .55rem .85rem; overflow-wrap: anywhere; }
     button:disabled { cursor: wait; }
     summary { min-height: 44px; align-content: center; }
     .kada-titlebar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px;
-      min-height: 52px; padding: 4px var(--phone-gutter); padding-inline-end: calc(var(--phone-gutter) + var(--desktop-controls-inset));
+      height:var(--settings-toolbar-height); min-height:var(--settings-toolbar-height); flex:none; border-radius:0; padding:0 var(--settings-content-inline); padding-inline-end:calc(var(--settings-content-inline) + var(--desktop-controls-inset));
       background: var(--toolbar); border-bottom: 1px solid var(--line);
       -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3); }
-    .kada-titlebar h1 { font-size: 18px; font-weight: 650; letter-spacing: -.02em; }
+    .kada-titlebar h1 { font-size:var(--font-section);line-height:var(--line-section); font-weight: 650; letter-spacing: -.02em; }
     .kada-title-identity { gap: 7px; }
     .kada-title-identity > .kada-brand-mark { width: 30px; height: 30px; }
     .workspace-icon { display: block; width: 21px; height: 21px; flex: none; fill: none; stroke: currentColor;
       stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
-    h2 { margin: 0 0 .55rem; font-size: 16px; font-weight: 600; }
-    h3 { margin: 0 0 .3rem; font-size: 15px; font-weight: 600; }
+    h2 { margin: 0 0 .55rem; font-size:var(--font-section);line-height:var(--line-section); font-weight: 600; }
+    h3 { margin: 0 0 .3rem; font-size:var(--font-body);line-height:var(--line-body); font-weight: 600; }
     p { margin: 0; }
     section, article { min-width: 0; max-width: 100%; margin-bottom: .75rem; }
-    .panel { border: 1px solid var(--line); padding: 1rem; background: var(--phone-glass); border-radius: var(--panel-radius);
-      box-shadow: var(--phone-shadow); }
+    .panel { border:1px solid var(--line); padding:16px; background:var(--phone-glass); border-radius:var(--panel-radius); box-shadow:none; }
     .controls { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-bottom: 12px; }
     .controls > * { min-width: 0; max-width: 100%; }
     .child-actions { flex-wrap: wrap; }
-    .chat-controls { align-items: center; gap: 4px; padding: 4px; margin: 12px 0 16px;
-      flex-wrap: nowrap; border: 1px solid var(--line); border-radius: var(--panel-radius);
-      background: var(--panel); box-shadow: var(--phone-shadow); }
+    .chat-controls { align-items:center; gap:4px; padding:0 0 12px; margin:12px 0 16px;
+      flex-wrap:nowrap; border:0; border-bottom:1px solid var(--line); border-radius:0; background:transparent; box-shadow:none; }
     .chat-controls button { display: inline-flex; align-items: center; justify-content: center; min-width: 44px;
       border-color: transparent; padding: 0 8px; background: transparent; color: var(--muted); }
     .chat-controls button:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
@@ -57,13 +57,13 @@ export const remotePage = String.raw`<!doctype html>
     .chat-controls .conversation-arrows button { padding: 0; }
     #conversation-field { flex: 1; min-width: 0; }
     #conversation { margin: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); padding-block: 0; text-align: start;
-      color: var(--ink); font-weight: 550; text-overflow: ellipsis; box-shadow: var(--card-shadow); }
+      color:var(--ink); font-weight:550; text-overflow:ellipsis; box-shadow:none; }
     #new span { display: none; }
     #task-notifications { align-self: flex-end; margin-bottom: 10px; }
-    label { display: block; font-size: 13px; font-weight: 600; }
+    label { display: block; font-size:var(--font-control);line-height:var(--line-control); font-weight: 600; }
     select, input:not([type=file], [type=checkbox], [type=radio]), textarea { display: block; margin-top: .3rem;
-      width: 100%; min-width: 0; min-height: 44px; padding: .66rem .75rem; font-size: 16px; }
-    #status, #connection, #voice-status { color: var(--muted); font-size: 12px; }
+      width: 100%; min-width: 0; min-height: 44px; padding: .66rem .75rem; font-size:var(--font-section);line-height:var(--line-section); }
+    #status, #connection, #voice-status { color: var(--muted); font-size:var(--font-caption);line-height:var(--line-caption); }
     #status { margin: 12px 0 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow-wrap: anywhere; }
     #status:empty { display: none; }
     #connection { min-width: 0; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -80,36 +80,37 @@ export const remotePage = String.raw`<!doctype html>
     main:has(#pair:not([hidden])) {
       background: var(--inspector-bg);
     }
-    #pair { width: min(100%, 452px); margin: clamp(25px, 7.5vh, 59px) auto 24px; }
+    #pair { flex:none; width:min(100%,452px); margin:clamp(32px,8vh,72px) auto 0; }
     #pair > .kada-brand-mark { width: 64px; height: 64px; margin: 0 auto 16px; }
     #pair h2 { margin-bottom: 24px; text-align: center;
-      font-size: 22px; font-weight: 650; line-height: 1.3; letter-spacing: -.02em; }
-    #pair form { padding: clamp(18px, 4.5vw, 24px); border-radius: 16px; background: var(--surface); box-shadow: var(--card-shadow); }
-    #pair label { font-size: 14px; }
+      font-size:var(--font-title); font-weight: 650; line-height:var(--line-title); letter-spacing: -.02em; }
+    #pair form { padding:24px; border-radius:var(--panel-radius); background:var(--surface); box-shadow:none; }
+    #pair label { font-size:var(--font-body);line-height:var(--line-body); }
     .pair-field { position: relative; margin-top: 14px; }
     .pair-field > .workspace-icon { position: absolute; inset: 50% auto auto 17px; transform: translateY(-50%);
       color: var(--muted); pointer-events: none; }
-    #token { min-height: 48px; padding-inline-start: 48px; border-radius: 12px; background: var(--panel); font-size: 16px; }
-    #pair button { display: flex; align-items: center; justify-content: center; gap: 10px;
-      width: 100%; min-height: 48px; margin-top: 20px; border-radius: 12px;
-      font-size: 15px; }
+    #token { min-height: 48px; padding-inline-start: 48px; border-radius: 12px; background: var(--panel); font-size:var(--font-section);line-height:var(--line-section); }
+    #pair button { display:flex; align-items:center; justify-content:center; gap:10px;
+      width:100%; min-height:var(--settings-control-height); margin-top:16px; border-radius:var(--control-radius);
+      font-size:var(--font-body);line-height:var(--line-body); }
     .pair-hint { display: flex; align-items: center; justify-content: center; gap: 9px;
-      text-align: center; margin-top: 20px; color: var(--muted); font-size: 12px; }
+      text-align: center; margin-top: 20px; color: var(--muted); font-size:var(--font-caption);line-height:var(--line-caption); }
     .pair-hint .workspace-icon { width: 16px; height: 16px; }
-    #computers summary { cursor: pointer; overflow-wrap: anywhere; }
+    #computers { margin:0; padding:4px 0; border:0; border-bottom:1px solid var(--line); border-radius:0; color:var(--muted); }
+    #computers summary { cursor:pointer; overflow-wrap:anywhere; font-size:var(--font-control);line-height:var(--line-control); }
     #computer-links { display: flex; flex-wrap: wrap; gap: .5rem 1rem; list-style: none; padding: 0; margin: .5rem 0 0; }
     #computer-links a { display: inline-flex; align-items: center; min-height: 44px; overflow-wrap: anywhere; }
     #messages { display: grid; gap: 16px; margin: 8px 0 20px; }
     #messages:empty { display: none; }
     .message { position: relative; width: fit-content; max-width: 86%; margin: 0;
       padding: clamp(10px, 2.4vw, 12px) clamp(13px, 3.6vw, 18px); border-radius: 16px;
-      overflow-wrap: anywhere; white-space: pre-wrap; font-size: 15px; line-height: 1.6; }
+      overflow-wrap: anywhere; white-space: pre-wrap; font-size:var(--font-body); line-height:var(--line-body); }
     .message-user { justify-self: end; background: var(--user-bubble); color: var(--user-ink); border-end-end-radius: 8px; }
     .message-assistant { max-width: min(384px, calc(100% - var(--reply-indent))); background: var(--phone-glass); border: 1px solid var(--line);
       border-end-start-radius: 8px; box-shadow: var(--phone-shadow); margin-inline-start: var(--reply-indent); }
-    .speaker { color: var(--muted); font-size: .78rem; font-weight: 600; }
+    .speaker { color: var(--muted); font-size:var(--font-caption);line-height:var(--line-caption); font-weight: 600; }
     #messages .speaker { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    #messages .message-assistant .speaker { overflow: visible; clip-path: none; font-size: 0; }
+    #messages .message-assistant .speaker { overflow: visible; clip-path: none; font-size:var(--font-hidden); }
     #messages .message-assistant .speaker, .delivery-avatar {
       position: absolute; inset-block-start: 5px; inset-inline-start: calc(3px - var(--reply-indent));
     }
@@ -132,14 +133,14 @@ export const remotePage = String.raw`<!doctype html>
     .delivery-files li { display: flex; align-items: center; gap: 8px; padding: 3px 7px 3px 11px;
       border-top: 1px solid var(--line); }
     .delivery-files button { flex: 1; min-width: 0; margin: 0; border-color: transparent; background: transparent; }
-    .delivery-verified { padding: 2px 7px; border-radius: 999px; color: var(--mint-ink); background: var(--mint-bg); font-size: 11px; white-space: nowrap; }
+    .delivery-verified { padding: 2px 7px; border-radius: 999px; color: var(--mint-ink); background: var(--mint-bg); font-size:var(--font-caption);line-height:var(--line-caption); white-space: nowrap; }
     #task[data-status=completed]:has(.delivery-files) {
       margin-inline-start: var(--reply-indent); padding: 0; border: 0; background: transparent; box-shadow: none;
     }
     #task[data-status=completed] .delivery-summary {
       position: relative; width: fit-content; max-width: min(100%, 384px); margin: 0 0 clamp(12px, 4.25vw, 22px);
       padding: clamp(11px, 2.55vw, 13px) clamp(13px, 3.65vw, 19px); border: 1px solid var(--line); border-radius: 16px 16px 16px 8px;
-      background: var(--phone-glass); box-shadow: var(--phone-shadow); font-size: 15px; line-height: 1.6;
+      background: var(--phone-glass); box-shadow: var(--phone-shadow); font-size:var(--font-body); line-height:var(--line-body);
       overflow-wrap: anywhere;
     }
     #task:not([data-status=completed]:has(.delivery-files)) .delivery-avatar { display: none; }
@@ -148,10 +149,10 @@ export const remotePage = String.raw`<!doctype html>
       background: var(--phone-glass); box-shadow: var(--phone-shadow);
     }
     #task[data-status=completed] .delivery-check { color: var(--mint-ink); }
-    .delivery-evidence { margin-top: 7px; padding-inline: 7px; color: var(--muted); font-size: .88em; }
+    .delivery-evidence { margin-top: 7px; padding-inline: 7px; color: var(--muted); font-size:var(--font-caption);line-height:var(--line-caption); }
     #task[data-status=completed]:has(.delivery-files) + #child-questions[hidden] + #task-history:not([open]) {
       align-self: start; margin-inline-start: var(--reply-indent); padding: 0 7px; border: 0; background: transparent;
-      box-shadow: none; color: var(--muted); font-size: .88em;
+      box-shadow: none; color: var(--muted); font-size:var(--font-caption);line-height:var(--line-caption);
     }
     #task-history:not([open]) > summary { align-content: center; min-height: 44px; }
     #child-questions form + form { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
@@ -171,12 +172,12 @@ export const remotePage = String.raw`<!doctype html>
     .shared-work > details > summary::after { content: ""; width: 7px; height: 7px; margin-inline: 3px 4px;
       border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); }
     .shared-work > details[open] > summary::after { transform: rotate(225deg); }
-    .shared-work > details > summary h2 { margin: 0; flex: 1; min-width: 0; font-size: 15px; line-height: 1.4; }
+    .shared-work > details > summary h2 { margin: 0; flex: 1; min-width: 0; font-size:var(--font-body); line-height:var(--line-body); }
     .shared-work > details > summary .workspace-icon { color: var(--muted); }
     #assistant[data-view=chat] #pending-summary .workspace-icon { width: 34px; height: 34px; padding: 6px;
       border-radius: var(--control-radius); background: var(--amber-bg); color: var(--amber-ink); }
     .section-count { display: inline-block; min-width: 24px; padding: 1px 6px; border-radius: 999px;
-      color: var(--brand-ink); background: var(--brand-soft); text-align: center; font-size: 12px; font-variant-numeric: tabular-nums; }
+      color: var(--brand-ink); background: var(--brand-soft); text-align: center; font-size:var(--font-caption);line-height:var(--line-caption); font-variant-numeric: tabular-nums; }
     .section-count:empty { display: none; }
     #approvals-summary :is(.workspace-icon, .section-count) { color: var(--amber-ink); }
     #approvals-summary .section-count { background: var(--amber-bg); }
@@ -189,18 +190,18 @@ export const remotePage = String.raw`<!doctype html>
       border-color: transparent; background: transparent; text-align: left; overflow-wrap: anywhere; }
     :is(#pending-tasks, #work-item-list, #shared-thread-list) button:hover:not(:disabled) { background: var(--hover); }
     :is(#work-item-list, #shared-thread-list) button[aria-expanded=true] { border-color: var(--brand-border); background: var(--brand-soft); color: var(--brand-ink); font-weight: 650; }
-    #work-item-list li > p { padding-inline: 12px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+    #work-item-list li > p { padding-inline: 12px; color: var(--muted); font-size:var(--font-control);line-height:var(--line-control); overflow-wrap: anywhere; }
     #work-item-list li > p:last-child { padding-bottom: 5px; }
     #shared-thread-list button { display: flex; align-items: center; gap: 9px; }
     #shared-thread-list button > span + span { min-width: 0; }
     #shared-thread-list strong { display: block; font-weight: 620; }
-    #shared-thread-list small { display: block; color: var(--muted); font-size: 12px; font-weight: 500; }
+    #shared-thread-list small { display: block; color: var(--muted); font-size:var(--font-caption);line-height:var(--line-caption); font-weight: 500; }
     #shared-thread-list .thread-answered small { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
     #shared-thread-list [data-waiting=true] small { width: fit-content; margin-top: 3px; padding: 1px 7px;
       border-radius: 999px; background: var(--amber-bg); color: var(--amber-ink); }
     #shared-thread-list button::after { content: ""; width: 7px; height: 7px; margin-left: auto; flex: none;
       border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); }
-    .shared-work-heading { display: none; margin: 4px 4px 0; font-size: 22px; font-weight: 650; letter-spacing: -.02em; }
+    .shared-work-heading { display: none; margin: 4px 4px 0; font-size:var(--font-title);line-height:var(--line-title); font-weight: 650; letter-spacing: -.02em; }
     #assistant[data-view=rooms] .shared-work-heading { display: block; }
     .paired-device { display: none; align-items: center; gap: 12px; min-height: 62px; padding: 11px 8px;
       border-bottom: 1px solid var(--line); }
@@ -212,9 +213,7 @@ export const remotePage = String.raw`<!doctype html>
     .paired-device strong { display: block; overflow-wrap: anywhere; }
     .paired-device-copy { flex: 1; min-width: 0; }
     .paired-device-copy small { display: block; color: var(--muted); }
-    .paired-device .paired-status { color: var(--mint-ink); background: var(--mint-bg); border-radius: 999px; padding: 2px 9px; font-size: 11px; }
-    #refresh-conversations { display: grid; place-items: center; flex: none; width: 44px; padding: 0;
-      border-color: transparent; background: transparent; color: var(--muted); }
+    .paired-device .paired-status { color: var(--mint-ink); background: var(--mint-bg); border-radius: 999px; padding: 2px 9px; font-size:var(--font-caption);line-height:var(--line-caption); }
     #assistant[data-view=shared] .shared-work { gap: 0; align-content: start; flex: 1; margin-top: 14px; padding: 10px 12px; border: 1px solid var(--line);
       border-radius: var(--panel-radius); background: var(--phone-glass); box-shadow: var(--phone-shadow); }
     #assistant[data-view=shared] .shared-work > details { padding-inline: 0;
@@ -225,8 +224,8 @@ export const remotePage = String.raw`<!doctype html>
     }
     #assistant[data-view=threads] .conversation-arrows { display: none; }
     #assistant[data-view=threads] #conversation { border: 1px solid var(--control-line); background: var(--phone-glass); text-align: start; }
-    #assistant[data-view=threads] #new { gap: 6px; color: var(--primary-fg); background: var(--primary); border-color: var(--primary); }
-    #assistant[data-view=threads] #new:hover:not(:disabled) { background: var(--primary-hover); }
+    #assistant[data-view=threads] #new { gap:6px; color:var(--ink); background:var(--surface); border-color:var(--control-line); }
+    #assistant[data-view=threads] #new:hover:not(:disabled) { background:var(--hover); }
     #assistant[data-view=threads] #new span { display: inline; white-space: nowrap; }
     #shared-assistant-project-list { list-style: none; margin: 0; padding: 0; }
     #shared-assistant-project-list li + li { border-top: 1px solid var(--line); }
@@ -234,7 +233,7 @@ export const remotePage = String.raw`<!doctype html>
     #shared-assistant-project-list a:hover { background: var(--hover); border-radius: var(--control-radius); }
     .shared-detail { margin-top: 10px; padding: 14px; background: var(--phone-glass);
       border: 1px solid var(--line); border-radius: var(--panel-radius); box-shadow: var(--phone-shadow); overflow-wrap: anywhere; }
-    .shared-detail h3 { font-size: 16px; line-height: 1.4; }
+    .shared-detail h3 { font-size:var(--font-section); line-height:var(--line-section); }
     .shared-detail h4 { margin: 13px 0 6px; }
     .shared-detail .controls { flex-wrap: wrap; }
     #work-item-detail, #shared-room-detail { background: var(--panel); box-shadow: none; border-color: var(--line); }
@@ -242,12 +241,12 @@ export const remotePage = String.raw`<!doctype html>
     .shared-detail p { white-space: pre-wrap; }
     .shared-queue { margin-block: .75rem; border-top: 1px solid var(--line); padding-top: .75rem; }
     .shared-queue :is(h4, h5) { margin: 0; }
-    .shared-queue h5 { font-size: .95rem; }
+    .shared-queue h5 { font-size:var(--font-control);line-height:var(--line-control); }
     .shared-queue-row { margin: 0; padding: .7rem 0; }
     .shared-queue-row + .shared-queue-row { border-top: 1px solid var(--line); }
     .shared-queue-row header { min-height: 0; justify-content: space-between; align-items: start; }
     .shared-queue-row h5 { min-width: 0; overflow-wrap: anywhere; }
-    .shared-queue-meta { color: var(--muted); font-size: .88rem; }
+    .shared-queue-meta { color: var(--muted); font-size:var(--font-caption);line-height:var(--line-caption); }
     .shared-queue summary { min-height: 44px; padding-block: .65rem; color: var(--link); }
     .shared-queue .controls { margin: .4rem 0 0; }
     .shared-queue .controls:empty { display: none; }
@@ -261,14 +260,14 @@ export const remotePage = String.raw`<!doctype html>
     .shared-thread-heading { border-bottom: 1px solid var(--line); padding-bottom: 10px; margin-bottom: 12px; }
     .shared-thread-heading h3 { margin: 0; }
     .thread-state { width: fit-content; margin-top: 5px; padding: 1px 8px; border-radius: 999px;
-      color: var(--brand-ink); background: var(--brand-soft); font-size: 12px; }
+      color: var(--brand-ink); background: var(--brand-soft); font-size:var(--font-caption);line-height:var(--line-caption); }
     .shared-thread-messages { display: grid; gap: 13px; }
     .thread-message { display: grid; justify-items: start; gap: 3px; }
     .thread-message:has(.message-user) { justify-items: end; }
-    .thread-message .message { max-width: 87%; font-size: clamp(14px, 3.2vw, 16px); padding: 10px 13px; border-radius: 16px; }
+    .thread-message .message { max-width: 87%; font-size:var(--font-body);line-height:var(--line-body); padding: 10px 13px; border-radius: 16px; }
     .thread-message .message-user { border-end-end-radius: 8px; }
     .thread-message .message-assistant { margin: 0; border-end-start-radius: 8px; background: var(--panel); border: 1px solid var(--line); box-shadow: none; }
-    .thread-message small { padding-inline: 4px; color: var(--muted); font-size: 12px; }
+    .thread-message small { padding-inline: 4px; color: var(--muted); font-size:var(--font-caption);line-height:var(--line-caption); }
     #assistant[data-view=threads] .shared-work { flex: 1; grid-template-rows: auto minmax(min-content, 1fr); }
     #shared-thread-detail { margin-top: 0; }
     #assistant:not([data-view=threads]) #shared-thread-detail, #shared-threads:not([open]) + #shared-thread-detail { display: none; }
@@ -281,10 +280,10 @@ export const remotePage = String.raw`<!doctype html>
       background: var(--surface); }
     .thread-reply:focus-within { outline: 2px solid var(--focus); outline-offset: -1px; }
     .thread-reply textarea { min-height: 44px; max-height: 25dvh; margin: 0; padding: 10px 3px;
-      border: 0; outline: 0; background: transparent; font-size: 16px; resize: none; }
+      border: 0; outline: 0; background: transparent; font-size:var(--font-section);line-height:var(--line-section); resize: none; }
     @supports (field-sizing: content) { .thread-reply textarea { field-sizing: content; } }
     .thread-reply button { display: grid; place-items: center; width: 44px; padding: 5px;
-      border-color: transparent; background-clip: content-box; font-size: 0; }
+      border-color: transparent; background-clip: content-box; font-size:var(--font-hidden); }
     .thread-reply .workspace-icon { width: 18px; height: 18px; }
     .room-selection { display: none; align-items: center; grid-template-columns: auto auto minmax(0, 1fr); gap: 10px;
       margin: 8px 0 14px; padding: 6px 10px; border: 1px solid var(--line);
@@ -297,11 +296,11 @@ export const remotePage = String.raw`<!doctype html>
     .room-identity > .workspace-icon { background: var(--brand-soft); color: var(--brand-ink); }
     .room-identity > div { min-width: 0; }
     .room-identity h3 { margin: 0; }
-    .room-identity p { color: var(--muted); font-size: 13px; }
+    .room-identity p { color: var(--muted); font-size:var(--font-control);line-height:var(--line-control); }
     #shared-room-messages { list-style: none; margin: 0; padding: 0; }
     #shared-room-messages li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 1px 10px; padding: .7rem 0; }
     #shared-room-messages li > :not(.room-speaker) { min-width: 0; grid-column: 2; }
-    #shared-room-messages li strong { font-size: 15px; }
+    #shared-room-messages li strong { font-size:var(--font-body);line-height:var(--line-body); }
     .room-speaker { grid-row: 1 / span 2; align-self: start; display: grid; place-items: center;
       width: 28px; height: 28px; border-radius: 8px; background: var(--brand-soft); color: var(--brand-ink); }
     .room-speaker .workspace-icon { width: 16px; height: 16px; }
@@ -327,11 +326,11 @@ export const remotePage = String.raw`<!doctype html>
     .approval-identity { display: flex; align-items: center; gap: 11px; margin-bottom: 10px;
       padding-bottom: 10px; border-bottom: 1px solid var(--line); }
     .approval-identity > div { min-width: 0; }
-    .approval-identity h3 { margin: 0; font-size: 16px; }
-    #approval-list p { color: var(--muted); font-size: .9rem; }
+    .approval-identity h3 { margin: 0; font-size:var(--font-section);line-height:var(--line-section); }
+    #approval-list p { color: var(--muted); font-size:var(--font-control);line-height:var(--line-control); }
     #approval-list pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 16rem; overflow: auto;
       margin: 0 0 12px; padding: 0 11px 10px; border-radius: 0 0 var(--control-radius) var(--control-radius);
-      background: var(--panel); color: var(--ink); font-size: 13px; }
+      background: var(--panel); color: var(--ink); font-size:var(--font-control);line-height:var(--line-control); }
     #approval-list .approval-parameters { margin-top: 10px; padding: 7px 11px 4px; background: var(--panel);
       border-radius: var(--control-radius) var(--control-radius) 0 0; color: var(--ink); font-weight: 650; }
     #approval-list .controls { align-items: stretch; flex-wrap: wrap; margin: .55rem 0 0; }
@@ -353,11 +352,11 @@ export const remotePage = String.raw`<!doctype html>
     #conversation-search-results { display: grid; gap: 5px; max-height: 46dvh; margin-top: 9px; overflow: auto; }
     #conversation-search-results button { text-align: start; overflow-wrap: anywhere; }
     #prompt { margin: 0; min-height: 44px; max-height: 28dvh; border: 0; background: transparent; padding: 10px 2px 10px 6px;
-      font-size: 16px; resize: none; }
+      font-size:var(--font-section);line-height:var(--line-section); resize: none; }
     #prompt::placeholder { color: var(--muted); }
     @supports (field-sizing: content) { #prompt { field-sizing: content; } }
-    #send { width: 44px; height: 44px; flex: none; border-radius: 12px; padding: 0; font-size: 20px; }
-    textarea { min-height: 6rem; line-height: 1.4; resize: vertical; }
+    #send { display:grid; place-items:center; width:44px; height:44px; flex:none; border-radius:var(--control-radius); padding:0; }
+    textarea { min-height: 6rem; line-height:var(--line-body); resize: vertical; }
     .compose-actions { grid-column: 1 / -1; display: flex; align-items: center; gap: .35rem; flex-wrap: wrap; }
     .compose-actions:has(#file-names[data-selected=true], button:not([hidden])) { margin-top: 7px; }
     #voice-status { grid-column: 1 / -1; }
@@ -369,11 +368,29 @@ export const remotePage = String.raw`<!doctype html>
     .visually-hidden, #file-names:not([data-selected=true]) { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
       overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     #file-label:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
-    #file-names { color: var(--muted); font-size: .87rem; overflow-wrap: anywhere; }
+    #file-names { color: var(--muted); font-size:var(--font-caption);line-height:var(--line-caption); overflow-wrap: anywhere; }
+    #assistant { min-height:0; overflow-y:auto; overscroll-behavior-y:contain; scrollbar-gutter:stable; }
+    #assistant > * { flex-shrink:0; }
+    #assistant > :is(#composer,#shared-room-composer) { flex-shrink:0; }
+    :is(.task,#approval-list,#uncertain) button.primary { background:var(--surface); color:var(--ink); border-color:var(--control-line); }
+    :is(.task,#approval-list,#uncertain) button.primary:hover:not(:disabled) { background:var(--hover); }
+    #assistant[data-view=chat] .shared-work { margin-bottom:var(--space-section); }
+    #assistant[data-view=shared] .shared-work { margin-top:12px; }
+    #assistant[data-view=shared] .shared-work > details:last-child { border-bottom:0; }
+    @media (min-width:681px) {
+      #assistant :is(button:not(#send),summary,input:not([type=checkbox],[type=radio],[type=file]),select) { min-height:var(--settings-control-height); }
+      .phone-toolbar button { min-width:36px; height:36px; }
+      #pair { width:min(100%,452px); }
+      #assistant[data-view=chat] { max-width:780px; width:100%; margin-inline:auto; }
+      #assistant[data-view=shared], #assistant[data-view=threads], #assistant[data-view=rooms] { width:100%; max-width:1040px; margin-inline:auto; }
+      #assistant[data-view=shared] .shared-work { padding:16px 20px; }
+      #assistant[data-view=shared] .shared-work > details { padding-inline:4px; }
+      #composer { margin-inline:auto; width:min(100%,780px); }
+    }
     @media (max-width: 680px) {
       body.kada-desktop { padding: 0; }
-      main.kada-window { width: 100%; min-height: 100dvh; }
-      .kada-titlebar { min-height: calc(52px + env(safe-area-inset-top)); padding-top: max(4px, env(safe-area-inset-top)); }
+      main.kada-window { width:100%; min-height:0; }
+      .kada-titlebar { height:calc(var(--settings-toolbar-height) + env(safe-area-inset-top)); min-height:calc(var(--settings-toolbar-height) + env(safe-area-inset-top)); padding-top:env(safe-area-inset-top); }
     }
     @media (prefers-reduced-transparency: reduce) {
       .kada-titlebar, #composer, #shared-room-composer { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
@@ -451,7 +468,6 @@ export const remotePage = String.raw`<!doctype html>
       <div class="paired-device">
         ${workspaceIcon('phone-device')}<div class="paired-device-copy"><strong id="paired-device-name"></strong><small>Paired for shared work</small></div>
         <span class="paired-status">Paired</span>
-        <button type="button" id="refresh-conversations" aria-label="Refresh shared work" title="Refresh shared work">${workspaceIcon('refresh')}</button>
       </div>
       <details id="action-approvals" class="kada-disclosure" open hidden>
         <summary id="approvals-summary">${workspaceIcon('phone-shield')}<h2>Action approvals</h2><span class="section-count" id="approval-count"></span></summary>
@@ -510,7 +526,7 @@ export const remotePage = String.raw`<!doctype html>
         <label id="file-label" for="files" title="Attach files"><span class="visually-hidden">Attach files</span>${workspaceIcon('phone-clip')}<input class="visually-hidden" id="files" type="file" multiple aria-describedby="file-names"></label>
         <label class="visually-hidden" for="prompt">Message</label>
         <textarea id="prompt" rows="1" placeholder="Message Kada…" maxlength="12000"></textarea>
-        <button class="primary" id="send" type="submit" aria-label="Send"><span aria-hidden="true">↑</span></button>
+        <button class="primary" id="send" type="submit" aria-label="Send">${workspaceIcon('phone-send')}</button>
         <div class="compose-actions">
           <span id="file-names">Up to 4 files, 5 MB each</span>
           <button type="button" id="record-voice" aria-describedby="voice-status" hidden>Record voice</button>
@@ -1496,7 +1512,7 @@ function presentSharedQueue(queue, device, id, shown) {
         await refreshSharedThread(device);
       } catch (error) {
         if (!selected()) return;
-        sharedQueueError ||= saved ? "Decision saved. Refresh failed." : "Could not refresh the work queue.";
+        sharedQueueError ||= saved ? "Decision saved. Could not read the work queue." : "Could not read the work queue.";
         errorNote.textContent = sharedQueueError;
         errorNote.hidden = false;
       }
@@ -1536,7 +1552,7 @@ function presentSharedQueue(queue, device, id, shown) {
     if (work.canEdit) add("Edit queued work", () => openSharedQueueEditor(device, id, work));
     if (work.canMoveUp) decide("Move up", "up", { orderVersion: queue.orderVersion });
     if (work.canMoveDown) decide("Move down", "down", { orderVersion: queue.orderVersion });
-    if (work.canRetry) decide("Retry preparation", "retry");
+    if (work.canRetry) decide("Continue preparation", "retry");
     if (work.canCancel) decide("Cancel queued work", "cancel");
   }
 
@@ -1576,7 +1592,7 @@ function openSharedQueueEditor(device, id, work) {
 sharedQueueForm.addEventListener("submit", async event => {
   event.preventDefault();
   const draft = sharedQueueEdit;
-  if (!draft || draft.saving) return;
+  if (!draft || draft.saving || draft.saved) return;
   const selected = () => draft === sharedQueueEdit && draft.device === identity && draft.id === selectedSharedThread;
   const fields = field("shared-queue-fields");
   const save = field("shared-queue-save");
@@ -1591,7 +1607,7 @@ sharedQueueForm.addEventListener("submit", async event => {
   const tokens = field("shared-queue-tokens").value;
   const budget = { maxEstimatedCostUsd: cost, maxDurationMs: Math.round(duration * 1000) };
   if (tokens !== "") budget.maxTotalTokens = Number(tokens);
-  if (!draft.saved && (!message.trim() || !Number.isFinite(cost) || cost <= 0)) {
+  if (!message.trim() || !Number.isFinite(cost) || cost <= 0) {
     showError("Enter full requirements and a positive cost ceiling.");
     return;
   }
@@ -1602,24 +1618,23 @@ sharedQueueForm.addEventListener("submit", async event => {
   draft.saving = fields.disabled = save.disabled = cancel.disabled = true;
   sharedQueueForm.setAttribute("aria-busy", "true");
   try {
-    if (!draft.saved) {
-      await post(workPath, { ...payload, requestId: draft.request.id });
-      draft.saved = true;
-    }
+    await post(workPath, { ...payload, requestId: draft.request.id });
+    draft.saved = true;
     if (!selected()) return;
     sharedThreadSnapshot = "";
     await refreshSharedThread(draft.device);
     if (selected()) sharedQueueEditor.close();
   } catch (error) {
-    if (selected()) showError((draft.saved ? "Saved. Refresh failed. " : "") + error.message);
+    if (selected()) showError((draft.saved ? "Saved. Close this dialog and select the thread again. " : "") + error.message);
   } finally {
     draft.saving = false;
     if (sharedQueueEdit === draft) {
       fields.disabled = draft.saved;
-      save.disabled = cancel.disabled = false;
+      save.disabled = draft.saved;
+      cancel.disabled = false;
       sharedQueueForm.removeAttribute("aria-busy");
       if (draft.saved) {
-        save.textContent = "Refresh saved work";
+        save.textContent = "Saved";
         cancel.textContent = "Close";
       }
     }
@@ -1949,7 +1964,7 @@ function workItemAnswerForm(workItemId, run, child) {
       if (error instanceof RequestError && error.status < 500) {
         feedback.textContent = error.message;
         if ([401, 403, 404, 409].includes(error.status)) {
-          submit.textContent = "Refresh required";
+          submit.textContent = "Answer unavailable";
           return;
         }
         input.readOnly = false;
@@ -1957,8 +1972,8 @@ function workItemAnswerForm(workItemId, run, child) {
         pending = undefined;
         submit.textContent = "Send answer";
       } else {
-        feedback.textContent = "Could not confirm delivery. Retry to check your answer.";
-        submit.textContent = "Retry answer";
+        feedback.textContent = "Could not confirm delivery. Continue to check the original submission and send this answer if it was not received.";
+        submit.textContent = "Continue answer";
       }
       submit.disabled = false;
       return;
@@ -2248,7 +2263,8 @@ function displayReceipt(receipt, checked = false) {
     action("Check delivery", uncertain, async () => { await checkReceipt(); });
   }
   if (canRetry) {
-    action("Retry send", uncertain, async () => {
+    element("p", "Continue sending checks the receipt first and sends the original message only if it was not received.", uncertain);
+    action("Continue sending", uncertain, async () => {
       if (busy || !canSend || conversationId !== id || pending !== message) return;
       await whileSending(async () => {
         if ((await checkReceipt())?.state === "unknown" && pending?.messageId === message.messageId &&
@@ -2446,8 +2462,8 @@ function childAnswerForm(id, question) {
         pending = undefined;
         submit.textContent = "Send answer";
       } else {
-        feedback.textContent = "Could not confirm delivery. Retry to check your answer.";
-        submit.textContent = "Retry answer";
+        feedback.textContent = "Could not confirm delivery. Continue to check the original submission and send this answer if it was not received.";
+        submit.textContent = "Continue answer";
       }
       submit.disabled = false;
       return;
@@ -2561,10 +2577,10 @@ function questionAnswerForm(id, question) {
       if (device !== identity || id !== conversationId) return;
       if (error instanceof RequestError && error.status < 500) {
         feedback.textContent = error.message;
-        if ([401, 403, 404, 409].includes(error.status)) { submit.textContent = "Refresh required"; return; }
+        if ([401, 403, 404, 409].includes(error.status)) { submit.textContent = "Answer unavailable"; return; }
         pending = undefined; input.readOnly = false; buttons.forEach(button => button.disabled = false);
         submit.textContent = "Send answer";
-      } else { feedback.textContent = "Could not confirm delivery. Retry this answer."; submit.textContent = "Retry answer"; }
+      } else { feedback.textContent = "Could not confirm delivery. Continue to check the original submission and send this answer if it was not received."; submit.textContent = "Continue answer"; }
       submit.disabled = false; return;
     }
     feedback.textContent = "Answer received.";
@@ -2977,7 +2993,7 @@ field("open-pending-work").addEventListener("click", () => {
   panel.open = true;
   field(panel === approvalsPanel ? "approvals-summary" : "pending-summary").focus();
 });
-field("refresh-conversations").addEventListener("click", () => refreshList().catch(report));
+
 let returning = false;
 async function refreshOnReturn() {
   if (!identity || document.hidden || returning || busy) return;

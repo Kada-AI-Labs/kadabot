@@ -2,6 +2,7 @@ import { kadaWebTheme } from "./web-theme.js";
 import { settingsSidebarScript, workspaceSettingsStyle } from "./workspace-settings.js";
 import { settingsProductRailMarkup } from "./workbench-product-shell.js";
 import { providerBrandIcons, providerBrandIconScript, providerBrandStyle } from "./provider-brand-icons.js";
+import { settingsFormGroup, settingsPageHeader } from './settings-components.js';
 
 export function modelLoginPage(nonce: string) {
   return String.raw`<!doctype html>
@@ -15,37 +16,36 @@ export function modelLoginPage(nonce: string) {
       ${workspaceSettingsStyle}
       ${providerBrandStyle}
       .settings-shell .settings-window { background: var(--inspector-bg); }
-      .model-login-ready { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 14px; border-radius: 13px; background: var(--panel); }
-      .model-login-ready .settings-empty-icon { flex: none; width: 40px; height: 40px; margin: 0; border: 0; background: var(--surface); color: var(--ink); box-shadow: var(--card-shadow); }
+      .model-login-ready { display:flex;align-items:center;flex-wrap:wrap;gap:var(--settings-space-3);padding:14px 0;border-bottom:1px solid var(--line); }
+      .model-login-ready .settings-empty-icon { flex:none;border:0;color:var(--muted);box-shadow:none; }
       .model-login-ready .settings-help { flex: 1 1 220px; margin: 0; }
-      .settings-content:has(#panel:not([hidden])) > .model-login-ready { display: none; }
-      #panel { padding: 9px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); box-shadow: var(--card-shadow); }
-      .login-vendor + .login-vendor { border-top: 1px solid var(--line); }
-      .login-provider { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px; border-color: transparent; background: transparent; text-align: start; }
+      .model-login-surface:has(#panel:not([hidden])) .model-login-ready { display: none; }
+      #panel { padding: 0; border: 0; }
+      .login-provider { display:flex;align-items:center;gap:var(--settings-space-3);width:100%;min-height:52px;padding:14px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;text-align:start; }
       .login-provider[aria-expanded="true"] { background: var(--brand-soft); }
       .login-provider:disabled { opacity: 1; }
       .login-provider-name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 550; }
       .login-chevron { flex: none; width: 16px; height: 16px; color: var(--muted); }
       .login-provider[aria-expanded="true"] .login-chevron { transform: rotate(90deg); color: var(--brand-ink); }
       @media (hover: hover) { .login-provider[aria-expanded="false"]:hover:not(:disabled) { background: var(--panel); } }
-      #login-auth { display: grid; gap: 12px; padding: 12px 8px 12px 54px; }
-      #login-ways { display: inline-flex; justify-self: start; gap: 3px; padding: 3px; border-radius: 9px; background: var(--panel); }
-      #login-ways button { padding-inline: 12px; border-color: transparent; background: transparent; }
+      #login-auth { display:grid;gap:var(--settings-space-3);padding:14px 0 14px 44px; }
+      #login-ways { display: inline-flex; justify-self: start; gap: var(--settings-space-1); padding: var(--settings-space-1); border-radius: var(--settings-radius-control); background: var(--panel); }
+      #login-ways button { padding-inline: var(--settings-space-3); border-color: transparent; background: transparent; }
       #login-ways button[aria-pressed="true"] { border-color: var(--brand-border); background: var(--brand-soft); color: var(--brand-ink); }
-      .login-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+      .login-actions { display: flex; gap: var(--settings-space-2); flex-wrap: wrap; }
       #cancel, #done { border-color: transparent; background: transparent; color: var(--muted); }
       @media (hover: hover) { :is(#cancel,#done):hover:not(:disabled) { background: var(--hover); } }
       #events { white-space: pre-wrap; overflow-wrap: anywhere; }
       #events:empty { display: none; }
-      #events:not(:empty) { padding: 10px 12px; border-radius: 8px; background: var(--panel); font-size: 13px; }
+      #events:not(:empty) { padding: var(--settings-space-2) var(--settings-space-3); border-radius: var(--settings-radius-control); background: var(--panel); font-size: var(--settings-font-control);line-height:var(--line-control); }
       #events p { margin: 0; }
-      #question { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+      #question { display: grid; gap: var(--settings-space-2); padding-top: var(--settings-space-3); border-top: 1px solid var(--line); }
       #question button { justify-self: start; }
       #prompt { margin: 0; overflow-wrap: anywhere; }
       #answer, #choices { width: 100%; }
-      .settings-management #status:not(:empty) { margin: 12px 0 0; }
+      .settings-management #status:not(:empty) { margin: var(--settings-space-3) 0 0; }
       @media (max-width: 680px) {
-        #login-auth { padding-inline: 8px; }
+        #login-auth { padding-inline: var(--settings-space-2); }
       }
     </style>
   </head>
@@ -55,8 +55,9 @@ export function modelLoginPage(nonce: string) {
     <main class="settings-window">
       <header class="kada-titlebar"><a class="settings-back" href="/workbench?view=settings">← 返回设置</a><h1>模型账号登录</h1></header>
       <div class="settings-content">
-      <header class="settings-page-head"><h2>模型账号登录</h2></header>
-      <section class="model-login-ready">
+      ${settingsPageHeader({ title: '模型账号登录', subtitle: '连接供应商账号或填写 API 密钥。' })}
+      <div class="settings-form-stack model-login-surface">
+      ${settingsFormGroup({ body: String.raw`<section class="model-login-ready">
         <span class="settings-empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="5"/><path d="m11.5 11.5 9-9m-3 3 3 3m-6 0 3 3"/></svg></span>
         <p id="login-ready-copy" class="settings-help">使用 Kada 提供的登录链接连接此电脑的模型账号。</p>
         <button id="begin" class="primary" type="button">继续登录</button>
@@ -80,7 +81,7 @@ export function modelLoginPage(nonce: string) {
             <button type="button" value="oauth" aria-pressed="false">账号 / 订阅</button>
             <button type="button" value="api_key" aria-pressed="false">API key</button>
           </div>
-          <label id="login-replace"><input id="replace" type="checkbox"> 允许替换本机 Pi 凭据</label>
+          <label id="login-replace"><input id="replace" type="checkbox"> 替换此电脑上已保存的登录信息</label>
           <div class="login-actions">
             <button id="start" class="primary" type="button">开始登录</button>
             <button id="cancel" type="button">取消</button>
@@ -91,10 +92,11 @@ export function modelLoginPage(nonce: string) {
             <p id="prompt"></p>
             <input id="answer" aria-labelledby="prompt" autocomplete="off" autocapitalize="none" spellcheck="false">
             <select id="choices" aria-labelledby="prompt" hidden></select>
-            <button class="primary" type="submit">提交</button>
+            <button class="secondary" type="submit">提交</button>
           </form>
         </div>
-      </section>
+      </section>` })}
+      </div>
       <p id="status" role="status" aria-live="polite"></p>
       </div>
     </main>
@@ -111,7 +113,7 @@ export function modelLoginPage(nonce: string) {
       let stopped = false;
       let busy = false;
       history.replaceState(null, "", location.pathname);
-      if (ticket) el("login-ready-copy").textContent = "通过本机 Pi 授权。密钥与验证码不会进入对话记录。";
+      if (ticket) el("login-ready-copy").textContent = "密钥与验证码只用于登录，不会进入对话记录。";
 
       async function api(action, input) {
         const response = await fetch("/remote/model-login/" + action, {

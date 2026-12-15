@@ -4,7 +4,7 @@ import type { LocalRuntime, TaskMeta } from './runtime.js';
 import { normalizeRoutineSchedule, type RoutineSchedule } from './routine-schedule.js';
 
 const requestPattern = /^[A-Za-z0-9_-]{1,120}$/;
-const canSchedule = (meta: TaskMeta) => meta.entrypoint === 'chat' && Boolean(meta.chatRoutines) &&
+export const canSchedule = (meta: TaskMeta) => meta.entrypoint === 'chat' && Boolean(meta.chatRoutines) &&
   !meta.remotePolicy && !meta.room && !meta.thread?.archivedAt;
 const belongsTo = (rule: Routine, meta: TaskMeta) => rule.action === 'task' && rule.workspace === meta.workspace && rule.reportTo === meta.id;
 const project = (rule: Routine) => ({
@@ -22,12 +22,14 @@ export async function workbenchFollowUp(runtime: LocalRuntime, meta: TaskMeta) {
 }
 
 export async function workbenchProjectRoutines(runtime: LocalRuntime, workspace: string) {
-  const sources = (await runtime.list('all', workspace)).filter(meta => canSchedule(meta));
-  const byId = new Map(sources.map(meta => [meta.id, meta]));
-  return { routines: (await runtime.routines.list()).flatMap(rule => {
-    const source = rule.reportTo ? byId.get(rule.reportTo) : undefined;
-    return source && belongsTo(rule, source) ? [{ ...project(rule), sourceId: source.id,
-      sourceTitle: source.thread?.title ?? source.objective, executor: source.assistant?.name ?? 'Kada' }] : [];
+  const rules = (await runtime.routines.list()).filter(rule => rule.action === 'task' && rule.workspace === workspace);
+  const sources = new Map<string, Awaited<ReturnType<LocalRuntime['workbenchRoutineSource']>>>();
+  for (const { reportTo } of rules) {
+    if (reportTo && !sources.has(reportTo)) sources.set(reportTo, await runtime.workbenchRoutineSource(reportTo, workspace));
+  }
+  return { routines: rules.flatMap(rule => {
+    const source = rule.reportTo && sources.get(rule.reportTo);
+    return source ? [{ ...project(rule), ...source }] : [];
   }) };
 }
 

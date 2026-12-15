@@ -279,6 +279,7 @@ async function bundleBackend(modulesDir, externalPackages) {
 
 async function stageApplication(node, env) {
   for (const asset of runtimeAssets) await copyAsset(asset);
+  if (await exists(join(root, 'dist', 'web', 'index.html'))) await copyAsset('dist/web');
   await copyNotices();
   // Install into a build-only temp folder so npm verifies lockfile integrity without shipping 24k loose files.
   const installDir = join(stage, 'npm-install');

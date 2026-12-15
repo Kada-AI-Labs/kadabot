@@ -5,6 +5,7 @@ import { RoomError } from './assistant-rooms.js';
 import { Workspace } from './workspace.js';
 import { createLocalBrowserSessions } from './local-browser-sessions.js';
 import { assistantTeamsPage } from './assistant-teams-page.js';
+import { tryServeSpaShell } from './web-spa.js';
 import { controlTeamRoutine,saveTeamRoutine,teamRoutine,teamRoutines,teamRoutineSources,teamRoutineRequestId } from './team-routines.js';
 
 const prefix='/assistant-teams';
@@ -20,9 +21,10 @@ export function createAssistantTeamsAccess(runtime:LocalRuntime,origin:string,re
     if(req.headers.host!==host||req.headers.origin&&req.headers.origin!==origin||!['GET','HEAD'].includes(req.method??'')&&req.headers.origin!==origin)return send(403,{error:'请使用本机团队页面地址。'});
     const path=url.pathname;
     if(path===prefix&&req.method==='GET') {
+      if (await tryServeSpaShell(req, res, url)) return true;
       const nonce=randomBytes(18).toString('base64url');
       res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff',
-        'Content-Security-Policy':`default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'`});
+        'Content-Security-Policy':`default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'`});
       res.end(assistantTeamsPage.replace('__TEAMS_NONCE__',nonce));return true;
     }
     if(path===prefix+'/session'&&req.method==='POST') {

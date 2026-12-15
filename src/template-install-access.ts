@@ -9,6 +9,7 @@ import { templateInstallDocument } from './template-install-page.js';
 import { ShareError } from './ports/openmaus-share/folder-disk.js';
 import { Workspace } from './workspace.js';
 import type { RemoteTemplateCatalog } from './remote-template-catalog.js';
+import { tryServeSpaShell } from './web-spa.js';
 
 export function createTemplateInstallAccess(requests: TemplateInstallRequests, versions: TemplateVersions, templates: TemplateLibrary, runtime: LocalRuntime, origin: string,
   readBody: (request: IncomingMessage) => Promise<Record<string, unknown>>,remoteCatalog?:RemoteTemplateCatalog) {
@@ -22,6 +23,7 @@ export function createTemplateInstallAccess(requests: TemplateInstallRequests, v
     const send = (status: number, value: unknown) => { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store',
       'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff' }); res.end(JSON.stringify(value)); return true; };
     if (req.headers.host !== host || req.headers.origin && req.headers.origin !== origin || !['GET', 'HEAD'].includes(req.method ?? '') && req.headers.origin !== origin) return send(403, { error: 'Use the original local installation page.' });
+    if (await tryServeSpaShell(req, res, url)) return true;
     if (url.pathname === prefix && req.method === 'GET') {
       const nonce = randomBytes(18).toString('base64url');
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff',

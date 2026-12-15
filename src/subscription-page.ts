@@ -1,6 +1,9 @@
+import { brandIcon } from './brand-icons.js';
 import { kadaWebTheme } from './web-theme.js';
 import { settingsSidebarScript, workspaceSettingsStyle } from './workspace-settings.js';
 import { settingsProductRailMarkup } from './workbench-product-shell.js';
+import { workspaceIcon } from './workspace-shell.js';
+import { resourceListSurface, settingsEmptyCard, settingsFormGroup, settingsPageHeader } from './settings-components.js';
 
 // App/event/account/config editor and explicit lifecycle actions adapted from fixed OpenMausBot sources.
 // Provenance: third_party/OpenMausBot/SUBSCRIPTION-SOURCES.json; execution remains native LocalRoutines.
@@ -8,169 +11,150 @@ import { settingsProductRailMarkup } from './workbench-product-shell.js';
 // and src/components/SettingsPrimitives.tsx (trigger header, status badges, quick pause/resume, and stats).
 // rakazo@e64d732 (Apache-2.0): apps/web/src/pages/routines/routine-editor/trigger-cards.tsx and
 // apps/web/src/components/settings/SettingsRows.tsx (service and sync strip, hairline rows, and linked routine box).
-// suparagent@f2ae9d0 (Apache-2.0): frontend/components/chat/TeamPanel.tsx (KPI strip and surface hierarchy).
+// suparagent@f2ae9d0 (Apache-2.0): frontend/components/chat/TeamPanel.tsx (surface hierarchy).
+// V2 grouping uses Kada's shared settings builders; subscription mutations and recovery remain unchanged.
 export function subscriptionDocument(nonce: string) {
   return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>应用事件订阅 · Kada</title>
 <style>${kadaWebTheme}${workspaceSettingsStyle}
-.settings-shell .settings-window { min-width: 0; background: var(--inspector-bg, #f7f8fa); }
-.subscription-crumb { display: inline-flex; align-items: center; gap: 8px; color: var(--muted, #556274); font-size: 12.5px; font-weight: 500; }
-.subscription-crumb > span { color: color-mix(in srgb, var(--muted, #556274) 55%, transparent); }
+.settings-shell .settings-window { min-width: 0; background: var(--inspector-bg); }
+.subscription-crumb { display: inline-flex; align-items: center; gap: var(--settings-space-2); color: var(--muted); font-size: var(--settings-font-control);line-height:var(--line-control); font-weight: 500; }
+.subscription-crumb > span { color: color-mix(in srgb, var(--muted) 55%, transparent); }
 .settings-management .subscription-titlebar #project { max-width: min(240px, 45vw); }
-.subscription-page { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 14px; color: var(--ink, #17202e); font-size: 13.5px; }
-.subscription-page .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-.subscription-page .page-head p { margin: 3px 0 0; font-size: 12.5px; }
-.subscription-page .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
-.subscription-page button { min-height: 30px; padding: 4px 10px; font-size: 12px; font-weight: 500; }
-.subscription-page :is(.sync-bar,.detail-head) button { min-height: 26px; padding: 3px 9px; font-size: 11.5px; }
+.subscription-page {     color: var(--ink); font-size: var(--settings-font-body);line-height:var(--line-body); }
+.subscription-page .page-head p { margin: var(--settings-space-1) 0 0; font-size: var(--settings-font-control);line-height:var(--line-control); }
+.subscription-page .actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--settings-space-1); }
+.subscription-page .workspace-icon { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.subscription-page button { min-height: var(--settings-control-height); padding: var(--settings-space-1) var(--settings-space-2); font-size: var(--settings-font-caption);line-height:var(--line-caption); font-weight: 500; }
+.subscription-page :is(.sync-bar,.detail-head) button { min-height: var(--settings-control-height); padding: var(--settings-space-1) var(--settings-space-2); font-size: var(--settings-font-caption);line-height:var(--line-caption); }
+.settings-management .subscription-page #notice:not(:empty) { margin: 0; padding: var(--settings-space-2) var(--settings-space-3); border-color: var(--brand-border); border-radius: var(--settings-radius-control); background: var(--brand-soft); color: var(--brand-ink); font-size: var(--settings-font-caption);line-height:var(--line-caption); }
+.subscription-page .warning, .settings-management .subscription-page #pending:not([hidden]) { margin: 0; padding: var(--settings-space-2) var(--settings-space-3); border: 1px solid color-mix(in srgb, var(--amber-ink) 28%, transparent); border-radius: var(--settings-radius-control); background: var(--amber-bg); color: var(--amber-ink); font-size: var(--settings-font-caption);line-height:var(--line-caption); }
+.subscription-page .warning.error, .settings-management .subscription-page #notice.error { border-color: color-mix(in srgb, var(--error) 22%, transparent); background: var(--error-bg); color: var(--error); }
+.settings-management .subscription-page #pending:not([hidden]) { display: grid; gap: var(--settings-space-2); }
+.settings-management .subscription-page #pending h2 { margin: 0; font-size: var(--settings-font-control);line-height:var(--line-control); }
 
-.subscription-page .kpi-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.subscription-page .kpi-card { padding: 11px 14px; border-radius: 11px; }
-.subscription-page .kpi-card span { display: block; color: var(--muted, #556274); font-size: 11.5px; }
-.subscription-page .kpi-card strong { display: block; margin-top: 2px; font-size: 18px; line-height: 1.25; font-weight: 650; }
-.settings-management .subscription-page #notice:not(:empty) { margin: 0; padding: 8px 12px; border-color: var(--brand-border, rgba(112, 64, 191, .24)); border-radius: 9px; background: var(--brand-soft, rgba(112, 64, 191, .09)); color: var(--brand-ink, #572da6); font-size: 12px; }
-.subscription-page .warning, .settings-management .subscription-page #pending:not([hidden]) { margin: 0; padding: 9px 12px; border: 1px solid color-mix(in srgb, var(--amber-ink, #9a4d09) 28%, transparent); border-radius: 9px; background: var(--amber-bg, #fef7e6); color: var(--amber-ink, #9a4d09); font-size: 12px; }
-.subscription-page .warning.error, .settings-management .subscription-page #notice.error { border-color: color-mix(in srgb, var(--error, #b42318) 22%, transparent); background: var(--error-bg, #feecec); color: var(--error, #b42318); }
-.settings-management .subscription-page #pending:not([hidden]) { display: grid; gap: 7px; }
-.settings-management .subscription-page #pending h2 { margin: 0; font-size: 13px; }
-
-.settings-management .subscription-page > .service-card { margin: 0; border-radius: 12px; }
-.subscription-page :is(.sync-bar,#sync) { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 10px 15px; }
-.subscription-page .sync-left, .subscription-page .detail-main { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.subscription-page .service-card { margin: 0; }
+.subscription-page :is(.sync-bar,#sync) { display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--settings-space-2);padding:14px 0;border-bottom:1px solid var(--line); }
+.subscription-page .sync-left, .subscription-page .detail-main { display: flex; align-items: center; gap: var(--settings-space-2); min-width: 0; }
 .subscription-page .sync-left { flex: 1 1 250px; }
-.subscription-page .lead-tile { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border: 1px solid var(--brand-border, rgba(112, 64, 191, .24)); border-radius: 8px; background: var(--brand-soft, rgba(112, 64, 191, .09)); color: var(--brand-ink, #572da6); }
-.subscription-page .lead-tile svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.subscription-page .sync-left strong { font-size: 13px; font-weight: 600; }
-.subscription-page :is(#provider,.meta-line) { margin: 0; color: var(--muted, #556274); font-size: 11.5px; }
-.subscription-page #sync { border-top: 1px solid var(--line); background: var(--inspector-bg, #f7f8fa); font-size: 12px; }
+.subscription-page .lead-tile { display: inline-grid; place-items: center; flex: none;   border: 1px solid var(--brand-border);   color: var(--brand-ink); }
+.subscription-page .lead-tile svg { width: var(--settings-glyph-size); height: var(--settings-glyph-size); fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.subscription-page .sync-left strong { font-size: var(--settings-font-control);line-height:var(--line-control); font-weight: 600; }
+.subscription-page :is(#provider,.meta-line) { margin: 0; color: var(--muted); font-size: var(--settings-font-caption);line-height:var(--line-caption); }
+.subscription-page #sync { border-top: 1px solid var(--line); background: var(--inspector-bg); font-size: var(--settings-font-caption);line-height:var(--line-caption); }
 .subscription-page .switch { display: inline-flex; flex: none; }
 .subscription-page .switch input { width: 34px; height: 19px; min-height: 19px; }
 .subscription-page .switch input::before { width: 15px; height: 15px; }
-.subscription-page .switch input:checked { background: var(--brand, #7040bf); }
+.subscription-page .switch input:checked { background: var(--brand); }
 .subscription-page .switch input:checked::before { transform: translateX(15px); }
 .subscription-page .switch input:disabled { opacity: .45; }
 .subscription-page label:has(.switch input:enabled) { cursor: pointer; }
-
-.settings-management .subscription-page .layout { grid-template-columns: minmax(150px, min(33%, 222px)) minmax(0, 1fr); min-height: 360px; border-radius: 12px; }
-.subscription-page .sub-rail { min-width: 0; border-inline-end: 1px solid var(--line); background: var(--inspector-bg, #f7f8fa); }
-.subscription-page .rail-head { display: grid; gap: 6px; padding: 9px 11px; border-bottom: 1px solid var(--line); }
-.subscription-page .rail-head h2 { margin: 0; color: var(--muted, #556274); font-size: 11.5px; font-weight: 600; }
-.subscription-page .filters { display: flex; gap: 4px; }
-.subscription-page .filters button { flex: 1; min-height: 23px; padding: 0 5px; border-color: var(--line); border-radius: 999px; color: var(--muted, #556274); font-size: 11px; }
+.subscription-page .settings-resource-toolbar h3 { margin: 0; font-size: var(--settings-font-control); line-height: var(--settings-line-body); font-weight: 550; }
+.subscription-page .settings-resource-toolbar .filters { margin-inline-start: auto; }
+.subscription-page .settings-resource-toolbar select { width: auto; }
+.subscription-page .filters { display: flex; flex-wrap: wrap; gap: var(--settings-space-1); }
+.subscription-page .filters button { flex: none; min-height: 28px; padding: 2px 10px; border-color: var(--line); border-radius:var(--settings-radius-control); color: var(--muted); font-size: var(--settings-font-caption);line-height:var(--line-caption); white-space: nowrap; }
 .subscription-page .filters button[aria-pressed=true] { border-color: var(--brand-border); background: var(--brand-soft); color: var(--brand-ink); font-weight: 600; }
-.subscription-page #subscriptions .sub-item { display: flex; align-items: flex-start; gap: 8px; width: 100%; padding: 10px 12px; border: 0; border-bottom: 1px solid var(--line); border-inline-start: 2px solid transparent; border-radius: 0; background: transparent; text-align: start; }
+.subscription-page #subscriptions .sub-item { display: flex; align-items: flex-start; gap: var(--settings-space-2); width: 100%; padding: var(--settings-space-2) var(--settings-space-3); border: 0; border-bottom: 1px solid var(--line); border-inline-start: 2px solid transparent; border-radius: 0; background: transparent; text-align: start; }
 .subscription-page #subscriptions .sub-item:hover { background: var(--hover); }
-.subscription-page #subscriptions .sub-item[aria-current=true] { border-inline-start-color: var(--brand, #7040bf); background: var(--brand-soft); }
+.subscription-page #subscriptions .sub-item[aria-current=true] { border-inline-start-color: var(--brand); background: var(--brand-soft); }
 .subscription-page #subscriptions .sub-item[aria-current=true] strong { color: var(--brand-ink); }
-.subscription-page #subscriptions .c1-dot { margin-top: 6px; }
+.subscription-page #subscriptions .c1-dot { margin-top: var(--settings-space-1); }
 .subscription-page #subscriptions :is(strong,small) { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.subscription-page #subscriptions strong { font-size: 13px; }
-.subscription-page #subscriptions small { font-size: 11px; }
+.subscription-page #subscriptions strong { font-size: var(--settings-font-control);line-height:var(--line-control); }
+.subscription-page #subscriptions small { font-size: var(--settings-font-caption);line-height:var(--line-caption); }
 .subscription-page #subscriptions button:focus-visible { outline-offset: -2px; }
 
-.settings-management .subscription-page #detail { display: flex; flex-direction: column; gap: 12px; padding: 15px 17px 17px; overflow: visible; }
+.settings-management .subscription-page #detail { display:flex;flex-direction:column;gap:var(--settings-space-3);padding:14px 0;overflow:visible; }
+.subscription-page .settings-group:has(> .settings-group-surface > #detail > .settings-empty-card:only-child) { display: none; }
 .subscription-page #detail > .settings-empty { flex: 1; }
-.subscription-page .detail-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.subscription-page .detail-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--settings-space-2); flex-wrap: wrap; }
 .subscription-page .detail-main { flex: 1 1 220px; align-items: flex-start; }
-.subscription-page .title-line { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 7px; }
-.subscription-page #detail h2 { margin: 0; font-size: 15.5px; font-weight: 650; }
-.subscription-page .meta-line { margin-top: 2px; }
-.subscription-page .badge { display: inline-flex; align-items: center; min-height: 19px; padding: 0 7px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel, #f3f5f8); color: var(--muted, #556274); font-size: 11px; font-weight: 550; }
-.subscription-page .badge.mint { border-color: color-mix(in srgb, var(--mint-ink, #0f764b) 20%, transparent); background: var(--mint-bg, #e7f8ef); color: var(--mint-ink, #0f764b); }
-.subscription-page .badge.warn { border-color: color-mix(in srgb, var(--amber-ink, #9a4d09) 28%, transparent); background: var(--amber-bg, #fef7e6); color: var(--amber-ink, #9a4d09); }
-.subscription-page .badge.danger { border-color: color-mix(in srgb, var(--error, #b42318) 20%, transparent); background: var(--error-bg, #feecec); color: var(--error, #b42318); }
-.subscription-page :is(.kv-card,.routine-box,.subscription-form,.disclosure) { min-width: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface, #fff); }
-.subscription-page :is(.kv-row,.subscription-form .c1-row) { min-height: 0; gap: 12px; padding: 9px 13px; font-size: 12.5px; }
-.subscription-page .kv-row > span:first-child { flex: none; color: var(--muted, #556274); font-size: 12px; }
+.subscription-page .title-line { display: flex; align-items: center; flex-wrap: wrap; gap: var(--settings-space-1) var(--settings-space-2); }
+.subscription-page #detail h2 { margin: 0; font-size: var(--settings-font-section);line-height:var(--line-section); font-weight: 650; }
+.subscription-page .meta-line { margin-top: var(--settings-space-1); }
+.subscription-page .badge { display: inline-flex; align-items: center; min-height: 19px; padding: 0 var(--settings-space-2); border: 1px solid var(--line); border-radius: var(--settings-radius-pill); background: var(--panel); color: var(--muted); font-size: var(--settings-font-caption);line-height:var(--line-caption); font-weight: 550; }
+.subscription-page .badge.mint { border-color: color-mix(in srgb, var(--mint-ink) 20%, transparent); background: var(--mint-bg); color: var(--mint-ink); }
+.subscription-page .badge.warn { border-color: color-mix(in srgb, var(--amber-ink) 28%, transparent); background: var(--amber-bg); color: var(--amber-ink); }
+.subscription-page .badge.danger { border-color: color-mix(in srgb, var(--error) 20%, transparent); background: var(--error-bg); color: var(--error); }
+.subscription-page :is(.kv-card,.routine-box,.subscription-form,.disclosure) { min-width:0;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;box-shadow:none; }
+.subscription-page :is(.kv-row,.subscription-form .c1-row) {    font-size: var(--settings-font-control);line-height:var(--line-control); }
+.subscription-page .kv-row > span:first-child { flex: none; color: var(--muted); font-size: var(--settings-font-caption);line-height:var(--line-caption); }
 .subscription-page .kv-value { min-width: 0; font-weight: 500; text-align: end; overflow-wrap: anywhere; }
-.subscription-page code { display: inline-block; min-width: 0; padding: 1px 7px; border: 1px solid var(--line); border-radius: 6px; background: var(--inspector-bg, #f7f8fa); color: var(--ink, #17202e); font: 11.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-.subscription-page .routine-box { display: grid; gap: 5px; padding: 11px 13px; background: var(--inspector-bg, #f7f8fa); }
-.subscription-page .routine-box strong { font-size: 12.5px; font-weight: 600; }
-.subscription-page .routine-box p { color: var(--muted, #556274); font-size: 12px; }
-.subscription-page .routine-box p + p { margin-top: 4px; }
-.subscription-page .disclosure { padding: 0 12px; }
-.subscription-page .disclosure > summary { padding: 8px 0; min-height: 36px; font-size: 12.5px; }
-.subscription-page .disclosure[open] { padding-bottom: 12px; }
-.subscription-page .disclosure[open] > summary { margin-bottom: 9px; }
-.subscription-page .disclosure.danger { border-color: color-mix(in srgb, var(--error, #b42318) 22%, transparent); }
-.subscription-page .disclosure.danger > summary { color: var(--error, #b42318); }
-.subscription-page .inventory-results { display: grid; gap: 8px; }
-.subscription-page .disclosure > .inventory-results:not(:empty) { margin-top: 8px; }
-.subscription-page pre { margin: 8px 0 0; padding: 8px 10px; border-radius: 7px; background: var(--panel, #f3f5f8); font-size: 11.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.subscription-page pre + form { margin-top: 10px; }
+.subscription-page code { display: inline-block; min-width: 0; padding: var(--settings-space-1) var(--settings-space-2); border: 1px solid var(--line); border-radius: var(--settings-radius-control); background: var(--inspector-bg); color: var(--ink); font:var(--font-caption)/var(--line-caption) var(--mono-font); }
+.subscription-page .routine-box { display:grid;gap:var(--settings-space-1);padding:14px 0;background:transparent; }
+.subscription-page .routine-box strong { font-size: var(--settings-font-control);line-height:var(--line-control); font-weight: 600; }
+.subscription-page .routine-box p { color: var(--muted); font-size: var(--settings-font-caption);line-height:var(--line-caption); }
+.subscription-page .routine-box p + p { margin-top: var(--settings-space-1); }
+.subscription-page .disclosure { padding:0; }
+.subscription-page .disclosure > summary { padding: var(--settings-space-2) 0; min-height: 36px; font-size: var(--settings-font-control);line-height:var(--line-control); }
+.subscription-page .disclosure[open] { padding-bottom: var(--settings-space-3); }
+.subscription-page .disclosure[open] > summary { margin-bottom: var(--settings-space-2); }
+.subscription-page .disclosure.danger { border-color: color-mix(in srgb, var(--error) 22%, transparent); }
+.subscription-page .disclosure.danger > summary { color: var(--error); }
+.subscription-page .inventory-results { display: grid; gap: var(--settings-space-2); }
+.subscription-page .disclosure > .inventory-results:not(:empty) { margin-top: var(--settings-space-2); }
+.subscription-page pre { margin: var(--settings-space-2) 0 0; padding: var(--settings-space-2) var(--settings-space-2); border-radius: var(--settings-radius-control); background: var(--panel); font-size: var(--settings-font-caption);line-height:var(--line-caption); white-space: pre-wrap; overflow-wrap: anywhere; }
+.subscription-page pre + form { margin-top: var(--settings-space-2); }
 
 .subscription-page .subscription-form { margin: 0; padding: 0; }
-.subscription-form > legend { max-width: 100%; margin-inline: 9px; padding: 0 4px; color: var(--ink, #17202e); font-size: 13px; }
-.subscription-form .c1-footer { justify-content: flex-end; flex-wrap: wrap; margin: 0; padding: 9px 13px; border-top: 1px solid var(--line); }
-.subscription-form .form-fields > p, .subscription-form .catalog-results p { margin: 8px 13px; }
-.subscription-form .form-fields > :is(details,.routine-box) { margin: 9px 13px; }
-.subscription-form .catalog-lookup { margin: 8px 13px; }
+.subscription-form > legend { max-width: 100%; margin-inline: var(--settings-space-2); padding: 0 var(--settings-space-1); color: var(--ink); font-size: var(--settings-font-control);line-height:var(--line-control); }
+.subscription-form .c1-footer { justify-content:flex-end;flex-wrap:wrap;margin:0;padding:14px 0; }
+.subscription-form .form-fields > p, .subscription-form .catalog-results p { margin: var(--settings-space-2) var(--settings-space-3); }
+.subscription-form .form-fields > :is(details,.routine-box) { margin: var(--settings-space-2) var(--settings-space-3); }
+.subscription-form .catalog-lookup { margin: var(--settings-space-2) var(--settings-space-3); }
 .subscription-form .c1-row:has(textarea) { align-items: start; }
 .subscription-form .c1-row > :is(input:not([type=checkbox]),select,textarea) { width: min(58%, 24rem); }
 .subscription-form textarea { min-height: 6rem; }
-.subscription-form .pair { display: flex; align-items: end; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
-.subscription-form .pair .c1-row { display: grid; flex: 1 1 130px; gap: 4px; padding: 0; border: 0; }
+.subscription-form .pair { display: flex; align-items: end; flex-wrap: wrap; gap: var(--settings-space-2); margin: var(--settings-space-2) 0; }
+.subscription-form .pair .c1-row { display: grid; flex: 1 1 130px;   border: 0; }
 .subscription-form .pair input:not([type=checkbox]) { width: 100%; }
-.subscription-form .disclosure > p { margin-top: 7px; }
+.subscription-form .disclosure > p { margin-top: var(--settings-space-2); }
 .subscription-page :is(p,code,button,summary,legend,h2,.c1-row-copy) { overflow-wrap: anywhere; }
 .subscription-page p { margin: 0; }
-.subscription-page .muted { color: var(--muted, #556274); }
+.subscription-page .muted { color: var(--muted); }
 @media (max-width: 680px) {
-  .subscription-page button, .subscription-page :is(.sync-bar,.detail-head,.filters) button { min-height: 44px; }
-}
-@media (max-width: 660px) {
-  .settings-management .subscription-page .layout, .subscription-page .kpi-grid { grid-template-columns: minmax(0, 1fr); }
-  .subscription-page .sub-rail { border-inline-end: 0; border-bottom: 1px solid var(--line); }
+  .subscription-page button, .subscription-page :is(.sync-bar,.detail-head,.filters) button { min-height: var(--settings-control-height); }
 }
 @media (max-width: 520px) {
-  .subscription-form .c1-row:has(> :is(select,textarea,input:not([type=checkbox]))) { align-items: stretch; flex-direction: column; gap: 6px; }
+  .subscription-form .c1-row:has(> :is(select,textarea,input:not([type=checkbox]))) { align-items: stretch; flex-direction: column; gap: var(--settings-space-1); }
   .subscription-form .c1-row > :is(input:not([type=checkbox]),select,textarea) { width: 100%; }
 }
 </style></head>
 <body class="kada-desktop kada-controls light-workspace workspace-settings settings-management product-ui settings-shell">${settingsProductRailMarkup({ panel: 'subscriptions' })}
 <main class="kada-window settings-window">
   <header class="kada-titlebar subscription-titlebar">
-    <a class="settings-back" href="/workbench?view=settings">← 返回设置</a><span class="subscription-crumb"><span aria-hidden="true">/</span>应用事件</span><p id="project"></p>
+    <a class="settings-back" href="/workbench?view=settings">← 返回设置</a><h1 class="subscription-crumb">应用事件</h1><p id="project"></p>
   </header>
   <div class="settings-content subscription-page">
-    <header class="page-head">
-      <div><h1 class="settings-page-title">应用事件订阅</h1><p class="muted">绑定外部应用事件到本机例行任务，按字段映射与过滤条件安全投递。</p></div>
-      <div class="actions">
-        <button id="reload" type="button">刷新</button><button id="rule" type="button" disabled>创建事件任务</button><button id="new" class="primary" type="button" disabled>+ 新增订阅</button>
-      </div>
-    </header>
-    <div class="kpi-grid" role="group" aria-label="应用事件订阅概览">
-      <div class="c1-surface kpi-card"><span>接收中订阅</span><strong id="active-count">—</strong></div>
-      <div class="c1-surface kpi-card"><span>已安排事件任务</span><strong id="scheduled-count">—</strong></div>
-      <div class="c1-surface kpi-card"><span>待处理 / 异常</span><strong id="attention-count">—</strong></div>
+    ${settingsPageHeader({ title: '应用事件', subtitle: '应用中有新事件时，按你设定的规则提醒或执行任务。', actions: '<button id="rule" type="button" disabled>创建事件任务</button><button id="new" class="primary" type="button" disabled>新增订阅</button>' })}
+    <div hidden>
+      <span id="active-count">—</span><span id="scheduled-count">—</span><span id="attention-count">—</span>
     </div>
     <p id="notice" role="status" aria-live="polite"></p>
-    <section id="pending" aria-label="原请求结果" hidden></section>
-    <section class="c1-surface service-card" aria-labelledby="provider-title">
+    <section id="pending" aria-label="待确认的操作" hidden></section>
+    <div class="settings-form-stack">
+    ${settingsFormGroup({ title: '事件服务', body: `<section class="service-card" aria-labelledby="provider-title">
       <div class="sync-bar">
         <div class="sync-left">
-          <span class="lead-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z"/></svg></span>
+          ${brandIcon('app')}
           <div><strong id="provider-title">应用事件服务</strong><p id="provider"></p></div>
         </div>
         <div class="actions"><button id="inventory" type="button" disabled>远端清单</button><button id="sync-toggle" type="button" aria-expanded="false" aria-controls="sync">同步全部订阅</button></div>
       </div>
       <form id="sync" hidden>
         <label class="check"><span class="switch"><input id="sync-confirm" type="checkbox" required disabled></span><span>同步当前服务与账户，并向已批准的任务投递事件</span></label>
-        <button type="submit" class="primary" disabled>确认同步</button>
+        <button type="submit" class="secondary" disabled>确认同步</button>
       </form>
-    </section>
-    <div class="layout">
-      <aside class="sub-rail" aria-labelledby="subscription-directory-title">
-        <div class="rail-head">
-          <h2 id="subscription-directory-title">订阅目录</h2>
+    </section>` })}
+    ${resourceListSurface({ label: '订阅目录', toolbar: `<h3 id="subscription-directory-title">订阅目录</h3>
           <div id="subscription-filters" class="filters" role="group" aria-label="筛选订阅">
             <button type="button" data-filter="all" aria-pressed="true">全部</button>
             <button type="button" data-filter="active" aria-pressed="false">接收中</button>
             <button type="button" data-filter="other" aria-pressed="false">其他</button>
           </div>
-        </div>
-        <nav id="subscriptions" aria-label="订阅目录"></nav>
-      </aside>
-      <section id="detail"><div class="settings-empty"><strong>选择订阅</strong><p>也可先创建事件任务。</p></div></section>
+        `, body: '<nav id="subscriptions" aria-label="订阅目录"></nav>' })}
+    <template id="subscription-empty-template">${settingsEmptyCard({ title: '还没有应用订阅', description: '新增订阅后，在这里查看接收状态。', icon: workspaceIcon('globe') })}</template>
+    ${settingsFormGroup({ title: '订阅设置', body: `<section class="settings-detail" id="detail">${settingsEmptyCard({ title: '选择订阅', description: '选择订阅后查看事件与处理规则。', icon: workspaceIcon('globe') })}</section>` })}
     </div>
   </div>
 </main>
@@ -179,7 +163,7 @@ export function subscriptionDocument(nonce: string) {
 
 const subscriptionScript = String.raw`
 'use strict';
-const byId=id=>document.getElementById(id),prefix='/app-subscriptions',statuses={pending:'等待维护',active:'接收中',paused:'已暂停',unknown:'登记结果未知',outdated:'任务修订已变化',reconnect:'需要重新连接账户',removed:'已撤销',error:'需要处理'};
+const byId=id=>document.getElementById(id),prefix='/app-subscriptions',statuses={pending:'等待维护',active:'接收中',paused:'已暂停',unknown:'登记结果未知',outdated:'任务版本已变化',reconnect:'需要重新连接账户',removed:'已撤销',error:'需要处理'};
 const statusTones={active:'mint',pending:'warn',unknown:'warn',outdated:'warn',reconnect:'warn',error:'danger'};
 let token=sessionStorage.getItem('kada-subscriptions')||'',state,storageKey,currentId=null,sequence=0,busy=false,subscriptionFilter='all';
 function el(tag,text,parent){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(parent)parent.append(node);return node;}
@@ -224,7 +208,7 @@ function renderSubscriptions(){
     el('small',statuses[row.state]??row.state,copy);
   }
   selectSubscription(currentId);
-  if(!rows.length)el('p',state.subscriptions.length?'没有符合筛选条件的订阅':'暂无订阅',nav).className='settings-list-empty';
+  if(!rows.length){const empty=byId('subscription-empty-template').content.firstElementChild.cloneNode(true);empty.querySelector('strong').textContent=state.subscriptions.length?'没有符合筛选条件的订阅':'还没有应用订阅';nav.append(empty);}
 }
 function details(parent,title){const box=el('details',undefined,parent);box.className='disclosure';el('summary',title,box);return box;}
 function pending(){const raw=storageKey&&sessionStorage.getItem(storageKey);return raw?JSON.parse(raw):null;}
@@ -239,7 +223,7 @@ function form(parent,title,submitTitle,run){
   el('legend',title,fields);
   const content=el('div',undefined,fields);content.className='form-fields';
   const footer=el('div',undefined,fields);footer.className='c1-footer';
-  const submit=el('button',submitTitle,footer);submit.type='submit';submit.className='primary';
+  const submit=el('button',submitTitle,footer);submit.type='submit';submit.className='secondary';
   form.addEventListener('submit',event=>{event.preventDefault();if(busy||pending())return;Promise.resolve().then(run).catch(error=>notice(error.message,true));});
   return {content};
 }
@@ -251,18 +235,18 @@ async function api(path,body){const response=await fetch(prefix+path,{method:bod
 function showPending(){
   const panel=byId('pending'),intent=pending();panel.hidden=!intent;panel.replaceChildren();
   if(intent){
-    el('h2','原请求结果尚未确认',panel);el('p',intent.title,panel);
+    el('h2','操作结果尚未确认',panel);el('p',intent.title,panel);
     const actions=el('div',undefined,panel);actions.className='actions';
-    button(actions,'重试原内容',()=>send(intent,true));button(actions,'读取原回执',()=>settle(intent));
+    button(actions,'重试原内容',()=>send(intent,true));button(actions,'读取处理结果',()=>settle(intent));
   }
   lock();
 }
 async function receipt(intent){if(intent.kind==='rule'){const current=await api('/state');return {result:current.rules.find(row=>row.id==='app-event-'+intent.body.requestId)??null};}return api('/operations/'+encodeURIComponent(intent.body.requestId));}
 async function finish(intent,result){sessionStorage.removeItem(storageKey);busy=false;currentId=intent.kind==='rule'?null:result.id;showPending();await refresh(true);if(intent.kind==='rule')editSubscription(undefined,result.id);notice(intent.title+'：已保存到本机。');}
 async function settle(intent){if(busy)return;busy=true;lock();try{const row=await receipt(intent);if(row.result)await finish(intent,row.result);else notice('尚无已记录结果，请按原内容重试。');}finally{busy=false;showPending();}}
-async function send(intent,retry=false){if(busy)return;if(pending()&&!retry)throw new Error('先处理原请求结果。');sessionStorage.setItem(storageKey,JSON.stringify(intent));busy=true;showPending();notice('正在保存：'+intent.title);
+async function send(intent,retry=false){if(busy)return;if(pending()&&!retry)throw new Error('先处理操作结果。');sessionStorage.setItem(storageKey,JSON.stringify(intent));busy=true;showPending();notice('正在保存：'+intent.title);
   try{await finish(intent,await api(intent.path,intent.body));}
-  catch(error){notice(error.message,true);if(error.status&&error.status<500){try{const row=await receipt(intent);if(row.result){await finish(intent,row.result);return;}sessionStorage.removeItem(storageKey);if(error.status===409)notice(error.message+'。请刷新状态后重新选择当前修订；原输入保留。',true);}catch(readError){notice('原结果未确认：'+readError.message,true);}}}
+  catch(error){notice(error.message,true);if(error.status&&error.status<500){try{const row=await receipt(intent);if(row.result){await finish(intent,row.result);return;}sessionStorage.removeItem(storageKey);if(error.status===409)notice(error.message+'。请重新选择该订阅，核对当前版本后再提交；原输入保留。',true);}catch(readError){notice('原结果未确认：'+readError.message,true);}}}
   finally{busy=false;showPending();}}
 function mutate(path,body,title){return send({kind:'subscription',path,body:{requestId:crypto.randomUUID(),...body},title});}
 function pairs(parent,title,initial,max,kind){
@@ -282,7 +266,7 @@ function buildSettings(parent,type){
   });
   return()=>Object.fromEntries(controls.filter(row=>row.control.value!=='').map(({field,control})=>[field.name,field.type==='boolean'?control.value==='true':['integer','number'].includes(field.type)?Number(control.value):['array','object'].includes(field.type)?JSON.parse(control.value):control.value]));
 }
-function ruleSummary(rule,parent){parent.replaceChildren();if(!rule){el('p','选择当前项目的已安排事件任务。',parent);return;}el('p',rule.objective,parent);el('p','修订 '+rule.revision+' · '+rule.status+' · '+rule.action,parent).className='muted';if(rule.budget)el('p','每次预算 $'+rule.budget.maxEstimatedCostUsd+' · '+Math.round(rule.budget.maxDurationMs/60000)+' 分钟',parent);if(rule.assistant){const assistant=state.assistants.find(row=>row.id===rule.assistant.id);el('p','助手：'+(assistant?.name??rule.assistant.id)+' · 固定修订 '+rule.assistant.revision,parent);}}
+function ruleSummary(rule,parent){parent.replaceChildren();if(!rule){el('p','选择当前项目的已安排事件任务。',parent);return;}el('p',rule.objective,parent);el('p','版本 '+rule.revision+' · '+rule.status+' · '+rule.action,parent).className='muted';if(rule.budget)el('p','每次预算 $'+rule.budget.maxEstimatedCostUsd+' · '+Math.round(rule.budget.maxDurationMs/60000)+' 分钟',parent);if(rule.assistant){const assistant=state.assistants.find(row=>row.id===rule.assistant.id);el('p','助手：'+(assistant?.name??rule.assistant.id)+' · 固定版本 '+rule.assistant.revision,parent);}}
 function editSubscription(row,initialRule){
   if(busy||pending())return;sequence++;currentId=row?.id??null;selectSubscription(currentId);const panel=byId('detail');panel.replaceChildren();let name,enabled,rule,toolkit,account,event,chosen,readConfig,readFields,readFilter;
   const f=form(panel,row?'编辑原订阅':'新增应用事件订阅','保存订阅',()=>{
@@ -293,7 +277,7 @@ function editSubscription(row,initialRule){
     return mutate('/subscriptions',{...(row?{id:row.id,revision:row.revision}:{}),name:name.value.trim(),enabled:enabled.checked,spec},'保存订阅');
   });
   name=input(f.content,'订阅名称',row?.name??'');name.required=true;name.maxLength=80;enabled=check(f.content,'保存后启用订阅',!!row?.enabled);
-  rule=select(f.content,'接收任务',[{id:'',label:'选择任务'},...state.rules.filter(item=>item.status==='scheduled').map(item=>({id:item.id,label:item.objective.slice(0,80)+' · 修订 '+item.revision}))],row?.spec.routineId??initialRule??'');rule.required=true;
+  rule=select(f.content,'接收任务',[{id:'',label:'选择任务'},...state.rules.filter(item=>item.status==='scheduled').map(item=>({id:item.id,label:item.objective.slice(0,80)+' · 版本 '+item.revision}))],row?.spec.routineId??initialRule??'');rule.required=true;
   const summary=el('div',undefined,f.content);summary.className='routine-box';ruleSummary(state.rules.find(item=>item.id===rule.value),summary);rule.addEventListener('change',()=>ruleSummary(state.rules.find(item=>item.id===rule.value),summary));
   if(row){summaryRow(f.content,'触发来源',row.spec.toolkit+' / '+row.spec.slug+' / '+row.spec.connectedAccountId,true);el('pre',JSON.stringify(row.spec.config,null,2),details(f.content,'服务设置'));el('p','更换来源时，请新建订阅并撤销旧绑定。',f.content).className='muted';}
   else{
@@ -318,7 +302,7 @@ function createRule(){
   const f=form(panel,'创建原生事件任务','保存事件任务',()=>{const body={requestId:crypto.randomUUID(),action:action.value,objective:objective.value.trim(),equals:JSON.parse(equals.value)};if(body.action==='task'){body.budget={maxEstimatedCostUsd:Number(cost.value),maxDurationMs:Number(minutes.value)*60000};if(assistant.value){const row=state.assistants.find(row=>row.id===assistant.value);body.assistant={id:row.id,revision:row.revision};}}return send({kind:'rule',path:'/rules',body,title:'创建事件任务'});});
   action=select(f.content,'事件到达后',[{id:'task',label:'交给助手完成任务'},{id:'notify',label:'只发通知'}]);objective=input(f.content,'任务要求或通知内容','',true);objective.required=true;objective.maxLength=16000;
   equals=input(f.content,'精确匹配的交付字段（JSON 对象，至少一项）','',true);equals.required=true;equals.placeholder='{"objectId":"所选对象"}';el('p','随后在订阅的“交给任务的字段”中映射这些名称。只接收来源与这些字段都匹配的事件。',f.content).className='muted';
-  const settings=el('div',undefined,f.content);assistant=select(settings,'当前项目助手',[{id:'',label:'项目默认助手'},...state.assistants.map(row=>({id:row.id,label:row.name+' · 修订 '+row.revision}))]);
+  const settings=el('div',undefined,f.content);assistant=select(settings,'当前项目助手',[{id:'',label:'项目默认助手'},...state.assistants.map(row=>({id:row.id,label:row.name+' · 版本 '+row.revision}))]);
   cost=input(settings,'每次预算（美元）','0.5');cost.type='number';cost.min='0.001';cost.max='1000';cost.step='0.001';minutes=input(settings,'每次最长运行（分钟）','10');minutes.type='number';minutes.min='1';minutes.max='1440';minutes.step='1';
   function mode(){settings.hidden=action.value!=='task';cost.required=minutes.required=action.value==='task';}action.addEventListener('change',mode);mode();
   el('p','创建时不执行任务；启用并绑定订阅后，事件沿原生例行任务和逐次动作审批受理。',f.content).className='muted';lock();
@@ -349,20 +333,20 @@ async function openSubscription(id){
   selectSubscription(id);const panel=byId('detail');panel.replaceChildren();
   const header=el('header',undefined,panel);header.className='detail-head';
   const main=el('div',undefined,header);main.className='detail-main';
-  main.append(document.querySelector('.sync-left .lead-tile').cloneNode(true));
+  main.append(brandIcon([row.name, row.spec.app, row.spec.source, row.spec.triggerKey].filter(Boolean).join(' ')));
   const copy=el('div',undefined,main);copy.className='c1-row-copy';
   const title=el('div',undefined,copy);title.className='title-line';
   el('h2',row.name,title);
-  el('span',statuses[row.state]??row.state,title).className='badge '+(statusTones[row.state]??'');
+  el('span',statuses[row.state]??row.state,title).className='badge settings-badge '+(statusTones[row.state]??'');
   const recent=row.lastEventAt?' · 最近事件 '+new Date(row.lastEventAt).toLocaleString():'';
-  el('p','接收 '+row.received+' · 过滤 '+row.filtered+recent+' · 订阅修订 '+row.revision,copy).className='meta-line';
+  el('p','接收 '+row.received+' · 过滤 '+row.filtered+recent+' · 订阅版本 '+row.revision,copy).className='meta-line';
 
   const rule=state.rules.find(item=>item.id===row.spec.routineId);
   if(row.currentBroker&&!row.deleted){
     const actions=el('div',undefined,header);actions.className='actions';
     if(rule?.status==='scheduled')button(actions,'编辑订阅',()=>editSubscription(row)).dataset.mutation='';
     button(actions,row.enabled?'暂停接收':'恢复接收',()=>{
-      if(!row.enabled&&(!rule||rule.status!=='scheduled'||rule.revision!==row.spec.routineRevision))throw new Error('先编辑订阅并选择当前已安排任务的修订。');
+      if(!row.enabled&&(!rule||rule.status!=='scheduled'||rule.revision!==row.spec.routineRevision))throw new Error('先编辑订阅并选择当前已安排任务的版本。');
       return mutate('/subscriptions/'+row.id+'/enabled',{revision:row.revision,enabled:!row.enabled},row.enabled?'暂停订阅':'恢复订阅');
     }).dataset.mutation='';
   }
@@ -370,7 +354,7 @@ async function openSubscription(id){
   if(row.problem)el('p',row.problem,panel).className=row.state==='error'?'warning error':'warning';
   const settings=el('div',undefined,panel);settings.className='kv-card';
   summaryRow(settings,'触发来源',row.spec.toolkit+' / '+row.spec.slug+' / '+row.spec.connectedAccountId,true);
-  summaryRow(settings,'接收任务',row.spec.routineId+' · 修订 '+row.spec.routineRevision);
+  summaryRow(settings,'接收任务',row.spec.routineId+' · 版本 '+row.spec.routineRevision);
   const linked=el('div',undefined,panel);linked.className='routine-box';
   el('strong','关联原生例行任务',linked);
   if(rule)ruleSummary(rule,el('div',undefined,linked));
@@ -391,7 +375,7 @@ async function openSubscription(id){
   }
   lock();
 }
-async function refresh(reopen=false,announce=false){
+async function refresh(reopen=false){
   if(busy)return;
   const version=++sequence,next=await api('/state');if(version!==sequence)return;
   state=next;storageKey='kada-subscription-intent:'+state.workspace;
@@ -403,11 +387,10 @@ async function refresh(reopen=false,announce=false){
   byId('scheduled-count').textContent=state.rules.filter(row=>row.status==='scheduled').length;
   byId('attention-count').textContent=state.subscriptions.filter(row=>!['active','paused','removed'].includes(row.state)).length;
   if(state.problem)notice(state.problem,true);
-  else if(announce)notice('应用事件订阅状态已刷新。');
   showPending();
   renderSubscriptions();if(reopen&&currentId)await openSubscription(currentId);
 }
-byId('reload').addEventListener('click',()=>refresh(true,true).catch(error=>notice(error.message,true)));byId('new').addEventListener('click',()=>editSubscription());byId('rule').addEventListener('click',createRule);
+byId('new').addEventListener('click',()=>editSubscription());byId('rule').addEventListener('click',createRule);
 for(const control of byId('subscription-filters').querySelectorAll('button')){
   control.addEventListener('click',()=>{
     byId('subscription-filters').querySelector('[aria-pressed=true]').setAttribute('aria-pressed','false');

@@ -47,7 +47,7 @@ test('the scoped workbench reconnects to a real Pi conversation and opens its or
   await mkdir(other);
   const outside = await daemon.runtime.create('其他项目会话', other, [], { chat: true, prepare: true });
 
-  const shell = await fetch(origin + '/workbench');
+  const shell = await fetch(origin + '/workbench?legacy=1');
   assert.equal(shell.status, 200);
   assert.match(shell.headers.get('content-security-policy') ?? '', /script-src 'nonce-/);
   assert.match(await shell.text(), /上下文检查器/);
@@ -103,10 +103,11 @@ test('the scoped workbench reconnects to a real Pi conversation and opens its or
   assert.equal(overviewAfter.delivered[0].files[0].name, '报价摘要.html');
   assert.equal(overviewAfter.delivered[0].files[0].path, undefined);
   assert.equal(delivered.needsResume, false);
-  const readStatus = daemon.runtime.status.bind(daemon.runtime);
-  daemon.runtime.status = async (...args) => ({ ...await readStatus(...args), deadlineAt: Date.now() - 1 });
+  const { deadlineAt } = await daemon.runtime.status(id);
+  assert.ok(deadlineAt > Date.now());
+  const clock = t.mock.method(Date, 'now', () => deadlineAt + 1);
   try { assert.equal((await snapshot()).needsResume, true); }
-  finally { daemon.runtime.status = readStatus; }
+  finally { clock.mock.restore(); }
   assert.equal((await post(route + '/resume', {}, token)).status, 200);
   const resumed = await snapshot();
   assert.equal(resumed.needsResume, false);
@@ -131,6 +132,7 @@ test('the scoped workbench reconnects to a real Pi conversation and opens its or
   const directory = await (await get('/workbench/threads')).json();
   assert.equal(directory.project, fixture.workspace);
   assert.deepEqual(directory.threads.map((thread: { id: string }) => thread.id), [id]);
+  assert.deepEqual(directory.inbox, await daemon.runtime.notifications(fixture.workspace));
   const item = await daemon.runtime.workItems.create({ workspace: fixture.workspace, title: '报价待办', objective: '把报价整理成对比页。', dueDate: '2026-12-03', timeZone: 'America/New_York' });
   const foreignItem = await daemon.runtime.workItems.create({ workspace: other, title: '别处任务', objective: 'Other project.', dueDate: '2026-12-02', timeZone: 'UTC' });
   const summary = await (await get('/workbench/overview')).json();
@@ -150,4 +152,8 @@ test('the scoped workbench reconnects to a real Pi conversation and opens its or
   assert.equal(prepared.workItem?.id, item.id);
   const launchedThread = (await (await get('/workbench/threads')).json()).threads.find((thread: { id: string }) => thread.id === launch.id);
   assert.deepEqual(launchedThread.workItem, { id: item.id, revision: item.revision });
+  const refreshed = await (await get('/workbench/threads')).json();
+  assert.deepEqual(refreshed.threads.map((row: { id: string }) => row.id), [launch.id, id]);
+  assert.equal(refreshed.threads[0].group, 'pending');
+  assert.deepEqual(refreshed.inbox, await daemon.runtime.notifications(fixture.workspace));
 });

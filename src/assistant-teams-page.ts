@@ -2,6 +2,8 @@
 // suparagent f2ae9d0 (TeamPanel), Codync 9dae3e2 (RoutinesView), and rakazo e64d732
 // (RoutineList, SettingsRows), plus OpenMausBot 3aec210 (SettingsPrimitives).
 // Each cited reference is Apache-2.0. See the corresponding cankao repository for license and attribution.
+// The topology keeps the existing room dispatch handler and shared provider/appearance assets;
+// its DOM-measured curves describe presentation, without changing workflow routing.
 import { workflowEditorMarkup,workflowEditorScript,workflowEditorStyle } from './team-workflow-editor.js';
 import { teamRoutinesMarkup,teamRoutinesScript } from './team-routines-page.js';
 import { teamQuestionScript } from './team-question-page.js';
@@ -10,6 +12,9 @@ import { kadaBrandSymbol } from './kada-brand.js';
 import { workspaceConversationScript, workspaceIcon, workspaceIcons, workspaceNavigation, workspaceShellStyle } from './workspace-shell.js';
 import { settingsSidebarScript, workspaceSettingsStyle } from './workspace-settings.js';
 import { settingsProductRailMarkup } from './workbench-product-shell.js';
+import { providerBrandIcons, providerBrandStyle, providerBrandIconScript } from './provider-brand-icons.js';
+import { assistantAppearanceUi } from './assistant-appearance-ui.js';
+import { masterDetailSurface, settingsEmptyCard, settingsPageHeader } from './settings-components.js';
 
 export const assistantTeamsPage=String.raw`<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>团队 · Kada</title>
@@ -17,229 +22,265 @@ export const assistantTeamsPage=String.raw`<!doctype html>
 ${kadaWebTheme}
 ${workspaceShellStyle}
 ${workspaceSettingsStyle}
+${providerBrandStyle}
 .team-shell { --window-width: 1460px; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
 .settings-shell .team-shell { min-width: 0; min-height: 0; background: var(--inspector-bg); }
-.team-toolbar { display: flex; align-items: center; gap: 8px; }
-.team-title { flex: 1; display: flex; align-items: center; justify-content: space-between; min-width: 0; gap: 10px; }
+.team-toolbar { display: flex; align-items: center; gap: var(--settings-space-2); }
+.team-title { flex: 1; display: flex; align-items: center; justify-content: space-between; min-width: 0; gap: var(--settings-space-2); }
 .team-title .toolbar { flex: none; padding-inline-end: 0; }
 .team-title h1 { min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .team-title-copy { display: flex; align-items: center; min-width: 0; }
-.team-title-copy p { margin: 0 0 0 12px; padding-inline-start: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.team-crumb { font-size: 13px; font-weight: 600; white-space: nowrap; }
+.team-title-copy p { margin: 0 0 0 var(--settings-space-3); padding-inline-start: var(--settings-space-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.team-crumb { font-size: var(--settings-font-control);line-height:var(--line-control); font-weight: 600; white-space: nowrap; }
 .team-crumb::before { content: "/"; margin-inline-end: 9px; color: var(--muted); font-weight: 400; }
-.team-project { margin-inline-start: auto; min-width: 0; max-width: 50%; padding: 4px 9px; overflow: hidden;
-  border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--muted);
-  font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.team-project { margin-inline-start: auto; min-width: 0; max-width: 50%; padding: var(--settings-space-1) var(--settings-space-2); overflow: hidden;
+  border: 1px solid var(--line); border-radius: var(--settings-radius-pill); background: var(--surface); color: var(--muted);
+  font-size: var(--settings-font-caption);line-height:var(--line-caption); text-overflow: ellipsis; white-space: nowrap; }
 .team-project:empty { display: none; }
-#workflow-toolbar { gap: clamp(8px, 1.35vw, 21px); }
+#workflow-toolbar { gap: clamp(var(--settings-space-2), 1.35vw, var(--settings-space-5)); }
 #workflow-toolbar .team-title-copy { flex: 1; }
 #workflow-toolbar .team-title-copy h1 { flex: none; }
 #wf-version { border-inline-start: 1px solid var(--line); }
-.wf-view-controls { flex: none; display: flex; align-items: center; gap: 2px; }
-.wf-view-controls button { min-width: 34px; padding: 0 6px; }
+.wf-view-controls { flex: none; display: flex; align-items: center; gap: var(--settings-space-1); }
+.wf-view-controls button { min-width: 34px; padding: 0 var(--settings-space-1); }
 #wf-zoom-reset { min-width: 58px; font-variant-numeric: tabular-nums; }
 @media (max-width: 800px) { #wf-version { display: none; } }
-h2 { font-size: 20px; font-weight: 650; margin: 0 0 12px; line-height: 1.3; }
-h3 { font-size: 15px; font-weight: 600; margin: 0 0 8px; line-height: 1.4; }
-input:not([type=checkbox]), select, textarea { width: 100%; display: block; margin: 6px 0 14px; }
+h2 { font-size: var(--settings-font-title); font-weight: 650; margin: 0 0 var(--settings-space-3); line-height:var(--line-title); }
+h3 { font-size: var(--settings-font-section); font-weight: 600; margin: 0 0 var(--settings-space-2); line-height:var(--line-section); }
+input:not([type=checkbox]), select, textarea { width: 100%; display: block; margin: var(--settings-space-1) 0 var(--settings-space-3); }
 textarea { min-height: 5rem; resize: vertical; }
 label { font-weight: 550; }
 .team-shell fieldset { border: 0; padding: 0; margin: 0; min-inline-size: 0; background: transparent; }
 .team-shell input[type=checkbox] { appearance: auto; -webkit-appearance: checkbox; position: static; flex: none; width: 17px; height: 17px; min-height: 17px; margin: 0; padding: 0; border: initial; border-radius: 3px; background: initial; box-shadow: none; accent-color: var(--brand); transition: none; }
 .team-shell input[type=checkbox]::before { content: none; }
 .team-shell :is(input:not([type=checkbox]), select, textarea) { min-width: 0; background-color: var(--panel); box-shadow: none; }
-.toolbar, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.toolbar button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.toolbar, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--settings-space-2); }
+.toolbar button { display: inline-flex; align-items: center; justify-content: center; gap: var(--settings-space-1); }
 .toolbar button .workspace-icon { width: 16px; height: 16px; }
-.actions { margin: 10px 0; }
+.actions { margin: var(--settings-space-2) 0; }
 .team-content { min-height: 0; overflow: auto; }
-.team-page-header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-.team-page-header p { margin: 3px 0 0; }
-.team-page-header .toolbar { padding: 0; }
-.layout { display: grid; grid-template-columns: clamp(168px, 18vw, 200px) minmax(0, 1fr); min-width: 0; min-height: 580px;
-  border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: var(--card-shadow); overflow: hidden; }
+.team-shell .layout.settings-split { grid-template-columns:var(--settings-list-width) minmax(0,1fr); }
 .team-body { min-width: 0; min-height: 0; position: relative; }
-.team-list { min-height: 0; padding: 13px 9px; border-inline-end: 1px solid var(--line); background: var(--sidebar); }
-.team-list-heading { margin: 0 8px 8px; }
-.team-list h2 { margin: 0; color: var(--muted); font-size: 12px; font-weight: 600; }
+.team-list-heading { margin: 0 var(--settings-space-2) var(--settings-space-2); }
+.team-shell .team-list-heading button { display: flex; align-items: center; gap: var(--settings-space-2); width: 100%; border: 0; background: transparent; text-align: start; }
+.team-list-heading .workspace-icon { width: 16px; height: 16px; }
 #teams { list-style: none; padding: 0; margin: 0; }
-#teams li + li { margin-top: 4px; }
-.team-shell #teams button { display: block; width: 100%; min-height: 48px; padding: 8px 9px; text-align: start;
-  border: 1px solid transparent; border-radius: 8px; background: transparent; }
+.team-shell #teams button { display:block;width:100%;min-height:52px;padding:11px 16px;text-align:start;
+  border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent; }
 .team-shell #teams button[aria-current] { background: var(--brand-soft); color: var(--brand-ink); }
 .team-shell #teams button:hover:not(:disabled):not([aria-current]) { background: var(--hover); }
-.team-list-name { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; overflow-wrap: anywhere; }
-.team-list-meta { display: block; margin-top: 2px; color: var(--muted); font-size: 11px; }
+.team-list-name { display: flex; align-items: center; justify-content: space-between; gap: var(--settings-space-2); font-size: var(--settings-font-control);line-height:var(--line-control); overflow-wrap: anywhere; }
+.team-list-meta { display: block; margin-top: var(--settings-space-1); color: var(--muted); font-size: var(--settings-font-caption);line-height:var(--line-caption); }
 .team-dot { flex: 0 0 7px; height: 7px; border-radius: 50%; background: var(--mint-ink); }
 .team-dot[data-tone=attention] { background: var(--amber-ink); }
-#empty { margin: 6px 8px; }
-.muted { color: var(--muted); overflow-wrap: anywhere; font-size: 13px; }
-.team-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 18px 10px; }
+#empty { margin: var(--settings-space-1) var(--settings-space-2); }
+.muted { color: var(--muted); overflow-wrap: anywhere; font-size: var(--settings-font-control);line-height:var(--line-control); }
+.team-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--settings-space-2); padding: var(--settings-space-3) var(--settings-space-4) var(--settings-space-2); }
 .team-heading > div { min-width: 0; overflow-wrap: anywhere; }
-.team-heading h2 { margin: 0; font-size: 16px; }
-.team-heading p { margin: 3px 0 0; color: var(--amber-ink); }
+.team-heading h2 { margin: 0; font-size: var(--settings-font-section);line-height:var(--line-section); }
+.team-heading p { margin: var(--settings-space-1) 0 0; color: var(--amber-ink); }
 .team-heading button { flex: none; }
-.team-sections { display: flex; gap: 14px; padding-inline: 18px; border-bottom: 1px solid var(--line); }
-.team-shell .team-section { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 40px;
-  padding: 8px 2px 6px; border: 0; border-bottom: 2px solid transparent; border-radius: 0;
-  background: transparent; color: var(--muted); font-size: 13px; }
+.team-sections { display: flex; gap: var(--settings-space-3); padding-inline: var(--settings-space-4); border-bottom: 1px solid var(--line); }
+.team-shell .team-section { display: inline-flex; align-items: center; justify-content: center; gap: var(--settings-space-1); min-height: 40px;
+  padding: var(--settings-space-2) var(--settings-space-1) var(--settings-space-1); border: 0; border-bottom: 2px solid transparent; border-radius: 0;
+  background: transparent; color: var(--muted); font-size: var(--settings-font-control);line-height:var(--line-control); }
 .team-shell .team-section[aria-selected=true] { border-bottom-color: var(--brand); color: var(--ink); font-weight: 650; }
 .team-section:hover { color: var(--ink); }
-.team-tab-panel { min-width: 0; padding: 16px 18px 18px; }
-.team-tab-panel > * + * { margin-top: 14px; }
-.team-badge { display: inline-flex; align-items: center; min-height: 19px; padding: 1px 6px; border-radius: 999px;
-  background: var(--panel); color: var(--muted); font-size: 11px; font-weight: 550; line-height: 1.3; }
+.team-tab-panel { min-width: 0; padding: var(--settings-space-4) var(--settings-space-4) var(--settings-space-4); }
+.team-tab-panel > * + * { margin-top: var(--settings-space-3); }
+.team-badge { display: inline-flex; align-items: center; min-height: 19px; padding: var(--settings-space-1) var(--settings-space-1); border-radius: var(--settings-radius-pill);
+  background: var(--panel); color: var(--muted); font-size: var(--settings-font-caption); font-weight: 550; line-height:var(--line-caption); }
 .team-badge[data-tone=attention] { background: var(--amber-bg); color: var(--amber-ink); }
 .team-badge[data-tone=running] { background: var(--mint-bg); color: var(--mint-ink); }
-.kpi-grid, .members { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.kpi-grid.work-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.team-shell .kpi-card { display: block; min-width: 0; padding: 9px 11px; border: 1px solid var(--line);
-  border-radius: 9px; background: var(--panel); text-align: start; }
+.kpi-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--settings-space-2); }
+.kpi-grid.work-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--settings-space-2); }
+.team-shell .kpi-card { display: block; min-width: 0; padding: var(--settings-space-2) var(--settings-space-3); border: 1px solid var(--line);
+  border-radius: var(--settings-radius-control); background: var(--panel); text-align: start; }
 .team-shell button.kpi-card[aria-pressed=true], .team-shell .filter-pills button[aria-pressed=true] {
   background: var(--brand-soft); border-color: var(--brand-border); color: var(--brand-ink); }
-.kpi-label { display: block; color: var(--muted); font-size: 12px; }
-.kpi-value { display: block; margin-top: 2px; font-size: 20px; line-height: 1.25; font-weight: 650; font-variant-numeric: tabular-nums; }
-.members { padding: 0; list-style: none; }
-.member-card { min-width: 0; padding: 11px 12px; border: 1px solid var(--line); border-radius: 9px; }
-.member-identity, .member-choice { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.kpi-label { display: block; color: var(--muted); font-size: var(--settings-font-caption);line-height:var(--line-caption); }
+.kpi-value { display: block; margin-top: var(--settings-space-1); font-size: var(--settings-font-title); line-height:var(--line-title); font-weight: 650; font-variant-numeric: tabular-nums; }
+.team-topology-stage { min-width: 0; padding: var(--settings-space-4) var(--settings-space-3); border: 0; border-radius: 10px;
+  background-color: var(--inspector-bg); background-image: radial-gradient(circle, var(--control-line) .75px, transparent .85px); background-size: 18px 18px; }
+.topology-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--settings-space-3); }
+.topology-heading { flex: 1 1 180px; min-width: 0; margin: 0; color: var(--muted); font-size: var(--settings-font-control); line-height: var(--line-control); overflow-wrap: anywhere; }
+.topology-summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--settings-space-3); margin: 0; padding: 0; list-style: none;
+  color: var(--muted); font-size: var(--settings-font-caption); line-height: var(--line-caption); }
+.topology-summary li { display: inline-flex; align-items: baseline; gap: var(--settings-space-1); }
+.topology-summary strong { color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+.team-topology-stage > .question-link { margin-top: var(--settings-space-3); }
+.topology-canvas { position: relative; min-width: 0; }
+.members { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr) minmax(0, 1fr); align-items: center;
+  gap: var(--settings-space-3) clamp(18px, 2vw, 26px); min-height: 360px; margin: 0; padding: var(--settings-space-6) 0; list-style: none; }
+.members[data-member-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 680px; margin-inline: auto; gap: var(--settings-space-3) clamp(32px, 5vw, 80px); }
+.member-card { min-width: 0; }
+.team-shell .topology-node { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; min-height: 76px;
+  padding: 11px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: var(--card-shadow); text-align: start;
+  font-size: var(--settings-font-body); line-height: var(--line-body); transition: border-color .15s ease, box-shadow .15s ease; }
+.team-shell .topology-node:is(:hover,:focus-visible):not(:disabled) { border-color: var(--brand-border); background: var(--surface); }
+.team-shell .topology-node:active:not(:disabled) { background: var(--brand-soft); }
+.team-shell .topology-node:disabled { background: var(--surface); color: var(--ink); box-shadow: var(--card-shadow); }
+.topology-node .member-avatar { flex-basis: 36px; width: 36px; height: 36px; overflow: hidden;
+  background: color-mix(in srgb, var(--member-color, var(--brand)) 14%, var(--surface)); color: var(--ink); }
+.member-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.topology-copy { flex: 1; min-width: 0; }
+.topology-line, .topology-meta { display: flex; align-items: center; min-width: 0; gap: var(--settings-space-1); }
+.topology-node .member-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
+.topology-hub, .member-project, .member-capabilities { flex: none; padding-inline: var(--settings-space-1); border-radius: var(--settings-radius-pill);
+  font-size: var(--settings-font-caption); line-height: var(--line-caption); font-weight: 500; white-space: nowrap; }
+.topology-hub { background: var(--brand-soft); color: var(--brand-ink); }
+.member-project { flex: 0 1 auto; min-width: 0; max-width: 35%; overflow: hidden; background: var(--panel); color: var(--muted); text-overflow: ellipsis; }
+.member-activity { display: inline-flex; flex: none; align-items: center; gap: var(--settings-space-1); color: var(--mint-ink);
+  font-size: var(--settings-font-caption); line-height: var(--line-caption); font-weight: 500; white-space: nowrap; }
+.member-activity::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.member-activity[data-tone=attention] { color: var(--amber-ink); }
+.topology-meta { margin-top: var(--settings-space-1); color: var(--muted); font-size: var(--settings-font-caption); line-height: var(--line-caption); font-weight: 400; }
+.topology-meta .provider-brand { width: 15px; height: 15px; border-radius: 0; background: transparent; }
+.topology-meta .provider-brand svg { width: 15px; height: 15px; }
+.member-model { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.member-thinking { flex: none; white-space: nowrap; }
+.member-capabilities { border: 1px solid var(--line); background: var(--panel); font-variant-numeric: tabular-nums; }
+.member-routine { display: inline-flex; flex: none; }
+.member-routine svg { width: 13px; height: 13px; }
+.topology-dispatch { position: absolute; top: -9px; inset-inline-end: var(--settings-space-2); padding-inline: var(--settings-space-1); border-radius: var(--settings-radius-pill);
+  background: var(--surface); color: var(--brand-ink); font-size: var(--settings-font-caption); line-height: var(--line-caption); opacity: 0; transition: opacity .15s ease; }
+.topology-node:is(:hover,:focus-visible):not(:disabled) .topology-dispatch { opacity: 1; }
+.topology-links { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.topology-connection { opacity: .55; transition: opacity .15s ease; }
+.topology-connection.is-highlighted { opacity: .95; }
+.topology-links path { fill: none; stroke: var(--brand); stroke-width: 1.75; }
+.topology-links circle { fill: var(--brand); }
+@media (prefers-reduced-motion: reduce) { .team-shell .topology-node, .topology-connection, .topology-dispatch { transition: none; } }
+@media (prefers-contrast: more) { .team-shell .topology-node { border-color: var(--control-line); } .topology-connection { opacity: 1; } }
+.member-choice { display: flex; align-items: center; gap: var(--settings-space-2); min-width: 0; }
 .member-avatar { display: inline-grid; place-items: center; flex: 0 0 34px; height: 34px; border-radius: 50%;
   background: var(--brand-soft); color: var(--brand-ink); font-weight: 650; }
-.member-card:nth-child(even) .member-avatar { background: var(--panel); color: var(--muted); }
-.member-name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 14px; font-weight: 600; }
-.member-name small { display: block; margin-top: 2px; font-size: 12px; font-weight: 450; }
-.member-meta { margin-inline-start: auto; text-align: end; font-size: 12px; }
-.member-actions { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
-  margin-top: 9px; padding-top: 8px; border-top: 1px solid var(--line); }
-.member-actions button { font-size: 12px; }
-.team-shell .question-link { display: flex; width: 100%; align-items: center; gap: 9px; padding: 9px 11px;
+.member-name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: var(--settings-font-body);line-height:var(--line-body); font-weight: 600; }
+.member-name small { display: block; margin-top: var(--settings-space-1); font-size: var(--settings-font-caption);line-height:var(--line-caption); font-weight: 450; }
+.member-meta { margin-inline-start: auto; text-align: end; font-size: var(--settings-font-caption);line-height:var(--line-caption); }
+.team-shell .question-link { display: flex; width: 100%; align-items: center; gap: var(--settings-space-2); padding: var(--settings-space-2) var(--settings-space-3);
   border: 1px solid var(--line); background: var(--amber-bg); color: var(--amber-ink); text-align: start; }
 .question-link strong { margin-inline-end: 6px; }
 .question-link .workspace-icon:last-child { margin-inline-start: auto; }
-.team-group { min-width: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; }
-.group-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px;
+.team-group { min-width: 0; border: 1px solid var(--line); border-radius: var(--settings-radius-control); background: var(--surface); overflow: hidden; }
+.group-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--settings-space-2); padding: var(--settings-space-2) var(--settings-space-3);
   border-bottom: 1px solid var(--line); background: var(--panel); }
-.group-heading h2 { margin: 0; font-size: 14px; }
-.group-heading button { display: inline-flex; align-items: center; gap: 5px; }
-.workflow-list button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: start;
-  border: 0; border-radius: 0; padding: 11px 12px; background: transparent; }
+.group-heading h2 { margin: 0; font-size: var(--settings-font-body);line-height:var(--line-body); }
+.group-heading button { display: inline-flex; align-items: center; gap: var(--settings-space-1); }
+.workflow-list button { display: flex; align-items: center; gap: var(--settings-space-2); width: 100%; text-align: start;
+  border: 0; border-radius: 0; padding: var(--settings-space-3) var(--settings-space-3); background: transparent; }
 .workflow-list button + button { border-top: 1px solid var(--line); }
 .workflow-list button > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .workflow-list strong, .workflow-list small { display: block; }
-.workflow-list small { margin-top: 2px; color: var(--muted); }
-.workflow-list > p, #routine-list > p { padding: 12px; margin: 0; }
-.choice { display: flex; gap: 9px; align-items: start; font-weight: 400; padding: 8px 0; border-bottom: 1px solid var(--line); }
-.team-shell .choice input { margin-top: 4px; }
+.workflow-list small { margin-top: var(--settings-space-1); color: var(--muted); }
+.workflow-list > p, #routine-list > p { padding: var(--settings-space-3); margin: 0; }
+.choice { display: flex; gap: var(--settings-space-2); align-items: start; font-weight: 400; padding: var(--settings-space-2) 0; border-bottom: 1px solid var(--line); }
+.team-shell .choice input { margin-top: var(--settings-space-1); }
 .choice span { overflow-wrap: anywhere; }
 .choice small { display: block; color: var(--muted); }
-.row { display: flex; flex-wrap: wrap; gap: 12px; }
+.row { display: flex; flex-wrap: wrap; gap: var(--settings-space-3); }
 .row > label { flex: 1 1 160px; }
-#editor { display: grid; grid-template-rows: auto minmax(0, 1fr); width: min(100%, 780px); min-height: 100%; margin-inline: auto; padding: 30px clamp(20px, 3vw, 40px); }
+#editor { display: grid; grid-template-rows: auto minmax(0, 1fr); width: min(100%, 780px); min-height: 100%; margin-inline: auto; padding: var(--settings-space-8) clamp(var(--settings-space-5), 3vw, 40px); }
 #team-form { display: flex; flex-direction: column; min-width: 0; }
-.team-shell #team-fields .kada-preference { grid-template-columns: minmax(100px, 20%) minmax(0, 1fr); padding: 14px 0 22px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; }
-#team-fields h3 { margin-top: 22px; }
-#team-fields .kada-preference label { font-size: 14px; }
-#team-fields .kada-preference input { margin: 0; min-height: 36px; font-size: 13px; }
-#team-form > .actions { position: sticky; bottom: 0; margin: auto 0 0; padding-block: 16px; border-top: 1px solid var(--line); background: var(--surface); }
-#team-form > .actions button { min-width: 105px; min-height: 36px; font-size: 13px; }
-#members { margin-bottom: 26px; }
+.team-shell #team-fields .kada-preference { grid-template-columns: minmax(100px, 20%) minmax(0, 1fr); padding: var(--settings-space-3) 0 var(--settings-space-5); border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; }
+#team-fields h3 { margin-top: var(--settings-space-5); }
+#team-fields .kada-preference label { font-size: var(--settings-font-body);line-height:var(--line-body); }
+#team-fields .kada-preference input { margin:0;min-height:var(--settings-control-height);font-size:var(--settings-font-control);line-height:var(--line-control); }
+#team-form > .actions { position: sticky; bottom: 0; margin: auto 0 0; padding-block: var(--settings-space-4); border-top: 1px solid var(--line); background: var(--surface); }
+#team-form > .actions button { min-width: 105px; min-height: var(--settings-control-height); font-size: var(--settings-font-control);line-height:var(--line-control); }
+#members { margin-bottom: var(--settings-space-6); }
 
-.member-choice { min-height: 52px; padding: 8px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.member-choice { min-height: 52px; padding: var(--settings-space-2); border-bottom: 1px solid var(--line); cursor: pointer; }
 .member-choice:has(input:checked) { background: var(--brand-soft); }
 .team-shell .member-choice input { appearance: none; -webkit-appearance: none; width: 19px; height: 19px; min-height: 19px;
   display: inline-grid; place-items: center; border: 1px solid var(--control-line); border-radius: 5px; background: var(--surface); }
 .team-shell .member-choice input:checked { background: var(--brand-ink); color: var(--surface); border-color: var(--brand-ink); }
 .team-shell .member-choice input:checked::before { content: "✓"; position: static; width: auto; height: auto; background: none;
-  transform: none; font-size: 13px; font-weight: 700; }
-.filter-bar, .filter-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  transform: none; font-size: var(--settings-font-control);line-height:var(--line-control); font-weight: 700; }
+.filter-bar, .filter-pills { display: flex; flex-wrap: wrap; align-items: center; gap: var(--settings-space-1); }
 .filter-bar { justify-content: space-between; }
-.team-shell .filter-pills button { min-height: 28px; padding: 3px 8px; border-radius: 999px; font-size: 12px; }
-.team-shell #work-search { width: min(100%, 238px); margin: 0; min-height: 32px; font-size: 13px; }
-#work-panel { padding: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
-#work-panel > summary { padding: 8px 12px; background: var(--panel); color: var(--ink); font-size: 13px; font-weight: 600; }
+.team-shell .filter-pills button { min-height:var(--settings-control-height);padding:var(--settings-space-1) var(--settings-space-2);border-radius:var(--settings-radius-control);font-size:var(--settings-font-caption);line-height:var(--line-caption); }
+.team-shell #work-search { width: min(100%, 238px); margin: 0; min-height: 32px; font-size: var(--settings-font-control);line-height:var(--line-control); }
+#work-panel { padding:0;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent; }
+#work-panel > summary { padding: var(--settings-space-2) var(--settings-space-3); background: var(--panel); color: var(--ink); font-size: var(--settings-font-control);line-height:var(--line-control); font-weight: 600; }
 #work-panel[open] > summary { border-bottom: 1px solid var(--line); }
-#work-form { padding: 4px 12px 0; }
-#work-form .kada-preference { gap: 8px 16px; padding: 10px 0; border: 0; border-radius: 0; background: transparent; }
+#work-form { padding: var(--settings-space-1) var(--settings-space-3) 0; }
+#work-form .kada-preference { gap: var(--settings-space-2) var(--settings-space-4); padding: var(--settings-space-2) 0; border: 0; border-radius: 0; background: transparent; }
 #work-form .work-message { display: block; }
-#work-form .work-message label { display: block; margin-bottom: 5px; }
+#work-form .work-message label { display: block; margin-bottom: var(--settings-space-1); }
 #work-form :is(.kada-preference,.row) :is(input, select, textarea) { margin: 0; }
-#work-form .row { gap: 8px; padding-top: 7px; }
-#work-form .row > label { flex: 1 1 130px; font-size: 13px; }
-#work-form .row input { margin-top: 3px; }
+#work-form .row { gap: var(--settings-space-2); padding-top: var(--settings-space-2); }
+#work-form .row > label { flex: 1 1 130px; font-size: var(--settings-font-control);line-height:var(--line-control); }
+#work-form .row input { margin-top: var(--settings-space-1); }
 #work-form .attach-project { padding: 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; }
-#work-form .attach-project summary { min-height: 35px; padding: 7px 0; }
-#work-form .work-scope-details { margin: 4px 0 8px; padding-inline: 12px; border-color: var(--brand-border); background: var(--inspector-bg); font-size: 13px; }
-#work-form #run { min-height: 36px; font-size: 13px; }
-#work-scope { margin: 6px 0 0; white-space: pre-wrap; }
-#receipt:not(:empty) { margin: 0 12px 10px; }
-pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; margin: 8px 0; }
-.work-cards { display: grid; gap: 8px; min-width: 0; }
-.work-card { min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; overflow-wrap: anywhere; }
-.work-card > * + * { margin-top: 8px; }
-.work-card time, #messages time { color: var(--muted); font-size: 12px; }
-.work-card-header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; }
+#work-form .attach-project summary { min-height: 35px; padding: var(--settings-space-2) 0; }
+#work-form .work-scope-details { margin: var(--settings-space-1) 0 var(--settings-space-2); padding-inline: var(--settings-space-3); border-color: var(--brand-border); background: var(--inspector-bg); font-size: var(--settings-font-control);line-height:var(--line-control); }
+#work-form #run { min-height: var(--settings-control-height); font-size: var(--settings-font-control);line-height:var(--line-control); }
+#work-scope { margin: var(--settings-space-1) 0 0; white-space: pre-wrap; }
+#receipt:not(:empty) { margin: 0 var(--settings-space-3) var(--settings-space-2); }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; margin: var(--settings-space-2) 0; }
+.work-cards { display: grid; gap: var(--settings-space-2); min-width: 0; }
+.work-card { min-width:0;padding:14px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;overflow-wrap:anywhere; }
+.work-card > * + * { margin-top: var(--settings-space-2); }
+.work-card time, #messages time { color: var(--muted); font-size: var(--settings-font-caption);line-height:var(--line-caption); }
+.work-card-header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--settings-space-1); }
 .work-card-header time { margin-inline-start: auto; }
-.work-assignment { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; padding: 6px 8px;
-  border-radius: 7px; background: var(--panel); font-size: 12px; }
+.work-assignment { display: flex; flex-wrap: wrap; align-items: center; gap: var(--settings-space-2); padding: var(--settings-space-1) var(--settings-space-2);
+  border-radius: var(--settings-radius-control); background: var(--panel); font-size: var(--settings-font-caption);line-height:var(--line-caption); }
 .work-log, #history { padding: 0; border: 0; background: transparent; }
-.work-log > summary, #history > summary { color: var(--muted); font-size: 12px; }
-.work-log > pre, .work-log .work-event, #messages { padding-inline: 8px; }
-.work-event { padding-block: 7px; border-top: 1px solid var(--line); }
-.work-event pre { margin: 4px 0; }
+.work-log > summary, #history > summary { color: var(--muted); font-size: var(--settings-font-caption);line-height:var(--line-caption); }
+.work-log > pre, .work-log .work-event, #messages { padding-inline: var(--settings-space-2); }
+.work-event { padding-block: var(--settings-space-2); border-top: 1px solid var(--line); }
+.work-event pre { margin: var(--settings-space-1) 0; }
 .work-event time { display: block; }
-#older { margin: 8px; }
-.card { margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px;
+#older { margin: var(--settings-space-2); }
+.card { margin: 0; padding: var(--settings-space-2) var(--settings-space-3); border: 1px solid var(--line); border-radius: var(--settings-radius-control);
   background: var(--amber-bg); overflow-wrap: anywhere; }
-.card + .card { margin-top: 8px; }
-.card h3 { margin-bottom: 5px; }
-.team-question h3 { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 3px 10px; }
+.card + .card { margin-top: var(--settings-space-2); }
+.card h3 { margin-bottom: var(--settings-space-1); }
+.team-question h3 { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: var(--settings-space-1) var(--settings-space-2); }
 .team-question h3 small { color: var(--amber-ink); }
-.team-question .question-text { margin: 6px 0; font-weight: 600; white-space: pre-wrap; }
-.team-question textarea { margin-bottom: 8px; }
-.team-question .actions:last-child { margin: 6px 0 0; }
+.team-question .question-text { margin: var(--settings-space-1) 0; font-weight: 600; white-space: pre-wrap; }
+.team-question textarea { margin-bottom: var(--settings-space-2); }
+.team-question .actions:last-child { margin: var(--settings-space-1) 0 0; }
 .routine-layout { min-width: 0; }
 .team-shell #routine-list, .team-shell #routine-history { padding: 0; border: 0; border-radius: 0; background: transparent; }
 .routine-row + .routine-row { border-top: 1px solid var(--line); }
-.routine-row-main { display: flex; align-items: center; gap: 4px; }
+.routine-row-main { display: flex; align-items: center; gap: var(--settings-space-1); }
 .routine-row[data-selected] .routine-row-main { background: var(--brand-soft); color: var(--brand-ink); }
-.routine-select { display: flex; align-items: center; flex: 1; min-width: 0; gap: 13px; line-height: 1.35; text-align: start; }
-#routine-list .routine-select { border: 0; background: transparent; padding: 12px; }
-.routine-select strong { font-size: 14px; font-weight: 550; }
+.routine-select { display: flex; align-items: center; flex: 1; min-width: 0; gap: var(--settings-space-3); line-height:var(--line-body); text-align: start; }
+#routine-list .routine-select { border: 0; background: transparent; padding: var(--settings-space-3); }
+.routine-select strong { font-size: var(--settings-font-body);line-height:var(--line-body); font-weight: 550; }
 .routine-select strong, .routine-select small { display: block; overflow-wrap: anywhere; }
-.routine-select small { margin-top: 3px; color: var(--muted); }
+.routine-select small { margin-top: var(--settings-space-1); color: var(--muted); }
 .routine-row button.routine-switch { appearance: none; position: relative; display: inline-flex; align-items: center;
-  width: 44px; min-height: 44px; height: 44px; flex: 0 0 44px; padding: 0; margin-right: 8px; border: 0; border-radius: var(--control-radius); background: transparent; }
-.routine-switch::after { content: ""; position: absolute; right: 3px; top: calc(50% - 11px); width: 38px; height: 22px; border: 1px solid var(--control-line); border-radius: 999px; background: var(--panel); }
-.routine-switch::before { content: ""; position: absolute; z-index: 1; right: 20px; top: calc(50% - 8px); width: 16px; height: 16px; border-radius: 50%; background: var(--ink); box-shadow: 0 1px 3px var(--line); transition: transform .15s ease; }
+  width: 44px; min-height: 44px; height: 44px; flex: 0 0 44px; padding: 0; margin-right: var(--settings-space-2); border: 0; border-radius: var(--control-radius); background: transparent; }
+.routine-switch::after { content: ""; position: absolute; right: 3px; top: calc(50% - 11px); width: 38px; height: 22px; border: 1px solid var(--control-line); border-radius: var(--settings-radius-pill); background: var(--panel); }
+.routine-switch::before { content:"";position:absolute;z-index:1;right:20px;top:calc(50% - 8px);width:16px;height:16px;border-radius:50%;background:var(--ink);box-shadow:none;transition:transform .15s ease; }
 .routine-switch[aria-checked=true]::after { background: var(--brand); border-color: var(--brand); }
 .routine-switch[aria-checked=true]::before { transform: translateX(15px); background: var(--surface); }
 @media (prefers-reduced-motion: reduce) { .routine-switch::before { transition: none; } }
-#routine-form, #routine-detail { padding: 12px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; }
+#routine-form, #routine-detail { padding: var(--settings-space-3); border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; }
 #routine-form .kada-preference { padding-inline: 0; border-width: 0 0 1px; border-radius: 0; background: transparent; }
 #routine-form .kada-preference :is(input, select, textarea) { margin: 0; }
-#routine-detail dl { margin: 15px 0; }
-#routine-detail .kada-preference { grid-template-columns: minmax(83px, 27%) minmax(0, 1fr); padding: 12px 0; border-width: 0 0 1px; border-radius: 0; background: transparent; font-size: 14px; }
+#routine-detail dl { margin: var(--settings-space-4) 0; }
+#routine-detail .kada-preference { grid-template-columns: minmax(83px, 27%) minmax(0, 1fr); padding: var(--settings-space-3) 0; border-width: 0 0 1px; border-radius: 0; background: transparent; font-size: var(--settings-font-body);line-height:var(--line-body); }
 #routine-detail .kada-preference:last-child { border-bottom: 0; }
-#routine-pending { margin: 12px; background: var(--amber-bg); }
-.routine-watch-settings { margin: 18px 0; background: var(--inspector-bg); }
+#routine-pending { margin: var(--settings-space-3); background: var(--amber-bg); }
+.routine-watch-settings { margin: var(--settings-space-4) 0; background: var(--inspector-bg); }
 #routine-detail dd { margin: 0; overflow-wrap: anywhere; }
 #edit-routine { background: var(--tint); border-color: var(--line); }
-#r-scope { margin: 5px 0 0; }
-#status { margin: 0; padding: 8px 30px; position: sticky; bottom: 0; z-index: 1; background: var(--toolbar);
+#r-scope { margin: var(--settings-space-1) 0 0; }
+#status { margin: 0; padding: var(--settings-space-2) var(--settings-space-8); position: sticky; bottom: 0; z-index: 1; background: var(--toolbar);
   border-top: 1px solid var(--line); color: var(--muted); overflow-wrap: anywhere; }
 #status:empty { display: none; }
 #status.error { color: var(--error); }
 
-.team-shell #routine-history { padding: 12px; border-top: 1px solid var(--line); }
+.team-shell #routine-history { padding: var(--settings-space-3); border-top: 1px solid var(--line); }
 ${workflowEditorStyle}
 .workspace-settings .team-shell { grid-template-columns: minmax(0, 1fr); }
-.team-setup { width: min(100%, 560px); margin: 36px auto; padding: 36px 24px; text-align: center; }
-.team-setup > .workspace-icon { display: block; width: 48px; height: 48px; padding: 11px; margin: 0 auto 16px;
-  border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--muted); }
-.team-setup h2 { margin: 0 0 8px; font-size: 18px; }
-.team-setup p { margin: 0 auto; color: var(--muted); font-size: 13px; line-height: 1.7; text-wrap: balance; }
-.team-setup .actions { justify-content: center; margin: 18px 0 0; }
 .workspace-settings .team-content:has(#workflow-editor:not([hidden])) { max-width: none; padding: 0; }
-.layout:has(#workflow-editor:not([hidden])) { grid-template-columns: minmax(0, 1fr); min-height: 0; height: 100%;
+.team-content #team-master-detail > .layout:has(#workflow-editor:not([hidden])) { grid-template-columns: minmax(0, 1fr); min-height: 0; height: 100%;
   border: 0; border-radius: 0; box-shadow: none; }
 .layout:has(#workflow-editor:not([hidden])) .team-list { display: none; }
 @media (min-width: 801px) {
@@ -248,10 +289,18 @@ ${workflowEditorStyle}
   .team-shell .wf-layout > div { min-height: 0; }
 }
 @media (max-width: 900px) {
-  .layout { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .layout, .team-shell .layout.settings-split { grid-template-columns: minmax(0, 1fr); min-height: 0; }
   .team-list { border-inline-end: 0; border-bottom: 1px solid var(--line); }
-  #teams { display: flex; gap: 4px; overflow-x: auto; padding: 2px; }
+  #teams { display: flex; gap: var(--settings-space-1); overflow-x: auto; padding: var(--settings-space-1); }
   #teams li, #teams li + li { flex: none; min-width: 120px; max-width: 220px; margin: 0; }
+}
+@media (max-width: 860px) {
+  .topology-links { display: none; }
+  .members, .members[data-member-count="2"] { display: flex; flex-direction: column; align-items: stretch; min-height: 0; max-width: none;
+    gap: var(--settings-space-3); padding: var(--settings-space-5) 0 var(--settings-space-1); }
+  .topology-header { flex-direction: column; }
+  .topology-heading { flex: none; }
+  .team-topology-stage { padding: var(--settings-space-3); }
 }
 @media (max-width: 680px) {
   .settings-shell .team-shell { height: auto; min-height: 100dvh; overflow: visible; grid-template-rows: auto auto; }
@@ -259,17 +308,17 @@ ${workflowEditorStyle}
   #workflow-toolbar { flex-wrap: wrap; }
   #workflow-toolbar .toolbar { flex: 1 1 auto; }
   #workflow-toolbar .team-title-copy { flex-basis: 100%; }
-  .team-heading, .team-sections, .team-tab-panel { padding-inline: 12px; }
-  .team-sections { gap: 9px; }
-  .team-shell .team-section { flex: 1; flex-wrap: wrap; gap: 3px; padding-inline: 0; font-size: 12px; }
-  .members, .kpi-grid.work-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  #editor { padding: 20px 12px; }
+  .team-heading, .team-sections, .team-tab-panel { padding-inline: var(--settings-space-3); }
+  .team-sections { gap: var(--settings-space-2); }
+  .team-shell .team-section { flex: 1; flex-wrap: wrap; gap: var(--settings-space-1); padding-inline: 0; font-size: var(--settings-font-caption);line-height:var(--line-caption); }
+  .kpi-grid.work-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #editor { padding: var(--settings-space-5) var(--settings-space-3); }
   .team-shell #team-fields .kada-preference { grid-template-columns: minmax(0, 1fr); }
-  #team-fields .kada-preference input { min-height: 44px; font-size: 16px; }
+  #team-fields .kada-preference input { font-size:var(--font-section);line-height:var(--line-section); }
+  #team-fields .kada-preference input { min-height: 44px; font-size: var(--settings-font-section);line-height:var(--line-section); }
 }
-@media (max-width: 370px) { .members { grid-template-columns: minmax(0, 1fr); } }
 </style></head><body class="kada-desktop kada-controls light-workspace workspace-settings product-ui settings-shell">
-${kadaBrandSymbol}${workspaceIcons}
+${kadaBrandSymbol}${workspaceIcons}${providerBrandIcons}
 ${settingsProductRailMarkup({ panel: 'teams', includeBaseIcons: false, includeBrandSymbol: false })}
 <svg hidden aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
   <symbol id="i-team-members" viewBox="0 0 24 24"><circle cx="9" cy="7" r="3"/><path d="M2 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2H2zM16 4a3 3 0 0 1 0 6m2 3a5 5 0 0 1 4 5v2h-4"/></symbol>
@@ -277,6 +326,7 @@ ${settingsProductRailMarkup({ panel: 'teams', includeBaseIcons: false, includeBr
   <symbol id="i-team-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></symbol>
   <symbol id="i-team-work" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/></symbol>
   <symbol id="i-team-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-team-repeat" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4m14-1v2a3 3 0 0 1-3 3H3"/></symbol>
 
 </svg>
 <main class="kada-window workspace-frame settings-window team-shell">
@@ -295,12 +345,14 @@ ${settingsProductRailMarkup({ panel: 'teams', includeBaseIcons: false, includeBr
   </div>
 </header>
 <div class="team-content settings-content">
-<header class="team-page-header" id="team-page-header">
-  <div><h1 class="settings-page-title">团队</h1><p class="muted">管理协作成员、派活、流程和日程。</p></div>
-  <div class="toolbar"><button id="refresh" type="button" disabled>${workspaceIcon('refresh')}刷新</button><button id="create" class="primary" type="button" disabled>${workspaceIcon('add')}新建团队</button></div>
-</header>
-<div class="layout">
-<aside class="team-list" aria-label="团队列表">
+${settingsPageHeader({
+  id: 'team-page-header', title: '团队', level: 'h1',
+  subtitle: '让助手协作完成任务。',
+})}
+${masterDetailSurface({
+  id: 'team-master-detail', empty: true, listLabel: '团队列表',
+  splitClassName: 'layout', listClassName: 'team-list', detailClassName: 'team-body',
+  list: String.raw`
   <div hidden>
     ${workspaceNavigation('teams')}
     <section class="workspace-project" aria-label="项目会话">
@@ -309,17 +361,17 @@ ${settingsProductRailMarkup({ panel: 'teams', includeBaseIcons: false, includeBr
       <nav id="settings-threads" hidden></nav>
     </section>
   </div>
-  <div class="team-list-heading"><h2>已创建团队</h2></div>
-  <ul id="teams"></ul><p id="empty" class="muted" hidden>此项目还没有团队。</p>
-</aside>
-<div class="team-body">
+  <div class="team-list-heading settings-list-tools"><button id="create" type="button" disabled>${workspaceIcon('add')}新建团队</button></div>
+  <ul id="teams"></ul><div id="empty" class="settings-list-empty" hidden><strong>暂无团队</strong><p>新建团队后会显示在这里。</p></div>
+  `,
+  detail: String.raw`
 <section id="editor" hidden>
   <h2 id="editor-title">新建团队</h2>
   <form id="team-form">
     <fieldset id="team-fields">
       <div class="kada-preference"><label for="title">团队名称</label><input id="title" required maxlength="80"></div>
       <h3>成员</h3>
-      <p id="member-picker-hint" class="muted">选择 2–8 位成员。已选成员沿用保存时的设置；要采用最新设置，请重新选择该成员。</p>
+      <p id="member-picker-hint" class="muted">选择 2–8 位成员。</p>
       <div id="members"></div>
     </fieldset>
     <div class="actions kada-action-row"><button id="cancel-edit" type="button">取消</button><button id="save" class="primary accent" type="submit">保存团队</button></div>
@@ -332,18 +384,26 @@ ${workflowEditorMarkup}
     <button id="edit" type="button">编辑团队</button>
   </header>
   <div id="team-tabs" class="team-sections" role="tablist" aria-label="团队功能">
-    <button id="team-members" class="team-section" type="button" role="tab" aria-controls="member-panel" aria-selected="true">成员 <span id="member-tab-count" class="team-badge"></span></button>
-    <button id="team-dispatch" class="team-section" type="button" role="tab" aria-controls="work-tab" aria-selected="false" tabindex="-1">工作与派活 <span id="work-count" class="team-badge"></span></button>
-    <button id="team-workflows" class="team-section" type="button" role="tab" aria-controls="flow-tab" aria-selected="false" tabindex="-1">流程与日程 <span id="workflow-count" class="team-badge"></span></button>
+    <button id="team-members" class="team-section" type="button" role="tab" aria-controls="member-panel" aria-selected="true">成员 <span id="member-tab-count" class="team-badge settings-badge"></span></button>
+    <button id="team-dispatch" class="team-section" type="button" role="tab" aria-controls="work-tab" aria-selected="false" tabindex="-1">工作与派活 <span id="work-count" class="team-badge settings-badge"></span></button>
+    <button id="team-workflows" class="team-section" type="button" role="tab" aria-controls="flow-tab" aria-selected="false" tabindex="-1">流程与日程 <span id="workflow-count" class="team-badge settings-badge"></span></button>
   </div>
   <section id="member-panel" class="team-tab-panel" role="tabpanel" aria-labelledby="team-members" tabindex="0">
-    <div class="kpi-grid">
-      <div class="kpi-card"><span class="kpi-label">团队成员</span><strong id="member-count" class="kpi-value"></strong></div>
-      <div class="kpi-card"><span class="kpi-label">已加载派活</span><strong id="total-work-count" class="kpi-value"></strong></div>
-      <div class="kpi-card"><span class="kpi-label">待你处理</span><strong id="pending-count" class="kpi-value"></strong></div>
+    <div class="team-topology-stage" aria-describedby="topology-summary">
+      <header class="topology-header">
+        <p id="topology-summary" class="topology-heading"></p>
+        <ul class="topology-summary" aria-label="团队概况">
+          <li class="settings-a11y-only"><strong id="member-count"></strong><span>位成员</span></li>
+          <li><strong id="total-work-count"></strong><span>项任务</span></li>
+          <li hidden><strong id="pending-count"></strong><span>项待处理</span></li>
+        </ul>
+      </header>
+      <button id="team-questions" class="question-link" type="button" aria-controls="work-tab" hidden>${workspaceIcon('team-work')}<span><strong id="pending-work-title"></strong><small id="pending-work-note"></small></span>${workspaceIcon('team-chevron')}</button>
+      <div id="topology-canvas" class="topology-canvas">
+        <svg id="topology-links" class="topology-links" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"></svg>
+        <ul id="current-members" class="members" aria-label="团队成员"></ul>
+      </div>
     </div>
-    <button id="team-questions" class="question-link" type="button" aria-controls="work-tab" hidden>${workspaceIcon('team-work')}<span><strong id="pending-work-title"></strong><small id="pending-work-note"></small></span>${workspaceIcon('team-chevron')}</button>
-    <ul id="current-members" class="members" aria-label="团队成员"></ul>
   </section>
   <section id="work-tab" class="team-tab-panel" role="tabpanel" aria-labelledby="team-dispatch" tabindex="0" hidden>
     <div id="work-kpis" class="kpi-grid work-kpis" aria-label="工作状态" role="group"></div>
@@ -381,10 +441,19 @@ ${workflowEditorMarkup}
     ${teamRoutinesMarkup}
   </section>
 </section>
-<section id="intro" class="team-setup" hidden>${workspaceIcon('team-members')}<h2 id="intro-title">还没有团队</h2><p id="intro-note">创建一个团队，让助手协作完成工作。</p><div class="actions"><button id="setup-assistants" type="button" hidden>管理项目助手</button><button id="intro-create" class="primary" type="button">新建团队</button></div></section>
+  `,
+  emptyState: settingsEmptyCard({
+    id: 'intro', className: 'team-setup', icon: workspaceIcon('team-members'),
+    title: '先准备两位助手', titleId: 'intro-title',
+    description: '团队需要至少两位助手。', descriptionId: 'intro-note',
+    actions: '<button id="setup-assistants" class="primary" type="button" disabled>管理项目助手</button><button id="intro-create" class="primary" type="button" hidden disabled>新建团队</button>',
+  }),
+})}
 <p id="status" role="status" aria-live="polite">正在载入团队…</p>
-</div></div></div>
+</div>
 </main><script nonce="__TEAMS_NONCE__">${settingsSidebarScript}
+${providerBrandIconScript}
+${assistantAppearanceUi}
 const el=id=>document.getElementById(id),key='kada-assistant-teams-session';
 let token,state,current,editing,pending,workPending,selectedId='',busy=false,refreshing=false,viewVersion=0,decisionSignature='',historyRows=[],runRows=new Map(),cursor;
 let teamView='members', teamListSignature='', memberSignature='', workListSignature='', workFilter='all';
@@ -411,7 +480,11 @@ function pendingDecisions(team){
   return team.questions.length+team.workflowApprovals.length+team.browserRequests.length
     +team.actionApprovals.filter(action=>['pending','dispatching','uncertain'].includes(action.status)).length;
 }
+function syncTeamLayout(){
+  el('team-master-detail').dataset.empty=String(state.teams.length===0&&!editing&&!workflowEditing);
+}
 function renderList(){
+  syncTeamLayout();
   const teams=state.teams.map(team=>{
     return {id:team.id,title:team.title,members:team.members.length,...teamDetails.get(team.id)};
   });
@@ -444,8 +517,19 @@ function renderList(){
     if(team.id===focusId)button.focus({preventScroll:true});
   }
 }
-function memberAvatar(name){
+function memberAvatar(name,appearance,index=0){
   const avatar=node('span',Array.from(name)[0],'member-avatar');
+  const color=appearance?.color;
+  const tint=typeof color==='string'&&/^#(?:[a-f0-9]{3}|[a-f0-9]{6})$/i.test(color)?color:appearanceColors[color]||appearanceColors[['purple','blue','teal','orange','pink','cyan','green','silver'][index]];
+  if(tint)avatar.style.setProperty('--member-color',tint);
+  const imageAvatar=appearance?.avatar;
+  let source;
+  if(typeof imageAvatar==='string'&&imageAvatar.startsWith('data:image/'))source=imageAvatar;
+  else if(imageAvatar&&['image/png','image/jpeg','image/webp'].includes(imageAvatar.mime)&&typeof imageAvatar.data==='string'&&imageAvatar.data.length<=87384&&/^[A-Za-z0-9+/]+={0,2}$/.test(imageAvatar.data))source='data:'+imageAvatar.mime+';base64,'+imageAvatar.data;
+  if(source){
+    const image=node('img');image.alt='';image.width=image.height=40;image.src=source;
+    avatar.replaceChildren(image);
+  }
   avatar.setAttribute('aria-hidden','true');return avatar;
 }
 function displayMemberWorkspace(workspace){return workspace.split(/[\\/]/).filter(Boolean).at(-1)||workspace;}
@@ -506,11 +590,13 @@ function showTeamView(view){
     tab.tabIndex=selected?0:-1;
     el(panelId).hidden=!selected;
   }
+  if(view==='members')scheduleTopologyLinks();
 }
 function showWorkflowEditor(show){
   el('workflow-editor').hidden=el('workflow-toolbar').hidden=!show;
   el('team-toolbar').hidden=el('team-page-header').hidden=show;
   if(show)el('detail').hidden=el('intro').hidden=true;
+  syncTeamLayout();
 }
 function beginEdit(create=false){
   if(workflowEditing||routineEditing){report('先保存或取消当前编辑。',true);return;}
@@ -519,6 +605,7 @@ function beginEdit(create=false){
   el('title').value=create?'':current.title;
   el('editor').hidden=el('team-toolbar').hidden=false;
   el('detail').hidden=el('intro').hidden=true;
+  syncTeamLayout();
   renderPicker();el('title').focus();
 }
 function renderTargets(reset=false){const previous=reset?'':el('target').value;el('target').replaceChildren();for(const member of current.members){const option=node('option','成员：'+member.name);option.value='member:'+member.id;el('target').append(option);}for(const flow of current.workflows){const option=node('option','流程：'+flow.title+(flow.roomRevision!==current.revision?'（团队设置已变化）':''));option.value='workflow:'+flow.id;option.disabled=flow.roomRevision!==current.revision;el('target').append(option);}if(previous){if(!Array.from(el('target').options).some(option=>option.value===previous)){const option=node('option','原执行对象已变更，请重新选择');option.value=previous;option.disabled=true;el('target').append(option);}el('target').value=previous;}renderScope();}
@@ -672,7 +759,7 @@ function applyWorkFilters(){
   el('decisions').hidden=Array.from(el('decisions').children).every(card=>card.hidden);
   const empty=el('work-empty');
   empty.hidden=visible>0;
-  empty.textContent=query||workFilter!=='all'?'没有匹配的工作。':'暂无已加载的派活。';
+  empty.textContent=query||workFilter!=='all'?'没有匹配的任务。':'暂无任务。';
   for(const button of document.querySelectorAll('[data-work-filter]')){
     button.setAttribute('aria-pressed',String(button.dataset.workFilter===workFilter));
   }
@@ -742,26 +829,106 @@ function renderMessages(){
   applyWorkFilters();
   if((cards.contains(focused)||unmatched.contains(focused))&&!focused.closest('[hidden]'))focused.focus({preventScroll:true});
 }
+let topologyFrame=0;
+function scheduleTopologyLinks(){
+  if(topologyFrame)return;
+  topologyFrame=requestAnimationFrame(()=>{topologyFrame=0;renderTopologyLinks();});
+}
+function highlightTopologyLinks(){
+  const members=el('current-members'),hub=members.querySelector('[data-side="hub"] .topology-node');
+  const hubHighlighted=hub?.matches(':hover,:focus-visible');
+  for(const link of el('topology-links').children){
+    const member=members.querySelector('[data-member-id="'+CSS.escape(link.dataset.memberId)+'"] .topology-node');
+    link.classList.toggle('is-highlighted',Boolean(hubHighlighted||member?.matches(':hover,:focus-visible')));
+  }
+}
+function renderTopologyLinks(){
+  const svg=el('topology-links'),canvas=el('topology-canvas');
+  svg.replaceChildren();
+  if(el('member-panel').hidden||el('detail').hidden||window.matchMedia('(max-width: 860px)').matches)return;
+  const bounds=canvas.getBoundingClientRect(),hub=el('current-members').querySelector('[data-side="hub"] .topology-node');
+  if(!hub||!bounds.width||!bounds.height)return;
+  svg.setAttribute('viewBox','0 0 '+bounds.width+' '+bounds.height);
+  const center=hub.getBoundingClientRect(),namespace='http://www.w3.org/2000/svg';
+  for(const row of el('current-members').querySelectorAll('.member-card:not([data-side="hub"])')){
+    const peer=row.querySelector('.topology-node').getBoundingClientRect(),left=row.dataset.side==='left';
+    const x1=(left?center.left:center.right)-bounds.left,y1=center.top+center.height/2-bounds.top;
+    const x2=(left?peer.right:peer.left)-bounds.left,y2=peer.top+peer.height/2-bounds.top,mid=(x1+x2)/2;
+    const group=document.createElementNS(namespace,'g'),path=document.createElementNS(namespace,'path');
+    group.classList.add('topology-connection');group.dataset.memberId=row.dataset.memberId;
+    path.setAttribute('d','M '+x1+' '+y1+' C '+mid+' '+y1+', '+mid+' '+y2+', '+x2+' '+y2);
+    group.append(path);
+    for(const [x,y] of [[x1,y1],[x2,y2]]){
+      const dot=document.createElementNS(namespace,'circle');dot.setAttribute('cx',String(x));dot.setAttribute('cy',String(y));dot.setAttribute('r','1.5');group.append(dot);
+    }
+    svg.append(group);
+  }
+  highlightTopologyLinks();
+}
+const topologyObserver=new ResizeObserver(scheduleTopologyLinks);
+topologyObserver.observe(el('topology-canvas'));
+topologyObserver.observe(el('current-members'));
+window.addEventListener('resize',scheduleTopologyLinks);
+function memberRoutines(member){
+  return current.routines.filter(rule=>{
+    if(rule.room.memberId===member.id)return true;
+    const flow=rule.workflow&&current.workflows.find(item=>item.id===rule.workflow.id&&item.revision===rule.workflow.revision);
+    return flow?.steps.some(step=>step.memberId===member.id);
+  });
+}
 function renderMembers(){
   const active=current.active;
-  const signature=JSON.stringify([current.id,current.members,current.control,active?.memberId,active?.revision,active?.workspace,current.status]);
+  // Directory metadata must describe the saved member revision, not a later edit.
+  const presentations=current.members.map(member=>state.assistants.find(role=>role.id===member.id&&role.revision===member.revision&&(role.workspace||state.workspace)===(member.workspace||current.workspace))||member);
+  const signature=JSON.stringify([current.id,current.title,current.members,current.control,active?.memberId,active?.revision,active?.workspace,current.status,presentations,current.routines,current.workflows]);
   if(signature===memberSignature)return;
   memberSignature=signature;
-  el('current-members').replaceChildren(...current.members.map(member=>{
+  el('topology-summary').textContent=current.members.slice(0,3).map(member=>member.name).join('、')+(current.members.length>3?' 等 ':' · ')+current.members.length+' 位助手';
+  const container=el('current-members'),focused=container.contains(document.activeElement)?document.activeElement.closest('.member-card')?.dataset.memberId:undefined;
+  const pair=current.members.length===2,leftCount=Math.ceil((current.members.length-1)/2),rightCount=current.members.length-1-leftCount,rows=leftCount*2;
+  container.dataset.memberCount=current.members.length;
+  container.style.gridTemplateRows='repeat('+rows+', minmax(0, 1fr))';
+  container.replaceChildren(...current.members.map((member,index)=>{
     const row=node('li',undefined,'member-card'),workspace=member.workspace||current.workspace;
-    const identity=node('div',undefined,'member-identity'),name=node('span',member.name,'member-name');
-    const meta=node('small',workspace===state.workspace?'当前项目':'跨项目 · '+displayMemberWorkspace(workspace),'muted');
-    meta.title=workspace;
-    name.append(meta);
-    identity.append(memberAvatar(member.name),name);
-    const actions=node('div',undefined,'member-actions'),button=node('button','派活给此成员');
-    if(active?.memberId===member.id&&active.revision===member.revision&&(active.workspace||current.workspace)===workspace){
-      const badge=node('span',labels[current.status],'team-badge');
-      badge.dataset.tone=workGroup(current.status);
-      actions.append(badge);
+    const hub=index===0,side=hub?'hub':pair?'right':index<=leftCount?'left':'right';
+    row.dataset.memberId=member.id;row.dataset.side=side;
+    row.style.gridColumn=pair?String(index+1):hub?'2':side==='left'?'1':'3';
+    const position=side==='left'?index-1:index-leftCount-1;
+    row.style.gridRow=hub||pair?'1 / span '+rows:String(1+position*2+(side==='right'?leftCount-rightCount:0))+' / span 2';
+    const presentation=presentations[index],copy=node('span',undefined,'topology-copy'),line=node('span',undefined,'topology-line');
+    const name=node('span',member.name,'member-name');name.title=member.name;line.append(name);
+    if(hub)line.append(node('span','协作中心','topology-hub'));
+    if(active?.memberId===member.id&&active.revision===member.revision&&(active.workspace||current.workspace)===workspace&&['running','waiting_user'].includes(current.status)){
+      const activity=node('span',current.status==='waiting_user'?'待处理':'执行中','member-activity');
+      if(current.status==='waiting_user')activity.dataset.tone='attention';
+      line.append(activity);
     }
+    if(workspace!==state.workspace){
+      const project=node('span','跨项目 · '+displayMemberWorkspace(workspace),'member-project');project.title=workspace;line.append(project);
+    }
+    const meta=node('span',undefined,'topology-meta'),model=member.model||presentation.model;
+    if(model)meta.append(providerBrandIcon(model.provider,true));
+    const modelName=node('span',model?model.modelId:'项目默认','member-model');
+    modelName.title=model?model.provider+'/'+model.modelId:'项目默认';meta.append(modelName);
+    const thinkingLabels={off:'关闭',minimal:'极低',low:'低',medium:'中',high:'高',xhigh:'最高'};
+    if(presentation.thinkingLevel!==undefined){
+      const thinking=node('span','· '+(thinkingLabels[presentation.thinkingLevel]||presentation.thinkingLevel),'member-thinking');thinking.title='思考强度：'+thinking.textContent.slice(2);meta.append(thinking);
+    }
+    const toolCount=presentation.toolCount??0,skillCount=presentation.skillCount??0;
+    if(toolCount+skillCount>0){
+      const capabilities=node('span','+'+(toolCount+skillCount),'member-capabilities');capabilities.title=toolCount+' 个工具 · '+skillCount+' 项技能';meta.append(capabilities);
+    }
+    const routines=memberRoutines(member);
+    if(routines.length){
+      const routine=node('span',undefined,'member-routine');routine.title='日程：'+routines.map(rule=>rule.objective).join('、');routine.setAttribute('role','img');routine.setAttribute('aria-label',routine.title);routine.append(teamIcon('team-repeat'));meta.append(routine);
+    }
+    copy.append(line,meta);
+    const button=node('button',undefined,'topology-node'),affordance=node('span','派活','topology-dispatch');affordance.setAttribute('aria-hidden','true');
     button.type='button';
+    button.setAttribute('aria-label','向 '+member.name+' 派活');
     button.disabled=current.control!=='active';
+    button.append(memberAvatar(member.name,presentation.appearance,index),copy,affordance);
+    for(const event of ['pointerenter','pointerleave','focus','blur'])button.addEventListener(event,highlightTopologyLinks);
     button.addEventListener('click',()=>{
       if(!leave())return;
       report('');
@@ -774,10 +941,11 @@ function renderMembers(){
       el('work-scope').closest('details').open=!el('scope-label').hidden;
       el('message').focus();
     });
-    actions.append(button);
-    row.append(identity,actions);
+    row.append(button);
     return row;
   }));
+  if(focused)container.querySelector('[data-member-id="'+CSS.escape(focused)+'"] .topology-node')?.focus({preventScroll:true});
+  scheduleTopologyLinks();
 }
 function renderTeam(reset=false){
   el('editor').hidden=el('intro').hidden=true;
@@ -794,6 +962,7 @@ function renderTeam(reset=false){
   renderDecisions();
   const decisionCount=decisionCards.length;
   el('pending-count').textContent=decisionCount;
+  el('pending-count').closest('li').hidden=decisionCount===0;
   el('team-questions').hidden=!decisionCount;
   el('pending-work-title').textContent=decisionCount+' 项需要你处理';
   el('pending-work-note').textContent='查看待处理工作';
@@ -830,11 +999,12 @@ async function refresh(){
   workspace.title=state.workspace;
   el('team-nav-project').textContent=workspace.textContent;
   el('team-nav-project').title=state.workspace;
-  el('create').disabled=el('refresh').disabled=false;
-  el('intro').hidden=Boolean(editing||selectedId);
   const missing = state.assistants.length < 2;
+  el('create').disabled=missing;
+  el('intro-create').disabled=el('setup-assistants').disabled=false;
+  el('intro').hidden=Boolean(editing||workflowEditing||selectedId);
   el('intro-title').textContent = missing ? '先准备两位助手' : state.teams.length ? '选择一个团队' : '还没有团队';
-  el('intro-note').textContent = missing ? '团队需要至少两位可选助手。先创建助手，再回来选择成员。' : '创建一个团队，让助手协作完成工作。';
+  el('intro-note').textContent = missing ? '团队需要至少两位助手。' : '创建一个团队，让助手协作完成工作。';
   el('setup-assistants').hidden = !missing;
   el('intro-create').hidden = missing;
   renderList();
@@ -880,8 +1050,8 @@ el('team-questions').addEventListener('click',()=>{
   const pending=el('work-tab').querySelector('#decisions:not([hidden]) :is(button,textarea), .work-card[data-work-group=attention]:not([hidden]) .card :is(button,textarea)');
   (pending||el('work-tab')).focus();
 });
-el('edit').addEventListener('click',()=>beginEdit());el('cancel-edit').addEventListener('click',()=>{editing=undefined;el('editor').hidden=true;if(current)renderTeam();else el('intro').hidden=false;});
-el('refresh').addEventListener('click',()=>void perform(async()=>{await refresh();report(editing||workflowEditing||routineEditing?'列表已刷新，你的修改已保留。':'已刷新团队状态。');}));
+el('edit').addEventListener('click',()=>beginEdit());el('cancel-edit').addEventListener('click',()=>{editing=undefined;el('editor').hidden=true;if(current)renderTeam();else el('intro').hidden=false;syncTeamLayout();});
+
 el('team-form').addEventListener('submit',event=>{event.preventDefault();void perform(async()=>{const members=Array.from(el('members').querySelectorAll('input:checked')).map(input=>{const [id,revision,workspace]=JSON.parse(input.value);return {id,revision,workspace};});if(members.length<2||members.length>8)throw new Error('请选择 2–8 位不同成员。');const body={title:el('title').value,members,...(editing.id?{revision:editing.revision}:{})},path=editing.id?'/teams/'+editing.id:'/teams',signature=JSON.stringify([path,body]);if(pending?.signature!==signature)pending={signature,id:crypto.randomUUID()};const saved=await request(path,editing.id?'PATCH':'POST',{...body,requestId:pending.id});editing=undefined;await refresh();await loadTeam(true,saved.id);report('团队已保存。');});});
 el('target').addEventListener('change',()=>{el('scope-confirm').checked=false;renderScope();});
 el('work-form').addEventListener('submit',event=>{event.preventDefault();void perform(async()=>{const value=el('target').value,isFlow=value.startsWith('workflow:'),flow=isFlow?current.workflows.find(item=>item.id===value.slice(9)):undefined;

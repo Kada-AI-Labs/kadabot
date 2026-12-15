@@ -38,7 +38,6 @@ export const workspaceIcons = String.raw`
   <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></symbol>
   <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></symbol>
   <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></symbol>
-  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 10a8 8 0 1 0 .3 4M20 4v6h-6"/></symbol>
   <symbol id="i-fit" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></symbol>
   <symbol id="i-more" viewBox="0 0 24 24" stroke="none" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></symbol>
   <symbol id="i-settings" viewBox="0 0 24 24"><path d="m9 3 1-1h4l1 3 3 1 3 3-1 3 1 3-3 3-3 1-1 3h-4l-1-3-3-1-3-3 1-3-1-3 3-3z"/><circle cx="12" cy="12" r="3"/></symbol>
@@ -202,13 +201,13 @@ export const workspaceShellStyle = String.raw`
   .workspace-toolbar { min-height: var(--workspace-header-height); background: var(--toolbar); border-bottom: 1px solid var(--line);
     -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3); }
   .workspace-toolbar-actions { display: flex; align-items: center; justify-self: end; gap: 4px; }
-  .workspace-toolbar h1 { font-size: 15px; line-height: 1.3; font-weight: 600; letter-spacing: -.015em; }
+  .workspace-toolbar h1 { font-size:var(--font-body); line-height:var(--line-body); font-weight: 600; letter-spacing: -.015em; }
   .workspace-sidebar { min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 12px clamp(11px, 1.2vw, 19px) 20px;
     background: var(--sidebar); border-right: 1px solid var(--line);
     -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3); }
   .sidebar-closed .workspace-sidebar { display: none; }
   .workspace-brand { display: flex; align-items: center; gap: 12px; min-height: var(--workspace-header-height);
-    padding-inline: 10px; font-size: 16px; font-weight: 650; letter-spacing: -.025em; }
+    padding-inline: 10px; font-size:var(--font-section);line-height:var(--line-section); font-weight: 650; letter-spacing: -.025em; }
   .workspace-brand .kada-brand-mark { width: 32px; height: 32px; flex: none; }
   .workspace-nav { display: grid; gap: 0; }
   .workspace-nav .nav-button, .workspace-threads .thread-button {
@@ -225,7 +224,7 @@ export const workspaceShellStyle = String.raw`
   :is(.workspace-nav, .workspace-threads) [aria-current] > svg { color: var(--brand-ink); }
   .workspace-nav small { margin-inline-start: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
   .workspace-project { display: flex; flex-direction: column; gap: 4px; min-height: 0; border-top: 1px solid var(--line); padding-top: 12px; }
-  .workspace-project-caption { margin: 2px 13px 4px; color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+  .workspace-project-caption { margin: 2px 13px 4px; color: var(--muted); font-size:var(--font-caption);line-height:var(--line-caption); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
   .workspace-project-name { display: flex; align-items: center; gap: 10px; min-width: 0; margin: 0; padding: 6px 13px;
     font-size: var(--workspace-font-size); font-weight: 500; }
   .workspace-project-name span, .thread-button span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -245,7 +244,7 @@ export const workspaceShellStyle = String.raw`
   dialog.workspace-inspector { padding: 0; border-color: var(--window-line); background: var(--inspector-bg); overflow: auto; }
   .workspace-inspector-bar { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px 10px 8px 16px;
     border-radius: inherit; border-bottom: 1px solid var(--line); background: var(--toolbar); }
-  .workspace-inspector-bar h2 { flex: 1; min-width: 0; margin: 0; font-size: 15px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+  .workspace-inspector-bar h2 { flex: 1; min-width: 0; margin: 0; font-size:var(--font-body); font-weight: 600; line-height:var(--line-body); overflow-wrap: anywhere; }
   .workspace-popover {
     inset: var(--popover-top, calc(max(var(--window-block-gutter), (100dvh - 860px) / 2) + 60px))
       max(calc(var(--window-gutter) + 12px), calc((100vw - 1460px) / 2 + 12px)) auto auto;
@@ -257,7 +256,7 @@ export const workspaceShellStyle = String.raw`
   .workspace-popover button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px;
     padding: 6px 9px; border: 0; border-radius: var(--control-radius); background: transparent; text-align: start; }
   @media (hover: hover) { .workspace-popover button:hover:not(:disabled) { background: var(--hover); } }
-  .workspace-popover h2 { margin: 3px 9px 6px; font-size: 13px; color: var(--muted); font-weight: 600; }
+  .workspace-popover h2 { margin: 3px 9px 6px; font-size:var(--font-control);line-height:var(--line-control); color: var(--muted); font-weight: 600; }
   @supports (top: anchor(bottom)) {
     .workspace-toolbar [popovertarget] { anchor-name: --workspace-menu; }
     .workspace-popover { position-anchor: --workspace-menu; top: calc(anchor(bottom) + 4px); right: anchor(right); }

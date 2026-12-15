@@ -2,77 +2,77 @@
 // (GPL-3.0) is a visual/UX reference only. No reference source copied.
 // File previews reuse Kada's verified artifact identity and existing quicklook.
 export const feedViewStyle = String.raw`
-  #notices.inbox { min-width: 0; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 0; background: var(--inspector-bg); scrollbar-gutter: stable; }
-  #notices #inbox-content { box-sizing: border-box; width: 100%; max-width: var(--content-max-width); margin-inline: auto; padding: 24px 32px 48px; display: block; }
-  #notices .feed-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
-  #notices .feed-heading h2 { margin: 0; font-size: 22px; line-height: 1.3; font-weight: 650; letter-spacing: -.02em; }
-  #notices .feed-subtitle { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.55; }
-  #notices .feed-settings-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none; min-height: 34px; padding: 6px 12px; border: 1px solid var(--control-line); border-radius: var(--control-radius); background: var(--surface); color: var(--ink); font-size: 13px; font-weight: 500; box-shadow: var(--card-shadow); }
-  #notices .feed-settings-button svg { width: 15px; height: 15px; color: var(--muted); }
+  #notices.inbox { min-width:0; min-height:0; overflow-y:auto; overflow-x:hidden; padding:0; background:var(--surface); scrollbar-gutter:stable; }
+  #notices #inbox-content { box-sizing:border-box; width:100%; min-height:100%; max-width:var(--settings-content-width); margin-inline:auto; padding:var(--settings-content-top) var(--settings-content-inline) var(--settings-content-bottom); display:flex; flex-direction:column; gap:0; }
+  #notices .feed-heading { display:flex; flex:none; align-items:baseline; justify-content:space-between; gap:16px; margin-bottom:var(--space-group); }
+  #notices .feed-subtitle { flex:1; min-width:0; }
+  #notices .feed-stream { display:flex; flex:1; flex-direction:column; min-width:0; }
+  #notices .feed-stream > .feed-empty { flex:1; box-shadow:none; border-radius:var(--panel-radius); }
+  #notices .feed-heading h2 { margin: 0; font-size:var(--font-title); line-height:var(--line-title); font-weight: 650; letter-spacing: -.02em; }
+  #notices .feed-subtitle { margin: 0; color: var(--muted); font-size:var(--font-control); line-height:var(--line-control); }
+  #notices .feed-settings-button { display:inline-block; flex:none; min-height:var(--settings-control-height); padding:7px 12px; border:1px solid var(--control-line); border-radius:var(--control-radius); background:var(--surface); color:var(--ink); font-size:var(--font-control);line-height:var(--line-control); font-weight:500; box-shadow:none; }
+  #notices .feed-settings-button svg { display:inline-block; width:15px; height:15px; margin-inline-end:6px; vertical-align:-3px; color:var(--muted); }
   #notices .feed-discuss svg { width: 15px; height: 15px; }
   #notices .feed-day + .feed-day { margin-top: 24px; }
-  #notices .feed-day-title { margin: 0 0 10px 4px; color: var(--muted); font-size: 12px; line-height: 1.6; font-weight: 600; letter-spacing: .02em; }
-  #notices .feed-post { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 14px; padding: 18px 20px; min-width: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: var(--card-shadow); }
-  #notices .feed-post + .feed-post { margin-top: 12px; }
-  #notices .feed-post-emoji { display: grid; place-items: center; width: 36px; height: 36px; margin-top: 1px; border-radius: 10px; background: var(--panel); font-size: 18px; }
+  #notices .feed-day-title { margin: 0 0 10px 4px; color: var(--muted); font-size:var(--font-caption); line-height:var(--line-caption); font-weight: 600; letter-spacing: .02em; }
+  #notices .feed-post { display:grid; grid-template-columns:36px minmax(0,1fr); gap:14px; padding:18px 0; min-width:0; border:0; border-bottom:1px solid var(--line); border-radius:0; background:var(--surface); box-shadow:none; }
+  #notices .feed-post + .feed-post { margin-top:0; }
+  #notices .feed-post-emoji { display: grid; place-items: center; width: 36px; height: 36px; margin-top: 1px; border-radius: 10px; background: var(--panel); color: var(--muted); }
+  #notices .feed-post-emoji svg { width:19px; height:19px; }
   #notices .feed-post-content { min-width: 0; }
   #notices .feed-post-head { display: grid; grid-template-columns: minmax(0, 1fr) auto 32px; align-items: center; gap: 8px; min-width: 0; }
-  #notices .feed-post-head h4 { margin: 0; color: var(--ink); font-size: 15px; font-weight: 600; line-height: 1.55; overflow-wrap: anywhere; }
-  #notices .feed-post-time { color: var(--muted); font-size: 11px; line-height: 1.6; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  #notices .feed-post-summary { margin-top: 5px; color: var(--ink); font-size: 14px; line-height: 1.7; white-space: pre-line; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
-  #notices .feed-source { display: inline-block; box-sizing: border-box; max-width: 100%; min-height: 40px; margin-top: 5px; padding-block: 8px; color: var(--brand-ink); font-size: 13px; line-height: 1.7; text-decoration: none; text-underline-offset: 3px; overflow-wrap: anywhere; }
+  #notices .feed-post-head h4 { margin: 0; color: var(--ink); font-size:var(--font-body); font-weight: 600; line-height:var(--line-body); overflow-wrap: anywhere; }
+  #notices .feed-post-time { color: var(--muted); font-size:var(--font-caption); line-height:var(--line-caption); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  #notices .feed-post-summary { margin-top: 5px; color: var(--ink); font-size:var(--font-body); line-height:var(--line-body); white-space: pre-line; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  #notices .feed-source { display: inline-block; box-sizing: border-box; max-width: 100%; min-height: 40px; margin-top: 5px; padding-block: 8px; color: var(--brand-ink); font-size:var(--font-control); line-height:var(--line-control); text-decoration: none; text-underline-offset: 3px; overflow-wrap: anywhere; }
   #notices .feed-artifact { display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: 100%; min-height: 76px; margin-top: 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: color-mix(in srgb, var(--surface) 80%, var(--panel)); color: var(--ink); text-align: start; }
   #notices .feed-artifact > svg { width: 25px; height: 25px; color: var(--brand-ink); }
   #notices .feed-artifact-copy { display: grid; gap: 4px; min-width: 0; }
-  #notices .feed-artifact-name { font-size: 13px; font-weight: 550; overflow-wrap: anywhere; }
-  #notices .feed-artifact small { color: var(--muted); font-size: 12px; line-height: 1.5; }
+  #notices .feed-artifact-name { font-size:var(--font-control);line-height:var(--line-control); font-weight: 550; overflow-wrap: anywhere; }
+  #notices .feed-artifact small { color: var(--muted); font-size:var(--font-caption); line-height:var(--line-caption); }
   #notices .feed-post-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-  #notices :is(.feed-like, .feed-discuss, .feed-more) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 6px 10px; border-radius: 9px; background: transparent; color: var(--muted); font-size: 12px; line-height: 1.5; }
-  #notices .feed-like { min-width: 40px; font-size: 21px; padding: 2px 9px; }
+  #notices :is(.feed-like, .feed-discuss, .feed-more) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 6px 10px; border-radius: 9px; background: transparent; color: var(--muted); font-size:var(--font-caption); line-height:var(--line-caption); }
+  #notices .feed-like { min-width:40px; font-size:var(--font-control);line-height:var(--line-control); padding:7px 10px; }
   #notices .feed-like[aria-pressed=true] { color: var(--brand-ink); background: var(--brand-soft); }
   #notices .feed-discuss { color: var(--brand-ink); }
   #notices .feed-menu { position: relative; }
-  #notices .feed-more { width: 32px; min-height: 32px; padding: 0; font-size: 16px; line-height: 1; letter-spacing: 0; }
+  #notices .feed-more { width:36px; min-height:36px; padding:0; }
   #notices .feed-menu-options { position: absolute; inset: 40px 0 auto auto; z-index: 8; box-sizing: border-box; width: min(184px, calc(100vw - 86px)); padding: 5px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--dialog-shadow); }
-  #notices .feed-menu-options button { display: block; width: 100%; min-height: 40px; padding: 8px 10px; border-radius: 7px; color: var(--ink); font-size: 12px; text-align: start; }
-  #notices .feed-notice { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; color: var(--muted); font-size: 12px; line-height: 1.7; overflow-wrap: anywhere; }
-  #notices .feed-empty { display: grid; align-content: center; justify-items: center; text-align: center; min-height: 320px; gap: 10px; padding: 48px 28px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: var(--card-shadow); }
-  #notices .feed-empty-emoji { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); font-size: 22px; }
-  #notices .feed-empty h3 { margin: 4px 0 0; font-size: 16px; font-weight: 600; }
-  #notices .feed-empty p { max-width: 420px; color: var(--muted); font-size: 13px; line-height: 1.65; }
+  #notices .feed-menu-options button { display: block; width: 100%; min-height: 40px; padding: 8px 10px; border-radius: 7px; color: var(--ink); font-size:var(--font-caption);line-height:var(--line-caption); text-align: start; }
+  #notices .feed-notice { display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:12px 14px; margin-bottom:var(--space-section); border:1px solid var(--line); border-radius:var(--control-radius); background:var(--error-bg); color:var(--error); font-size:var(--font-control);line-height:var(--line-control); overflow-wrap:anywhere; }
   #notices .feed-empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
-  :is(#notices, .feed-settings-modal) .feed-button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; box-sizing: border-box; min-height: 42px; padding: 9px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font-size: 13px; font-weight: 500; line-height: 1.5; }
-  :is(#notices, .feed-settings-modal) .feed-button-primary { border-color: transparent; background: var(--brand); color: var(--primary-fg, white); }
-  :is(#notices, .feed-settings-modal) button:disabled { cursor: default; opacity: .6; }
+  :is(#notices, .feed-settings-modal) .feed-button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; box-sizing: border-box; min-height: 42px; padding: 9px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font-size:var(--font-control); font-weight: 500; line-height:var(--line-control); }
+  :is(#notices, .feed-settings-modal) .feed-button-primary { border-color:var(--primary); background:var(--primary); color:var(--primary-fg,white); }
+  :is(#notices, .feed-settings-modal) button:disabled { cursor:default; opacity:1; }
   :is(#notices, .feed-settings-modal) :is(button, a, input, textarea):focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
-  .feed-loading { display: flex; align-items: center; gap: 10px; padding-block: 24px; color: var(--muted); font-size: 14px; }
+  .feed-loading { display: flex; align-items: center; gap: 10px; padding-block: 24px; color: var(--muted); font-size:var(--font-body);line-height:var(--line-body); }
   .feed-loading::before, .feed-button[aria-busy=true]::before { content: ''; flex: none; width: 13px; height: 13px; border: 1.5px solid currentColor; border-inline-end-color: transparent; border-radius: 50%; animation: feed-spin .8s linear infinite; }
   @keyframes feed-spin { to { transform: rotate(360deg); } }
   dialog.feed-settings-modal { box-sizing: border-box; width: min(460px, calc(100vw - 28px)); padding: 26px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); background: color-mix(in srgb, var(--surface) 94%, transparent); color: var(--ink); box-shadow: var(--dialog-shadow); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); overflow-y: auto; }
   .feed-settings-modal::backdrop { background: color-mix(in srgb, var(--ink) 18%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
   .feed-settings-modal .dialog-bar { margin-bottom: 16px; }
-  .feed-settings-modal .dialog-bar h2 { font-size: 19px; font-weight: 600; }
-  .feed-settings-modal .feed-settings-close { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--muted); font-size: 24px; }
+  .feed-settings-modal .dialog-bar h2 { font-size:var(--font-section);line-height:var(--line-section); font-weight: 600; }
+  .feed-settings-modal .feed-settings-close { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--muted); font-size:var(--font-title);line-height:var(--line-title); }
   .feed-settings-modal fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
-  .feed-settings-modal label { margin-top: 18px; margin-bottom: 8px; font-size: 13px; font-weight: 550; }
+  .feed-settings-modal label { margin-top: 18px; margin-bottom: 8px; font-size:var(--font-control);line-height:var(--line-control); font-weight: 550; }
   .feed-settings-modal label.feed-settings-switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin: 0; cursor: pointer; }
   .feed-settings-modal #feed-settings-enabled { appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 46px; height: 28px; min-height: 0; margin: 0; padding: 0; border: 1px solid var(--control-line); border-radius: 99px; background: var(--panel); cursor: pointer; transition: background .16s ease; }
   .feed-settings-modal #feed-settings-enabled::before { content: ''; position: absolute; inset: 3px auto auto 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--surface); box-shadow: 0 1px 3px color-mix(in srgb, var(--ink) 24%, transparent); transition: transform .16s ease; }
   .feed-settings-modal #feed-settings-enabled:checked { background: var(--brand); border-color: var(--brand); }
   .feed-settings-modal #feed-settings-enabled:checked::before { transform: translateX(18px); background: white; }
-  .feed-settings-modal :is(input[type=time], textarea) { box-sizing: border-box; width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--control-line); border-radius: 10px; background: var(--panel); color: var(--ink); font: inherit; font-size: 14px; }
-  .feed-settings-modal textarea { display: block; min-height: 130px; resize: vertical; line-height: 1.7; }
+  .feed-settings-modal :is(input[type=time], textarea) { box-sizing: border-box; width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--control-line); border-radius: 10px; background: var(--panel); color: var(--ink); font: inherit; font-size:var(--font-body); }
+  .feed-settings-modal textarea { display: block; min-height: 130px; resize: vertical; line-height:var(--line-body); }
   .feed-settings-modal textarea::placeholder { color: var(--muted); }
-  .feed-settings-zone { margin-top: 6px; color: var(--muted); font-size: 11px; line-height: 1.6; overflow-wrap: anywhere; }
+  .feed-settings-zone { margin-top: 6px; color: var(--muted); font-size:var(--font-caption); line-height:var(--line-caption); overflow-wrap: anywhere; }
   .feed-settings-actions { display: grid; gap: 9px; margin-top: 22px; }
-  .feed-settings-link { display: block; min-height: 44px; margin: 8px auto 0; padding: 8px 12px; border-radius: 8px; color: var(--muted); font-size: 12px; }
-  .feed-settings-status { margin-top: 12px; color: var(--muted); font-size: 12px; line-height: 1.7; overflow-wrap: anywhere; }
+  .feed-settings-link { display: block; min-height: 44px; margin: 8px auto 0; padding: 8px 12px; border-radius: 8px; color: var(--muted); font-size:var(--font-caption);line-height:var(--line-caption); }
+  .feed-settings-status { margin-top: 12px; color: var(--muted); font-size:var(--font-caption); line-height:var(--line-caption); overflow-wrap: anywhere; }
   .feed-settings-status[data-error=true] { color: var(--error); }
   @media (hover: hover) {
     #notices :is(.feed-settings-button, .feed-artifact, .feed-like, .feed-discuss, .feed-more):hover:not(:disabled),
     #notices .feed-menu-options button:hover, .feed-settings-modal :is(.feed-settings-close, .feed-settings-link):hover { background: var(--hover); }
     :is(#notices, .feed-settings-modal) .feed-button:hover:not(:disabled) { background: var(--hover); }
-    :is(#notices, .feed-settings-modal) .feed-button-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--brand) 88%, var(--ink)); }
+    :is(#notices, .feed-settings-modal) .feed-button-primary:hover:not(:disabled) { background:var(--primary-hover); border-color:var(--primary-hover); }
     #notices .feed-source:hover { text-decoration: underline; }
   }
   @media (prefers-color-scheme: dark) {
@@ -80,9 +80,9 @@ export const feedViewStyle = String.raw`
     .feed-settings-modal input[type=time] { color-scheme: dark; }
   }
   @media (max-width: 680px) {
-    #notices #inbox-content { padding: 24px 18px 40px; }
+    #notices #inbox-content { padding:16px 16px 24px; }
     #notices .feed-heading { margin-bottom: 24px; }
-    #notices .feed-heading h2 { font-size: 28px; }
+    #notices .feed-heading h2 { font-size:var(--font-display);line-height:var(--line-display); }
     #notices .feed-post { gap: 10px; padding-block: 18px; }
     #notices .feed-post-head { grid-template-columns: minmax(0, 1fr) 44px; gap: 2px 6px; }
     #notices .feed-post-time { grid-column: 1; grid-row: 2; }
@@ -95,7 +95,7 @@ export const feedViewStyle = String.raw`
     #notices .feed-empty { padding: 24px 20px; }
     #notices .feed-empty-actions { display: grid; width: 100%; }
     dialog.feed-settings-modal { padding: 20px; }
-    .feed-settings-modal :is(input[type=time], textarea) { font-size: 16px; }
+    .feed-settings-modal :is(input[type=time], textarea) { font-size:var(--font-section);line-height:var(--line-section); }
     .feed-settings-modal .feed-settings-close { width: 44px; height: 44px; }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -201,19 +201,21 @@ export const feedViewScript = String.raw`
     function renderFeedPost(post) {
       const card = element('article', '', 'feed-post'), copy = element('div', '', 'feed-post-content');
       card.dataset.feedId = post.id;
-      const emoji = element('span', post.emoji || ({ brief: '📰', routine: '⏰', delivery: '📊', digest: '✨' })[post.kind] || '🤖', 'feed-post-emoji');
+      const emoji = element('span', '', 'feed-post-emoji');
       emoji.setAttribute('aria-hidden', 'true');
+      emoji.append(icon({ brief: 'file', routine: 'calendar', delivery: 'verified', digest: 'file' }[post.kind] || 'chat'));
       const head = element('div', '', 'feed-post-head'), time = element('time', formatFeedTime(post.createdAt), 'feed-post-time');
       time.dateTime = new Date(post.createdAt).toISOString();
       time.title = new Date(post.createdAt).toLocaleString('zh-CN');
       const menu = element('div', '', 'feed-menu'), options = element('div', '', 'feed-menu-options');
       options.hidden = true; options.id = 'feed-menu-' + post.day + '-' + post.index;
       options.setAttribute('role', 'menu'); options.setAttribute('aria-label', '动态操作');
-      const more = button('⋯', () => {
+      const more = button('', () => {
         if (openFeedMenu?.control === more) { closeFeedMenu(true); return; }
         closeFeedMenu(); options.hidden = false; more.setAttribute('aria-expanded', 'true');
         openFeedMenu = { control: more, panel: options }; options.querySelector('button:not(:disabled)')?.focus();
       }, 'feed-more');
+      more.append(icon('more'));
       more.dataset.feedKey = post.id + ':more';
       more.setAttribute('aria-label', '更多操作'); more.setAttribute('aria-haspopup', 'menu');
       more.setAttribute('aria-expanded', 'false'); more.setAttribute('aria-controls', options.id);
@@ -236,7 +238,7 @@ export const feedViewScript = String.raw`
       menu.append(more, options); head.append(element('h4', post.title), time, menu);
       copy.append(head, element('p', post.summary, 'feed-post-summary'));
       if (/^https?:\/\//i.test(post.sourceUrl || '')) {
-        const link = element('a', post.sourceLabel || '阅读来源 ↗', 'feed-source');
+        const link = element('a', post.sourceLabel || '阅读来源', 'feed-source');
         link.href = post.sourceUrl; link.target = '_blank'; link.rel = 'noopener noreferrer'; copy.append(link);
       }
       if (post.artifact) {
@@ -247,12 +249,12 @@ export const feedViewScript = String.raw`
         artifact.append(icon('file'), fileCopy); copy.append(artifact);
       }
       const actions = element('footer', '', 'feed-post-actions');
-      const like = button(post.liked ? '♥' : '♡', () => void likeFeedPost(post), 'feed-like');
+      const like = button(post.liked ? '已喜欢' : '喜欢', () => void likeFeedPost(post), 'feed-like');
       like.dataset.feedKey = post.id + ':like'; like.disabled = feedLikes.has(post.id) || !token;
       like.setAttribute('aria-label', post.liked ? '取消喜欢' : '喜欢这条动态'); like.setAttribute('aria-pressed', String(post.liked));
       const discuss = button('', () => void discussFeedPost(post), 'feed-discuss');
       discuss.dataset.feedKey = post.id + ':discuss'; discuss.disabled = feedDiscussionBusy || sending || uploading;
-      discuss.append(post.actionLabel === '立即开始' ? element('span', '✨') : icon('chat'), element('span', post.actionLabel || '讨论'));
+      discuss.append(post.actionLabel === '立即开始' ? icon('queue-edit') : icon('chat'), element('span', post.actionLabel || '讨论'));
       actions.append(like, discuss); copy.append(actions); card.append(emoji, copy); return card;
     }
     function feedSettingsStatus(message = '', failed = false) {
@@ -339,21 +341,21 @@ export const feedViewScript = String.raw`
       if (!feedPosts.length && (feedBusy || feedGenerating)) {
         const loading = element('p', feedGenerating ? '正在准备今日动态…' : '正在读取动态…', 'feed-loading');
         loading.setAttribute('role', 'status'); list.append(loading);
-      } else if (!feedPosts.length) {
+      } else if (!feedPosts.length && !feedError) {
         const empty = element('div', '', 'feed-empty'), controls = element('div', '', 'feed-empty-actions');
         const generate = button('立即生成今日动态', () => void generateFeed(), 'feed-button feed-button-primary');
         generate.dataset.feedKey = 'empty:generate'; generate.disabled = !token;
         const setup = button('设置关注偏好', () => void openFeedSettings(), 'feed-button'); setup.dataset.feedKey = 'empty:settings';
         controls.append(generate, setup);
-        empty.append(element('span', '☀️', 'feed-empty-emoji'), element('h3', '给好消息留一点空间'),
+        const emptyIcon = element('span', '', 'feed-empty-icon'); emptyIcon.append(icon('file'));
+        empty.append(emptyIcon, element('h3', '给好消息留一点空间'),
           element('p', '定时任务完成的结果、每日简报和交付文件，会自动来到这里。告诉 Kada 你关心什么，让下一次打开时多一点收获。'), controls);
         list.append(empty);
       }
       const nodes = [heading];
       if (feedError) {
         const notice = element('div', '', 'feed-notice'); notice.setAttribute('role', 'status');
-        const retry = button('重新加载', () => void refreshFeed(), 'feed-discuss'); retry.dataset.feedKey = 'retry';
-        retry.disabled = feedBusy || feedGenerating; notice.append(element('span', feedError), retry); nodes.push(notice);
+        notice.append(element('span', feedError)); nodes.push(notice);
       }
       nodes.push(list); content.replaceChildren(...nodes);
       byId('notices').setAttribute('aria-busy', String(feedBusy || feedGenerating));

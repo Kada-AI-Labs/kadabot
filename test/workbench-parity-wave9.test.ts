@@ -143,7 +143,7 @@ test('memory, skills, channels pages and voice guardrails work through scoped wo
     const minted = await (await post('/workbench/links/' + linkName, {}, wbToken)).json() as { url: string };
     const parsed = new URL(minted.url);
     assert.equal(parsed.pathname, expectedPath);
-    const htmlRes = await fetch(origin + expectedPath);
+    const htmlRes = await fetch(origin + expectedPath + '?legacy=1');
     assert.equal(htmlRes.status, 200);
     assert.match(htmlRes.headers.get('content-security-policy') ?? '', /script-src 'nonce-/);
     const subSession = await (await post(expectedPath + '/session', { ticket: parsed.hash.slice(1) })).json() as { token: string };

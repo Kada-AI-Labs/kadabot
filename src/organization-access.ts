@@ -8,6 +8,7 @@ import type { TemplateLibrary } from './template-library.js';
 import type { SavedPages } from './saved-pages.js';
 import { organizationDocument } from './organization-page.js';
 import { Workspace } from './workspace.js';
+import { tryServeSpaShell } from './web-spa.js';
 
 export function createOrganizationAccess(organizations: Organizations, runtime: LocalRuntime, devices: RemoteDevices,
   templates: TemplateLibrary, pages: SavedPages, origin: string, readBody: (request: IncomingMessage) => Promise<Record<string, unknown>>) {
@@ -24,6 +25,7 @@ export function createOrganizationAccess(organizations: Organizations, runtime: 
     };
     if (req.headers.host !== host || req.headers.origin && req.headers.origin !== origin ||
       !['GET', 'HEAD'].includes(req.method ?? '') && req.headers.origin !== origin) return send(403, { error: 'Use the original local organization manager.' });
+    if (await tryServeSpaShell(req, res, url)) return true;
     if (url.pathname === prefix && req.method === 'GET') {
       const nonce = randomBytes(18).toString('base64url');
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer',

@@ -1,11 +1,12 @@
 // rakazo @ e64d732 (Apache-2.0): apps/web/src/components/billing/SpendingLimitSettings.tsx
 // and settings/SettingsRows.tsx informed the spend summary, amount control and grouped rules.
 // OpenMausBot @ 3aec210 (Apache-2.0): src/components/UsageSection.tsx and
-// SettingsPrimitives.tsx informed the usage metrics and grouped card adapted to Kada's budget API.
+// SettingsPrimitives.tsx informed the usage metrics and grouped rows adapted to Kada's budget API.
 import { kadaWebTheme } from './web-theme.js';
 import { workspaceSettingsScript, workspaceSettingsStyle } from './workspace-settings.js';
 import { workspaceFeedbackScript, workspaceFeedbackStyle } from './workspace-feedback.js';
 import { settingsProductRailMarkup } from './workbench-product-shell.js';
+import { settingsFormGroup, settingsPageHeader, settingsSwitchRow } from './settings-components.js';
 
 export const budgetSummaryScript = String.raw`
 function budgetSummary(state) {
@@ -47,9 +48,11 @@ function syncBudgetForm() {
     preset.setAttribute('aria-pressed', String(selected));
   }
   save.disabled = busy || !dirty;
+  save.hidden = !dirty && !busy;
+  el('save').hidden = !dirty && !busy;
   footerStatus.classList.remove('error');
   footerStatus.classList.toggle('budget-dirty', dirty);
-  footerStatus.textContent = dirty ? '有未保存修改' : '当前配置已生效';
+  footerStatus.textContent = dirty ? '有未保存修改' : '';
 }
 autoPause.addEventListener('change', () => {
   limit.required = autoPause.checked;
@@ -127,6 +130,8 @@ el('form').addEventListener('submit', async event => {
     el('budget-fields').disabled = false;
     workspaceButtonBusy(save, false);
     save.disabled = !guard.dirty();
+    save.hidden = !guard.dirty();
+    el('save').hidden = !guard.dirty() && !footerStatus.textContent;
   }
 });
 (async () => {
@@ -144,161 +149,130 @@ export const dailyBudgetPage = `<!doctype html><html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>每日预算 · Kada</title>
 <style>${kadaWebTheme}${workspaceSettingsStyle}${workspaceFeedbackStyle}
   .settings-shell .settings-window { min-width: 0; background: var(--inspector-bg); }
-  .budget-content .settings-page-head { margin-bottom: 16px; }
-  .budget-content .settings-subtitle { margin-top: 3px; font-size: 12.5px; }
-  #budget-content { display: grid; gap: 16px; }
-  .budget-content .c1-surface { border-radius: 12px; }
-  .budget-overview { font-variant-numeric: tabular-nums; }
-  .budget-overview-top { display: grid; gap: 12px; padding: 16px 18px 14px; }
-  .budget-overview-head { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
-  .budget-overview-label { color: var(--muted); font-size: 12px; }
-  .budget-amount { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; margin-top: 2px; overflow-wrap: anywhere; }
-  #budget-used { font-size: 26px; line-height: 1.15; font-weight: 680; letter-spacing: -.02em; }
-  #budget-limit { color: var(--muted); font-size: 15px; font-weight: 500; }
+  .budget-content .settings-subtitle { margin-top: var(--settings-space-1); font-size: var(--settings-font-control);line-height:var(--line-control); }
+  .budget-overview { display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;min-width:0;margin:0;border-block:1px solid var(--line);font-variant-numeric:tabular-nums; }
+  .budget-metric { min-width:0;padding:18px;border-inline-end:1px solid var(--line); }
+  .budget-metric:first-child { padding-inline-start:0; }
+  .budget-metric:last-child { border-inline-end:0;padding-inline-end:0; }
+  .budget-metric dt { color:var(--muted);font-size:var(--settings-font-caption);line-height:var(--settings-line-caption); }
+  .budget-metric dd { margin:4px 0 0;font-size:var(--font-glyph);line-height:var(--line-title);font-weight:650;letter-spacing:-.02em;overflow-wrap:anywhere; }
+  .budget-amount { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--settings-space-1); margin-top: var(--settings-space-1); overflow-wrap: anywhere; }
+  #budget-used { font-size:var(--font-display); line-height:var(--line-display); font-weight:650;letter-spacing:-.02em; }
+  #budget-limit { color:var(--muted);font-size:var(--settings-font-control);line-height:var(--line-control);font-weight:450;letter-spacing:normal; }
+  #budget-reset { padding-top:4px;font-size:var(--settings-font-body);line-height:var(--settings-line-body);font-weight:560;letter-spacing:normal; }
   .budget-amount-separator { color: var(--muted); }
   #budget-indicator {
-    display: inline-flex; align-items: center; gap: 6px; min-height: 24px; padding: 2px 10px;
-    border: 1px solid var(--line); border-radius: 999px; background: var(--panel);
-    color: var(--muted); font-size: 11.5px; font-weight: 550;
+    display:inline-flex;align-items:center;gap:6px;min-height:24px;padding:0;
+    border:0;border-radius:0;background:transparent;
+    color: var(--muted); font-size: var(--settings-font-caption);line-height:var(--line-caption); font-weight: 550;
   }
-  #budget-indicator[data-state=ready] { border-color: color-mix(in srgb, var(--mint-ink) 20%, transparent); background: var(--mint-bg); color: var(--mint-ink); }
-  #budget-indicator[data-state=warn] { border-color: color-mix(in srgb, var(--amber-ink) 26%, transparent); background: var(--amber-bg); color: var(--amber-ink); }
-  #budget-indicator[data-state=error] { border-color: color-mix(in srgb, var(--error) 22%, transparent); background: var(--error-bg); color: var(--error); }
+  #budget-indicator[data-state=ready] { color:var(--ink); }
+  #budget-indicator[data-state=warn] { color:var(--amber-ink); }
+  #budget-indicator[data-state=error] { color:var(--error); }
+  #budget-indicator:has(#budget-state:empty) { display:none; }
   #budget-progress {
     --budget-progress-color: var(--brand);
-    appearance: none; display: block; width: 100%; height: 7px; border: 0; border-radius: 999px;
+    appearance:none;display:block;width:100%;height:4px;margin-top:-14px;border:0;border-radius:2px;
     overflow: hidden; background: var(--panel); accent-color: var(--budget-progress-color);
   }
-  #budget-progress::-webkit-progress-bar { background: var(--panel); border-radius: 999px; }
-  #budget-progress::-webkit-progress-value { background: var(--budget-progress-color); border-radius: 999px; }
-  #budget-progress::-moz-progress-bar { background: var(--budget-progress-color); border-radius: 999px; }
+  #budget-progress::-webkit-progress-bar { background: var(--panel); border-radius: var(--settings-radius-pill); }
+  #budget-progress::-webkit-progress-value { background: var(--budget-progress-color); border-radius: var(--settings-radius-pill); }
+  #budget-progress::-moz-progress-bar { background: var(--budget-progress-color); border-radius: var(--settings-radius-pill); }
   #budget-progress[data-state=warn] { --budget-progress-color: var(--amber-ink); }
   #budget-progress[data-state=error] { --budget-progress-color: var(--error); }
-  .budget-metrics {
-    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0;
-    border-top: 1px solid var(--line); background: var(--inspector-bg);
-  }
-  .budget-metrics > div { padding: 11px 18px; }
-  .budget-metrics > div + div { border-inline-start: 1px solid var(--line); }
-  .budget-metrics dt { color: var(--muted); font-size: 11.5px; }
-  .budget-metrics dd { margin: 2px 0 0; font-size: 13.5px; font-weight: 600; overflow-wrap: anywhere; }
-  .budget-group-title { margin: 0 0 7px 2px; color: var(--muted); font-size: 12.5px; font-weight: 600; }
   #budget-fields { min-width: 0; margin: 0; padding: 0; border: 0; }
-  #budget-fields .c1-row { min-height: 56px; padding-block: 12px; }
-  .budget-control { display: grid; gap: 6px; width: min(50%, 210px); min-width: 0; }
+  .budget-control { display:flex;align-items:center;justify-content:flex-end;gap:var(--settings-space-2);width:min(50%,210px);min-width:0; }
+  .budget-control.budget-limit-controls { width:auto;max-width:65%;flex-wrap:wrap; }
   .budget-control input { width: 100%; }
   .budget-limit-control {
-    display: flex; align-items: stretch; border: 1px solid var(--control-line);
-    border-radius: var(--control-radius); background: var(--surface);
+    display:flex;align-items:stretch;width:108px;min-width:0;border:1px solid transparent;
+    border-radius:var(--settings-radius-control);background:var(--panel);
   }
-  .budget-limit-control:focus-within { outline: 2px solid var(--focus); outline-offset: 1px; }
+  .budget-limit-control:focus-within { border-color:var(--brand);background:var(--surface); }
   .budget-currency {
-    display: grid; place-items: center; padding-inline: 9px; border-inline-end: 1px solid var(--line);
-    border-radius: var(--control-radius) 0 0 var(--control-radius); background: var(--inspector-bg);
-    color: var(--muted); font-size: 12px; font-weight: 550;
+    display:grid;place-items:center;padding-inline:var(--settings-space-2);
+    border-radius:var(--settings-radius-control) 0 0 var(--settings-radius-control);background:transparent;
+    color: var(--muted); font-size: var(--settings-font-caption);line-height:var(--line-caption); font-weight: 550;
   }
-  .budget-control #limit { min-width: 0; padding-inline: 10px; border: 0; background: transparent; outline: none; }
-  #budget-presets { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; }
+  .budget-control #limit { min-width: 0; padding-inline: var(--settings-space-2); border: 0; background: transparent; outline: none; }
+  #budget-presets { display:inline-flex;justify-content:flex-end;gap:0;padding:2px;border-radius:var(--settings-radius-control);background:var(--panel); }
   #budget-presets button {
-    min-height: 23px; padding: 0 8px; border: 1px solid var(--line); border-radius: 999px;
-    background: var(--surface); color: var(--muted); font-size: 11.5px;
+    min-height:28px;padding:4px 10px;border:0;border-radius:5px;box-shadow:none;
+    background:transparent;color:var(--muted);font-size:var(--settings-font-caption);line-height:var(--line-caption);
   }
-  #budget-presets button:hover:not(:disabled) { background: var(--panel); }
-  #budget-presets button[aria-pressed=true] { border-color: var(--brand-border); background: var(--brand-soft); color: var(--brand-ink); font-weight: 600; }
-  #save { margin: 0; padding: 11px 16px; border-top: 1px solid var(--line); background: var(--inspector-bg); }
-  #budget-save { flex: none; min-height: 31px; padding: 4px 14px; }
+  #budget-presets button:hover:not(:disabled):not([aria-pressed=true]) { background:var(--hover); }
+  #budget-presets button[aria-pressed=true] { background:var(--surface);color:var(--ink);font-weight:600; }
+  #save { margin: 0; padding: 0; border: 0; background: transparent; }
+  #budget-save { flex:none;min-height:var(--settings-control-height);padding:var(--settings-space-1) 13px; }
   #budget-save.workspace-action-busy { min-width: 100px; }
-  .budget-content #status:not(:empty) { margin: 0; padding: 0; border: 0; background: transparent; font-size: 12px; }
+  .budget-content #status:not(:empty) { margin: 0; padding: 0; border: 0; background: transparent; font-size: var(--settings-font-caption);line-height:var(--line-caption); }
   .budget-content #status.budget-dirty { color: var(--amber-ink); font-weight: 550; }
   .budget-content #status.error { color: var(--error); }
-  #budget-pricing { margin: 0 2px; color: var(--muted); font-size: 12px; }
+  #budget-pricing { margin:0;padding-inline:0;color:var(--muted);font-size:var(--settings-font-caption);line-height:var(--line-caption); }
   @media (max-width: 680px) {
-    #budget-presets button, #budget-save { min-height: 44px; }
+    #budget-presets button, #budget-save { min-height: var(--settings-control-height); }
     #budget-presets button { min-width: 44px; }
   }
   @media (max-width: 600px) {
-    .budget-metrics { grid-template-columns: minmax(0, 1fr); }
-    .budget-metrics > div + div { border-inline-start: 0; border-top: 1px solid var(--line); }
-    #budget-fields .c1-row:has(.budget-control) { flex-direction: column; align-items: stretch; gap: 8px; }
-    .budget-control { width: 100%; }
+    .budget-overview { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .budget-metric { padding:14px 12px; }
+    .budget-metric:nth-child(2) { border-inline-end:0;padding-inline-end:0; }
+    .budget-metric:nth-child(3) { padding-inline-start:0; }
+    .budget-metric:nth-child(n+3) { border-top:1px solid var(--line); }
+    #budget-fields .c1-row:has(.budget-control) { flex-direction: column; align-items: stretch; gap: var(--settings-space-2); }
+    .budget-control,.budget-control.budget-limit-controls { width:100%;max-width:100%;justify-content:flex-start; }
     #budget-presets { justify-content: flex-start; }
   }
 </style></head><body class="kada-controls light-workspace workspace-settings product-ui settings-shell settings-management">${settingsProductRailMarkup({ panel: 'dailyBudget' })}<main class="settings-window">
 <header class="kada-titlebar"><a id="budget-back" class="settings-back" href="/workbench?view=settings">← 返回设置</a><h1>每日预算</h1></header>
 <div class="settings-content budget-content">
-  <header class="settings-page-head">
-    <div>
-      <h2>每日预算</h2>
-      <p class="settings-subtitle">设置本机每日模型费用上限，超限时自动暂停新的模型工作并保留现有任务。</p>
-    </div>
-  </header>
+  ${settingsPageHeader({ title:'每日预算', subtitle:'设置每日模型花费上限，达到上限时暂停新的模型工作。', actions:'<div id="budget-indicator"><span id="budget-dot" class="c1-dot" aria-hidden="true"></span><span id="budget-state" role="status"></span></div>' })}
   <p id="budget-load-error" class="error" role="alert" hidden></p>
-  <div id="budget-content" hidden>
-    <section class="c1-surface budget-overview" aria-label="今日支出概览">
-      <div class="budget-overview-top">
-        <div class="budget-overview-head">
-          <div>
-            <div class="budget-overview-label">今日已支出 · USD</div>
-            <div class="budget-amount">
-              <span id="budget-used"></span><span class="budget-amount-separator" aria-hidden="true">/</span><span id="budget-limit"></span>
-            </div>
-          </div>
-          <div id="budget-indicator"><span id="budget-dot" class="c1-dot" aria-hidden="true"></span><span id="budget-state" role="status"></span></div>
-        </div>
-        <progress id="budget-progress" max="1" value="0" aria-label="每日预算使用进度" hidden></progress>
-      </div>
-      <dl class="budget-metrics">
-        <div><dt>今日剩余</dt><dd id="budget-remaining"></dd></div>
-        <div><dt>今日 Token</dt><dd id="budget-tokens"></dd></div>
-        <div><dt>下次重置</dt><dd id="budget-reset"></dd></div>
-      </dl>
-    </section>
+  <div id="budget-content" class="settings-form-stack" hidden>
+    <dl class="budget-overview">
+      <div class="budget-metric"><dt>今日已支出 · USD</dt><dd class="budget-amount"><span id="budget-used"></span><span class="budget-amount-separator" aria-hidden="true">/</span><span id="budget-limit"></span></dd></div>
+      <div class="budget-metric"><dt>今日剩余</dt><dd id="budget-remaining"></dd></div>
+      <div class="budget-metric"><dt>Token 用量</dt><dd id="budget-tokens"></dd></div>
+      <div class="budget-metric"><dt>下次重置</dt><dd id="budget-reset"></dd></div>
+    </dl>
+    <progress id="budget-progress" max="1" value="0" aria-label="每日预算使用进度" hidden></progress>
 
-    <section aria-labelledby="budget-rules-title">
-      <h3 id="budget-rules-title" class="budget-group-title">预算规则</h3>
-      <form id="form" class="c1-surface">
-        <fieldset id="budget-fields" aria-labelledby="budget-rules-title">
-          <div class="c1-row">
-            <div class="c1-row-copy">
-              <label for="budget-auto-pause">达到上限时暂停</label>
-              <small id="budget-pause-help">暂停新的模型工作，保留原有任务与聊天记录</small>
-            </div>
-            <input id="budget-auto-pause" type="checkbox" role="switch" aria-describedby="budget-pause-help">
-          </div>
-          <div class="c1-row">
+    <form id="form">
+      ${settingsFormGroup({ title: '预算规则', titleId: 'budget-rules-title', body: `<fieldset id="budget-fields" aria-labelledby="budget-rules-title">
+          ${settingsSwitchRow({ id: 'budget-auto-pause', label: '达到上限时暂停', description: '暂停新的模型工作，保留原有任务与聊天记录', descriptionId: 'budget-pause-help' })}
+          <div class="settings-form-row c1-row">
             <div class="c1-row-copy">
               <label for="limit">每日上限</label>
               <small id="budget-limit-help">按自然日累计估算金额，留空表示不设上限</small>
             </div>
-            <div class="budget-control">
-              <div class="budget-limit-control">
-                <span id="budget-currency" class="budget-currency">USD</span>
-                <input id="limit" type="number" min="0.000001" step="any" placeholder="不限" aria-describedby="budget-currency budget-limit-help">
-              </div>
+            <div class="budget-control budget-limit-controls">
               <div id="budget-presets" role="group" aria-label="快捷金额">
                 <button type="button" data-amount="2" aria-pressed="false">$2</button>
                 <button type="button" data-amount="5" aria-pressed="false">$5</button>
                 <button type="button" data-amount="10" aria-pressed="false">$10</button>
                 <button type="button" data-amount="20" aria-pressed="false">$20</button>
               </div>
+              <div class="budget-limit-control">
+                <span id="budget-currency" class="budget-currency">USD</span>
+                <input id="limit" type="number" min="0.000001" step="any" placeholder="不限" aria-describedby="budget-currency budget-limit-help">
+              </div>
             </div>
           </div>
-          <div class="c1-row">
+          <div class="settings-form-row c1-row">
             <div class="c1-row-copy">
               <label for="zone">重置时区</label>
               <small>每天当地 00:00 自动重置今日支出</small>
             </div>
             <div class="budget-control"><input id="zone" placeholder="Asia/Shanghai" required></div>
           </div>
-        </fieldset>
-        <div id="save" class="c1-footer">
+        </fieldset>`, footer: `<div id="save" class="c1-footer settings-footer" hidden>
           <p id="status" role="status"></p>
-          <button id="budget-save" class="primary" type="submit" disabled>保存</button>
-        </div>
-      </form>
-    </section>
-
+          <button id="budget-save" class="primary" type="submit" hidden disabled>保存</button>
+        </div>` })}
+    </form>
     <p id="budget-pricing"></p>
+
+
   </div>
 </div></main>
 <script nonce="__BUDGET_NONCE__">${workspaceSettingsScript}${workspaceFeedbackScript}${dailyBudgetScript}</script></body></html>`;

@@ -26,6 +26,12 @@ test('the workbench imports selected files only into its authenticated project a
   const session = await fetch(origin + '/workbench/session', { method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ ticket: new URL(link.url).hash.slice(1) }) });
   const { token } = await session.json();
+  const unauthorized = await fetch(origin + '/workbench/threads');
+  assert.equal(unauthorized.status, 401);
+  assert.equal(unauthorized.headers.get('X-Kada-Workbench-Session'), 'required');
+  const foreignOrigin = await fetch(origin + '/workbench/threads', { headers: { origin: 'https://elsewhere.invalid' } });
+  assert.equal(foreignOrigin.status, 403);
+  assert.equal(foreignOrigin.headers.get('X-Kada-Workbench-Session'), null);
   const get = (path: string) => fetch(origin + path, { headers: { authorization: 'Bearer ' + token } });
   const post = (path: string, value: unknown) => fetch(origin + path, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token }, body: JSON.stringify(value) });
   const uploadId = randomUUID(), bytes = '供应商,价格\n晨星,120';

@@ -231,8 +231,10 @@ export class Assistants {
   }
   async get(id: string): Promise<Assistant> { return publicAssistant(this.find(await this.load(), id)); }
   async directory(includeMemory=false) {
-    return (await this.load()).filter(item=>!item.archived).map(({id,revision,project,name,description,tools,memoryScope})=>
-      ({id,revision,workspace:project,name,description:description.slice(0,300),toolCount:tools.length,...(includeMemory&&tools.some(tool=>tool==='user_memory_search'||tool==='user_remember')?{memory:{scope:memoryScope??'shared',tools:tools.filter(tool=>tool==='user_memory_search'||tool==='user_remember')}}:{})}));
+    return (await this.load()).filter(item=>!item.archived).map(({id,revision,project,name,description,tools,memoryScope,model,thinkingLevel,skills,appearance})=>
+      ({id,revision,workspace:project,name,description:description.slice(0,300),toolCount:tools.length,
+        ...(includeMemory?{model:model?{...model}:null,skillCount:skills?.length??0,...(thinkingLevel===undefined?{}:{thinkingLevel}),...(appearance===undefined?{}:{appearance:structuredClone(appearance)})}:{}),
+        ...(includeMemory&&tools.some(tool=>tool==='user_memory_search'||tool==='user_remember')?{memory:{scope:memoryScope??'shared',tools:tools.filter(tool=>tool==='user_memory_search'||tool==='user_remember')}}:{})}));
   }
   async create(input: unknown, request?: AssistantMutation): Promise<Assistant> {
     const { value, settings, fingerprint } = createInput(input, request);

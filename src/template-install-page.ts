@@ -7,119 +7,107 @@
 import { kadaWebTheme } from './web-theme.js';
 import { settingsSidebarScript, workspaceSettingsStyle } from './workspace-settings.js';
 import { settingsProductRailMarkup } from './workbench-product-shell.js';
+import { brandIcons } from './brand-icons.js';
 import { assistantAppearanceUi,assistantAppearanceCss } from './assistant-appearance-ui.js';
 import { workspaceIcon, workspaceIcons } from './workspace-shell.js';
+import { masterDetailSurface, settingsEmptyCard, settingsPageHeader } from './settings-components.js';
 
 export function templateInstallDocument(owner: boolean, nonce: string) {
   const title = owner ? '模板与方法' : '共享模板';
-  const kpiLabels = owner ? ['待批准安装请求', '已安装模板', '其他电脑目录'] : ['共享模板', '我的安装请求', '已安装'];
   return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>模板安装 · Kada</title><style>${assistantAppearanceCss}</style>
 <style>${kadaWebTheme}${workspaceSettingsStyle}
-.workspace-settings .settings-window { min-width: 0; background: var(--inspector-bg, #f7f8fa); }
-.settings-management .kada-titlebar .template-crumb { color: var(--muted, #556274); font-size: 12.5px; font-weight: 500; }
-.settings-management .kada-titlebar .template-separator { color: color-mix(in srgb, var(--muted, #556274) 55%, transparent); }
+.workspace-settings .settings-window { min-width: 0; background: var(--inspector-bg); }
+.settings-management .kada-titlebar .template-crumb { color: var(--muted); font-size: var(--settings-font-control);line-height:var(--line-control); font-weight: 500; }
+.settings-management .kada-titlebar .template-separator { color: color-mix(in srgb, var(--muted) 55%, transparent); }
 .settings-management .kada-titlebar #project { max-width: min(240px, 45vw); }
-.template-settings { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 14px; font-size: 13.5px; }
-.template-page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
-.template-page-head p { margin: 3px 0 0; color: var(--muted, #556274); font-size: 12.5px; }
-.template-settings :is(#reload, #detail button) { padding: 4px 11px; min-height: 31px; font-size: 12.5px; }
-#reload { flex: none; }
-.template-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.template-kpi { padding: 11px 14px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface, #fff); box-shadow: var(--card-shadow); }
-.template-kpi span { display: block; color: var(--muted, #556274); font-size: 11.5px; }
-.template-kpi strong { display: block; margin-top: 2px; font-size: 18px; line-height: 1.25; font-weight: 650; }
-.template-settings #notice:not(:empty) { margin: 0; padding: 9px 13px; border-color: var(--brand-border); border-radius: 9px; background: var(--brand-soft); color: var(--brand-ink); font-size: 12px; }
-.template-settings #notice.error { border-color: color-mix(in srgb, var(--error, #b42318) 22%, transparent); background: var(--error-bg, #feecec); color: var(--error, #b42318); }
-.template-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--inspector-bg, #f7f8fa); }
-.template-toolbar .c1-search-bar { flex: 1 1 180px; min-width: 0; max-width: 260px; min-height: 29px; padding: 0 9px; border: 1px solid var(--control-line); border-radius: 8px; background: var(--surface, #fff); }
-.template-toolbar .c1-search-bar input { font-size: 12px; }
-.template-filters { display: flex; flex-wrap: wrap; gap: 5px; }
-.workspace-settings .template-filters button { min-height: 27px; padding: 2px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface, #fff); color: var(--muted, #556274); font-size: 12px; }
-.workspace-settings .template-filters button:hover { background: var(--panel, #f3f5f8); color: var(--ink, #17202e); }
+.template-settings {     font-size: var(--settings-font-body);line-height:var(--line-body); }
+.template-settings #detail button { padding: var(--settings-space-1) var(--settings-space-3); min-height: var(--settings-control-height); font-size: var(--settings-font-control);line-height:var(--line-control); }
+.template-settings #notice:not(:empty) { margin: 0; padding: var(--settings-space-2) var(--settings-space-3); border-color: var(--brand-border); border-radius: var(--settings-radius-control); background: var(--brand-soft); color: var(--brand-ink); font-size: var(--settings-font-caption);line-height:var(--line-caption); }
+.template-settings #notice.error { border-color: color-mix(in srgb, var(--error) 22%, transparent); background: var(--error-bg); color: var(--error); }
+.template-filters { display: flex; flex-wrap: wrap; gap: var(--settings-space-1); }
+.workspace-settings .template-filters button { min-height: var(--settings-control-height); padding: var(--settings-space-1) var(--settings-space-2); border: 1px solid var(--line); border-radius:var(--settings-radius-control); background: var(--surface); color: var(--muted); font-size: var(--settings-font-caption);line-height:var(--line-caption); }
+.workspace-settings .template-filters button:hover { background: var(--panel); color: var(--ink); }
 .workspace-settings .template-filters button[aria-pressed=true] { border-color: var(--brand-border); background: var(--brand-soft); color: var(--brand-ink); font-weight: 550; }
-.template-layout { display: grid; grid-template-columns: minmax(165px, min(32%, 238px)) minmax(0, 1fr); min-height: 410px; }
-#catalog { min-width: 0; border-inline-end: 1px solid var(--line); background: var(--inspector-bg, #f7f8fa); }
-.template-group { padding: 10px 0 4px; }
+#catalog { min-width: 0; }
+.template-group { padding: var(--settings-space-2) 0 var(--settings-space-1); }
 .template-group:not([hidden]) ~ .template-group { border-top: 1px solid var(--line); }
-.template-group h2 { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 0; padding: 0 14px 6px; color: var(--muted, #556274); font-size: 11.5px; font-weight: 600; }
-.workspace-settings #catalog .template-choice { width: 100%; align-items: flex-start; justify-content: flex-start; min-height: 0; padding: 9px 12px; gap: 9px; border: 0; border-inline-start: 2px solid transparent; border-radius: 0; background: transparent; text-align: start; }
+.template-group h2 { display: flex; align-items: center; justify-content: space-between; gap: var(--settings-space-1); margin: 0; padding: 0 var(--settings-space-3) var(--settings-space-1); color: var(--muted); font-size: var(--settings-font-caption);line-height:var(--line-caption); font-weight: 600; }
+.workspace-settings #catalog .template-choice { width: 100%; align-items: flex-start; justify-content: flex-start; min-height: var(--settings-control-height); padding: var(--settings-space-2) var(--settings-space-3); gap: var(--settings-space-2); border: 0; border-inline-start: 2px solid transparent; border-radius: 0; background: transparent; text-align: start; }
 .workspace-settings #catalog .template-choice:hover { background: var(--hover); }
-.workspace-settings #catalog .template-choice[aria-current=true] { border-inline-start-color: var(--brand, #7040bf); background: var(--brand-soft); }
+.workspace-settings #catalog .template-choice[aria-current=true] { border-inline-start-color: var(--brand); background: var(--brand-soft); }
 #catalog .template-choice:focus-visible, #detail .template-disclosure > summary:focus-visible { outline-offset: -2px; }
-.template-choice .c1-dot { margin-top: 6px; }
+.template-choice .c1-dot { margin-top: var(--settings-space-1); }
 .template-choice[aria-current=true] strong { color: var(--brand-ink); }
 .template-choice .c1-row-copy :is(strong, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.template-choice .c1-row-copy strong { font-size: 13px; }
-.template-choice .c1-row-copy small { margin: 0; font-size: 11.5px; }
-.template-version, .template-badge { display: inline-flex; align-items: center; max-width: 100%; min-height: 19px; padding: 0 7px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted, #556274); font-size: 11px; font-weight: 550; }
-.template-version { display: inline-block; background: var(--surface, #fff); overflow-wrap: anywhere; }
+.template-choice .c1-row-copy strong { font-size: var(--settings-font-control);line-height:var(--line-control); }
+.template-choice .c1-row-copy small { margin: 0; font-size: var(--settings-font-caption);line-height:var(--line-caption); }
+.template-version, .template-badge { display: inline-flex; align-items: center; max-width: 100%; min-height: 19px; padding: 0 var(--settings-space-2); border: 1px solid var(--line); border-radius: var(--settings-radius-pill); color: var(--muted); font-size: var(--settings-font-caption);line-height:var(--line-caption); font-weight: 550; }
+.template-version { display: inline-block; background: var(--surface); overflow-wrap: anywhere; }
 .template-choice .template-version { flex: none; max-width: 35%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.template-badge { background: var(--panel, #f3f5f8); }
-.template-badge.warn, .template-recovery { border-color: color-mix(in srgb, var(--amber-ink) 28%, transparent); background: var(--amber-bg, #fef7e6); color: var(--amber-ink, #9a4d09); }
-.template-badge.mint { border-color: color-mix(in srgb, var(--mint-ink) 22%, transparent); background: var(--mint-bg, #e7f8ef); color: var(--mint-ink, #0f764b); }
+.template-badge { background: var(--panel); }
+.template-badge.warn, .template-recovery { border-color: color-mix(in srgb, var(--amber-ink) 28%, transparent); background: var(--amber-bg); color: var(--amber-ink); }
+.template-badge.mint { border-color: color-mix(in srgb, var(--mint-ink) 22%, transparent); background: var(--mint-bg); color: var(--mint-ink); }
 .template-badge.accent { border-color: var(--brand-border); background: var(--brand-soft); color: var(--brand-ink); }
-.template-badge.danger { border-color: color-mix(in srgb, var(--error) 22%, transparent); background: var(--error-bg, #feecec); color: var(--error, #b42318); }
-#template-empty { min-height: 0; padding: 20px 14px; font-size: 12px; }
-#detail { display: flex; flex-direction: column; min-width: 0; padding: 16px 18px 18px; gap: 13px; overflow-wrap: anywhere; container-type: inline-size; }
+.template-badge.danger { border-color: color-mix(in srgb, var(--error) 22%, transparent); background: var(--error-bg); color: var(--error); }
+#detail { display: flex; flex-direction: column; min-width: 0; padding: var(--settings-space-4) var(--settings-space-4) var(--settings-space-4); gap: var(--settings-space-3); overflow-wrap: anywhere; container-type: inline-size; }
 #detail > .settings-empty { flex: 1; }
-#detail :is(.lead-tile, .settings-empty-icon) svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.detail-head { display: flex; align-items: flex-start; gap: 11px; flex-wrap: wrap; }
-.lead-tile { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border: 1px solid var(--line); border-radius: 9px; background: var(--panel, #f3f5f8); color: var(--muted, #556274); }
+.settings-content .settings-split > .template-detail-pane { padding: 0; }
+#detail :is(.lead-tile, .settings-empty-icon) svg { width: var(--settings-glyph-size); height: var(--settings-glyph-size); fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.detail-head { display: flex; align-items: flex-start; gap: var(--settings-space-3); flex-wrap: wrap; }
+.lead-tile { display: grid; place-items: center;   flex: none; border: 1px solid var(--line);   color: var(--muted); }
 .detail-title-wrap { flex: 1 1 140px; min-width: 0; }
-.detail-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
-.detail-title-row h2 { margin: 0; font-size: 15.5px; font-weight: 650; }
-#detail .detail-sub { margin: 2px 0 0; color: var(--muted, #556274); font-size: 12px; }
+.detail-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--settings-space-2); }
+.detail-title-row h2 { margin: 0; font-size: var(--settings-font-section);line-height:var(--line-section); font-weight: 650; }
+#detail .detail-sub { margin: var(--settings-space-1) 0 0; color: var(--muted); font-size: var(--settings-font-caption);line-height:var(--line-caption); }
 .detail-head > button { margin-inline-start: auto; }
-#detail .danger-ghost { min-height: 27px; border-color: transparent; background: transparent; color: var(--error, #b42318); }
-#detail .danger-ghost:hover:not(:disabled) { background: var(--error-bg, #feecec); }
-.chip-row { display: flex; flex-wrap: wrap; gap: 5px; }
-.chip { padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--inspector-bg, #f7f8fa); color: var(--muted, #556274); font-size: 11.5px; }
+#detail .danger-ghost { min-height: 27px; border-color: transparent; background: transparent; color: var(--error); }
+#detail .danger-ghost:hover:not(:disabled) { background: var(--error-bg); }
+.chip-row { display: flex; flex-wrap: wrap; gap: var(--settings-space-1); }
+.chip { padding: var(--settings-space-1) var(--settings-space-2); border: 1px solid var(--line); border-radius: var(--settings-radius-control); background: var(--inspector-bg); color: var(--muted); font-size: var(--settings-font-caption);line-height:var(--line-caption); }
 #detail :is(form, fieldset, label) { min-width: 0; }
-#detail :is(form, .template-fields, .version-changes, .template-options) { display: grid; gap: 10px; }
+#detail :is(form, .template-fields, .version-changes, .template-options) { display: grid; gap: var(--settings-space-2); }
 #detail :is(.version-changes, .remote-preview, .component-notice, .template-fields):empty { display: none; }
 #detail .template-fields { margin: 0; padding: 0; border: 0; background: transparent; }
-#detail :is(.card-box, .template-recovery, .template-disclosure) { border: 1px solid var(--line); border-radius: 10px; }
-#detail .card-box { display: grid; gap: 9px; margin: 0; padding: 10px 13px 12px; background: var(--inspector-bg, #f7f8fa); }
-#detail .card-box > legend { max-width: 100%; padding: 0 6px; background: var(--surface, #fff); font-size: 12.5px; font-weight: 600; }
+#detail :is(.card-box, .template-disclosure) { border: 0; border-top: 1px solid var(--line); border-radius: 0; }
+#detail .card-box { display: grid; gap: var(--settings-space-2); margin: 0; padding: var(--settings-space-3) 0; background: transparent; }
+#detail .card-box > legend { max-width: 100%; padding: 0 var(--settings-space-1); background: transparent; font-size: var(--settings-font-control);line-height:var(--line-control); font-weight: 600; }
 #detail :is(p, h3, h4) { margin: 0; }
-#detail :is(h3, h4) { font-size: 13px; }
-#detail .muted { color: var(--muted, #556274); }
-.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
-#detail .field { display: grid; align-content: start; gap: 3px; font-size: 11.5px; font-weight: 550; color: var(--muted, #556274); }
-#detail .field :is(input, select, textarea) { width: 100%; min-width: 0; min-height: 30px; padding: 4px 8px; border: 1px solid var(--control-line); border-radius: 7px; background-color: var(--surface, #fff); color: var(--ink, #17202e); font-size: 12.5px; }
-#detail .field select { padding-right: 28px; }
+#detail :is(h3, h4) { font-size: var(--settings-font-control);line-height:var(--line-control); }
+#detail .muted { color: var(--muted); }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--settings-space-2); }
+#detail .field { display: grid; align-content: start; gap: var(--settings-space-1); font-size: var(--settings-font-caption);line-height:var(--line-caption); font-weight: 550; color: var(--muted); }
+#detail .field :is(input,select,textarea) { width:100%;min-width:0;min-height:var(--settings-control-height);padding:var(--settings-space-1) var(--settings-space-2);color:var(--ink);font-size:var(--settings-font-control);line-height:var(--line-control); }
+#detail .field select { padding-right: var(--settings-space-6); }
 #detail .field textarea { min-height: 8rem; resize: vertical; }
-#detail .check { justify-content: space-between; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface, #fff); font-size: 12px; cursor: pointer; }
+#detail .check { justify-content: space-between; min-height: var(--settings-control-height); padding: var(--settings-space-2) 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; font-size: var(--settings-font-caption);line-height:var(--line-caption); cursor: pointer; }
 #detail .check input[type=checkbox]:disabled { opacity: .45; cursor: not-allowed; }
 #detail .check:has(input:disabled) { cursor: not-allowed; }
-#detail .template-disclosure { padding: 0; background: var(--inspector-bg, #f7f8fa); }
-#detail .template-disclosure > summary { display: flex; align-items: center; gap: 8px; min-height: 0; margin: 0; padding: 9px 12px; border-radius: 9px; background: var(--surface, #fff); font-size: 12.5px; font-weight: 550; list-style: none; }
+#detail .template-disclosure { padding: 0; background: transparent; }
+#detail .template-disclosure > summary { display: flex; align-items: center; gap: var(--settings-space-2); min-height: var(--settings-control-height); margin: 0; padding: var(--settings-space-2) 0; border-radius: 0; background: transparent; font-size: var(--settings-font-control);line-height:var(--line-control); font-weight: 550; list-style: none; }
 .template-disclosure > summary::-webkit-details-marker { display: none; }
-.template-disclosure > summary::before { content: ''; flex: none; width: 6px; height: 6px; border: solid var(--muted, #556274); border-width: 0 1px 1px 0; transform: rotate(-45deg); }
-#detail .template-disclosure[open] > summary { border-bottom: 1px solid var(--line); border-radius: 9px 9px 0 0; }
+.template-disclosure > summary::before { content: ''; flex: none; width: 6px; height: 6px; border: solid var(--muted); border-width: 0 1px 1px 0; transform: rotate(-45deg); }
+#detail .template-disclosure[open] > summary { border-bottom: 1px solid var(--line); }
 .template-disclosure[open] > summary::before { transform: rotate(45deg); }
-#detail .template-disclosure > summary:hover { background: var(--panel, #f3f5f8); }
-.template-disclosure-body { display: grid; gap: 8px; padding: 8px 12px 11px; }
-#detail pre { min-width: 0; margin: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface, #fff); color: var(--ink, #17202e); white-space: pre-wrap; overflow-wrap: anywhere; font: 11.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-#detail .template-recovery { display: grid; gap: 8px; padding: 11px 13px; border-color: color-mix(in srgb, var(--amber-ink) 28%, transparent); }
-#detail .action-foot { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 7px; padding-top: 10px; border-top: 1px solid var(--line); }
-#detail .foot-note { flex: 1 1 190px; color: var(--muted, #556274); font-size: 11.5px; }
+#detail .template-disclosure > summary:hover { background: var(--panel); }
+.template-disclosure-body { display: grid; gap: var(--settings-space-2); padding: var(--settings-space-2) 0 var(--settings-space-3); }
+#detail pre { min-width:0;margin:0;padding:var(--settings-space-2);border:0;border-radius:var(--settings-radius-control);background:var(--panel);color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;font:var(--font-caption)/var(--line-caption) var(--mono-font); }
+#detail .template-recovery { display: grid; gap: var(--settings-space-2); padding: var(--settings-space-3); border: 0; border-radius: var(--settings-radius-control); }
+#detail .action-foot { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: var(--settings-space-2); padding-top: var(--settings-space-2); border-top: 1px solid var(--line); }
+#detail .foot-note { flex: 1 1 190px; color: var(--muted); font-size: var(--settings-font-caption);line-height:var(--line-caption); }
 #detail .action-foot button { max-width: 100%; white-space: normal; }
 @container (max-width: 360px) {
   .form-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 760px) {
-  .template-layout { grid-template-columns: minmax(0, 1fr); }
   #catalog { border-inline-end: 0; border-bottom: 1px solid var(--line); max-height: 260px; overflow: auto; }
 }
 @media (max-width: 680px) {
-  .template-settings :is(#reload, #detail button), #detail .template-disclosure > summary, .workspace-settings .template-filters button { min-height: 44px; }
-  #detail .field :is(input, select, textarea), .template-toolbar .c1-search-bar input { font-size: 16px; }
+  .template-settings #detail button, #detail .template-disclosure > summary, .workspace-settings .template-filters button { min-height: var(--settings-control-height); }
+  #detail .field :is(input, select, textarea), .template-toolbar .c1-search-bar input { font-size: var(--settings-font-section);line-height:var(--line-section); }
   #detail .field :is(input, select, textarea), .template-toolbar .c1-search-bar { min-height: 44px; }
-  .template-kpi { padding-inline: 9px; }
 }
 </style></head>
-<body class="kada-desktop kada-controls light-workspace workspace-settings settings-management ${owner ? 'product-ui settings-shell' : ''}">${owner ? settingsProductRailMarkup({ panel: 'templates' }) : workspaceIcons}
+<body class="kada-desktop kada-controls light-workspace workspace-settings settings-management ${owner ? 'product-ui settings-shell' : ''}">${owner ? settingsProductRailMarkup({ panel: 'templates' }) : brandIcons + workspaceIcons}
 <main class="kada-window settings-window">
   <header class="kada-titlebar">
     <a class="settings-back" href="${owner ? '/workbench?view=settings' : '/remote'}">← ${owner ? '返回设置' : '返回会话'}</a>
@@ -127,25 +115,16 @@ export function templateInstallDocument(owner: boolean, nonce: string) {
     <p id="project" class="muted"></p>
   </header>
   <div class="settings-content template-settings">
-    <header class="template-page-head">
-      <div><h1 class="settings-page-title">${title}</h1><p>${owner ? '审批安装请求、管理模板版本，或从其他电脑导入模板包。' : '浏览宿主共享的模板，选择要申请安装的内容。'}</p></div>
-      <button id="reload" type="button">刷新</button>
-    </header>
-    <div class="template-kpis">
-      ${kpiLabels.map(label => `<div class="template-kpi"><span>${label}</span><strong data-template-kpi>—</strong></div>`).join('')}
-    </div>
+    ${settingsPageHeader({ title, level: 'h1', subtitle: owner ? '管理模板、安装请求与版本。' : '浏览共享模板，选择要安装的内容。' })}
+    <div hidden><span data-template-kpi></span><span data-template-kpi></span><span data-template-kpi></span></div>
     <p id="notice" role="status" aria-live="polite"></p>
-    <div class="c1-surface">
-      <div class="template-toolbar">
+    ${masterDetailSurface({ id: 'template-master-detail', empty: true, listLabel: '模板目录', splitClassName: 'template-layout', detailClassName: 'template-detail-pane', list: `
+      <div class="template-toolbar settings-list-tools">
         <label class="c1-search-bar">${workspaceIcon('search')}<input id="template-search" type="search" placeholder="搜索模板、请求${owner ? '或电脑' : ''}…" aria-label="搜索模板与安装请求${owner ? '及其他电脑' : ''}"></label>
         <div class="template-filters" role="group" aria-label="筛选模板状态"><button type="button" data-filter="" aria-pressed="true">全部</button></div>
         <select id="template-filter" aria-label="筛选模板状态" hidden><option value="">全部状态</option></select>
       </div>
-      <div class="template-layout">
-        <nav id="catalog" aria-label="模板与安装请求"><div id="template-empty" class="settings-empty" role="status" hidden></div></nav>
-        <section id="detail" aria-label="模板详情"><div class="settings-empty"><span class="settings-empty-icon">${workspaceIcon('file')}</span><strong>选择模板或安装请求</strong></div></section>
-      </div>
-    </div>
+        <nav id="catalog" aria-label="模板与安装请求"><div id="template-empty" class="settings-empty settings-empty-card" role="status" hidden></div></nav>`, detail: `<section id="detail" aria-label="模板详情">${settingsEmptyCard({ icon: workspaceIcon('snapshot'), title: '选择模板或安装请求', description: '查看内容与安装状态。' })}</section>`, emptyState: settingsEmptyCard({ icon: workspaceIcon('snapshot'), title: owner ? '还没有模板' : '还没有共享模板', description: owner ? '收到的安装请求与已安装模板会显示在这里。' : '共享的模板会显示在这里。' }) })}
   </div>
 </main>
 <template id="template-icon-request">${workspaceIcon('new')}</template>
@@ -191,7 +170,7 @@ function filterCatalog(){
   }
   const empty=byId('template-empty');
   empty.hidden=count>0;
-  empty.textContent=query||filter?'没有匹配的模板':'暂无模板或安装请求';
+  empty.replaceChildren(...settingsEmptyState(query||filter?'没有匹配的模板':'暂无模板或安装请求','模板和安装请求会显示在这里。').children);
 }
 function field(parent,label,tag){
   const wrap=el('label',label,parent);
@@ -232,11 +211,11 @@ function block(parent,className){
   return item;
 }
 function detailHeader(parent,{icon='package',title,label,tone='',release,subtitle}){
-  const header=block(parent,'detail-head'),tile=block(header,'lead-tile');
-  tile.append(byId('template-icon-'+icon).content.cloneNode(true));
+  const header=block(parent,'detail-head');
+  header.append(brandIcon(title + ' ' + (subtitle || '')));
   const copy=block(header,'detail-title-wrap'),heading=block(copy,'detail-title-row');
   el('h2',title,heading);
-  if(label)el('span',label,heading).className='template-badge '+tone;
+  if(label)el('span',label,heading).className='template-badge settings-badge '+tone;
   if(release)el('span',release,heading).className='template-version';
   if(subtitle)el('p',subtitle,copy).className='detail-sub';
   return header;
@@ -247,7 +226,7 @@ function actionBar(parent,note){
   return actions;
 }
 function draft(key){const saved=sessionStorage.getItem(key);return saved?JSON.parse(saved):null;}
-function status(row){return ({pending:'等待宿主批准',approved:'已批准，安装未完成',installed:'已安装',declined:'已拒绝',cancelled:'已取消'})[row.status]||row.status;}
+function status(row){return ({pending:'待确认安装',approved:'待完成安装',installed:'已安装',declined:'已拒绝',cancelled:'已取消'})[row.status]||row.status;}
 async function api(path,body){
   const response=await fetch(prefix+path,{method:body===undefined?'GET':'POST',headers:{Authorization:'Bearer '+token,...(body===undefined?{}:{'Content-Type':'application/json'})},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(35000)});
   const value=await response.json();if(!response.ok){const error=new Error(value.error||'操作未完成');error.status=response.status;throw error;}return value;
@@ -314,10 +293,11 @@ function renderCatalog(){
     if(pending)catalogButton(remote,{key:'import',name:'原模板导入待确认',state:'warn',label:'待确认',run:()=>showRemoteImport(pending)});
   }
   for(const group of nav.children){
-    el('span',String(group.childElementCount-1),group.firstElementChild).className='template-badge';
+    el('span',String(group.childElementCount-1),group.firstElementChild).className='template-badge settings-badge';
   }
   nav.append(empty);
   const statuses=new Set(Array.from(nav.querySelectorAll('[data-status]'),row=>row.dataset.status));
+  byId('template-master-detail').dataset.empty=String(!nav.querySelector('[data-key]')&&!currentItem);
   filter.replaceChildren(new Option('全部状态',''),...Array.from(statuses,label=>new Option(label,label)));
   filter.value=statuses.has(selectedFilter)?selectedFilter:'';
   const pills=document.querySelector('.template-filters');
@@ -661,7 +641,7 @@ async function openVersions(installation){
     try{await applyVersion(installation,{...preview.target,requestId:crypto.randomUUID(),revision:preview.revision,previewDigest:preview.previewDigest});}
     catch(error){notice(error.message,true);fields.disabled=false;apply.disabled=false;previewButton.disabled=false;}});
 }
-byId('reload').addEventListener('click',()=>refresh().then(()=>notice('列表已刷新。')).catch(error=>notice(error.message,true)));
+
 (async()=>{
   if(OWNER&&location.hash){const response=await fetch(prefix+'/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:location.hash.slice(1)})}),value=await response.json();if(!response.ok)throw new Error(value.error);token=value.token;sessionStorage.setItem(sessionKey,token);history.replaceState(null,'',location.pathname);}
   if(!token)throw new Error(OWNER?'请从当前项目工作台打开模板安装。':'请先返回会话连接此设备。');await refresh();

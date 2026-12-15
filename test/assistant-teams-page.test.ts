@@ -44,7 +44,7 @@ test('local team page scopes its session, creates and edits the original team an
   const b=await runtime.assistants.create({workspace:foreign,name:'Writer',instructions:'Write the requested result.',tools:['write','room_attach_file']});
   const c=await runtime.assistants.create({workspace:foreign,name:'Foreign',instructions:'Read.',tools:[]});
   const other=await runtime.createRoom({workspace:foreign,title:'Other project',members:[b,c].map(({id,revision})=>({id,revision}))});
-  const page=await fetch(f.base+'/assistant-teams');assert.equal(page.status,200);assert.match(page.headers.get('content-security-policy')??'',/nonce-/);assert.match(await page.text(),/团队/);
+  const page=await fetch(f.base+'/assistant-teams?legacy=1');assert.equal(page.status,200);assert.match(page.headers.get('content-security-policy')??'',/nonce-/);assert.match(await page.text(),/团队/);
   assert.equal((await fetch(f.base+'/assistant-teams/state')).status,401);
   assert.equal((await fetch(f.base+'/assistant-teams/assistants-link',{method:'POST',headers:{Origin:f.base}})).status,401);
   const assistantLink=await f.request('/assistants-link','POST',{});assert.equal(assistantLink.status,200);
@@ -76,6 +76,25 @@ test('local team page scopes its session, creates and edits the original team an
   const replay=await (await f.request('/teams/'+room.id+'/work','POST',{...work,scope:input.members})).json();assert.equal(replay.requestId,receipt.requestId);assert.equal(replay.messageEntryId,receipt.messageEntryId);
   assert.equal((await f.request('/teams/'+room.id+'/work','POST',{...work,message:'Different original work.',scope:input.members})).status,409);
   assert.equal((await runtime.roomDetails(room.id)).messages.filter(message=>message.role==='user').length,1);
+});
+
+test('team state projects read-only presentation metadata without instructions or changing the ordinary directory',async t=>{
+  const f=await fixture(t),runtime=f.server.runtime;
+  const model={provider:'local-test',modelId:'scripted'};
+  const appearance={color:'purple',avatar:{mime:'image/png',crop:'circle',data:'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII='}};
+  const assistant=await runtime.assistants.create({workspace:f.workspace,name:'Topology member',description:'Read-only presentation',instructions:'PRIVATE_TOPOLOGY_INSTRUCTIONS',model,thinkingLevel:'off',tools:['read'],skills:[{name:'report-check',version:'a'.repeat(64)}],appearance});
+  const defaults=await runtime.assistants.create({workspace:f.workspace,name:'Project defaults',instructions:'PRIVATE_DEFAULT_INSTRUCTIONS',tools:[]});
+  const ordinary=await runtime.assistants.directory(false);
+  assert.deepEqual(ordinary.find(role=>role.id===assistant.id),{id:assistant.id,revision:assistant.revision,workspace:f.workspace,name:assistant.name,description:assistant.description,toolCount:1});
+  const response=await f.request('/state');assert.equal(response.status,200);
+  const state=await response.json(),projected=state.assistants.find((role:{id:string})=>role.id===assistant.id);
+  assert.deepEqual(projected,{id:assistant.id,revision:assistant.revision,workspace:f.workspace,name:assistant.name,description:assistant.description,toolCount:1,model,thinkingLevel:'off',skillCount:1,appearance});
+  const defaultPresentation=state.assistants.find((role:{id:string})=>role.id===defaults.id);
+  assert.equal(defaultPresentation.model,null);assert.equal(defaultPresentation.skillCount,0);
+  assert(!Object.hasOwn(defaultPresentation,'thinkingLevel'));assert(!Object.hasOwn(defaultPresentation,'appearance'));
+  for(const role of state.assistants){assert(!Object.hasOwn(role,'instructions'));assert(!Object.hasOwn(role,'skills'));}
+  assert(!JSON.stringify(state).includes('PRIVATE_'));
+  const page=await fetch(f.base+'/assistant-teams?legacy=1');assert.match(page.headers.get('content-security-policy')??'',/img-src data:;/);
 });
 
 test('team page exposes the original protected browser question and returns it through the same request',async t=>{

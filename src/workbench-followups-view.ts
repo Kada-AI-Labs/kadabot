@@ -1,110 +1,112 @@
 export const followupsViewStyle = String.raw`
-  #followups-view { display: flex; flex-direction: column; min-height: 0; height: 100%; overflow: hidden; padding: 0; background: var(--inspector-bg, var(--surface, Canvas)); color: var(--ink, CanvasText); }
-  #followups-view .followups-layout { flex: 1; min-height: 0; width: 100%; margin: 0; display: grid; grid-template-columns: minmax(360px,440px) minmax(0,1fr); align-items: stretch; gap: 0; }
-  #followups-view .followups-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow-y: auto; border: 0; border-right: 1px solid var(--line, GrayText); border-radius: 0; padding: 18px 20px 28px; background: var(--surface, Canvas); }
-  #followups-inspector { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow-y: auto; border: 0; border-radius: 0; padding: 28px 36px 40px; background: var(--inspector-bg, var(--surface, Canvas)); }
-  #followups-view .followups-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-  #followups-view .followups-heading h2 { margin: 0; font-size: 20px; font-weight: 650; line-height: 1.3; letter-spacing: -.02em; }
-  #followups-view .followups-subtitle { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted, GrayText); }
-  #followups-view .followups-heading button { flex: none; min-height: 34px; padding: 6px 13px; font-size: 13px; font-weight: 600; border-radius: var(--control-radius, 8px); }
+  #followups-view { display:flex; flex-direction:column; min-width:0; min-height:0; height:100%; overflow:hidden; padding:0; background:var(--surface,Canvas); color:var(--ink,CanvasText); }
+  #followups-view .followups-layout { flex:1; min-height:0; width:100%; margin:0; display:grid; grid-template-columns:minmax(320px,380px) minmax(0,1fr); align-items:stretch; gap:0; }
+  #followups-view .followups-main { display:flex; flex-direction:column; min-width:0; min-height:0; overflow-y:auto; border:0; border-inline-end:1px solid var(--line,GrayText); border-radius:0; padding:var(--settings-content-top) 20px var(--settings-content-bottom); background:var(--sidebar,Canvas); scrollbar-gutter:stable; }
+  #followups-inspector { display:flex; flex-direction:column; min-width:0; min-height:0; overflow-y:auto; border:0; border-radius:0; padding:var(--settings-content-top) var(--settings-content-inline) var(--settings-content-bottom); background:var(--surface,Canvas); scrollbar-gutter:stable; }
+  #followups-inspector > * { width:100%; max-width:calc(var(--settings-content-width) - 2 * var(--settings-content-inline)); margin-inline:auto; flex-shrink:0; }
+  #followups-view .followups-heading { display:flex; flex:none; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:var(--space-section); }
+  #followups-view .followups-subtitle { margin: 0; font-size:var(--font-control); line-height:var(--line-control); color: var(--muted, GrayText); }
+  #followups-view .followups-heading button { flex:none; min-height:var(--settings-control-height); padding:7px 12px; font-size:var(--font-control);line-height:var(--line-control); font-weight:600; border-radius:var(--control-radius,8px); }
+  #followups-view :is(.followups-tabs,.followups-search) { flex:none; }
   #followups-list { flex: 1; display: flex; flex-direction: column; min-height: 0; }
   #followups-view button.primary, #new-followup-dialog button.primary { background: var(--primary, CanvasText); color: var(--primary-fg, Canvas); border-color: var(--primary, CanvasText); }
-  #followups-view .followups-tabs { display: flex; gap: 3px; padding: 3px; border: 1px solid var(--line, GrayText); border-radius: var(--control-radius, 8px); background: var(--panel, Canvas); }
-  #followups-view .followups-tabs button { flex: 1; min-width: 0; min-height: 30px; padding: 5px 8px; border: 1px solid transparent; border-radius: 6px; background: transparent; font-size: 13px; font-weight: 500; color: var(--muted, GrayText); white-space: nowrap; }
-  #followups-view .followups-tabs button[aria-pressed=true] { background: var(--surface, Canvas); border-color: var(--line, GrayText); color: var(--ink, CanvasText); box-shadow: 0 1px 3px color-mix(in srgb, var(--ink, CanvasText) 10%, transparent); }
-  #followups-view .followups-tab-count { margin-inline-start: 4px; font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; }
-  #followups-view .followups-search { display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 6px 10px; margin: 14px 0 12px; border: 1px solid var(--control-line, GrayText); border-radius: var(--control-radius, 8px); background: var(--panel, Canvas); box-shadow: inset 0 1px 2px color-mix(in srgb, var(--ink, CanvasText) 4%, transparent); }
+  #followups-view button.primary:disabled, #new-followup-dialog button.primary:disabled { background:var(--panel);color:var(--muted);border-color:var(--line);box-shadow:none; }
+  #followups-view .followups-tabs { display:flex; gap:0; padding:0; border:0; border-bottom:1px solid var(--line,GrayText); border-radius:0; background:transparent; }
+  #followups-view .followups-tabs button { flex:1; min-width:0; min-height:var(--settings-control-height); padding:7px 4px; border:0; border-bottom:2px solid transparent; border-radius:0; background:transparent; font-size:var(--font-control);line-height:var(--line-control); font-weight:500; color:var(--muted,GrayText); white-space:nowrap; }
+  #followups-view .followups-tabs button[aria-pressed=true] { background:transparent; border-bottom-color:var(--brand); color:var(--brand-ink,CanvasText); box-shadow:none; }
+  #followups-view .followups-tab-count { margin-inline-start: 4px; font-size:var(--font-caption);line-height:var(--line-caption); font-weight: 400; font-variant-numeric: tabular-nums; }
+  #followups-view .followups-search { display:flex; align-items:center; gap:8px; min-height:var(--settings-control-height); padding:7px 10px; margin:12px 0; border:1px solid var(--control-line,GrayText); border-radius:var(--control-radius,8px); background:var(--surface,Canvas); box-shadow:none; }
   #followups-search-icon { display: flex; color: var(--muted, GrayText); }
-  #followups-view .followups-search input { flex: 1; min-width: 0; padding: 0; border: 0; background: transparent; font-size: 13px; line-height: 1.5; color: var(--ink, CanvasText); }
+  #followups-view .followups-search input { flex: 1; min-width: 0; padding: 0; border: 0; background: transparent; font-size:var(--font-control); line-height:var(--line-control); color: var(--ink, CanvasText); }
   #followups-view .followups-search input::placeholder { color: var(--muted, GrayText); opacity: 1; }
   #followups-view .followups-search:focus-within { outline: 2px solid var(--focus, Highlight); outline-offset: 2px; }
   #followups-view .followups-search input:focus-visible { outline: none; }
-  #followups-view .followups-row { display: grid; grid-template-columns: 18px minmax(0,1fr) auto 14px; gap: 5px 10px; align-items: start; width: 100%; min-height: 80px; text-align: start; padding: 12px 10px; border: 1px solid transparent; border-bottom-color: var(--line, GrayText); border-radius: 0; background: transparent; color: var(--ink, CanvasText); }
-  #followups-view .followups-row[aria-current=true] { background: var(--brand-soft, var(--selected, Canvas)); border-color: var(--brand-border, var(--control-line, GrayText)); border-radius: var(--control-radius, 8px); }
+  #followups-view .followups-row { display: grid; grid-template-columns: 18px minmax(0,1fr) auto 14px; gap: 5px 10px; align-items: start; width: 100%; min-height: 80px; text-align: start; padding: 12px 10px; border: 0; border-bottom: 1px solid var(--line, GrayText); border-radius: 0; background: transparent; color: var(--ink, CanvasText); }
+  #followups-view .followups-row[aria-current=true] { background: var(--brand-soft, var(--selected, Canvas)); box-shadow: inset 2px 0 var(--brand); }
   #followups-view .followups-row > svg:first-child { grid-row: 1 / span 2; margin-top: 3px; color: var(--muted, GrayText); }
   #followups-view .followups-row > svg:last-child { grid-column: 4; grid-row: 1 / span 2; align-self: center; width: 14px; color: var(--muted, GrayText); }
-  #followups-view .followups-copy { grid-column: 2; grid-row: 1; min-width: 0; }
-  #followups-view .followups-row strong { display: block; font-size: 14px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
-  #followups-view .followups-row small { display: block; margin-top: 3px; color: var(--muted, GrayText); font-size: 12.5px; line-height: 1.6; overflow-wrap: anywhere; }
-  #followups-view .followups-state { display: inline-flex; align-items: center; justify-self: start; padding: 2px 8px; border: 1px solid transparent; border-radius: 999px; font-size: 11px; font-weight: 500; line-height: 1.5; white-space: nowrap; background: var(--mint-bg, var(--panel, Canvas)); color: var(--mint-ink, var(--ink, CanvasText)); }
-  #followups-view .followups-row > .followups-state { grid-column: 3; grid-row: 1; justify-self: end; }
-  #followups-view .followups-state[data-status=paused] { background: var(--panel, Canvas); color: var(--muted, GrayText); }
-  #followups-view .followups-state:is([data-status=cancelled],[data-status=completed]) { background: transparent; border-color: var(--control-line, GrayText); color: var(--muted, GrayText); }
-  #followups-view .followups-next { display: flex; flex-wrap: wrap; gap: 2px 6px; grid-column: 2 / 4; grid-row: 2; min-width: 0; padding: 0; border: 0; font-size: 12px; line-height: 1.5; font-variant-numeric: tabular-nums; color: var(--muted, GrayText); overflow-wrap: anywhere; }
+  #followups-view .followups-copy { grid-column:2 / 4; grid-row:1; min-width:0; }
+  #followups-view .followups-row strong { display: block; font-size:var(--font-body); font-weight: 600; line-height:var(--line-body); overflow-wrap: anywhere; }
+  #followups-view .followups-row small { display: block; margin-top: 3px; color: var(--muted, GrayText); font-size:var(--font-caption); line-height:var(--line-caption); overflow-wrap: anywhere; }
+  #followups-view .followups-state { display: inline-flex; align-items: center; justify-self: start; gap: 6px; padding: 0; border: 0; border-radius: 0; font-size:var(--font-caption); font-weight: 500; line-height:var(--line-caption); white-space: nowrap; background: transparent; color: var(--muted, var(--ink, CanvasText)); }
+  #followups-view .followups-state::before { content:""; width:6px; height:6px; flex:none; border-radius:50%; background:currentColor; }
+  #followups-view .followups-row > .followups-state { grid-column:2; grid-row:2; justify-self:start; }
+  #followups-view .followups-next { display:flex; flex-wrap:wrap; justify-content:end; align-self:center; gap:2px 6px; grid-column:3; grid-row:2; min-width:0; padding:0; border:0; font-size:var(--font-caption);line-height:var(--line-caption); font-variant-numeric:tabular-nums; color:var(--muted,GrayText); overflow-wrap:anywhere; text-align:end; }
   #followups-view .followups-next-time { font-variant-numeric: tabular-nums; }
-  #followups-inspector { background: var(--inspector-bg, var(--surface, Canvas)); }
+  #followups-inspector { background:var(--surface,Canvas); }
   #followups-view .followups-detail-heading { display: flex; align-items: start; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
-  #followups-view .followups-inspector h2 { flex: 1; min-width: 0; margin: 0; font-size: 18px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
-  #followups-view .followups-inspector > p { margin: 0; font-size: 13px; line-height: 1.65; color: var(--muted, GrayText); overflow-wrap: anywhere; }
+  #followups-view .followups-inspector h2 { flex: 1; min-width: 0; margin: 0; font-size:var(--font-section); font-weight: 600; line-height:var(--line-section); overflow-wrap: anywhere; }
+  #followups-view .followups-inspector > p { margin: 0; font-size:var(--font-control); line-height:var(--line-control); color: var(--muted, GrayText); overflow-wrap: anywhere; }
   #followups-view .followups-inspector .actions { display: flex; gap: 8px; margin-block: 18px; }
   #followups-view .followups-inspector .actions:empty { display: none; }
-  #followups-view .followups-inspector .actions button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: 1; min-height: 34px; padding: 6px 10px; font-size: 13px; font-weight: 500; border: 1px solid var(--control-line, GrayText); border-radius: var(--control-radius, 8px); background: var(--surface, Canvas); color: var(--ink, CanvasText); }
-  #followups-view .followups-inspector .actions button.primary { background: var(--primary, CanvasText); border-color: var(--primary, CanvasText); color: var(--primary-fg, Canvas); }
-  #followups-view .followups-facts { margin: 0; padding: 0; border-top: 1px solid var(--line, GrayText); font-size: 13px; font-variant-numeric: tabular-nums; }
-  #followups-view .followups-facts > div { display: grid; grid-template-columns: 68px minmax(0,1fr); gap: 12px; border-bottom: 1px solid var(--line, GrayText); }
-  #followups-view .followups-facts dt { padding-block: 10px; color: var(--muted, GrayText); }
-  #followups-view .followups-facts dd { min-width: 0; margin: 0; padding: 10px 0; overflow-wrap: anywhere; }
-  #followups-view .followups-thread-link { display: inline-flex; align-items: center; gap: 5px; min-height: 30px; padding: 0; border: 0; background: transparent; color: var(--link, LinkText); font-size: 13px; text-align: start; overflow-wrap: anywhere; }
+  #followups-view .followups-inspector .actions button { display:inline-flex; align-items:center; justify-content:center; gap:6px; flex:0 1 auto; min-height:var(--settings-control-height); padding:7px 12px; font-size:var(--font-control);line-height:var(--line-control); font-weight:500; border:1px solid var(--control-line,GrayText); border-radius:var(--control-radius,8px); background:var(--surface,Canvas); color:var(--ink,CanvasText); }
+  #followups-view .followups-facts { margin: 0; padding: 0; border:0; font-size:var(--font-control);line-height:var(--line-control); font-variant-numeric: tabular-nums; }
+  #followups-view .followups-facts > div { display: grid; grid-template-columns: 68px minmax(0,1fr); align-items:baseline; gap: 12px; padding:7px 0; }
+  #followups-view .followups-facts dt { color: var(--muted, GrayText); }
+  #followups-view .followups-facts dd { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+  #followups-view .followups-thread-link { display: inline-flex; align-items: center; gap: 5px; min-height: 30px; padding: 0; border: 0; background: transparent; color: var(--link, LinkText); font-size:var(--font-control);line-height:var(--line-control); text-align: start; overflow-wrap: anywhere; }
   #followups-view .followups-thread-link .workspace-icon { flex: none; }
-  #followups-view .followups-highlight { display: flex; align-items: start; gap: 9px; margin-top: 16px; padding: 12px; border-radius: 10px; background: var(--mint-bg, var(--panel, Canvas)); color: var(--mint-ink, var(--ink, CanvasText)); font-variant-numeric: tabular-nums; }
+  #followups-view .followups-highlight { display: flex; align-items: start; gap: 9px; margin-top: 16px; padding: 0 0 16px; border-bottom: 1px solid var(--line, GrayText); background: transparent; color: var(--ink, CanvasText); font-variant-numeric: tabular-nums; }
   #followups-view .followups-highlight > svg { margin-top: 2px; }
-  #followups-view .followups-highlight time { display: block; margin-top: 4px; font-size: 16px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
-  #followups-view .followups-highlight small { display: block; font-size: 12px; color: inherit; }
-  #followups-view .followups-paused { display: flex; align-items: start; gap: 8px; margin-top: 16px; padding: 12px; border-radius: 10px; background: var(--amber-bg, var(--panel, Canvas)); color: var(--amber-ink, var(--muted, GrayText)); font-size: 13px; line-height: 1.65; }
+  #followups-view .followups-highlight time { display: block; margin-top: 4px; font-size:var(--font-section); font-weight: 600; line-height:var(--line-section); overflow-wrap: anywhere; }
+  #followups-view .followups-highlight small { display: block; font-size:var(--font-caption);line-height:var(--line-caption); color: inherit; }
+  #followups-view .followups-paused { display: flex; align-items: start; gap: 8px; margin-top: 12px; padding: 0; background: transparent; color: var(--muted, GrayText); font-size:var(--font-control); line-height:var(--line-control); }
   #followups-view .followups-paused .workspace-icon { flex: none; margin-top: 2px; }
   #followups-view .followups-recent { margin-top: 20px; }
-  #followups-view .followups-recent h3 { margin: 0 0 8px; font-size: 15px; font-weight: 600; }
-  #followups-view .followups-recent > p { margin: 0; font-size: 13px; line-height: 1.65; overflow-wrap: anywhere; }
-  #followups-view .followups-run { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line, GrayText); font-size: 12px; font-variant-numeric: tabular-nums; }
+  #followups-view .followups-recent h3 { margin: 0 0 8px; font-size:var(--font-body);line-height:var(--line-body); font-weight: 600; }
+  #followups-view .followups-recent > p { margin: 0; font-size:var(--font-control); line-height:var(--line-control); overflow-wrap: anywhere; }
+  #followups-view .followups-run { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line, GrayText); font-size:var(--font-caption);line-height:var(--line-caption); font-variant-numeric: tabular-nums; }
   #followups-view .followups-run > svg { color: var(--muted, GrayText); }
   #followups-view .followups-run-copy { display: grid; flex: 1; min-width: 0; gap: 3px; overflow-wrap: anywhere; }
-  #followups-view .followups-run small { font-size: 12px; color: var(--muted, GrayText); }
+  #followups-view .followups-run small { font-size:var(--font-caption);line-height:var(--line-caption); color: var(--muted, GrayText); }
   #followups-view .followups-run[data-status=completed] small { color: var(--mint-ink, var(--ink, CanvasText)); }
-  #followups-view .followups-report-link { min-height: 30px; padding: 4px 0 4px 8px; border: 0; background: transparent; color: var(--link, LinkText); font-size: 12px; white-space: nowrap; }
-  #followups-view .followups-empty { flex: 1; display: grid; align-content: center; justify-items: center; text-align: center; gap: 8px; padding: 48px 20px; color: var(--muted, GrayText); font-size: 13px; line-height: 1.65; }
-  #followups-view .followups-empty-icon { display: grid; place-items: center; width: 46px; height: 46px; border: 1px solid var(--line, GrayText); border-radius: 12px; background: var(--panel, Canvas); color: var(--muted, GrayText); margin-bottom: 4px; }
-  #followups-view .followups-empty-icon svg { width: 20px; height: 20px; }
-  #followups-view .followups-empty strong { color: var(--ink, CanvasText); font-size: 15px; font-weight: 600; }
+  #followups-view .followups-report-link { min-height: 30px; padding: 4px 0 4px 8px; border: 0; background: transparent; color: var(--link, LinkText); font-size:var(--font-caption);line-height:var(--line-caption); white-space: nowrap; }
+  #followups-view .followups-empty { flex:1; min-height:var(--settings-empty-height); padding:24px 12px; border:0; border-radius:0; background:transparent; box-shadow:none; color:var(--muted,GrayText); }
+  #followups-view .followups-empty strong { color:var(--ink,CanvasText); }
   #followups-view .followups-empty p { margin: 0; max-width: 300px; }
-  #followups-view .followups-empty button { margin-top: 6px; min-height: 34px; padding: 6px 14px; border: 1px solid var(--control-line, GrayText); border-radius: var(--control-radius, 8px); background: var(--surface, Canvas); color: var(--ink, CanvasText); font-size: 13px; font-weight: 500; }
+  #followups-view .followups-empty button { margin-top: 6px; min-height: 34px; padding: 6px 14px; border: 1px solid var(--control-line, GrayText); border-radius: var(--control-radius, 8px); background: var(--surface, Canvas); color: var(--ink, CanvasText); font-size:var(--font-control);line-height:var(--line-control); font-weight: 500; }
   #followups-view .followups-mobile-back { display: none; }
-  #followups-error { color: var(--error, CanvasText); margin: 12px 20px 0; font-size: 13px; }
+  #followups-view :is(.followups-heading h2,.followups-inspector h2) { text-wrap: balance; }
+  #followups-view :is(.followups-inspector,.followups-main) { overscroll-behavior: contain; }
+  #followups-view :is(.followups-row,.followups-tabs button,.followups-mobile-back,.followups-inspector .actions button):focus-visible { outline:2px solid var(--focus,Highlight); outline-offset:2px; }
+  #followups-error { color: var(--error, CanvasText); margin: 12px 20px 0; font-size:var(--font-control);line-height:var(--line-control); }
   #new-followup-dialog { background: var(--surface, Canvas); color: var(--ink, CanvasText); }
-  #new-followup-title { font-size: 18px; font-weight: 600; }
-  #new-followup-dialog label { display: block; margin-block: 14px 8px; font-size: 13px; }
-  #new-followup-source { width: 100%; min-height: 34px; font-size: 13px; }
-  #new-followup-error { color: var(--error, CanvasText); font-size: 13px; }
+  #new-followup-title { font-size:var(--font-section);line-height:var(--line-section); font-weight: 600; }
+  #new-followup-dialog label { display: block; margin-block: 14px 8px; font-size:var(--font-control);line-height:var(--line-control); }
+  #new-followup-source { width: 100%; min-height: 34px; font-size:var(--font-control);line-height:var(--line-control); }
+  #new-followup-error { color: var(--error, CanvasText); font-size:var(--font-control);line-height:var(--line-control); }
   @media (hover: hover) {
+    #followups-view button.primary:disabled:hover, #new-followup-dialog button.primary:disabled:hover { background:var(--panel); }
     #followups-view .followups-row:hover:not([aria-current=true]) { background: var(--hover, var(--panel, Canvas)); }
     #followups-view .followups-inspector .actions button:not(.primary):hover { background: var(--hover, var(--panel, Canvas)); }
     #followups-view button.primary:hover, #new-followup-dialog button.primary:hover { background: var(--primary-hover, var(--primary, CanvasText)); }
     #followups-view .followups-report-link:hover { text-decoration: underline; }
   }
-  @media (max-width: 900px) { #followups-view .followups-layout { grid-template-columns: minmax(0,1fr); } #followups-view .followups-main { border-right: 0; } #followups-inspector { display: none; } #followups-view[data-detail] .followups-main { display: none; } #followups-view[data-detail] .followups-inspector { display: flex; } }
+  @media(max-width:900px) { #followups-view .followups-layout { grid-template-columns:minmax(0,1fr); } #followups-view .followups-main { border-inline-end:0; } #followups-inspector { display:none; } #followups-view[data-detail] .followups-main { display:none; } #followups-view[data-detail] .followups-inspector { display:flex; } #followups-view .followups-mobile-back { display:inline-flex; align-items:center; min-height:44px; padding:0; margin-bottom:12px; color:var(--link); } }
   @media (min-width: 760px) {
-    #followups-view .followups-copy { grid-row: 1 / span 2; }
     #followups-view .followups-next { grid-column: 3; justify-content: end; justify-self: end; max-width: 170px; text-align: end; }
   }
   @media (max-width: 680px) {
-    #followups-view { padding: 16px; }
+    #followups-view { padding:0; }
     #followups-view .followups-layout { min-height: 0; gap: 0; }
-    #followups-view .followups-main, #followups-inspector { padding: 16px; }
+    #followups-view .followups-main, #followups-inspector { padding:16px 16px 24px; }
     #followups-view .followups-heading { gap: 8px; margin-bottom: 14px; }
-    #followups-view .followups-heading h2 { font-size: 22px; }
+    #followups-view .followups-heading h2 { font-size:var(--font-title);line-height:var(--line-title); }
     #followups-view button, #new-followup-dialog button { min-height: 44px; }
     #followups-view .followups-heading button, #followups-view .followups-tabs button, #followups-view .followups-report-link { min-height: 44px; }
     #followups-view .followups-tabs { overflow-x: auto; }
-    #followups-view .followups-tabs button { flex: 1 0 auto; padding-inline: 7px; font-size: 13px; }
-    #followups-view .followups-search { min-height: 44px; margin-block: 12px; }
-    #followups-view .followups-search input, #new-followup-source { font-size: 16px; min-height: 30px; }
+    #followups-view .followups-tabs button { flex: 1 0 auto; padding-inline: 7px; font-size:var(--font-control);line-height:var(--line-control); }
+    #followups-view .followups-search { min-height: 44px; margin-block: 12px; border:1px solid var(--line,GrayText); border-radius:var(--control-radius,8px); background:var(--surface,Canvas); }
+    #followups-view .followups-search input, #new-followup-source { font-size:var(--font-section);line-height:var(--line-section); min-height: 30px; }
     #new-followup-source { min-height: 44px; }
     #followups-view .followups-row { grid-template-columns: 18px minmax(0,1fr) auto; gap: 5px 8px; padding-inline: 4px; }
+    #followups-view .followups-row[aria-current=true] { border-radius:var(--control-radius,8px); }
     #followups-view .followups-row small { display: block; overflow: visible; -webkit-line-clamp: unset; }
     #followups-view .followups-row > svg:last-child { display: none; }
     #followups-view .followups-inspector { display: none; }
     #followups-view[data-detail] .followups-main { display: none; }
-    #followups-view[data-detail] .followups-inspector { display: block; padding: 16px; border: 1px solid var(--line, GrayText); }
-    #followups-view .followups-mobile-back { display: inline-flex; align-items: center; padding: 0; margin-bottom: 12px; color: var(--link, LinkText); font-size: 13px; }
+    #followups-view[data-detail] .followups-inspector { display:flex; padding:16px 16px 24px; border:0; }
+    #followups-view .followups-mobile-back { display: inline-flex; align-items: center; padding: 0; margin-bottom: 12px; color: var(--link, LinkText); font-size:var(--font-control);line-height:var(--line-control); }
     #followups-view .followups-inspector .actions { margin-block: 16px; }
     #followups-view .followups-inspector .actions button { min-height: 44px; }
     #followups-view .followups-run { flex-wrap: wrap; }
@@ -130,7 +132,7 @@ export const followupsViewMarkup = String.raw`
 `;
 
 export const followupsViewScript = String.raw`
-    let projectRoutines = [], selectedRoutine, routineFilter = 'all', routineViewRead = 0, routineDetailRead = 0, routinesLoaded = false;
+    let projectRoutines = [], selectedRoutine, routineFilter = 'all', routineViewRead = 0, routineDetailRead = 0, routinesLoaded = false, routineListReturn, routinePaintedId;
     const routineGroup = rule => rule.status === 'scheduled' ? 'active' : rule.status === 'paused' ? 'paused' : 'ended';
     const routineGroupLabel = rule => ({ active: '进行中', paused: '已暂停', ended: '已结束' }[routineGroup(rule)]);
     async function openFollowups(remember = true) {
@@ -157,22 +159,28 @@ export const followupsViewScript = String.raw`
     }
     function renderFollowups() {
       byId('new-followup').textContent = directory.threads.length ? '新建跟进' : '开始新对话';
+      const view = byId('followups-view'), main = view.querySelector('.followups-main'), list = byId('followups-list');
+      const scrollTop = main.scrollTop, active = document.activeElement;
+      const focusFilter = active instanceof HTMLElement && byId('followups-tabs').contains(active) ? active.dataset.filter : undefined;
+      const focusRoutine = active instanceof HTMLElement ? active.closest('.followups-row')?.dataset.routineId : undefined;
       const tabs = byId('followups-tabs'); tabs.replaceChildren();
       for (const [value, label] of [['all','全部'],['active','进行中'],['paused','已暂停'],['ended','已结束']]) {
         const count = projectRoutines.filter(rule => value === 'all' || routineGroup(rule) === value).length;
         const tab = button(label, () => { routineFilter = value; renderFollowups(); void loadRoutineInspector(); });
-        tab.append(element('span', ' ' + count, 'followups-tab-count')); tab.setAttribute('aria-pressed', String(routineFilter === value)); tabs.append(tab);
+        tab.dataset.filter = value; tab.append(element('span', ' ' + count, 'followups-tab-count')); tab.setAttribute('aria-pressed', String(routineFilter === value)); tabs.append(tab);
       }
       const query = byId('followups-search').value.trim().toLocaleLowerCase();
       const rows = projectRoutines.filter(rule => (routineFilter === 'all' || routineGroup(rule) === routineFilter) && (rule.objective + ' ' + rule.sourceTitle).toLocaleLowerCase().includes(query));
       if(!rows.some(rule=>rule.id===selectedRoutine))selectedRoutine=rows[0]?.id;
-      const list = byId('followups-list'); list.replaceChildren();
+      list.replaceChildren();
       for (const rule of rows) {
         const row = button('', () => {
           selectedRoutine = rule.id;
-          if (narrow.matches) byId('followups-view').dataset.detail = 'true';
+          if (matchMedia('(max-width: 900px)').matches) { routineListReturn = { id:rule.id, scrollTop:main.scrollTop }; view.dataset.detail = 'true'; }
           renderFollowups(); void loadRoutineInspector();
+          if (view.hasAttribute('data-detail')) byId('followups-inspector').querySelector('h2')?.focus({ preventScroll:true });
         }, 'followups-row');
+        row.dataset.routineId = rule.id;
         row.setAttribute('aria-current', String(rule.id === selectedRoutine));
         const name = element('span', '', 'followups-copy'), title = element('strong', rule.sourceTitle);
         title.title = rule.sourceTitle; name.append(title, element('small', rule.objective));
@@ -195,6 +203,9 @@ export const followupsViewScript = String.raw`
         }, 'subtle'));
         list.append(empty);
       }
+      main.scrollTop = scrollTop;
+      if (focusFilter) tabs.querySelector('[data-filter="' + CSS.escape(focusFilter) + '"]')?.focus({ preventScroll:true });
+      else if (focusRoutine) (list.querySelector('[data-routine-id="' + CSS.escape(focusRoutine) + '"]') || list.querySelector('[data-routine-id="' + CSS.escape(selectedRoutine || '') + '"]') || list.querySelector('.followups-row'))?.focus({ preventScroll:true });
       const rule = projectRoutines.find(rule => rule.id === selectedRoutine);
       if (!rule) {
         delete byId('followups-view').dataset.detail;
@@ -217,13 +228,18 @@ export const followupsViewScript = String.raw`
     }
     function paintRoutineInspector(rule) {
       const panel = byId('followups-inspector');
+      const scrollTop = routinePaintedId === rule.id ? panel.scrollTop : 0;
+      routinePaintedId = rule.id;
       const back = button('返回跟进列表', () => {
         delete byId('followups-view').dataset.detail;
-        for (const row of byId('followups-list').querySelectorAll('.followups-row')) if (row.getAttribute('aria-current') === 'true') row.focus({ preventScroll: true });
+        const main = byId('followups-view').querySelector('.followups-main'), target = byId('followups-list').querySelector('[data-routine-id="' + CSS.escape(routineListReturn?.id || selectedRoutine) + '"]') || byId('followups-list').querySelector('.followups-row');
+        main.scrollTop = routineListReturn?.scrollTop || 0; target?.focus({ preventScroll:true });
       }, 'followups-mobile-back');
+      back.dataset.followupFocus = 'back';
       const heading = element('div', '', 'followups-detail-heading'), state = element('span', routineGroupLabel(rule), 'followups-state');
       state.dataset.status = rule.status;
-      heading.append(element('h2', rule.sourceTitle), state);
+      const title = element('h2', rule.sourceTitle); title.tabIndex = -1; title.dataset.followupFocus = 'heading'; title.title = rule.sourceTitle; heading.append(title, state);
+      const focus = panel.contains(document.activeElement) ? document.activeElement.dataset.followupFocus : undefined;
       panel.replaceChildren(back, heading, element('p', rule.objective));
       if (rule.status === 'scheduled' && rule.nextRunAt) {
         const next = element('div', '', 'followups-highlight followups-next-run'), text = element('span'), time = element('time', routineDate(rule.nextRunAt, rule.schedule.timeZone), 'followups-next-time');
@@ -232,20 +248,20 @@ export const followupsViewScript = String.raw`
         const paused = element('div', '', 'followups-paused'); paused.append(icon('clock'), element('span', '定时已暂停。恢复后按日程运行，已有报告和运行记录保留。')); panel.append(paused);
       }
       const actions = element('div', '', 'actions');
-      if (rule.canEdit) { const edit = button('编辑日程', () => editFollowup(routineTask(rule), rule), 'primary'); edit.prepend(icon('queue-edit')); actions.append(edit); }
+      if (rule.canEdit) { const edit = button('编辑日程', () => editFollowup(routineTask(rule), rule)); edit.dataset.followupFocus = 'edit'; edit.prepend(icon('queue-edit')); actions.append(edit); }
       if (['scheduled','paused'].includes(rule.status)) { const toggle = button(rule.status === 'paused' ? '恢复定时' : '暂停定时', async () => {
         await openFollowup(routineTask(rule), rule);
         if(followup.command)return;
         const action = rule.status === 'paused' ? 'resume' : 'pause';
         followup.command = { path: routinePath(rule.sourceId, rule.id) + '/' + action, body: { requestId: crypto.randomUUID(), expectedRevision: rule.revision }, action, rule, title: rule.sourceTitle };
         void submitFollowup();
-      }); toggle.prepend(icon(rule.status === 'paused' ? 'refresh' : 'clock')); actions.append(toggle); } panel.append(actions);
+      }); toggle.dataset.followupFocus = 'toggle'; toggle.prepend(icon('clock')); actions.append(toggle); } panel.append(actions);
       const facts = element('dl', '', 'followups-facts');
       const limits = [rule.budget.maxDurationMs / 60000 + ' 分钟'];
       if (rule.budget.maxEstimatedCostUsd !== null) limits.unshift('US$' + rule.budget.maxEstimatedCostUsd);
       if (rule.budget.maxTotalTokens) limits.push(rule.budget.maxTotalTokens + ' token');
       for (const [label, value] of [['频率',scheduleLabel(rule.schedule).split(' · ')[0]],['时区',rule.schedule.timeZone||'按触发条件'],['每次上限',limits.join(' · ')]]) { const row = element('div'); row.append(element('dt', label), element('dd', value)); facts.append(row); }
-      const source = element('div'), destination = element('dd'), link = button(rule.sourceTitle, () => select(rule.sourceId), 'followups-thread-link');
+      const source = element('div'), destination = element('dd'), link = button(rule.sourceTitle, () => select(rule.sourceId), 'followups-thread-link'); link.dataset.followupFocus = 'source';
       link.prepend(icon('back')); destination.append(link); source.append(element('dt', '结果返回'), destination); facts.append(source); panel.append(facts);
       const recent = element('section', '', 'followups-recent'); recent.append(element('h3','最近运行'));
       if (!rule.history) recent.append(element('p','正在读取…','status-text'));
@@ -255,10 +271,12 @@ export const followupsViewScript = String.raw`
         row.dataset.status = run.taskStatus || run.status;
         copy.append(element('span',routineDate(run.scheduledAt, rule.schedule.timeZone)),element('small',routineHistoryStatus(run)));
         row.append(icon('calendar'),copy);
-        if (run.taskStatus === 'completed') row.append(button('查看报告',()=>select(run.taskId),'followups-report-link'));
+        if (run.taskStatus === 'completed') { const report = button('查看报告',()=>select(run.taskId),'followups-report-link'); report.dataset.followupFocus = 'report-' + run.taskId; row.append(report); }
         recent.append(row);
       }
       if (rule.history?.find(run=>run.taskSummary)) { const summary = rule.history.find(run=>run.taskSummary); recent.append(element('h3','最新简报'),element('p',summary.taskSummary)); } panel.append(recent);
+      panel.scrollTop = scrollTop;
+      if (focus) (panel.querySelector('[data-followup-focus="' + CSS.escape(focus) + '"]') || title).focus({preventScroll:true});
     }
     byId('followups-search-icon').append(icon('search'));
     byId('followups-search').addEventListener('input', ()=>{renderFollowups();void loadRoutineInspector();});

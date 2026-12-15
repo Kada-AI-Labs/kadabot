@@ -4,6 +4,7 @@ import { createLocalBrowserSessions } from './local-browser-sessions.js';
 import { runMcpConnectionAction, type McpConnectionAction } from './mcp-connection-actions.js';
 import type { McpDefinition, McpTools } from './mcp-tools.js';
 import { mcpConnectionsPage } from './mcp-connections-page.js';
+import { tryServeSpaShell } from './web-spa.js';
 
 const prefix = '/mcp-connections';
 
@@ -21,6 +22,7 @@ export function createMcpConnectionsAccess(mcp: McpTools, origin: string, readBo
     };
     if (req.headers.host !== host || req.headers.origin && req.headers.origin !== origin) return send(403, { error: 'Use the local MCP connections address.' });
     if (path === prefix && req.method === 'GET') {
+      if (await tryServeSpaShell(req, res, url)) return true;
       const nonce = randomBytes(18).toString('base64url');
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer',
         'X-Content-Type-Options': 'nosniff',

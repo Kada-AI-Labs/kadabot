@@ -8,8 +8,10 @@ import { createLocalBrowserSessions } from './local-browser-sessions.js';
 import { memoryProject } from './memory-sources.js';
 import type { createPagePreviews } from './page-preview.js';
 import type { LocalRuntime, TaskMeta } from './runtime.js';
-import { taskView } from './task-view.js';
+import { taskSummaryView } from './task-view.js';
 import { workbenchPage } from './workbench-page.js';
+import { tryServeSpaShell } from './web-spa.js';
+import { modelRef, thinkingLevel } from './config.js';
 import { Workspace } from './workspace.js';
 import { workQueuePage, type WorkQueueAction } from './task-threads.js';
 import { documentContext } from './document-input.js';
@@ -21,6 +23,7 @@ import { workbenchMarkdown } from './workbench-markdown.js';
 import { workbenchOverview } from './workbench-overview.js';
 import { WorkbenchFeedError } from './workbench-feed-store.js';
 import { VoiceCallError } from './voice-calls.js';
+import { serveWorkbenchEvents } from './workbench-events.js';
 import { validateVoiceClip, siliconFlowVoiceTranscriber, voiceClipLimit, VoiceNoteError } from './voice-notes.js';
 
 const prefix = '/workbench';
@@ -75,6 +78,7 @@ export function createWorkbenchAccess(runtime: LocalRuntime, origin: string,
     };
     if (req.headers.host !== host || req.headers.origin && req.headers.origin !== origin) return send(403, { error: '请从 Kada 打开本机工作台。' });
     if (path === prefix && req.method === 'GET') {
+      if (await tryServeSpaShell(req, res, url)) return true;
       const nonce = randomBytes(18).toString('base64url');
       res.writeHead(200, { ...viewHeaders, 'Content-Type': 'text/html; charset=utf-8',
         'Permissions-Policy': 'microphone=(self), camera=(), geolocation=()',
@@ -142,7 +146,10 @@ export function createWorkbenchAccess(runtime: LocalRuntime, origin: string,
       return true;
     }
     const project = sessions.scope(req.headers.authorization);
-    if (!project) return send(401, { error: '请从 Kada 打开工作台。' });
+    if (!project) {
+      res.setHeader('X-Kada-Workbench-Session', 'required');
+      return send(401, { error: '本机工作区连接已失效。' });
+    }
     if ((await Workspace.open(project, { create: false })).root !== project) return send(409, { error: '工作区位置已变化，请重新打开。' });
     if (path === prefix + '/voice-transcribe' && req.method === 'POST') {
       if (req.headers['content-type']?.split(';')[0]?.trim().toLowerCase() !== 'audio/wav') {
@@ -232,21 +239,29 @@ export function createWorkbenchAccess(runtime: LocalRuntime, origin: string,
       return send(201, { id: task.id });
     }
     if (path === prefix + '/threads' && req.method === 'GET') {
-      const rows = await runtime.list('all', project);
+      const [{ rows, inbox }, projectRoot, preferences, feedUnread, model, assistants] = await Promise.all([
+        runtime.workbenchDirectory(project),
+        memoryProject(project),
+        runtime.feed.getPreferences(project),
+        runtime.feed.unreadCount(project),
+        runtime.providers.selected(runtime.config.model, project),
+        runtime.assistants.list(project),
+      ]);
       const threads = rows.map(row => ({ id: row.id, title: workbenchTitle(row), status: row.status, group: row.group, createdAt: row.createdAt,
         ...(row.workItem ? { workItem: row.workItem } : {}) }));
       return send(200, {
         workspace: project,
-        project: await memoryProject(project),
+        project: projectRoot,
         threads,
-        preferences: await runtime.feed.getPreferences(project),
-        feedUnread: await runtime.feed.unreadCount(project),
-        inbox: await runtime.notifications(project),
+        preferences,
+        feedUnread,
+        inbox,
         brief: await runtime.dailyBrief.refresh(project),
-        model: await runtime.providers.selected(runtime.config.model, project) ?? null,
+        model: model ?? null,
+        models: runtime.workflowModels(),
         voiceCallAvailable: Boolean(runtime.config.realtimeVoice && options?.voiceCallLink),
         voiceNoteAvailable: Boolean(process.env.SILICONFLOW_API_KEY?.trim()),
-        assistants: (await runtime.assistants.list(project)).filter(item => !item.archived)
+        assistants: assistants.filter(item => !item.archived)
           .map(({ id, revision, name, description }) => ({ id, revision, name, description })),
       });
     }
@@ -259,9 +274,10 @@ export function createWorkbenchAccess(runtime: LocalRuntime, origin: string,
       const existing = await findTask(input.id);
       if (existing && !readable(existing, project)) return send(404, { error: '在当前工作区找不到此会话。' });
       const assistant = input.assistant === undefined ? undefined : assistantRef(input.assistant);
+      const selection = { ...(input.modelSelection === undefined ? {} : { modelSelection: modelRef(input.modelSelection, 'modelSelection') }), ...(input.thinkingLevel === undefined ? {} : { thinkingLevel: thinkingLevel(input.thinkingLevel) }) };
       const task = input.executionMode === 'direct'
-        ? await runtime.create(await taskMessage(input, project), project, [], { id: input.id, prepare: false, chat: true, directExecution: true, ...(assistant ? { assistant } : {}) })
-        : await runtime.create(await taskMessage(input, project), project, [], { id: input.id, prepare: true, chat: true, ...(assistant ? { assistant } : {}) });
+        ? await runtime.create(await taskMessage(input, project), project, [], { id: input.id, prepare: false, chat: true, directExecution: true, ...selection, ...(assistant ? { assistant } : {}) })
+        : await runtime.create(await taskMessage(input, project), project, [], { id: input.id, prepare: true, chat: true, ...selection, ...(assistant ? { assistant } : {}) });
       return send(201, { id: task.id });
     }
     const destination = /^\/workbench\/links\/([A-Za-z]+)$/.exec(path)?.[1];
@@ -286,16 +302,23 @@ export function createWorkbenchAccess(runtime: LocalRuntime, origin: string,
       }
     }
 
-    const route = /^\/workbench\/threads\/([a-f0-9-]{36})(?:\/(messages|voice-call|confirm|read|pause|resume|cancel|queue\/(?:initial|work-\d+)\/(?:cancel|retry|edit|up|down|stop)|approvals\/(?:[a-f0-9-]{36}:)?\d+\/(?:allow|deny)|files\/(\d+)\/(preview|open)))?$/.exec(path);
+    const route = /^\/workbench\/threads\/([a-f0-9-]{36})(?:\/(events|messages|voice-call|confirm|read|pause|resume|cancel|queue\/(?:initial|work-\d+)\/(?:cancel|retry|edit|up|down|stop)|approvals\/(?:[a-f0-9-]{36}:)?\d+\/(?:allow|deny)|files\/(\d+)\/(preview|open)))?$/.exec(path);
     if (!route || !uuid.test(route[1]!)) return send(404, { error: '当前工作台没有该入口。' });
     const [, id, action, index, fileAction] = route;
     const meta = await findTask(id!);
     if (!meta || !readable(meta, project)) return send(404, { error: '在当前工作区找不到此会话。' });
+    if (action === 'events') {
+      if (req.method !== 'GET') return send(405, { error: '当前请求不支持该操作。' });
+      const from = url.searchParams.has('from') ? Number(url.searchParams.get('from')) : undefined;
+      if (from !== undefined && (!Number.isSafeInteger(from) || from < 1)) return send(400, { error: '无效的历史记录位置。' });
+      await serveWorkbenchEvents(res, await runtime.watchThreadEvents(meta.id), () => sessions.scope(req.headers.authorization) === project, from);
+      return true;
+    }
     if (!action && req.method === 'GET') {
       const cursor = url.searchParams.get('before');
       const before = cursor === null ? undefined : Number(cursor);
       if (before !== undefined && (!Number.isSafeInteger(before) || before <= 0)) return send(400, { error: '无效的历史记录位置。' });
-      const history = await runtime.sharedThreadMessages(meta.id, before as EntryId | undefined);
+      const history = await runtime.sharedThreadMessages(meta.id, before as EntryId | undefined, true);
       const messages = history.messages.flatMap(message => {
         if (message.role !== 'user') return [{ ...message, html: workbenchMarkdown(message.text) }];
         if (message.text.startsWith('USER_CONFIRMED_BRIEF ')) return [];
@@ -303,19 +326,19 @@ export function createWorkbenchAccess(runtime: LocalRuntime, origin: string,
         const assignment = /^NEW_ASSISTANT_WORK: ([\s\S]+)\nPrepare a new brief for this assignment with this total budget: \{[^\n]+\}\. (?:The previous work and its confirmation are finished|The previous work has ended and its confirmation no longer applies); no new execution is authorized until the owner confirms this new brief\.$/.exec(message.text);
         return assignment ? [{ ...message, text: assignment[1]! }] : [message];
       });
-      if (before !== undefined) return send(200, { messages, before: history.before });
-      const status = await runtime.status(meta.id);
+      if (before !== undefined) return send(200, { messages, activity: history.activity, before: history.before });
+      const status = await runtime.taskSummary(meta.id);
       const queueOffset=Number(url.searchParams.get('queueOffset')??0);
       if(!Number.isSafeInteger(queueOffset)||queueOffset<0)return send(400,{error:'无效的队列分页位置。'});
-      const { brief, briefDigest, budget, resumeBudget, question, userQuestion, reason, progress, delivery } = taskView(status);
+      const { brief, briefDigest, budget, resumeBudget, question, userQuestion, reason, progress, delivery } = taskSummaryView(status);
       const files = (await artifactList(status, true)).filter(file => 'deliveryId' in file || status.status === 'completed').map(file => {
         const { index: fileIndex, name, state } = file;
         const history = 'deliveryId' in file && 'completedAt' in file ? { deliveryId: file.deliveryId, completedAt: file.completedAt } : {};
-        return { index: fileIndex, name, state, ...history, ...(state === 'verified' ? { sha256: file.sha256 } : {}) };
+        return { index: fileIndex, name, state, ...history, ...(state === 'verified' ? { sha256: file.sha256, bytes: file.bytes } : {}) };
       });
       return send(200, { id: status.id, title: workbenchTitle(status), status: status.status,workspace:status.workspace,thread:status.thread,
         executionMode: meta.directExecution ? 'direct' : 'confirm',
-        model: status.model,
+        model: status.model, thinkingLevel: status.thinkingLevel, activity: history.activity,
         ...(status.assistant ? { assistant: { id: status.assistant.id, revision: status.assistant.revision, name: status.assistant.name } } : {}),
         needsResume: Boolean(status.goal?.confirmation && (Date.now() >= status.deadlineAt ||
           status.budget.costLimit != null && status.budget.estimatedCostUsd >= status.budget.costLimit ||
@@ -358,7 +381,7 @@ export function createWorkbenchAccess(runtime: LocalRuntime, origin: string,
         const { questionId, requestId } = input;
         if (typeof requestId !== 'string' || !requestPattern.test(requestId)) return send(400, { error: '缺少消息请求 ID。' });
         if (questionId !== undefined && (typeof questionId !== 'string' || !/^\d{1,20}$/.test(questionId))) {
-          return send(400, { error: '请重新读取当前待答问题。' });
+          return send(400, { error: '请重新选择该会话并查看当前待答问题。' });
         }
         const message = await taskMessage(input, project);
         if (typeof questionId === 'string') {

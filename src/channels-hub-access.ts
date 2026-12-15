@@ -6,6 +6,7 @@ import { createLocalBrowserSessions } from './local-browser-sessions.js';
 import type { RemoteDevices } from './remote-devices.js';
 import type { LocalRuntime } from './runtime.js';
 import { Workspace } from './workspace.js';
+import { tryServeSpaShell } from './web-spa.js';
 
 const prefix = '/channels';
 const envNames = (...values: (string | undefined)[]) => values.filter((value): value is string => typeof value === 'string' && /^[A-Za-z_][A-Za-z0-9_]*$/.test(value));
@@ -33,6 +34,7 @@ export function createChannelsHubAccess(
       return true;
     };
     if (req.headers.host !== host || req.headers.origin && req.headers.origin !== origin) return send(403, { error: '请使用 Kada 的本地渠道管理地址。' });
+    if (await tryServeSpaShell(req, res, url)) return true;
     if (path === prefix && req.method === 'GET') {
       const nonce = randomBytes(18).toString('base64url');
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff',

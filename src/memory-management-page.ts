@@ -2,10 +2,12 @@ import { kadaWebTheme } from './web-theme.js';
 import { settingsSidebarScript, workspaceSettingsStyle } from './workspace-settings.js';
 import { settingsProductRailMarkup } from './workbench-product-shell.js';
 import { workspaceIcon } from './workspace-shell.js';
+import { workspaceTabsScript, workspaceTabsStyle } from './workspace-tabs.js';
+import { resourceListSurface, settingsFormGroup, settingsPageHeader } from './settings-components.js';
 
 // Reuses Kada's Sequoia shell, adapted from Amuse AppShell @ a71da98873f0 (Apache-2.0).
 // UI patterns adapted from suparagent @ f2ae9d0 (Apache-2.0), frontend/components/chat/MemoryPanel.tsx
-// (Proposed review tab and cards) and TeamPanel.tsx (three-column KPIs and underline tabs).
+// (Proposed review tab and cards) and TeamPanel.tsx (underline tabs).
 // Grouped rules and switches follow OpenMausBot @ 3aec210 (Apache-2.0), src/components/SettingsPrimitives.tsx.
 // Hairline rows follow rakazo @ e64d732 (Apache-2.0), apps/web/src/components/settings/SettingsRows.tsx.
 // Adapted to Kada's settings tokens, nonce-protected DOM rendering, and existing memory APIs.
@@ -18,139 +20,93 @@ export const memoryManagementPage = String.raw`<!doctype html>
 <style>
 ${kadaWebTheme}
 ${workspaceSettingsStyle}
+${workspaceTabsStyle}
 html, body { min-width: 0; }
 .settings-shell .settings-window { min-width: 0; background: var(--inspector-bg); }
 .settings-management .kada-titlebar h1 { flex: none; }
 .settings-management .kada-titlebar #workspace { max-width: min(240px,45vw); }
-.memory-page { display: grid; gap: 16px; --memory-warning-line: color-mix(in srgb, var(--amber-ink) 27%, transparent); }
-.memory-page .settings-page-head { gap: 12px; margin: 0; }
-.memory-page .settings-subtitle { margin-top: 3px; font-size: 12.5px; }
+.memory-page {   --memory-warning-line: color-mix(in srgb, var(--amber-ink) 27%, transparent); }
+.memory-page .settings-subtitle { margin-top: var(--settings-space-1); font-size: var(--settings-font-control);line-height:var(--line-control); }
 .memory-page .settings-page-head .actions { align-items: center; }
-#refresh, #add-memory { min-height: 31px; padding: 4px 11px; font-size: 12.5px; font-weight: 500; white-space: nowrap; }
-#add-memory { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--primary); border-radius: var(--control-radius); background: var(--primary); text-decoration: none; }
+#add-memory { min-height:var(--settings-control-height);padding:var(--settings-space-1) 13px;font-size:var(--settings-font-control);line-height:var(--line-control);font-weight:550;white-space:nowrap;box-shadow:none; }
+#add-memory { display: inline-flex; align-items: center; gap: var(--settings-space-1); border: 1px solid var(--primary); border-radius:var(--settings-radius-control); background: var(--primary); text-decoration: none; }
 #add-memory:hover { background: var(--primary-hover); }
 #add-memory .workspace-icon { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
-.memory-rules .memory-group-title { margin: 0 0 7px 2px; color: var(--muted); font-size: 12.5px; font-weight: 600; }
-.memory-page .c1-surface { border-radius: 12px; }
-.memory-rules .c1-row { min-height: 54px; }
-.workspace-settings button.memory-switch { position: relative; flex: none; width: 36px; min-height: 21px; padding: 0; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--ink) 18%, transparent); }
-.memory-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 17px; height: 17px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(15,23,42,.24); }
-.workspace-settings button.memory-switch[aria-checked="true"] { background: var(--brand); }
-.memory-switch[aria-checked="true"]::after { transform: translateX(15px); }
-.memory-page button:disabled { opacity: .55; cursor: default; }
-.memory-kpis { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; }
-.memory-kpis .memory-kpi { min-width: 0; padding: 11px 14px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface); box-shadow: var(--card-shadow); text-align: start; }
-.memory-kpi-label { display: block; color: var(--muted); font-size: 11.5px; }
-.memory-kpi-value { display: block; margin-top: 2px; font-size: 19px; line-height: 1.2; font-weight: 650; }
-#memory-scope-count { padding-top: 3px; font-size: 15px; }
-.memory-kpis .memory-kpi.has-pending { border-color: var(--memory-warning-line); background: color-mix(in srgb, var(--amber-bg) 55%, var(--surface)); color: var(--amber-ink); }
-.memory-kpi.has-pending .memory-kpi-label { color: inherit; }
-.memory-kpis button.memory-kpi:hover:not(:disabled) { background: var(--panel); }
-.memory-kpis button.has-pending:hover:not(:disabled) { background: var(--amber-bg); }
-.memory-tabs { display: flex; gap: 4px; padding: 6px 16px 0; border-bottom: 1px solid var(--line); }
-.memory-tabs button { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; margin-bottom: -1px; padding: 0 10px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--muted); font-size: 13px; font-weight: 500; }
-.memory-tabs button:hover:not(:disabled), .memory-tabs button[aria-selected="true"] { background: transparent; color: var(--ink); }
-.memory-tabs button[aria-selected="true"] { border-bottom-color: var(--brand); font-weight: 600; }
-.memory-tabs button:focus-visible { outline-offset: -3px; }
-.memory-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--inspector-bg); }
-.memory-toolbar .c1-search-bar { flex: 1 1 190px; min-width: 0; max-width: 250px; min-height: 29px; padding: 0 9px; border: 1px solid var(--control-line); border-radius: var(--control-radius); background: var(--surface); }
-.memory-toolbar .c1-search-bar input { font-size: 12px; }
-.memory-filters { display: flex; flex-wrap: wrap; gap: 5px; }
-.memory-filters button { min-height: 27px; padding: 2px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--muted); font-size: 12px; white-space: nowrap; }
+.memory-page .workspace-icon { fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
+.memory-tabs { padding: 0; }
+.memory-toolbar { display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--settings-space-2);padding:10px 0;border-bottom:1px solid var(--line); }
+.memory-toolbar .c1-search-bar { flex:1 1 190px;min-width:0;max-width:250px;min-height:var(--settings-control-height);padding:0 var(--settings-space-2); }
+.memory-toolbar .c1-search-bar input { font-size: var(--settings-font-caption);line-height:var(--line-caption); }
+.memory-filters { display: flex; flex-wrap: wrap; gap: var(--settings-space-1); }
+.memory-filters button { min-height: var(--settings-control-height); padding: var(--settings-space-1) var(--settings-space-2); border: 1px solid var(--line); border-radius:var(--settings-radius-control); background: var(--surface); color: var(--muted); font-size: var(--settings-font-caption);line-height:var(--line-caption); white-space: nowrap; }
 .memory-filters button[aria-pressed="true"] { border-color: var(--brand-border); background: var(--brand-soft); color: var(--brand-ink); font-weight: 550; }
-#pending-note { margin: 0; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--inspector-bg); color: var(--muted); font-size: 12px; }
+#pending-note { margin: 0; padding: var(--settings-space-2) var(--settings-space-4); border-bottom: 1px solid var(--line); background: var(--inspector-bg); color: var(--muted); font-size: var(--settings-font-caption);line-height:var(--line-caption); }
 #facts { min-width: 0; }
-.memory-entry { display: block; min-height: 0; padding: 13px 16px; }
-.memory-row { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
+.memory-entry { display:block;min-height:0;padding:14px 0; }
+.memory-row { display: flex; align-items: start; justify-content: space-between; gap: var(--settings-space-3); }
 .memory-row .memory-actions { flex: none; }
-.memory-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); font-size: 13.5px; line-height: 1.5; font-weight: 550; }
-.memory-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 5px; color: var(--muted); font-size: 12px; }
-.memory-pill { display: inline-flex; align-items: center; min-height: 19px; padding: 0 7px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--muted); font-size: 11px; font-weight: 550; white-space: nowrap; }
+.memory-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); font-size: var(--settings-font-body); line-height:var(--line-body); font-weight: 550; }
+.memory-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--settings-space-1) var(--settings-space-2); margin-top: var(--settings-space-1); color: var(--muted); font-size: var(--settings-font-caption);line-height:var(--line-caption); }
+.memory-pill { display: inline-flex; align-items: center; min-height: 19px; padding: 0 var(--settings-space-2); border: 1px solid var(--line); border-radius: var(--settings-radius-pill); background: var(--panel); color: var(--muted); font-size: var(--settings-font-caption);line-height:var(--line-caption); font-weight: 550; white-space: nowrap; }
 .memory-pill.warning { border-color: var(--memory-warning-line); background: var(--amber-bg); color: var(--amber-ink); }
 .memory-pill.accent { border-color: var(--brand-border); background: var(--brand-soft); color: var(--brand-ink); }
-.memory-entry blockquote { margin: 7px 0 0; padding: 4px 10px; border-inline-start: 2px solid var(--control-line); border-radius: 0 6px 6px 0; background: var(--inspector-bg); color: var(--muted); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.memory-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: 4px; }
-.memory-actions button { min-height: 27px; padding: 2px 9px; border-radius: 7px; font-size: 12px; }
+.memory-entry blockquote { margin: var(--settings-space-2) 0 0; padding: var(--settings-space-1) var(--settings-space-2); border-inline-start: 2px solid var(--control-line); border-radius: 0 var(--settings-radius-control) var(--settings-radius-control) 0; background: var(--inspector-bg); color: var(--muted); font-size: var(--settings-font-caption);line-height:var(--line-caption); white-space: pre-wrap; overflow-wrap: anywhere; }
+.memory-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: var(--settings-space-1); }
+.memory-actions button { min-height: var(--settings-control-height); padding: var(--settings-space-1) var(--settings-space-2); border-radius: var(--settings-radius-control); font-size: var(--settings-font-caption);line-height:var(--line-caption); }
 .memory-actions button.quiet { color: var(--muted); background: transparent; border-color: transparent; }
 .memory-actions button.forget { color: var(--error); }
 @media (hover: hover) {
   .memory-filters button:not([aria-pressed="true"]):hover:not(:disabled), .memory-actions button.quiet:hover:not(:disabled) { background: var(--panel); }
   .memory-actions button.forget:hover:not(:disabled) { background: var(--error-bg); }
 }
-.memory-editor { display: grid; gap: 8px; margin-top: 10px; }
-.memory-editor label { font-size: 13px; font-weight: 550; }
-.memory-editor textarea { width: 100%; min-width: 0; min-height: 76px; border-color: var(--brand-border); resize: vertical; }
+.memory-editor { display: grid; gap: var(--settings-space-2); margin-top: var(--settings-space-2); }
+.memory-editor label { font-size: var(--settings-font-control);line-height:var(--line-control); font-weight: 550; }
+.memory-editor textarea { width:100%;min-width:0;min-height:76px;resize:vertical; }
 .memory-page #status:not(:empty) { margin: 0; }
-#results { margin: 0; padding: 6px 16px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+#results { margin:0;padding:var(--settings-space-1) 0;border-bottom:1px solid var(--line);color:var(--muted);font-size:var(--settings-font-caption);line-height:var(--line-caption); }
 #results:empty { display: none; }
-.memory-page .settings-empty { min-height: 0; padding: 36px 20px; gap: 4px; }
 @media (max-width: 680px) {
-  #refresh, #add-memory, .memory-tabs button, .memory-filters button, .memory-actions button, .memory-toolbar .c1-search-bar { min-height: 44px; }
-  .memory-toolbar .c1-search-bar input { font-size: 16px; }
-  .memory-switch::before { content: ''; position: absolute; inset: -12px -4px; }
+  #add-memory, .memory-filters button, .memory-actions button, .memory-toolbar .c1-search-bar { min-height: var(--settings-control-height); }
+  .memory-toolbar .c1-search-bar input { font-size: var(--settings-font-section);line-height:var(--line-section); }
 }
 @media (max-width: 580px) {
-  .memory-kpis { grid-template-columns: minmax(0,1fr); }
   .memory-toolbar .c1-search-bar { max-width: none; }
   .memory-row { flex-direction: column; }
   .memory-row .memory-actions { align-self: flex-end; }
 }
 </style>
+<link rel="icon" href="/workbench/icon.svg">
 </head>
 <body class="kada-desktop kada-controls light-workspace product-ui workspace-settings settings-shell settings-management">
 ${settingsProductRailMarkup({ panel: 'memory', active: 'settings' })}
 <main class="kada-window settings-window">
   <header class="kada-titlebar"><a class="settings-back" href="/workbench?view=settings">← 返回设置</a><h1>长期记忆</h1><p id="workspace"></p></header>
   <div class="settings-content">
-    <section class="memory-page" aria-labelledby="memory-title">
-      <header class="settings-page-head">
-        <div>
-          <h2 id="memory-title">长期记忆</h2>
-          <p class="settings-subtitle">管理跨对话生效的个人偏好与项目事实，审阅自动提取的候选记忆。</p>
-        </div>
-        <div class="actions">
-          <button id="refresh" type="button" disabled>刷新</button>
-          <a id="add-memory" class="primary" href="/workbench?view=new" aria-label="去聊天添加记忆" hidden>${workspaceIcon('add')}去聊天添加</a>
-        </div>
-      </header>
-      <section class="memory-rules" aria-labelledby="memory-rules-title">
-        <h3 class="memory-group-title" id="memory-rules-title">记录规则</h3>
-        <div class="c1-surface">
-          <div class="c1-row">
+    <section class="memory-page settings-form-stack" aria-labelledby="memory-title">
+      ${settingsPageHeader({ title: '长期记忆', titleId: 'memory-title', subtitle: '管理跨对话保留的偏好与项目背景。', actions: `<a id="add-memory" class="primary" href="/workbench?view=new" aria-label="去聊天添加记忆" hidden>${workspaceIcon('add')}去聊天添加</a>` })}
+      ${settingsFormGroup({ title: '记录规则', titleId: 'memory-rules-title', body: String.raw`
+          <label class="settings-form-row c1-row" for="capture">
             <div class="c1-row-copy">
               <strong id="capture-label">自动记录偏好</strong>
               <small id="capture-description">对话结束后自动提取稳定偏好与项目背景线索</small>
             </div>
-            <button id="capture" class="memory-switch" type="button" role="switch" aria-checked="false" aria-labelledby="capture-label" aria-describedby="capture-description" disabled></button>
-          </div>
-          <div class="c1-row">
+            <input id="capture" type="checkbox" role="switch" aria-checked="false" aria-labelledby="capture-label" aria-describedby="capture-description" disabled>
+          </label>
+          <label class="settings-form-row c1-row" for="review">
             <div class="c1-row-copy">
               <strong id="review-label">写入前审核</strong>
               <small id="review-description">新提取的候选记忆先进入「待审候选」，由你采纳后再写入</small>
             </div>
-            <button id="review" class="memory-switch" type="button" role="switch" aria-checked="false" aria-labelledby="review-label" aria-describedby="review-description" disabled></button>
-          </div>
-        </div>
-      </section>
-      <div class="memory-kpis" role="group" aria-label="长期记忆统计">
-        <div class="memory-kpi">
-          <span class="memory-kpi-label">已生效记忆</span>
-          <span id="memory-count" class="memory-kpi-value">—</span>
-        </div>
-        <div class="memory-kpi">
-          <span class="memory-kpi-label">范围分布</span>
-          <span id="memory-scope-count" class="memory-kpi-value">—</span>
-        </div>
-        <button id="pending-kpi" class="memory-kpi" type="button" aria-controls="pending-panel" disabled>
-          <span class="memory-kpi-label">待审候选</span>
-          <span id="pending-count" class="memory-kpi-value">—</span>
-        </button>
+            <input id="review" type="checkbox" role="switch" aria-checked="false" aria-labelledby="review-label" aria-describedby="review-description" disabled>
+          </label>` })}
+      <div hidden>
+        <span id="memory-count">—</span><span id="memory-scope-count">—</span>
+        <button id="pending-kpi" type="button" aria-controls="pending-panel" disabled><span id="pending-count">—</span></button>
       </div>
-      <div class="c1-surface">
-        <div class="memory-tabs" role="tablist" aria-label="长期记忆视图">
-          <button id="saved-filter" type="button" role="tab" data-tab="saved" aria-controls="saved-panel" aria-selected="true" disabled>已保存记忆 <span id="saved-badge" class="memory-pill">—</span></button>
-          <button id="pending-filter" type="button" role="tab" data-tab="pending" aria-controls="pending-panel" aria-selected="false" tabindex="-1" disabled>待审候选 <span id="pending-badge" class="memory-pill">—</span></button>
-        </div>
+      ${resourceListSurface({ label: '记忆与待审候选', toolbar: String.raw`<div class="memory-tabs workspace-tabs" role="tablist" aria-label="长期记忆视图">
+          <button id="saved-filter" type="button" role="tab" data-tab="saved" aria-controls="saved-panel" aria-selected="true" disabled>已保存记忆 <span id="saved-badge" class="memory-pill workspace-tab-count">—</span></button>
+          <button id="pending-filter" type="button" role="tab" data-tab="pending" aria-controls="pending-panel" aria-selected="false" tabindex="-1" disabled>待审候选 <span id="pending-badge" class="memory-pill workspace-tab-count" hidden>—</span></button>
+        </div>`, body: String.raw`
         <div id="saved-panel" role="tabpanel" aria-labelledby="saved-filter" tabindex="0">
           <div id="memory-toolbar" class="memory-toolbar">
             <div class="memory-filters" role="group" aria-label="筛选记忆">
@@ -165,14 +121,15 @@ ${settingsProductRailMarkup({ panel: 'memory', active: 'settings' })}
           <div id="facts" aria-label="记忆列表" hidden></div>
         </div>
         <div id="pending-panel" role="tabpanel" aria-labelledby="pending-filter" tabindex="0" hidden>
-          <p id="pending-note">以下内容由对话自动提取；在你点击「采纳」前不会写入长期记忆，忽略后不会重复推荐。</p>
+          <p id="pending-note" hidden>以下内容由对话自动提取；在你点击「采纳」前不会写入长期记忆，忽略后不会重复推荐。</p>
         </div>
-      </div>
+      ` })}
       <p id="status" role="status" aria-live="polite">正在读取长期记忆…</p>
     </section>
   </div>
 </main>
 <script nonce="__MEMORY_NONCE__">${settingsSidebarScript}
+${workspaceTabsScript}
 const field = id => document.getElementById(id);
 const status = field('status'), list = field('facts'), search = field('search');
 const savedTab = field('saved-filter'), pendingTab = field('pending-filter');
@@ -200,20 +157,18 @@ async function request(path, method = 'GET', value) {
 }
 function controls() {
   const disabled = busy || !state?.memory.enabled;
-  document.querySelectorAll('.memory-page button:not(#refresh)').forEach(button => { button.disabled = disabled; });
-  field('refresh').disabled = busy;
+  document.querySelectorAll('.memory-page button').forEach(button => { button.disabled = disabled; });
   search.disabled = disabled;
   for (const key of ['capture', 'review']) {
+    field(key).checked = state?.[key].enabled === true;
+    field(key).disabled = disabled;
     field(key).setAttribute('aria-checked', String(state?.[key].enabled === true));
   }
   const input = list.querySelector('textarea');
   if (input) input.disabled = busy;
 }
 function empty(title, description) {
-  const box = element('div', undefined, 'settings-empty');
-  box.append(element('strong', title));
-  if (description) box.append(element('p', description));
-  list.append(box);
+  list.append(settingsEmptyState(title, description));
 }
 function button(text, action, className) {
   const control = element('button', text, className);
@@ -246,7 +201,7 @@ function card(fact, candidate) {
     for (const [decision, label] of [['accept', '采纳'], ['reject', '忽略']]) actions.append(button(label, () => void perform(async () => {
       await request('candidates', 'POST', { id: fact.id, decision });
       await refresh();
-    }, label === '采纳' ? '已采纳候选记忆。' : '已忽略候选记忆。'), decision === 'accept' ? 'primary' : ''));
+    }, label === '采纳' ? '已采纳候选记忆。' : '已忽略候选记忆。'), decision === 'accept' ? 'secondary' : 'quiet'));
   } else if (editing?.id === fact.id) {
     const editor = element('div', undefined, 'memory-editor');
     const label = element('label', '纠正这条记忆'); label.htmlFor = 'memory-edit';
@@ -263,7 +218,7 @@ function card(fact, candidate) {
         await refresh();
         editing = null; render();
       }, '记忆已纠正。');
-    }, 'primary'));
+    }, 'secondary'));
     editor.append(label, input, actions); item.append(editor);
     return item;
   } else {
@@ -314,6 +269,8 @@ function render() {
   field('pending-kpi').classList.toggle('has-pending', pending.length > 0);
   const pendingBadge = field('pending-badge');
   pendingBadge.textContent = pending.length ? pending.length + ' 待处理' : '0';
+  pendingBadge.hidden = pending.length === 0;
+  field('pending-note').hidden = pending.length === 0;
   pendingBadge.classList.toggle('warning', pending.length > 0);
   field('add-memory').hidden = !enabled;
   field('memory-toolbar').hidden = !enabled;
@@ -322,7 +279,7 @@ function render() {
   const results = field('results');
   if (!enabled || showingPending) results.textContent = '';
   if (!enabled) {
-    empty('长期记忆未开启', '在配置中启用 discovery。');
+    empty('长期记忆未开启', '在配置中开启长期记忆后，可记录偏好与项目背景。');
     return;
   }
   if (showingPending) {
@@ -370,24 +327,8 @@ async function perform(action, success) {
 for (const key of ['capture', 'review']) field(key).addEventListener('click', () => void perform(async () => {
   await request(key, 'POST', { enabled: !state[key].enabled }); await refresh();
 }, '记忆设置已更新。'));
-field('refresh').addEventListener('click', () => {
-  if (editing && !confirm('放弃尚未保存的纠正内容并刷新？')) return;
-  if (editing) {
-    editing = null;
-    render();
-  }
-  void perform(refresh, '已刷新。');
-});
-for (const button of [savedTab, pendingTab]) {
-  button.addEventListener('click', () => showTab(button));
-  button.addEventListener('keydown', event => {
-    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-    event.preventDefault();
-    if (event.key === 'Home') showTab(savedTab);
-    else if (event.key === 'End') showTab(pendingTab);
-    else showTab(button === savedTab ? pendingTab : savedTab);
-  });
-}
+
+bindWorkspaceTabs(document.querySelector('.memory-tabs'), showTab);
 field('pending-kpi').addEventListener('click', () => showTab(pendingTab));
 for (const button of filters) button.addEventListener('click', () => { filter = button.dataset.filter; render(); controls(); });
 search.addEventListener('input', () => { render(); controls(); });

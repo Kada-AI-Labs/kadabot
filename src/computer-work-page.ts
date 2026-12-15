@@ -1,18 +1,46 @@
 import { kadaWebTheme } from './web-theme.js';
 import { settingsSidebarScript, workspaceSettingsStyle } from './workspace-settings.js';
 import { settingsProductRailMarkup } from './workbench-product-shell.js';
+import { masterDetailSurface, settingsEmptyCard, settingsPageHeader } from './settings-components.js';
+
+// Gallery split and entry markup reuse Kada's shared Amuse@a71da98873f0,
+// OpenMausBot@3aec210 and rakazo@e64d732 patterns (Apache-2.0); dispatch stays on the existing API.
+
+const computerWorkIcon = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8m-4-4v4"/></svg>';
 
 export function computerWorkDocument(nonce:string){return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>跨电脑派工 · Kada</title>
 <style>${kadaWebTheme}${workspaceSettingsStyle}
-section,form,fieldset{min-width:0}label{display:grid;gap:6px;margin:12px 0}input:not([type=checkbox]),select,textarea{width:100%;box-sizing:border-box}textarea{min-height:9rem}fieldset,details{margin:12px 0}.actions,.pair{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.pair label{flex:1;min-width:140px}.muted{color:var(--muted)}pre,p,code,button,summary{overflow-wrap:anywhere}pre{white-space:pre-wrap}[hidden]{display:none!important}
+section,form,fieldset{min-width: 0}label{display: grid;gap: var(--settings-space-1);margin: var(--settings-space-3) 0}input:not([type=checkbox]),select,textarea{width: 100%;box-sizing: border-box}textarea{min-height: 9rem}fieldset,details{margin: var(--settings-space-3) 0}.actions,.pair{display: flex;gap: var(--settings-space-2);flex-wrap: wrap;margin: var(--settings-space-3) 0}.pair label{flex: 1;min-width: 140px}.muted{color: var(--muted)}pre,p,code,button,summary{overflow-wrap: anywhere}pre{white-space: pre-wrap}[hidden]{display: none!important}
+.settings-shell .settings-window { min-width: 0; background: var(--inspector-bg); }
+.settings-content #notice:empty { display: none; }
+.computer-detail { min-width: 0; }
+.computer-detail :is(form,fieldset,details) { min-width: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.computer-detail fieldset { margin: var(--settings-space-4) 0; padding: var(--settings-space-3) 0; border-top: 1px solid var(--line); }
+.computer-detail form { padding: 0; }
+.computer-detail :is(h2,h3,h4) { margin: 0 0 var(--settings-space-2); font-size: var(--settings-font-section); line-height: var(--line-section); }
+.computer-detail .muted { font-size: var(--settings-font-caption); line-height: var(--settings-line-caption); }
+.computer-detail button.primary { margin-top: var(--settings-space-2); }
+.workspace-settings #jobs button { display:block;width:100%;min-height:52px;margin:0;padding:11px 16px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;text-align:start; }
+.workspace-settings #jobs button[aria-current="true"] { background: var(--brand-soft); color: var(--brand-ink); }
+.workspace-settings #jobs button:hover:not(:disabled):not([aria-current="true"]) { background: var(--hover); }
+.settings-page-head .actions > :is(#connections,#cloud) { border-color: transparent; background: transparent; color: var(--link); }
+@media (max-width: 680px) { .computer-detail summary { min-height: var(--settings-control-height); } }
 </style></head>
-<body class="kada-desktop kada-controls light-workspace workspace-settings settings-management product-ui settings-shell">${settingsProductRailMarkup({ panel: 'computers' })}<main class="kada-window settings-window"><header class="kada-titlebar"><a class="settings-back" href="/workbench?view=settings">← 返回设置</a><h1>跨电脑派工</h1><p id="project" class="muted"></p></header><div class="settings-content">
-<header class="settings-page-head"><div><h2>跨电脑派工</h2><p class="settings-subtitle">将任务派发至已绑定电脑，查看投递状态与执行结果。</p></div><div class="actions"><button id="reload" type="button">刷新任务</button><button id="connections" type="button">电脑连接</button><button id="cloud" type="button" hidden>云电脑</button><button id="compose" class="primary" type="button">新建派工</button></div></header><p id="notice" role="status" aria-live="polite"></p><div class="layout"><nav id="jobs" aria-label="原派工记录"></nav><section id="detail"><div class="settings-empty"><span class="settings-empty-icon" aria-hidden="true">↗</span><strong>查看派工详情</strong><p>从左侧选择任务，查看投递、执行结果与文件。</p></div></section></div></div></main><script nonce="${nonce}">${settingsSidebarScript}${computerWorkScript}</script></body></html>`;}
+<body class="kada-desktop kada-controls light-workspace workspace-settings settings-management product-ui settings-shell">${settingsProductRailMarkup({ panel: 'computers' })}
+<main class="kada-window settings-window">
+  <header class="kada-titlebar"><a class="settings-back" href="/workbench?view=settings">← 返回设置</a><h1>跨电脑派工</h1><p id="project" class="muted"></p></header>
+  <div class="settings-content">
+    ${settingsPageHeader({ title: '跨电脑派工', subtitle: '把任务交给已连接的电脑，查看进度与结果。', actions: '<button id="connections" type="button">电脑连接</button><button id="cloud" type="button" hidden>云电脑</button><button id="compose" class="primary" type="button">新建派工</button>' })}
+    <p id="notice" role="status" aria-live="polite"></p>
+    ${masterDetailSurface({ id: 'computer-work-master-detail', empty: true, listLabel: '派工记录', splitClassName: 'layout', list: '<nav id="jobs" aria-label="原派工记录"></nav>', detail: `<section id="detail" class="computer-detail">${settingsEmptyCard({ icon: computerWorkIcon, title: '选择派工任务', description: '查看进度、执行结果与文件。' })}</section>`, emptyState: settingsEmptyCard({ icon: computerWorkIcon, title: '还没有跨电脑派工', description: '选择一台电脑，交给它一项任务。', actions: '<button id="computer-work-empty-compose" type="button">新建派工</button>' }) })}
+  </div>
+</main><script nonce="${nonce}">${settingsSidebarScript}${computerWorkScript}</script></body></html>`;}
 
 const computerWorkScript=String.raw`
 'use strict';
 const field=id=>document.getElementById(id),prefix='/computer-work',sessionKey='kada-computer-work';
-let token=sessionStorage.getItem(sessionKey)||'',state,busy=false,version=0,currentJobId=null;
+let token=sessionStorage.getItem(sessionKey)||'',state,busy=false,version=0,currentJobId=null,detailMode='idle';
+function syncSurface(){field('computer-work-master-detail').dataset.empty=String(!state?.jobs.length&&detailMode==='idle');}
 function el(tag,text,parent){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(parent)parent.append(node);return node;}
 function notice(text,error=false){field('notice').textContent=text;field('notice').classList.toggle('error',error);}
 function button(parent,text,run){const node=el('button',text,parent);node.type='button';node.addEventListener('click',()=>Promise.resolve().then(run).catch(error=>notice(error.message,true)));return node;}
@@ -21,14 +49,14 @@ function input(parent,label,value,type='text'){const wrap=el('label',label,paren
 async function api(path,body){const response=await fetch(prefix+path,{method:body===undefined?'GET':'POST',headers:{Authorization:'Bearer '+token,...(body===undefined?{}:{'Content-Type':'application/json'})},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(45000)});const value=await response.json();if(!response.ok){const error=new Error(value.error||'操作未完成');error.status=response.status;throw error;}return value;}
 function label(job){if(job.identityRetired)return '旧电脑身份已隔离 · '+job.state;if(job.delivery&&!job.delivery.enabled&&!job.delivery.acknowledged)return '补投已停止 / 待处理';return ({queued:'等待连接或目标空闲',blocked:'原绑定或来源需处理',unknown:'原结果未知',submitted:'目标已接收',settled:'原执行已结束',interrupted:'原提交中断',pending:'等待投递'})[job.state]||job.state;}
 function pendingKey(){return 'kada-computer-send:'+state.workspace;}
-async function refresh(){if(busy)return;state=await api('/state');field('project').title=state.workspace;field('project').textContent=state.workspace.split(/[\\/]/).filter(Boolean).pop()||state.workspace;field('cloud').hidden=!state.cloud;const list=field('jobs');list.replaceChildren();for(const job of [...state.jobs].reverse())button(list,job.computer+' · '+label(job),()=>openJob(job.id)).dataset.id=job.id;selectJob(currentJobId);if(!state.jobs.length)el('p','当前项目暂无跨电脑派工。新建派工后会显示在这里。',list).className='settings-list-empty';}
+async function refresh(){if(busy)return;state=await api('/state');field('project').title=state.workspace;field('project').textContent=state.workspace.split(/[\\/]/).filter(Boolean).pop()||state.workspace;field('cloud').hidden=!state.cloud;const list=field('jobs');list.replaceChildren();for(const job of [...state.jobs].reverse())button(list,job.computer+' · '+label(job),()=>openJob(job.id)).dataset.id=job.id;selectJob(currentJobId);if(!state.jobs.length)list.append(settingsEmptyState('暂无派工任务', '新建派工后，可在这里查看进度与结果。'));syncSurface();}
 async function compose(){
-  if(busy)return;version++;selectJob(null);const panel=field('detail');panel.replaceChildren();el('h2','选择电脑和原助手',panel);
+  if(busy||!state)return;version++;detailMode='compose';syncSurface();selectJob(null);const panel=field('detail');panel.replaceChildren();el('h2','新建派工',panel);
   const computers=state.computers.filter(row=>row.dispatch),form=el('form',undefined,panel),fields=el('fieldset',undefined,form),select=el('select',undefined,el('label','执行电脑',fields));
   for(const row of computers){const option=el('option',row.name+' · '+row.origin,select);option.value=row.id;}
   const text=input(fields,'任务内容','','textarea');text.required=true;text.maxLength=8000;el('p','离线或繁忙时按原 ID 排队最多 24 小时。目标保留原模型、工具、预算和审批；排队不等于完成。',fields).className='muted';
   const target=el('p','',fields);target.className='muted';function showTarget(){const row=computers.find(row=>row.id===select.value);target.textContent=row?'目标原助手会话：'+row.taskId:'';}select.addEventListener('change',showTarget);showTarget();
-  const submit=el('button','保存并投递原任务',form);submit.type='submit';let pending;const raw=sessionStorage.getItem(pendingKey());if(raw){pending=JSON.parse(raw);select.value=pending.computerId;text.value=pending.message;fields.disabled=true;submit.textContent='重试原提交';showTarget();}
+  const submit=el('button','保存并派工',form);submit.type='submit';submit.className='primary';let pending;const raw=sessionStorage.getItem(pendingKey());if(raw){pending=JSON.parse(raw);select.value=pending.computerId;text.value=pending.message;fields.disabled=true;submit.textContent='重试原提交';showTarget();}
   if(!computers.length&&!pending){el('p','先通过原配置和配对入口设置明确的电脑与具名助手。',panel);submit.disabled=true;}
   form.addEventListener('submit',async event=>{event.preventDefault();if(busy)return;const computer=computers.find(row=>row.id===select.value);if(!computer&&!pending){notice('请选择已配置的原电脑与助手。',true);return;}
     if(!pending&&!computer.selectionHash){notice('此电脑的当前配对凭据尚未配置，先恢复原配对再重新选择。',true);return;}
@@ -36,19 +64,19 @@ async function compose(){
     try{const job=await api('/send',pending);sessionStorage.removeItem(pendingKey());notice('原派工已记录：'+label(job));busy=false;await refresh();await openJob(job.id);}
     catch(error){notice(error.message,true);submit.textContent='重试原提交';try{const fresh=await api('/state'),saved=fresh.jobs.find(row=>!row.sourceTaskId&&row.requestId===pending.requestId);
         if(saved){sessionStorage.removeItem(pendingKey());busy=false;state=fresh;await openJob(saved.id);notice('已找到原请求记录，请按原记录继续。');}
-        else if(error.status&&error.status<500){sessionStorage.removeItem(pendingKey());pending=undefined;fields.disabled=false;submit.textContent='保存并投递原任务';}
+        else if(error.status&&error.status<500){sessionStorage.removeItem(pendingKey());pending=undefined;fields.disabled=false;submit.textContent='保存并派工';}
       }catch(readError){notice('原提交结果尚未确认，请保留原请求重试。'+readError.message,true);}}
     finally{busy=false;submit.disabled=false;}});
 }
-async function openJob(id,readRemote=false){
-  if(busy)return;const opened=++version,job=readRemote?await api('/jobs/'+id):state.jobs.find(job=>job.id===id);if(opened!==version)return;if(!job)throw new Error('请刷新原任务列表。');selectJob(id);const panel=field('detail');panel.replaceChildren();el('h2',job.computer,panel);el('p',label(job),panel);el('p','原请求 '+job.requestId,panel).className='muted';el('pre',job.message,panel);
+async function openJob(id){
+  if(busy)return;const opened=++version,job=state.jobs.find(job=>job.id===id);if(opened!==version)return;if(!job)throw new Error('请重新进入跨电脑派工页面后选择任务。');detailMode='job';syncSurface();selectJob(id);const panel=field('detail');panel.replaceChildren();el('h2',job.computer,panel);el('p',label(job),panel);el('p','原请求 '+job.requestId,panel).className='muted';el('pre',job.message,panel);
   el('p','目标会话：'+job.targetTaskId+' · 上次记录：'+new Date(job.updatedAt).toLocaleString(),panel).className='muted';
   if(job.problem)el('p',job.problem,panel).className='error';if(job.delivery){el('p','已投递尝试 '+job.delivery.sends+' 次 · 原投递保留期至 '+new Date(job.delivery.expiresAt).toLocaleString(),panel).className='muted';if(job.delivery.waitingFor)el('p','目标原状态：'+job.delivery.waitingFor,panel);}
   const native=state.computers.find(row=>row.id===job.computerId)?.native,portal=native?.verifiedOrigin||job.origin;
   if(job.identityRetired)el('p','旧电脑身份已由恢复记录 '+job.identityRetired.recoveryId+' 隔离。这里只显示原缓存结果及已收回文件，不向替换主机投递、读取或收取旧任务。',panel);
-  else{const link=el('a','打开已知的原电脑门户',panel);link.href=portal+'/remote';link.target='_blank';link.rel='noopener noreferrer';if(native?.lastRoute==='relay')el('p','最近通过原中继连接；原电脑或已有原生客户端仍负责目标确认与审批。',panel).className='muted';}
-  const controls=el('div',undefined,panel);controls.className='actions';if(!job.identityRetired)button(controls,'读取原电脑结果',()=>openJob(id,true));
-  if(!job.identityRetired&&!job.delivery?.acknowledged&&!['submitted','settled','interrupted'].includes(job.state))button(controls,'继续原请求的投递',()=>delivery(id,'resume'));
+  else{const link=el('a','打开电脑',panel);link.href=portal+'/remote';link.target='_blank';link.rel='noopener noreferrer';if(native?.lastRoute==='relay')el('p','最近通过原中继连接；原电脑或已有原生客户端仍负责目标确认与审批。',panel).className='muted';}
+  const controls=el('div',undefined,panel);controls.className='actions';
+  if(!job.identityRetired&&!job.delivery?.acknowledged&&!['submitted','settled','interrupted'].includes(job.state))button(controls,'继续派工',()=>delivery(id,'resume'));
   if(job.delivery?.enabled)button(controls,'停止后续补投',()=>delivery(id,'stop'));
   el('p','停止补投不等于取消已发送的远端执行；远端执行控制仍在原电脑的授权入口。',panel).className='muted';
   if(job.result){el('h3','原执行状态：'+job.result.status,panel);el('pre',job.result.summary||'原任务尚无结果正文。',panel);
@@ -62,13 +90,13 @@ async function openJob(id,readRemote=false){
 }
 async function delivery(id,action){if(busy)return;busy=true;try{const job=await api('/jobs/'+id+'/delivery',{action});notice(action==='stop'?'后续补投已停止，已发送结果保留。':'原请求可继续投递。');busy=false;await refresh();await openJob(job.id);}finally{busy=false;}}
 async function connections(){
-  if(busy)return;version++;selectJob(null);const panel=field('detail');panel.replaceChildren();el('h2','原电脑身份与连接',panel);el('p','首次登记使用原 HTTPS 配对；新地址在电脑身份验证通过后才接收加密凭据。登记不增加助手或应用权限。',panel).className='muted';
+  if(busy||!state)return;version++;detailMode='connections';syncSurface();selectJob(null);const panel=field('detail');panel.replaceChildren();el('h2','电脑连接',panel);el('p','首次登记使用原 HTTPS 配对；新地址在电脑身份验证通过后才接收加密凭据。登记不增加助手或应用权限。',panel).className='muted';
   for(const computer of state.computers.filter(row=>row.dispatch)){
     const box=el('fieldset',undefined,panel);el('legend',computer.name,box);el('p','原入口：'+computer.origin,box);el('p','原助手：'+computer.taskId,box);
     const native=computer.native;if(native){el('p','固定身份：'+native.identity+' · '+native.status,box);if(native.verifiedOrigin)el('p','已认证直连入口：'+native.verifiedOrigin,box);if(native.advertisedOrigin)el('p','原电脑公布的入口：'+native.advertisedOrigin,box);if(native.relay)el('p','原私有中继：'+native.relay,box);if(native.lastSeenAt)el('p','最近原生响应：'+new Date(native.lastSeenAt).toLocaleString(),box);}
     const actions=el('div',undefined,box);actions.className='actions';
-    button(actions,native?.status==='enabled'?'读取原连接':'登记当前配对的加密连接',async()=>{if(busy)return;busy=true;try{
-      if(native?.status==='enabled')await api('/computers/'+computer.id);else await api('/computers/'+computer.id+'/enroll',{bindingHash:computer.bindingHash});
+    if(native?.status!=='enabled')button(actions,'登记当前配对的加密连接',async()=>{if(busy)return;busy=true;try{
+      await api('/computers/'+computer.id+'/enroll',{bindingHash:computer.bindingHash});
       notice('原电脑连接信息已记录。');busy=false;await refresh();await connections();}finally{busy=false;}});
   }
   el('h3','已保存的原生配对记录',panel);
@@ -108,10 +136,11 @@ async function applyNativeRecovery(id,action){if(busy)return;busy=true;try{const
 function nativeApprovalForm(box,pairing){if(box.querySelector('[data-key-approval]'))return;const form=el('form',undefined,box);form.dataset.keyApproval='true';el('p','核对发送端恢复记录中的电脑身份、配对代次和公钥。批准仅让这把钥匙接回此原配对，不增加助手、文件或动作权限。',form);const fields=el('fieldset',undefined,form),key=input(fields,'发送端已准备的公钥（43 位 base64url）',''),label=input(fields,'本机识别名称（可选）','');key.required=true;key.pattern='[A-Za-z0-9_-]{43}';key.maxLength=43;label.maxLength=100;const submit=el('button','批准此公钥接回当前配对',form);submit.type='submit';const slot='kada-native-key-approval:'+pairing.pairingId,raw=sessionStorage.getItem(slot);let body=raw?JSON.parse(raw):undefined;if(body){key.value=body.key;label.value=body.label||'';fields.disabled=true;submit.textContent='重试原已保存的公钥批准';}button(form,'关闭表单',()=>form.remove());form.addEventListener('submit',async event=>{event.preventDefault();if(busy)return;body??={requestId:crypto.randomUUID(),accountId:pairing.accountId,deviceId:pairing.deviceId,pairingId:pairing.pairingId,key:key.value.trim(),...(label.value?{label:label.value}:{})};sessionStorage.setItem(slot,JSON.stringify(body));busy=true;fields.disabled=submit.disabled=true;try{await api('/native/clients/approve',body);sessionStorage.removeItem(slot);notice('这一原配对已批准显示的公钥。发送端仍须用保存的私钥证明持有，并确认原账户和助手。');busy=false;await refresh();await connections();}catch(error){if(error.status&&error.status<500){sessionStorage.removeItem(slot);body=undefined;fields.disabled=false;}else submit.textContent='重试原已保存的公钥批准';notice(error.message,true);}finally{busy=false;submit.disabled=false;}});}
 async function prepareNativeKey(record){if(busy)return;const slot='kada-native-key-prepare:'+record.id,raw=sessionStorage.getItem(slot),body=raw?JSON.parse(raw):{requestId:crypto.randomUUID(),revision:record.revision};sessionStorage.setItem(slot,JSON.stringify(body));busy=true;try{const value=await api('/links/'+record.id+'/key-changes',body);sessionStorage.removeItem(slot);notice(value.status==='prepared'?'新钥匙只已保存为本机计划。核对原身份、公钥与配对后，再明确采用；配对凭据和任务权限不变。':'已找到原钥匙记录：'+value.status+'。未另生成或采用新计划。');}catch(error){notice(error.message,true);if(error.status&&error.status<500)sessionStorage.removeItem(slot);}finally{busy=false;await refresh();await connections();}}
 async function changeNativeKey(id,action){if(busy)return;busy=true;try{const value=await api('/key-changes/'+id+'/'+action,{});notice('原钥匙记录：'+value.status+(value.error?' · '+value.error:''),value.status!=='complete'&&value.status!=='cancelled');}finally{busy=false;await refresh();await connections();}}
-async function nativeClientAction(client,action,label){if(busy)return;const slot='kada-native-client-action:'+client.pairingId+':'+client.key,raw=sessionStorage.getItem(slot),body=raw?JSON.parse(raw):{requestId:crypto.randomUUID(),key:client.key,pairingId:client.pairingId,revision:client.revision,action,...(action==='label'?{label}:{})};if(raw&&(body.action!==action||action==='label'&&body.label!==label))throw new Error('先续办原未知钥匙操作；不能把旧请求改成另一个动作或名称。');sessionStorage.setItem(slot,JSON.stringify(body));busy=true;try{await api('/native/clients/control',body);sessionStorage.removeItem(slot);notice(action==='revoke'?'原加密钥匙已撤销；网页配对凭据仍按原权限生效。':'原生端识别名称已保存。');busy=false;await refresh();await connections();}catch(error){const refused=error.status&&error.status<500;if(refused)sessionStorage.removeItem(slot);notice((refused?'原操作未受理，请刷新当前记录。':'原操作结果未确认，重试会沿同一请求。')+error.message,true);throw error;}finally{busy=false;}}
+async function nativeClientAction(client,action,label){if(busy)return;const slot='kada-native-client-action:'+client.pairingId+':'+client.key,raw=sessionStorage.getItem(slot),body=raw?JSON.parse(raw):{requestId:crypto.randomUUID(),key:client.key,pairingId:client.pairingId,revision:client.revision,action,...(action==='label'?{label}:{})};if(raw&&(body.action!==action||action==='label'&&body.label!==label))throw new Error('先续办原未知钥匙操作；不能把旧请求改成另一个动作或名称。');sessionStorage.setItem(slot,JSON.stringify(body));busy=true;try{await api('/native/clients/control',body);sessionStorage.removeItem(slot);notice(action==='revoke'?'原加密钥匙已撤销；网页配对凭据仍按原权限生效。':'原生端识别名称已保存。');busy=false;await refresh();await connections();}catch(error){const refused=error.status&&error.status<500;if(refused)sessionStorage.removeItem(slot);notice((refused?'原操作未受理，请重新选择此电脑记录后再试。':'原操作结果未确认，重试会沿同一请求。')+error.message,true);throw error;}finally{busy=false;}}
 async function revokeNativePair(pairing){if(busy)return;busy=true;try{await api('/native/pairings/revoke',{accountId:pairing.accountId,deviceId:pairing.deviceId,pairingId:pairing.pairingId});notice('这一原配对已撤销；旧消息或晚到请求不能撤销后来重新配对的新代次。');}finally{busy=false;await refresh();await connections();}}
 field('connections').addEventListener('click',()=>connections().catch(error=>notice(error.message,true)));
 field('cloud').addEventListener('click',()=>api('/cloud-link',{}).then(value=>{location.href=value.url;}).catch(error=>notice(error.message,true)));
-field('compose').addEventListener('click',()=>compose().catch(error=>notice(error.message,true)));field('reload').addEventListener('click',()=>refresh().then(()=>notice('任务列表已读取。')).catch(error=>notice(error.message,true)));
+field('compose').addEventListener('click',()=>compose().catch(error=>notice(error.message,true)));
+field('computer-work-empty-compose').addEventListener('click',()=>compose().catch(error=>notice(error.message,true)));
 (async()=>{if(location.hash){const response=await fetch(prefix+'/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:location.hash.slice(1)})}),value=await response.json();if(!response.ok)throw new Error(value.error);token=value.token;sessionStorage.setItem(sessionKey,token);history.replaceState(null,'',location.pathname);}if(!token)throw new Error('请从原项目工作台打开跨电脑派工。');await refresh();})().catch(error=>notice(error.message,true));
 `;

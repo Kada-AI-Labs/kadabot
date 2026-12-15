@@ -1,9 +1,10 @@
+import { readFileSync } from "node:fs";
 import { access, mkdir, readdir, stat } from "node:fs/promises";
 import { basename, join, resolve, isAbsolute } from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { BACKGROUND_CONTEXT as ctx } from "@earendil-works/chord/context";
-import { Harness, LiveDoc, UserEntry, AssistantEntry, UsageDoc, ROOT_CONVERSATION_ID, configure, createRegistry, createSession, defineExtension, type Conversation, type ConversationRecord, type Cursor, type EntryId, type EntryRecord, type Extension, type GenerationHooks, type HookApi, type JsonObject, type SubmissionId, type SubmissionRecord, type TaskId, type ToolExecutionApi, type Tx } from "@earendil-works/pi-durable";
+import { Harness, LiveDoc, UserEntry, AssistantEntry, UsageDoc, ROOT_CONVERSATION_ID, configure, createRegistry, createSession, defineExtension, watchEvents, type Conversation, type ConversationRecord, type Cursor, type EntryId, type EntryRecord, type Extension, type GenerationHooks, type HookApi, type JsonObject, type SubmissionId, type SubmissionRecord, type TaskId, type ToolExecutionApi, type Tx } from "@earendil-works/pi-durable";
 import { estimateContextTokens } from "@earendil-works/pi-ai/utils/estimate";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
 import { createToolSearchExtension } from "@earendil-works/pi-durable/tool-search";
@@ -23,6 +24,7 @@ import { DailyBrief, type BriefRow } from "./daily-brief.js";
 import { WorkbenchFeedStore, sanitizeFeedSummary, sanitizeFeedTitle } from './workbench-feed-store.js';
 import { synthesizeProactiveFeedBriefing } from './workbench-feed-briefing.js';
 import { workbenchOverview } from './workbench-overview.js';
+import { canSchedule } from './workbench-routines.js';
 import { Teaching } from "./teaching.js";
 import { ToolResults,toolResultsExtension,toolResultReader } from './tool-results.js';
 import { needsWeb, WebUse, webExtension } from "./web.js";
@@ -317,6 +319,10 @@ function relatedThread(source: TaskMeta, target: TaskMeta): boolean {
 }
 
 interface Active {
+  // Replaced when Pi publishes a change to the root transcript.
+  historyVersion?: object;
+  // A commit or close replaces this marker, including during a directory read.
+  directoryRead?: { answered?: boolean };
   harness: Harness;
   storage: Awaited<ReturnType<typeof openNodeSqliteStorage>>;
   root: Conversation;
@@ -393,6 +399,10 @@ export class LocalRuntime {
   private readonly memberApps: MemberApplications;
   private inbox: NotificationStore;
   private active = new Map<string, Active>();
+  private readonly historyCache = new Map<string, {
+    version: object; routine: boolean; messages: HistoryMessage[]; weight: number;
+  }>();
+  private historyWeight = 0;
   private catalogHandoffs = new Map<string, {
     version: string; result: Awaited<ReturnType<LocalRuntime['readTaskHandoff']>>;
   }>();
@@ -414,7 +424,15 @@ export class LocalRuntime {
   private methodStore?: Promise<MethodStore>;
   private skillStore?: Promise<SkillStore>;
   private discovery: LocalDiscovery;
+  private memoryEnabledOverride?: boolean;
   constructor(readonly config: Config, private options: RuntimeOptions) {
+    try {
+      const setting = JSON.parse(readFileSync(join(config.dataDir, "memory-enabled.json"), "utf8"));
+      if (setting?.version !== 1 || typeof setting.enabled !== "boolean") throw new Error("Invalid local memory setting.");
+      this.memoryEnabledOverride = setting.enabled;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw new Error("无法读取长期记忆开关，请恢复本机设置。");
+    }
     this.feed = new WorkbenchFeedStore(config.dataDir);
     this.dailyBudget = new DailyBudget(
       config.dataDir,
@@ -792,8 +810,26 @@ export class LocalRuntime {
       }catch(error){const source=await this.routines.messageSource(watch.id);if(source?.revision===watch.revision&&source.status==='scheduled')await this.routines.advanceMessage(watch.id,watch.revision,source.cursor,source.cursor,redactCredentials(errorText(error)));}
     }
   }
+  isMemoryEnabled(): boolean {
+    return this.memoryEnabledOverride ?? (this.config.discovery === true);
+  }
+  async setMemoryEnabled(enabled: boolean): Promise<{ enabled: boolean }> {
+    if (typeof enabled !== "boolean") throw new MemoryMutationError(400, "请提供是否启用的布尔值。");
+    return this.changes.run(async () => {
+      const changed = this.isMemoryEnabled() !== enabled;
+      await atomicJson(join(this.config.dataDir, "memory-enabled.json"), { version: 1, enabled });
+      this.memoryEnabledOverride = enabled;
+      // Refresh the instructions of already-open memory chats without granting tools to older tasks.
+      if (changed) for (const active of this.active.values()) {
+        if (!active.localContext?.memory || active.retiring || active.meta.initializationError) continue;
+        if (enabled) await this.recordMemory(active, true);
+        await this.configureStage(active);
+      }
+      return { enabled };
+    });
+  }
   async localSetup(refresh = false) {
-    const empty = { enabled: this.config.discovery === true, agents: 0, skills: 0, plugins: 0, overview: null, catalogue: null, memory: null, memoryFacts: 0, notices: [] as string[] };
+    const empty = { enabled: this.isMemoryEnabled(), agents: 0, skills: 0, plugins: 0, overview: null, catalogue: null, memory: null, memoryFacts: 0, notices: [] as string[] };
     if (!empty.enabled) return empty;
     try { return await this.discovery.view(refresh); }
     catch { return { ...empty, notices: ["本机环境发现暂不可用，任务仍可正常执行。"] }; }
@@ -816,11 +852,11 @@ export class LocalRuntime {
     }
   }
   async localMemory(workspace?: string, assistantId?: string) {
-    if (this.config.discovery !== true) return { enabled: false, updatedAt: null, facts: [], notices: [] };
+    if (!this.isMemoryEnabled()) return { enabled: false, updatedAt: null, facts: [], notices: [] };
     return this.discovery.memoryView(workspace, await this.ownerMemoryStore(workspace, assistantId));
   }
   async previewAssistantSeed(workspace:string,files:Record<string,string>){
-    if(this.config.discovery!==true||this.options.legacyResources)throw new MemoryMutationError(400,'Local memory with current native resources is required before choosing template notes.');
+    if(!this.isMemoryEnabled()||this.options.legacyResources)throw new MemoryMutationError(400,'Local memory with current native resources is required before choosing template notes.');
     if(!(await this.discovery.memory.captureSettings(workspace)).enabled)throw new MemoryMutationError(409,'Memory capture is disabled for the original project.');
     return {scope:'isolated' as const,files:memorySeedFiles(files).map(({path,bytes,sha256})=>({path,bytes,sha256}))};
   }
@@ -834,18 +870,18 @@ export class LocalRuntime {
     });
   }
   async memoryCapture(workspace: string, enabled?: boolean) {
-    if (this.config.discovery !== true) throw new MemoryMutationError(400, "Local memory is disabled.");
+    if (!this.isMemoryEnabled()) throw new MemoryMutationError(400, "Local memory is disabled.");
     return enabled === undefined
       ? this.discovery.memory.captureSettings(workspace)
       : this.discovery.memory.setCapture(workspace, enabled);
   }
   async memoryReview(workspace: string, enabled?: boolean) {
-    if (this.config.discovery !== true) throw new MemoryMutationError(400, "Local memory is disabled.");
+    if (!this.isMemoryEnabled()) throw new MemoryMutationError(400, "Local memory is disabled.");
     return enabled === undefined ? this.discovery.memory.reviewSettings(workspace) : this.discovery.memory.setReview(workspace, enabled);
   }
   async memoryCandidates(workspace: string, id?: string, decision?: "accept" | "reject", assistantId?: string) {
-    if (this.config.discovery !== true) throw new MemoryMutationError(400, "Local memory is disabled.");
     return this.changes.run(async () => {
+      if (!this.isMemoryEnabled()) throw new MemoryMutationError(400, "Local memory is disabled.");
       const inventory = await this.discovery.load();
       const store = await this.ownerMemoryStore(workspace, assistantId);
       if (!id || !decision) return store.listCandidates(inventory.home, workspace);
@@ -857,7 +893,7 @@ export class LocalRuntime {
   }
   async changeMemory(id: string, input: MemoryChange, workspace?: string, assistantId?: string) {
     return this.changes.run(async () => {
-      if (this.config.discovery !== true) throw new MemoryMutationError(400, "Local memory is disabled.");
+      if (!this.isMemoryEnabled()) throw new MemoryMutationError(400, "Local memory is disabled.");
       const inventory = await this.discovery.load();
       const store = await this.ownerMemoryStore(workspace, assistantId);
       await store.refresh(inventory, workspace);
@@ -893,13 +929,17 @@ export class LocalRuntime {
       return latest;
     });
   }
-  private async metadataList(includeRooms = false): Promise<TaskMeta[]> {
+  private async taskIds() {
     await mkdir(join(this.config.dataDir, "tasks"), { recursive: true, mode: 0o700 });
     const names = await readdir(join(this.config.dataDir, "tasks"));
-    const values = await Promise.all(names.filter(n => /^[a-f0-9-]{36}$/.test(n)).map(async n => {
-      try { return await this.metadata(n); }
-      catch(error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined; throw error; }
-    }));
+    return names.filter(n => /^[a-f0-9-]{36}$/.test(n));
+  }
+  private async existingMetadata(id: string) {
+    try { return await this.metadata(id); }
+    catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
+  }
+  private async metadataList(includeRooms = false): Promise<TaskMeta[]> {
+    const values = await Promise.all((await this.taskIds()).map(id => this.existingMetadata(id)));
     return values.filter((meta): meta is TaskMeta => meta !== undefined && (includeRooms || !meta.room)).sort((a, b) => b.createdAt - a.createdAt);
   }
   async list(filter = 'all', workspace?: string) {
@@ -908,27 +948,144 @@ export class LocalRuntime {
     for (const meta of await this.metadataList()) {
       if (workspace !== undefined && (meta.workspace !== workspace || meta.remotePolicy)) continue;
       if ((filter === 'archived') !== Boolean(meta.thread?.archivedAt)) continue;
-      const status = await this.status(meta.id);
+      const status = await this.taskSummary(meta.id);
       const handoff = taskHandoff(status);
       if (filter === 'all' || handoff.group === filter) result.push({ ...publicTaskMeta(meta), objective: status.objective, deadlineAt: status.deadlineAt, status: status.status, workerCount: status.workerCount, phase: status.goal?.phase, ...handoff });
     }
     return result.sort((a,b) => Number(b.group === 'pending') - Number(a.group === 'pending') || b.createdAt-a.createdAt);
   }
+  async workbenchRoutineSource(id: string, workspace: string) {
+    return this.changes.run(async () => {
+      const meta = await this.existingMetadata(id);
+      if (!meta || meta.id !== id || meta.workspace !== workspace || !canSchedule(meta)) return;
+      const sourceTitle = meta.thread?.title ?? ((await this.goalState(await this.open(meta, false)))?.objective || meta.objective);
+      return { sourceId: id, sourceTitle, executor: meta.assistant?.name ?? 'Kada' };
+    });
+  }
+  private async workbenchTask(meta: TaskMeta, inbox: boolean) {
+    const active = await this.open(meta, false);
+    if (!active.directoryRead && meta.entrypoint === 'chat' && meta.structuredQuestions && !meta.workThreadContinuations) {
+      active.directoryRead = {};
+      active.harness.subscribeCommits(() => { active.directoryRead = {}; });
+      active.harness.subscribeClose(() => { active.directoryRead = undefined; });
+    }
+    const marker = active.directoryRead;
+    const state = await this.taskState(active, meta);
+    const notifications = inbox ? await this.notificationEvents(active, meta, state) : [];
+    // Only a plain, idle chat with no questions or notifications is reusable.
+    // Never retain approvals, messages, metadata or the result of a scope check.
+    if (marker && state.status === 'answered' && !state.goal && !state.userQuestion && !state.hasApprovalRequests
+        && !notifications.length) marker.answered = true;
+    if (meta.thread?.archivedAt) return { notifications };
+    const { objective, status, handoff } = await this.readTaskHandoff(active, meta, state);
+    return { notifications, row: { id: meta.id, thread: meta.thread, objective,
+      status, group: handoff.group, summary: handoff.summary, assistant: meta.assistant?.name,
+      createdAt: meta.createdAt, workItem: meta.workItem } };
+  }
+  private async workbenchRows(workspace: string, inbox: boolean) {
+    const names = await this.taskIds();
+    const candidates = [];
+    const inScope = (meta: TaskMeta) => meta.workspace === workspace && !meta.remotePolicy && !meta.room &&
+      (inbox || !meta.thread?.archivedAt && !meta.consultation);
+    const batchSize = 16;
+    for (let start = 0; start < names.length; start += batchSize) {
+      // Read only a small batch under the writer queue. Tasks that need Pi get
+      // their own turn below, with a fresh scope check after any intervening edit.
+      const batch = names.slice(start, start + batchSize);
+      const group = await this.changes.run(async () => {
+        if (this.closing) throw new Error("Runtime is shutting down");
+        const metadata = await Promise.all(batch.map(id => this.existingMetadata(id)));
+        return metadata.flatMap((meta, i) => {
+          if (!meta || meta.id !== batch[i] || !inScope(meta)) return [];
+          const answered = meta.control === 'active' && meta.entrypoint === 'chat' && meta.structuredQuestions &&
+            !meta.workThreadContinuations && this.active.get(meta.id)?.directoryRead?.answered;
+          return [{ meta, answered }];
+        });
+      });
+      candidates.push(...group);
+    }
+    // Preserve the original task order for equal-time routine notifications.
+    candidates.sort((a, b) => b.meta.createdAt - a.meta.createdAt);
+    const rows = [], derived = [];
+    const ids = new Set<string>();
+    for (const { meta, answered } of candidates) {
+      if (answered) {
+        ids.add(meta.id);
+        if (inbox && !meta.thread?.archivedAt) rows.push({ id: meta.id, thread: meta.thread, objective: meta.objective,
+          status: 'answered' as const, group: 'delivered', createdAt: meta.createdAt, workItem: meta.workItem,
+          summary: undefined, assistant: undefined });
+        continue;
+      }
+      const result = await this.changes.run(async () => {
+        const current = await this.metadata(meta.id);
+        if (current.id === meta.id && inScope(current)) return this.workbenchTask(current, inbox);
+      });
+      if (!result) continue;
+      ids.add(meta.id);
+      derived.push(...result.notifications);
+      if (result.row && (inbox || result.row.status !== 'answered')) rows.push(result.row);
+    }
+    rows.sort((a,b) => Number(b.group === 'pending') - Number(a.group === 'pending') || b.createdAt - a.createdAt);
+    return { rows, ids, derived };
+  }
+  async workbenchDirectory(workspace: string) {
+    const { rows, ids, derived } = await this.workbenchRows(workspace, true);
+    return { rows: rows.map(({ summary, assistant, ...row }) => row),
+      inbox: this.workspaceNotifications(await this.inbox.list(derived), workspace, ids) };
+  }
+  async workbenchOverviewRows(workspace: string) {
+    return (await this.workbenchRows(workspace, false)).rows;
+  }
+  private workspaceNotifications(notifications: Awaited<ReturnType<NotificationStore['list']>>, workspace: string, ids: Set<string>) {
+    return notifications.filter(notification => notification.workspace === workspace ||
+      notification.taskId !== undefined && ids.has(notification.taskId));
+  }
+  private async notificationEvents(active: Active, meta: TaskMeta, state: Pick<Awaited<ReturnType<LocalRuntime['taskState']>>, 'goal' | 'userQuestion'>) {
+    return taskNotifications({
+      id: meta.id, routineOccurrenceId: meta.routineOccurrenceId, routineNotifyOnChange: meta.routineNotifyOnChange,
+      goal: state.goal, userQuestion: state.userQuestion,
+      approvals: meta.remotePolicy ? [] : await approvalViews(active.harness),
+      ...(meta.room && !meta.remotePolicy ? {
+        workflowApprovals: await roomWorkflowApprovals(active.root, ctx),
+        roomQuestions: await roomQuestions(active.root, ctx),
+      } : {}),
+    });
+  }
+  private notificationsForTask(id: string) {
+    return this.changes.run(async () => {
+      const meta = await this.metadata(id);
+      const active = await this.open(meta, false);
+      const goal = await this.goalState(active);
+      const userQuestion = meta.structuredQuestions
+        ? await currentQuestion(active.harness, active.root.id, (await this.latestInput(active))?.id, goal)
+        : null;
+      return this.notificationEvents(active, meta, { goal, userQuestion });
+    });
+  }
   async notifications(workspace?: string) {
     const derived = [];
     const tasks = await this.metadataList(workspace === undefined);
     const scoped = workspace === undefined ? tasks : tasks.filter(meta => meta.workspace === workspace && !meta.remotePolicy);
-    for (const meta of scoped) derived.push(...taskNotifications(await this.status(meta.id)));
+    for (const meta of scoped) derived.push(...await this.notificationsForTask(meta.id));
     const notifications = await this.inbox.list(derived);
     if (workspace === undefined) return notifications;
     const ids = new Set(scoped.map(meta => meta.id));
-    return notifications.filter(notification => notification.workspace===workspace||notification.taskId !== undefined && ids.has(notification.taskId));
+    return this.workspaceNotifications(notifications, workspace, ids);
   }
   async readNotification(id:string) { return this.inbox.mark([id],await this.notifications()); }
   async readTaskNotifications(id:string) {
-    await this.metadata(id);
-    const notifications = await this.notifications();
-    return this.inbox.mark(notifications.filter(event => event.taskId === id).map(event => event.id),notifications);
+    const own = await this.notificationsForTask(id);
+    const group = own.find(event => event.changeGroup)?.changeGroup;
+    if (!group) return this.inbox.markTask(id, own);
+
+    // Preserve the order used by notifications() for equal timestamps.
+    const related = [];
+    for (const meta of await this.metadataList(true)) {
+      if (meta.id === id) related.push(...own);
+      else if (meta.routineNotifyOnChange && meta.routineOccurrenceId?.split('/').slice(0, 2).join('/') === group)
+        related.push(...await this.notificationsForTask(meta.id));
+    }
+    return this.inbox.markTask(id, related);
   }
   async artifacts(id:string) { return artifactList(await this.status(id)); }
   private async modelProposalScope(id: string) {
@@ -1015,7 +1172,7 @@ export class LocalRuntime {
     const store = await (this.skillStore ??= SkillStore.open(this.config.dataDir));
     return store.catalog(await Workspace.open(workspace,{create:false}),await this.discoveredSkills(workspace));
   }
-  private async discoveredSkills(workspace:string) {return this.config.discovery === true ? (await this.discovery.context(false,workspace)).skills : [];}
+  private async discoveredSkills(workspace:string) {return this.isMemoryEnabled() ? (await this.discovery.context(false,workspace)).skills : [];}
   async setSkillEnabled(workspace:string,name:string,enabled:boolean) {
     const store = await (this.skillStore ??= SkillStore.open(this.config.dataDir));
     const discovered=await this.discoveredSkills(workspace);
@@ -1171,7 +1328,7 @@ export class LocalRuntime {
         let aiPosts: Awaited<ReturnType<typeof synthesizeProactiveFeedBriefing>> = [];
         try {
           const modelRef = await this.providers.selected(this.config.model, workspace);
-          const memorySummary = this.config.discovery === true ? (await this.localMemory(workspace)).facts
+          const memorySummary = this.isMemoryEnabled() ? (await this.localMemory(workspace)).facts
             .filter(fact => fact.state === 'active').slice(0, 12).map(fact => fact.text).join('\n') : undefined;
           aiPosts = await synthesizeProactiveFeedBriefing({
             models: this.options.models, modelRef, dailyBudget: this.dailyBudget, workspace, settings, memorySummary,
@@ -1223,7 +1380,7 @@ export class LocalRuntime {
   }
 
   async create(objective: string, workspace?: string, acceptance: unknown = [], options: {
-    prepare?: boolean; chat?: boolean; directExecution?: boolean; id?: string; budget?: TaskBudget; skills?: SkillSelection[]; thinkingLevel?: ModelThinkingLevel;consultation?:true;consultationApplications?:true;
+    prepare?: boolean; chat?: boolean; directExecution?: boolean; id?: string; budget?: TaskBudget; skills?: SkillSelection[]; thinkingLevel?: ModelThinkingLevel; modelSelection?: ModelRef;consultation?:true;consultationApplications?:true;
     assistant?: AssistantRef; collaborators?: AssistantCollaboratorRef[]; assistantDirectory?:AssistantDirectoryScope; room?: AssistantCollaboratorRef[];
     routineOccurrenceId?: string; routineIssue?: GithubIssue; routinePullRequest?: GithubPullRequest; routineGmail?: RoutineGmailMatch;routineCalendar?:RoutineCalendarMatch;routineFiles?:RoutineFilesChange;routineToolWatch?:McpWatchChange;routineWebhook?:EventIdentity['webhook'];routinePreviousRun?:RoutinePreviousRun;
     notifyOnChange?: boolean; remote?: boolean; signal?: AbortSignal; requireRoutineAdmission?: () => Promise<void>; requireAdmission?:()=>Promise<void>;
@@ -1277,6 +1434,8 @@ export class LocalRuntime {
       if (typeof objective !== "string" || !objective.trim() || objective.length > 32000) throw new Error("Provide an objective between 1 and 32000 characters");
       const checks = acceptanceChecks(acceptance);
       const requestedThinking = parseThinkingLevel(options.thinkingLevel);
+      const requestedModel = modelRef(options.modelSelection, 'modelSelection');
+      if (requestedModel && (!options.chat || options.remote || options.openedThread || options.room || options.consultation)) throw new Error('Model selection is available only for new local owner conversations.');
       if (requestedThinking !== undefined && options.remote) throw new Error('Thinking selection is available only for new local tasks.');
       if (options.chat && checks.length) throw new Error("Acceptance checks belong to an explicit task, not an ordinary conversation");
       const budget = options.budget ? budgetValues(options.budget) : undefined;
@@ -1289,6 +1448,7 @@ export class LocalRuntime {
         ...(options.consultationApplications?{consultationApplications:true}:{}),
         ...(requestedBrowserProfile ? { browserProfile: requestedBrowserProfile } : {}),
         ...(requestedThinking ? { thinkingLevel: requestedThinking } : {}),
+        ...(requestedModel ? { modelSelection: requestedModel } : {}),
         ...(options.images?.length ? { images: options.images } : {}),
         ...(options.routineIssue ? { routineIssue: options.routineIssue } : {}),
         ...(options.routinePullRequest ? { routinePullRequest: options.routinePullRequest } : {}),
@@ -1317,7 +1477,7 @@ export class LocalRuntime {
         if(!collaboratorRefs.length)throw new AssistantPeerError(409,'No other available assistants exist in the requested original directory.');
       }
       if(thread?.workspace){const registered=await this.assistants.get(assistant!.id);if(registered.project!==thread.workspace||requestedWorkspace!==thread.workspace)throw new TaskConflictError('Choose the exact registered assistant project workspace from the directory.');}
-      const selectedModel = thread?.modelSelection;
+      const selectedModel = requestedModel ?? thread?.modelSelection;
       const inherited = !options.consultation&&!assistant&&(thread?.openedBy === 'assistant' || selectedModel) ? source : undefined;
       const role = assistant ? await this.assistants.select(requestedWorkspace, assistant) : inherited?.assistant;
       const projectModel = (!selectedModel && !role?.model) || collaboratorRefs
@@ -1442,7 +1602,7 @@ export class LocalRuntime {
         ...(budget ? { maxDurationMs: budget.maxDurationMs } : {}),
         maxSubagents: this.config.maxSubagents, control: "active", schemaVersion: 3, planPolicy: "advisory", acceptance: checks,
         ...(!this.options.legacyResources ? { resourcePolicy: "pi-skills" as const,skillPolicy:'catalogue' as const } : {}),
-        ...(this.config.discovery === true && !this.options.legacyResources && localChat ? { discovery: true, userMemory: true as const, memoryTracking: true as const } : {}),
+        ...(this.isMemoryEnabled() && !this.options.legacyResources && localChat ? { discovery: true, userMemory: true as const, memoryTracking: true as const } : {}),
         ...(!room && !options.consultation && !directExecution && (options.prepare || options.chat) ? { preparation: true } : {}),
         ...(options.chat ? { entrypoint: "chat" as const } : {}),
         ...(directExecution ? { directExecution: true as const } : {}),
@@ -2619,10 +2779,11 @@ export class LocalRuntime {
       return questionHistory(active.harness, active.root.id);
     });
   }
-  async sharedThreadMessages(id: string, before?: EntryId) {
+  async sharedThreadMessages(id: string, before?: EntryId, includeActivity = false) {
     return this.changes.run(async () => {
       const active = await this.open(await this.metadata(id), false);
       const limit = 30, messages: ReturnType<typeof transcriptMessages> = [];
+      const activity: ({ id: string; kind: 'thinking'; text: string } | { id: string; kind: 'tool'; name: string; text: string })[] = [];
       let cursor: Cursor | undefined;
       do {
         const page = await active.root.entries({ order: 'descending', maxEntryId: before }, 100, cursor, ctx);
@@ -2630,13 +2791,28 @@ export class LocalRuntime {
           if (entry.id === before) continue;
           const readable = transcriptMessages(entry);
           if (readable.length && messages.length >= limit) {
-            return { before: messages.at(-1)!.sequence, messages: messages.reverse() };
+            return { before: messages.at(-1)!.sequence, messages: messages.reverse(), activity: activity.reverse() };
           }
           messages.push(...readable.map(message => ({ ...message, text: redactCredentials(message.text) })));
+          if (includeActivity && activity.length < 60 && AssistantEntry.is(entry)) for (const [messageIndex, message] of [...(entry.model ?? []).entries()].reverse()) {
+            if (message.role !== 'assistant') continue;
+            for (const [blockIndex, block] of [...message.content.entries()].reverse()) {
+              if (activity.length >= 60) break;
+              const activityId = `${entry.id}:${messageIndex}:${blockIndex}`;
+              if (block.type === 'thinking' && block.thinking.trim()) activity.push({ id: activityId, kind: 'thinking', text: redactCredentials(block.thinking).slice(0, 16000) });
+              if (block.type === 'toolCall') activity.push({ id: activityId, kind: 'tool', name: block.name, text: redactCredentials(JSON.stringify(block.arguments, null, 2)).slice(0, 16000) });
+            }
+          }
         }
         cursor = page.next;
       } while (cursor);
-      return { before: null, messages: messages.reverse() };
+      return { before: null, messages: messages.reverse(), activity: activity.reverse() };
+    });
+  }
+  async watchThreadEvents(id: string) {
+    return this.changes.run(async () => {
+      const active = await this.open(await this.metadata(id), false);
+      return watchEvents(active.harness, active.root.id, ctx);
     });
   }
   async namedAssistantChat(id:string){
@@ -2779,7 +2955,7 @@ export class LocalRuntime {
     const caller = await this.metadata(callerId);
     const project = !caller.remotePolicy && caller.historyRecall ? await memoryProject(caller.workspace) : undefined;
     if (!project) throw new Error('Project history is unavailable for this task.');
-    return { project, owner: memoryOwner(caller) };
+    return { project, owner: memoryOwner(caller), workspace: caller.workspace };
   }
   private async projectTaskHandoff(id: string, coldVersion?: { value?: string }) {
     return this.changes.run(async () => {
@@ -2804,7 +2980,7 @@ export class LocalRuntime {
         const root = await storage.conversation(ROOT_CONVERSATION_ID, ctx);
         if (root && (meta.entrypoint === 'chat' || meta.schemaVersion === undefined || (await harness.snapshot(GoalDoc, ctx))?.initialized)) {
           const reader = { harness, storage, root, meta };
-          const submission = await this.latest(reader);
+          const submission = await this.latestInput(reader);
           const state = await this.readTaskState(reader, meta, submission, await this.hasStoredWork(storage));
           result = await this.readTaskHandoff(reader, meta, state);
         }
@@ -2918,7 +3094,66 @@ export class LocalRuntime {
     return result;
   }
 
-  private async *historyMessages(meta: TaskMeta,context=ctx): AsyncGenerator<HistoryMessage> {
+  private dropHistory(id: string) {
+    const cached = this.historyCache.get(id);
+    if (!cached) return;
+    this.historyWeight -= cached.weight;
+    this.historyCache.delete(id);
+  }
+
+  private async *historyMessages(meta: TaskMeta, context = ctx, target?: number): AsyncGenerator<HistoryMessage> {
+    const active = this.active.get(meta.id);
+    // Only the live Pi session can invalidate a projection reliably. Offline
+    // archives and direct lookups still read from the original storage.
+    if (!active || target !== undefined) {
+      yield* this.scanHistory(meta, context, target);
+      return;
+    }
+    const routine = Boolean(meta.routineOccurrenceId);
+    if (!active.historyVersion) {
+      active.historyVersion = {};
+      active.harness.subscribeCommits(({ changes }) => {
+        if (changes.some(change => (change.type === 'entry' || change.type === 'submission') &&
+            change.value.conversationId === active.root.id)) {
+          active.historyVersion = {};
+          this.dropHistory(meta.id);
+        }
+      });
+      active.harness.subscribeClose(() => {
+        active.historyVersion = undefined;
+        this.dropHistory(meta.id);
+      });
+    }
+    const version = active.historyVersion;
+    const cached = this.historyCache.get(meta.id);
+    if (cached && cached.version === version && cached.routine === routine) {
+      this.historyCache.delete(meta.id);
+      this.historyCache.set(meta.id, cached);
+      for (const row of cached.messages) {
+        context.abortSignal?.throwIfAborted();
+        yield row;
+      }
+      return;
+    }
+    const limit = 8 * 1024 * 1024;
+    let weight = 128;
+    const messages: HistoryMessage[] = [];
+    for await (const row of this.scanHistory(meta, context)) {
+      weight += row.text.length + 64;
+      if (weight <= limit) messages.push(row);
+      else if (messages.length) messages.length = 0;
+      yield row;
+    }
+    context.abortSignal?.throwIfAborted();
+    if (active.historyVersion !== version || weight > limit || this.active.get(meta.id) !== active) return;
+    this.dropHistory(meta.id);
+    while (this.historyCache.size >= 256 || this.historyWeight + weight > limit)
+      this.dropHistory(this.historyCache.keys().next().value!);
+    this.historyCache.set(meta.id, { version, routine, messages, weight });
+    this.historyWeight += weight;
+  }
+
+  private async *scanHistory(meta: TaskMeta, context = ctx, target?: number): AsyncGenerator<HistoryMessage> {
     const existing = this.active.get(meta.id)?.storage, path = join(this.directory(meta.id), 'session.sqlite');
     if (!existing) await access(path);
     const storage = existing ?? await openNodeSqliteStorage(path), seen = new Set<number>();
@@ -2926,18 +3161,34 @@ export class LocalRuntime {
       if (!await storage.conversation(ROOT_CONVERSATION_ID, context)) throw new Error('Historical Pi conversation is missing.');
       let cursor: Cursor | undefined;
       do {
+        context.abortSignal?.throwIfAborted();
         const page = await storage.scanSubmissions({ conversationId: ROOT_CONVERSATION_ID, order: 'descending' }, 200, cursor, context);
+        const ids: EntryId[] = [];
         for (const submission of page.items) {
           if (submission.type !== 'input' || !(submission.requestId?.startsWith('user:') || submission.requestId === 'initial' && !meta.routineOccurrenceId)) continue;
           for (const id of [submission.entry, submission.status === 'done' ? submission.answer : undefined]) {
-            if (id === undefined || seen.has(id)) continue;
+            if (id === undefined || (target !== undefined && id !== target) || seen.has(id)) continue;
             seen.add(id);
-            const entry = (await storage.entry(ROOT_CONVERSATION_ID, id, context))?.entry;
-            if (!UserEntry.is(entry) && !AssistantEntry.is(entry)) continue;
-            for (const message of entry.model ?? []) {
-              const text = message.role === 'user' ? typeof message.content === 'string' ? message.content : message.content.filter(block => block.type === 'text').map(block => block.text).join('\n') : conversationAnswer(message);
-              if (text && (message.role === 'user' || message.role === 'assistant')) yield { taskId: meta.id, entryId: id, role: message.role, timestamp: message.timestamp, text };
-            }
+            ids.push(id);
+          }
+        }
+        // Read dense ranges through Pi's conversation-aware storage API. Visit only
+        // admitted IDs, in submission order. Sparse tool-heavy histories use point reads.
+        for (let start = 0; start < ids.length; start += 64) {
+          context.abortSignal?.throwIfAborted();
+          const batch = ids.slice(start, start + 64);
+          const minEntryId = Math.min(...batch) as EntryId;
+          const maxEntryId = Math.max(...batch) as EntryId;
+          const span = maxEntryId - minEntryId + 1;
+          const range = batch.length >= 4 && span <= batch.length * 2
+            ? await storage.scanEntries({ conversationId: ROOT_CONVERSATION_ID, minEntryId, maxEntryId }, span, undefined, context)
+            : undefined;
+          const entries = range && !range.next ? new Map(range.items.map(row => [row.id, row])) : undefined;
+          for (const id of batch) {
+            const entry = entries ? entries.get(id) : (await storage.entry(ROOT_CONVERSATION_ID, id, context))?.entry;
+            if (!entry) continue;
+            for (const { role, text, timestamp } of transcriptMessages(entry))
+              yield { taskId: meta.id, entryId: id, role, timestamp, text };
           }
         }
         cursor = page.next;
@@ -2946,14 +3197,16 @@ export class LocalRuntime {
   }
   async searchHistory(callerId: string, query: string, limit = 8) {
     const terms = historyQuery(query, limit);
-    // shortcut: scan original Pi history; add a derived index only if measured project-history latency warrants it.
     return this.changes.run(()=>this.matchedHistory(callerId,limit,message=>historyMatch(message,terms)));
   }
   private async matchedHistory(callerId:string,limit:number,match:(message:HistoryMessage)=>ReturnType<typeof historyMatch>,context=ctx) {
-      const { project, owner } = await this.historyProject(callerId), hits: NonNullable<ReturnType<typeof historyMatch>>[] = [];
+      const { project, owner, workspace } = await this.historyProject(callerId), hits: NonNullable<ReturnType<typeof historyMatch>>[] = [];
+      const projects = new Map<string, string | undefined>([[workspace, project]]);
       for (const meta of await this.metadataList()) {
         context.abortSignal?.throwIfAborted();
-        if (meta.id === callerId || meta.remotePolicy || memoryOwner(meta) !== owner || await memoryProject(meta.workspace) !== project) continue;
+        if (meta.id === callerId || meta.remotePolicy || memoryOwner(meta) !== owner) continue;
+        if (!projects.has(meta.workspace)) projects.set(meta.workspace, await memoryProject(meta.workspace));
+        if (projects.get(meta.workspace) !== project) continue;
         for await (const message of this.historyMessages(meta,context)) {
           const hit = match(message);
           if (hit) { hits.push(hit); hits.sort((a, b) => b.score - a.score || b.timestamp - a.timestamp || a.taskId.localeCompare(b.taskId) || b.entryId - a.entryId); hits.length = Math.min(hits.length, limit); }
@@ -3000,15 +3253,17 @@ export class LocalRuntime {
   }
   async readHistory(callerId: string, taskId: string, entryId: number) {
     return this.changes.run(async () => {
-      const { project, owner } = await this.historyProject(callerId);
+      const { project, owner, workspace } = await this.historyProject(callerId);
       if (taskId === callerId || !/^[a-f0-9-]{36}$/.test(taskId) || !Number.isSafeInteger(entryId) || entryId < 1) {
         throw new Error('History message not found.');
       }
       const meta = await this.metadata(taskId).catch(error => {
         if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
       });
-      if (meta?.id === taskId && !isRoom(meta) && !meta.remotePolicy && memoryOwner(meta) === owner && await memoryProject(meta.workspace) === project) {
-        for await (const message of this.historyMessages(meta)) if (message.entryId === entryId) return { ...message, text: message.text.slice(0, 8000), truncated: message.text.length > 8000 };
+      if (meta?.id === taskId && !isRoom(meta) && !meta.remotePolicy && memoryOwner(meta) === owner &&
+          (meta.workspace === workspace || await memoryProject(meta.workspace) === project)) {
+        for await (const message of this.historyMessages(meta, ctx, entryId))
+          return { ...message, text: message.text.slice(0, 8000), truncated: message.text.length > 8000 };
       }
       throw new Error('History message not found.');
     });
@@ -3036,9 +3291,11 @@ export class LocalRuntime {
       const projectTasks = !remote && meta.projectTaskCatalog ? projectTasksExtension((filter, limit, offset) => this.projectTasks(meta.id, filter, limit, offset)) : undefined;
       const nativeSkills = meta.resourcePolicy === "pi-skills";
       const store = this.taskMemoryStore(meta);
-      const localContext = !remote && meta.discovery && this.config.discovery === true ? await this.discovery.context(meta.userMemory === true, meta.workspace, meta.objective, store).catch(() => undefined) : undefined;
+      const localContext = !remote && meta.discovery && this.isMemoryEnabled() ? await this.discovery.context(meta.userMemory === true, meta.workspace, meta.objective, store).catch(() => undefined) : undefined;
       const statements = () => this.userStatements(this.active.get(meta.id)!);
-      const memory = localContext?.memory ? store.extension(meta.id, localContext.memory.home, () => this.discovery.load(), statements, meta.workspace,meta.memoryTracking===true) : undefined;
+      const memory = localContext?.memory ? store.extension(meta.id, localContext.memory.home, () => this.discovery.load(), statements, meta.workspace, meta.memoryTracking===true, async () => {
+        if (!this.isMemoryEnabled()) throw new MemoryMutationError(409, "Local memory is disabled.");
+      }) : undefined;
       const readObserver = skillReads(meta.skillPolicy==='catalogue' ? [] : localContext?.skills);
       const memoryUse=meta.memoryTracking ? defineExtension({name:'local_memory_use',hooks:[{task:'pi.generation',handlers:{
         beforeRequest:async(request,api,context)=>{
@@ -3327,12 +3584,12 @@ export class LocalRuntime {
       const participantApps = new Map<string, Extension>();
       const participantMemories=new Map<string,Extension>();
       const installMemberMemories=async(members:readonly AssistantCollaboratorPin[])=>{
-        if(remote||this.config.discovery!==true||this.options.legacyResources||!meta.room&&!meta.userMemory)return;
+        if(remote||!this.isMemoryEnabled()||this.options.legacyResources||!meta.room&&!meta.userMemory)return;
         for(const original of members){const name=memberMemoryKey(original);if(!name||participantMemories.has(name))continue;
           const member=structuredClone(original),inventory=await this.discovery.load(),store=member.memoryScope==='isolated'?this.discovery.assistantMemory(member.id):this.discovery.memory;
           const authorize=async(api:ToolExecutionApi,context:typeof ctx,tool:string):Promise<string[]>=>{
             const current=this.active.get(meta.id);
-            if(!current||current.meta.control!=='active'||current.retiring||this.closing||current.meta.remotePolicy||this.config.discovery!==true)throw new MemoryMutationError(409,'The original member memory host is unavailable.');
+            if(!current||current.meta.control!=='active'||current.retiring||this.closing||current.meta.remotePolicy||!this.isMemoryEnabled())throw new MemoryMutationError(409,'The original member memory host is unavailable.');
             if(meta.room)return authorizeRoomMemory(api,context,tool,name);
             const proof=await this.peerControl(current)(control=>api.commit(async tx=>{
               const seat=(await tx.doc(AssistantPeers)).seats[String(api.conversationId)],work=await sourceAssistantWork(tx,api.conversationId,control.root),live=await tx.doc(LiveDoc,api.conversationId);
@@ -3490,7 +3747,7 @@ export class LocalRuntime {
         await this.dispatchQuestionOutbox(active);
       }
       if (goal && meta.schemaVersion === 3) await restoreChildStops(active.harness, ctx);
-      const latest = goal ? undefined : await this.latest(active);
+      const latest = goal ? undefined : await this.latestInput(active);
       if (goal && ["clarifying", "awaiting_confirmation"].includes(goal.phase)) {
         await this.queueThreadReport(active);
         // Finish an admitted read-only proposal tool after a crash, without starting execution.
@@ -3589,7 +3846,7 @@ export class LocalRuntime {
   }
   private async recordMemory(active: Active, refresh = false): Promise<void> {
     const memory = active.localContext?.memory;
-    if (!active.meta.memoryTracking || !memory) return;
+    if (!this.isMemoryEnabled() || !active.meta.memoryTracking || !memory) return;
     const previous = await active.harness.commit(async tx => plain(await tx.doc(MemoryUseDoc, active.root.id)), ctx);
     const currentReferences = previous.references.filter(reference => previous.current.includes(reference.factId + "@" + reference.revision));
     const changedScope = currentReferences.some(reference => reference.scope === 'project' && reference.project !== memory.project && reference.project !== (memory.project ? claudeProject(memory.project) : undefined));
@@ -3622,7 +3879,7 @@ export class LocalRuntime {
       await active.root.configure({ extensions: active.chatExtensions,
         ...(active.meta.assistant ? { tools: assistantTools(active.chatExtensions.flatMap(extension => extension.tools ?? []), active.meta.assistant) } : {}),
         ...(active.meta.optionalToolDiscovery ? {modelTools:{add:stagedOptionalTools(active.chatExtensions)}} : {}),
-        instructions: conversationInstructions(active.meta.workspace, !active.meta.remotePolicy ? active.meta.chatReminders ?? false : false, !active.meta.remotePolicy && active.meta.historyRecall === true, !active.meta.remotePolicy && !!active.meta.chatWorkItems, !active.meta.remotePolicy && !!active.meta.chatTeams, !active.meta.remotePolicy && !!active.meta.chatConsultations, active.meta.directExecution === true) + (active.meta.assistant?.tools.includes('read') ? skillInstructions(active.meta.skillPins, false, false) : '') + (active.localContext ? localContextInstructions(active.localContext,{skills:active.meta.skillPolicy!=='catalogue'}) : "") }, ctx);
+        instructions: conversationInstructions(active.meta.workspace, !active.meta.remotePolicy ? active.meta.chatReminders ?? false : false, !active.meta.remotePolicy && active.meta.historyRecall === true, !active.meta.remotePolicy && !!active.meta.chatWorkItems, !active.meta.remotePolicy && !!active.meta.chatTeams, !active.meta.remotePolicy && !!active.meta.chatConsultations, active.meta.directExecution === true) + (active.meta.assistant?.tools.includes('read') ? skillInstructions(active.meta.skillPins, false, false) : '') + (this.isMemoryEnabled() && active.localContext ? localContextInstructions(active.localContext,{skills:active.meta.skillPolicy!=='catalogue'}) : "") }, ctx);
       return;
     }
     const preparing = !!active.meta.preparation && !state?.confirmation;
@@ -3655,7 +3912,7 @@ export class LocalRuntime {
       modelTools,
       instructions: this.instructions(state?.assignment?{...active.meta,objective:state.objective,...state.assignment.budget,maxTotalTokens:state.assignment.budget.maxTotalTokens}:active.meta, preparing) + (preparing && active.meta.assistant?.tools.includes('read') ? skillInstructions(active.meta.skillPins, false, false) : '') + (!active.meta.remotePolicy && active.meta.historyRecall ? '\n' + historyInstructions : '') + (!preparing && active.methods ? learningInstructions(state?.learning) : "") +
         (!preparing && active.meta.resourcePolicy === "pi-skills" && (!active.meta.assistant || active.meta.assistant.tools.includes('read')) ? skillInstructions(state?.skills, !!active.skills, !active.meta.assistant || active.meta.assistant.tools.includes('run_skill_script')) : "") +
-        (active.localContext ? localContextInstructions(active.localContext,{skills:active.meta.skillPolicy!=='catalogue'}) : "") }, ctx);
+        (this.isMemoryEnabled() && active.localContext ? localContextInstructions(active.localContext,{skills:active.meta.skillPolicy!=='catalogue'}) : "") }, ctx);
   }
   private async taskSkills(active:Active):Promise<SkillState> {
     if(active.meta.skillPins) return active.meta.skillPins;
@@ -3714,18 +3971,10 @@ export class LocalRuntime {
       return plain(goal);
     }, active.meta.remotePolicy === "workspace" ? active.root.id : undefined), ctx);
   }
-  private async latest(active: TaskReader, conversationId = active.root.id) {
-    let cursor: Cursor | undefined;
-    do {
-      const page = await active.storage.scanSubmissions({ conversationId, order: 'descending' }, 200, cursor, ctx);
-      for(const submission of page.items)if(submission.type==='input'&&!threadPostWakeId(submission))return submission;
-      cursor = page.next;
-    } while (cursor);
-  }
   private async latestInput(active: TaskReader, includeWake = false) {
     let cursor: Cursor | undefined;
     do {
-      const page = await active.storage.scanSubmissions({ conversationId: active.root.id, order: 'descending' }, 200, cursor, ctx);
+      const page = await active.storage.scanSubmissions({ conversationId: active.root.id, order: 'descending' }, cursor ? 200 : 1, cursor, ctx);
       for (const submission of page.items) if (submission.type === 'input' && (includeWake || !threadPostWakeId(submission))) return submission;
       cursor = page.next;
     } while (cursor);
@@ -4090,7 +4339,7 @@ export class LocalRuntime {
       busy = tasks.length > 0 || submissions.length > 0;
       goal = await readGoal(active.harness);
     }
-    const latest = !busy && !goal.outbox ? await this.latest(active) : undefined;
+    const latest = !busy && !goal.outbox ? await this.latestInput(active) : undefined;
     const canSettle = goal.phase === "submitted" && goal.candidate?.revision === goal.revision &&
       (!active.meta.preparation || !!goal.confirmation) && active.meta.schemaVersion === 3 && !active.meta.review &&
       latest?.status === "done" && goal.lastEvaluated !== String(latest.id);
@@ -4250,7 +4499,7 @@ export class LocalRuntime {
     if (!submission) { await this.dispatchReview(active, goal); return; }
     if (submission.status !== "done" && submission.status !== "unanswered") return;
     const verdict = await active.harness.commit(async tx => plain((await tx.doc(Reviews)).verdicts[String(review.conversationId)] ?? null), ctx);
-    const latest = await this.latest(active);
+    const latest = await this.latestInput(active);
     if (!verdict || submission.status === "unanswered") {
       await this.reject(active, goal, "Independent review did not return a valid review_result; completion could not be verified.", String(latest?.id));
       return;
@@ -4353,24 +4602,25 @@ export class LocalRuntime {
     return false;
   }
   private async taskState(active: Active, meta: TaskMeta) {
-    const submission = await this.latest(active);
+    const submission = await this.latestInput(active);
     const inspection = await active.harness.inspect(ctx);
     const busy = inspection.tasks.length > 0 || inspection.submissions.length > 0;
     return { ...await this.readTaskState(active, meta, submission, busy), inspection };
   }
   private async readTaskState(active: TaskReader, meta: TaskMeta, submission: SubmissionRecord | undefined, busy: boolean) {
     const goal = await this.goalState(active);
-    const userQuestion = meta.structuredQuestions ? await currentQuestion(active.harness, active.root.id, (await this.latestInput(active))?.id, goal) : null;
+    const userQuestion = meta.structuredQuestions ? await currentQuestion(active.harness, active.root.id, submission?.id, goal) : null;
     const assistantState = meta.collaborators ? await active.harness.snapshot(AssistantPeers, ctx) : undefined;
     const waitingAssistant = goal?.phase === 'working' && Object.values(assistantState?.work ?? {}).some(work =>
       work.origin.revision === goal.revision && work.origin.epoch === goal.epoch && !work.stop && !work.result &&
       Object.values(work.questions ?? {}).some(question => !question.answer));
-    const waitingMemberAction=Object.values((await active.harness.snapshot(ApprovalDoc,ctx))?.requests??{}).some(request=>request.member&&request.status==='pending'&&Date.now()<request.expiresAt);
+    const approvals = Object.values((await active.harness.snapshot(ApprovalDoc, ctx))?.requests ?? {});
+    const waitingMemberAction = approvals.some(request => request.member && request.status === 'pending' && Date.now() < request.expiresAt);
     const waitingWorkflow=meta.room&&((await roomWorkflowApprovals(active.harness,ctx)).length>0||(await roomQuestions(active.harness,ctx)).length>0);
     const status = meta.control !== "active" ? meta.control : waitingMemberAction||waitingWorkflow ? 'waiting_user' : waitingAssistant ? 'waiting_assistant' : goal ?
       goal.phase === "working" ? busy ? "running" : "pending" : ["clarifying", "awaiting_confirmation"].includes(goal.phase) && busy ? "running" : goal.phase === "submitted" ? "verifying" : goal.phase :
       busy ? "running" : userQuestion ? "waiting_user" : submission?.status === "done" ? "answered" : submission?.status === "unanswered" ? "failed" : "pending";
-    return { submission, goal, status, userQuestion, assistantState };
+    return { submission, goal, status, userQuestion, assistantState, hasApprovalRequests: approvals.length > 0 };
   }
   async taskOverview(id: string) {
     return this.changes.run(async () => {
@@ -4420,15 +4670,32 @@ export class LocalRuntime {
       } while (cursor);
     });
   }
+  // The workbench and task lists already have their own paged transcripts.
+  async taskSummary(id: string) {
+    return this.changes.run(async () => {
+      const meta = await this.metadata(id);
+      const active = await this.open(meta, false);
+      return this.collectSummary(active, meta);
+    });
+  }
+
   async status(id: string, view?: 'shared-thread') {
     return this.changes.run(async () => {
       const meta = await this.metadata(id);
       const active = await this.open(meta, false);
+      const summary = await this.collectSummary(active, meta, view);
+      const { messages } = await active.root.context(ctx);
+      const compactions = await this.compactionTotals(active, summary.conversations);
+      return { ...summary, messages, compactions: compactions.total, rootCompactions: compactions.root,
+        contextUsage: { estimatedTokens: estimateContextTokens(messages).tokens,
+          contextWindow: this.options.models.getModel(meta.model.provider, meta.model.modelId)?.contextWindow ?? null } };
+    });
+  }
+
+  private async collectSummary(active: Active, meta: TaskMeta, view?: 'shared-thread') {
       const { submission, inspection, goal, status, userQuestion, assistantState } = await this.taskState(active, meta);
-      const context = await active.root.context(ctx);
       const conversations = await this.conversations(active);
       const usage = await active.harness.usage(ctx);
-      const compactions = await this.compactionTotals(active, conversations);
       const workerIds = new Set(conversations.filter(c => c.owner).map(c => c.id));
       const delegations = (await listDelegations(active.harness,meta.workspace,conversations)).map(child => ({...child,parentTaskId:meta.id}));
       const interaction = meta.entrypoint === "chat" && !goal ? "chat" as const : "goal" as const;
@@ -4465,7 +4732,7 @@ export class LocalRuntime {
       const threadReports = received ? Object.values(plain(received)).sort((a, b) => b.completedAt - a.completedAt || a.taskId.localeCompare(b.taskId)) : [];
       const threadPosts = meta.remotePolicy ? [] : await this.threadPostViews(active);
       const assignmentBudget=goal?.assignment?goal.confirmation?goal.brief!.budget:goal.assignment.budget:undefined;
-      return { ...publicTaskMeta(meta),...(assignmentBudget?{...assignmentBudget,maxTotalTokens:assignmentBudget.maxTotalTokens}:{}), objective: goal?.objective || meta.objective, interaction, deadlineAt: this.deadline(active, goal), status, goal, submission, messages: context.messages, workerCount: workerIds.size,
+      return { ...publicTaskMeta(meta),...(assignmentBudget?{...assignmentBudget,maxTotalTokens:assignmentBudget.maxTotalTokens}:{}), objective: goal?.objective || meta.objective, interaction, deadlineAt: this.deadline(active, goal), status, goal, submission, workerCount: workerIds.size,
         workItemAnswerVersion: workItemAnswerVersion(meta, goal),
         remoteControls, remoteControlVersion: remotelyControlled ? this.remoteControlVersion(meta, status, submission?.id, goal) : null,
         activeTools, interruptibleChildTools, delegations, approvals, userQuestion, assistantWork, threadReports, threadPosts,deliveries:Object.values(plain(reports?.deliveries??{})).sort((a,b)=>b.completedAt-a.completedAt),workQueue:Object.values(plain(reports?.workQueue??{})).sort((a,b)=>a.order-b.order),
@@ -4474,15 +4741,11 @@ export class LocalRuntime {
         ...(meta.automaticHistory?{recalledHistory:recallDisclosure((await active.harness.snapshot(HistoryRecallDoc,ctx))?.current)}:{}),
         briefDigest: goal?.brief ? briefDigest(goal.brief) : null,
         activeWorkerCount: new Set(inspection.tasks.map(t => t.record.conversationId).filter(id => workerIds.has(id))).size,
-        compactions: compactions.total, rootCompactions: compactions.root,
-        contextUsage: { estimatedTokens: estimateContextTokens(context.messages).tokens,
-          contextWindow: this.options.models.getModel(meta.model.provider, meta.model.modelId)?.contextWindow ?? null },
         budget: { ...taskUsage(usage), priceKnown:modelCostKnown(meta.model) && (!meta.subagentModel || modelCostKnown(meta.subagentModel)) &&
           Object.values(assistantState?.seats ?? {}).every(seat => modelCostKnown(seat.pin.model)), tokenLimit: goal ? goal.tokenLimit : meta.entrypoint === "chat" ? meta.chatBudget?.tokenLimit ?? meta.maxTotalTokens ?? null : null,
           costLimit: goal ? goal.costLimit ?? null : meta.entrypoint === "chat" ? meta.chatBudget?.costLimit ?? meta.maxEstimatedCostUsd ?? 1 : null },
         resumeBudget: this.resumeBudget(meta, goal),
         conversations, tasks: inspection.tasks, usage };
-    });
   }
   private async openCollaborativeTask(taskId: string) {
     const meta = await this.metadata(taskId);
@@ -5276,7 +5539,7 @@ export class LocalRuntime {
       if ((asking?.credential || question && saved?.credential) && !protectedInput) throw new CredentialError(400, 'Use the protected credential input; never send the value in chat.');
       if (asking?.browserSignIn && !protectedInput) throw new QuestionError(400, 'Use the browser sign-in controls. Enter login details in the browser.');
       if (question && asking?.id !== question.id) throw new QuestionError(409, 'This question changed. Read the current question before answering.');
-      if (question && input?.status !== 'done') throw new QuestionError(409, 'The question is still being saved. Refresh before answering.');
+      if (question && input?.status !== 'done') throw new QuestionError(409, 'The question is still being saved. Wait for it to finish, then reopen this conversation before answering.');
       const fingerprint = answerVersion === undefined ? undefined : createHash("sha256").update(JSON.stringify([answerVersion, message])).digest("hex");
       if (fingerprint !== undefined) {
         const receipt = before?.sharedAnswers?.[key];
@@ -5480,7 +5743,7 @@ export class LocalRuntime {
         await atomicJson(this.metaFile(id), meta);
       }
       await this.open(meta, true);
-      if (!meta.consultation&&!await this.goalState(active) && (await this.latest(active))?.status === "unanswered") {
+      if (!meta.consultation&&!await this.goalState(active) && (await this.latestInput(active))?.status === "unanswered") {
         await active.root.submit({ type: "input", content: "Resume the original objective from saved files and history.", requestId: `resume:${meta.deadlineAt}` }, ctx);
         active.enabled = true;
       }

@@ -193,9 +193,9 @@ export const kadaCompanionStyle = String.raw`
     border: 1px solid var(--line);
     background: var(--surface);
     color: var(--ink);
-    font-size: 11px;
+    font-size:var(--font-caption);
     font-weight: 600;
-    line-height: 1.45;
+    line-height:var(--line-caption);
     white-space: nowrap;
     box-shadow: 0 2px 8px color-mix(in srgb, #000000 10%, transparent);
     transition: border-color .22s ease, background .22s ease;
@@ -244,7 +244,7 @@ export const kadaCompanionStyle = String.raw`
   .kada-hero-pod.has-companion-video { padding: 0; }
   .kada-hero-stage .kada-companion-pill {
     margin-top: -9px;
-    font-size: 11.5px;
+    font-size:var(--font-caption);line-height:var(--line-caption);
     padding: 2px 10px;
   }
   @media (hover: hover) {
@@ -388,10 +388,10 @@ export const kadaCompanionStyle = String.raw`
   }
 
   @media (max-width: 680px) {
-    .toolbar.has-companion .assistant-select select { max-width: 96px; font-size: 12px; padding-inline: 6px 18px; }
+    .toolbar.has-companion .assistant-select select { max-width: 96px; font-size:var(--font-caption);line-height:var(--line-caption); padding-inline: 6px 18px; }
     .kada-header-companion { top: max(4px, env(safe-area-inset-top)); }
     .kada-avatar-ring { width: 40px; height: 40px; }
-    .kada-companion-pill { max-width: 124px; font-size: 10.5px; padding: 1px 7px; }
+    .kada-companion-pill { max-width: 124px; font-size:var(--font-caption);line-height:var(--line-caption); padding: 1px 7px; }
     .kada-hero-pod { width: 92px; height: 92px; border-radius: 24px; }
   }
 

@@ -29,6 +29,6 @@ export interface CloudProvider{
   viewer?(id:string,actionId:string,signal:AbortSignal):Promise<{socket:URL;password:string;origin:string}>;
 }
 
-export function createCloudProvider(config:CloudProviderConfig,send?:typeof fetch):CloudProvider{
-  return config.provider==='boat'?new BoatProvider(config,send):new E2BProvider(config,send);
+export function createCloudProvider(config:CloudProviderConfig,send?:typeof fetch,resolveToken?:()=>string|undefined):CloudProvider{
+  return config.provider==='boat'?new BoatProvider(config,send,resolveToken):new E2BProvider(config,send,resolveToken);
 }

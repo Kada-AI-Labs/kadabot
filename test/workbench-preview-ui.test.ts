@@ -32,7 +32,7 @@ test('preview retry keeps the same verified file identity and restores content w
   const f = fixture(), file = { index: 2, sha256: 'verified-digest', deliveryId: 'original-delivery', name: '原文件.txt' };
   await f.api.showPreview('task-1', file);
   assert.equal(f.quicklook.open, true);
-  const retry = f.content.children.find(row => row.textContent === '重试预览');
+  const retry = f.content.children.find(row => row.textContent === '重新打开文件');
   assert(retry);
   assert.match(f.content.children[0].textContent, /原交付文件和任务记录保留/);
   assert.deepEqual(f.fileStates, []);

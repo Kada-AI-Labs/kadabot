@@ -1,13 +1,13 @@
 // Clean-room architecture/UX reference only: nanoMuse FeedFlow.kt / FeedPost.kt
 // @ 09850259cab00d27af83786f00faa09b5d8494bf (GPL-3.0). No source code copied.
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { URL } from 'node:url';
 import { parse, stringify } from 'yaml';
 import { z } from 'zod';
 import { usageDay } from './daily-budget.js';
-import { atomicJson, readJson, redactCredentials, SerialQueue } from './util.js';
+import { atomicJson, mapConcurrent, readJson, redactCredentials, SerialQueue } from './util.js';
 
 export type WorkbenchExecutionMode = 'direct' | 'confirm';
 export type WorkbenchPreferences = { executionMode: WorkbenchExecutionMode };
@@ -76,8 +76,16 @@ function sourceUrl(value?: string): string | undefined {
   return url && (url.protocol === 'http:' || url.protocol === 'https:') ? url.href : undefined;
 }
 
+type PostIndex = Pick<WorkbenchFeedPost, 'day' | 'index' | 'createdAt' | 'dismissed' | 'dedupeKey'> & {
+  version: string;
+};
+const indexCapacity = 16_384;
+const bodyCapacity = 256;
+
 export class WorkbenchFeedStore {
   private readonly changes = new SerialQueue();
+  private readonly index = new Map<string, PostIndex>();
+  private readonly bodies = new Map<PostIndex, WorkbenchFeedPost>();
   private readonly root: string;
   private readonly preferencesFile: string;
 
@@ -165,21 +173,52 @@ export class WorkbenchFeedStore {
     return { ...metadata, day, index, title: sanitizeFeedTitle(metadata.title),
       sourceUrl: sourceUrl(metadata.sourceUrl), summary: sanitizeFeedSummary(parts[2]!) };
   }
-  private async posts(workspace: string): Promise<WorkbenchFeedPost[]> {
-    const posts: WorkbenchFeedPost[] = [];
+  private remember(row: PostIndex, post: WorkbenchFeedPost) {
+    this.bodies.set(row, post);
+    if (this.bodies.size > bodyCapacity) this.bodies.delete(this.bodies.keys().next().value!);
+    return post;
+  }
+  private async body(workspace: string, row: PostIndex) {
+    return this.bodies.get(row) ?? this.remember(row, await this.readPost(workspace, row.day, row.index));
+  }
+
+  private async posts(workspace: string): Promise<PostIndex[]> {
+    const root = this.directory(workspace);
     let days;
-    try { days = await readdir(this.directory(workspace), { withFileTypes: true }); }
-    catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; return posts; }
-    for (const day of days) {
-      if (!day.isDirectory() || !dayPattern.test(day.name)) continue;
-      for (const file of await readdir(join(this.directory(workspace), day.name), { withFileTypes: true })) {
+    try { days = await readdir(root, { withFileTypes: true }); }
+    catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; return []; }
+    const directories = days.filter(day => day.isDirectory() && dayPattern.test(day.name));
+    const groups = await mapConcurrent(directories, 8, async day => {
+      const files = [];
+      for (const file of await readdir(join(root, day.name), { withFileTypes: true })) {
         if (!file.isFile() || !/^\d{2,3}\.md$/.test(file.name)) continue;
         const index = Number(file.name.slice(0, -3));
         if (index < 1 || index > 999 || file.name !== String(index).padStart(2, '0') + '.md') continue;
-        posts.push(await this.readPost(workspace, day.name, index));
+        files.push({ path: join(root, day.name, file.name), day: day.name, index });
       }
+      return files;
+    });
+    // A full scan must not evict the start of the same scan when the archive
+    // exceeds capacity. Only admit a bounded prefix, retaining the other workspaces
+    // in least-recently-scanned order. Always verify the file, even on a hit.
+    const files = groups.flat();
+    const rows = await mapConcurrent(files, 12, async ({ path, day, index }, position) => {
+      const info = await stat(path, { bigint: true });
+      const version = [info.dev, info.ino, info.size, info.mtimeNs, info.ctimeNs].join(':');
+      const cached = this.index.get(path);
+      if (cached?.version === version) return cached;
+      const post = await this.readPost(workspace, day, index);
+      const row = { version, day, index, createdAt: post.createdAt, dismissed: post.dismissed, dedupeKey: post.dedupeKey };
+      if (position >= files.length - bodyCapacity) this.remember(row, post);
+      return row;
+    });
+    for (let i = 0; i < Math.min(indexCapacity, rows.length); i++) {
+      const { path } = files[i]!;
+      this.index.delete(path);
+      this.index.set(path, rows[i]!);
     }
-    return posts;
+    while (this.index.size > indexCapacity) this.index.delete(this.index.keys().next().value!);
+    return rows;
   }
   private async writePost(workspace: string, post: WorkbenchFeedPost): Promise<void> {
     const file = this.postFile(workspace, post.day, post.index);
@@ -188,6 +227,7 @@ export class WorkbenchFeedStore {
     const { summary, ...metadata } = post;
     await writeFile(temp, '---\n' + stringify(metadata) + '---\n\n' + summary + '\n', { mode: 0o600 });
     await rename(temp, file);
+    this.index.delete(file);
   }
 
   list(workspace: string, options?: { limit?: number; markSeen?: boolean }): Promise<{
@@ -198,16 +238,22 @@ export class WorkbenchFeedStore {
       const posts = (await this.posts(workspace)).filter(post => !post.dismissed)
         .sort((a, b) => b.createdAt - a.createdAt || b.day.localeCompare(a.day) || b.index - a.index);
       let unreadCount = posts.filter(post => post.createdAt > (settings.lastSeenAt ?? 0)).length;
+      const visible = posts.slice(0, Math.max(0, Math.floor(options?.limit ?? 60)));
+      const bodies = await mapConcurrent(visible, 12, row => this.body(workspace, row));
       if (options?.markSeen) {
         settings.lastSeenAt = Math.max(settings.lastSeenAt ?? 0, posts[0]?.createdAt ?? 0, Date.now());
         await this.saveSettings(workspace, settings);
         unreadCount = 0;
       }
-      return { posts: posts.slice(0, Math.max(0, Math.floor(options?.limit ?? 60))), settings, unreadCount };
+      return { posts: structuredClone(bodies), settings, unreadCount };
     });
   }
-  async unreadCount(workspace: string): Promise<number> {
-    return (await this.list(workspace, { limit: 0 })).unreadCount;
+  unreadCount(workspace: string): Promise<number> {
+    return this.changes.run(async () => {
+      const { lastSeenAt = 0 } = await this.settings(workspace);
+      const posts = await this.posts(workspace);
+      return posts.reduce((count, post) => count + Number(!post.dismissed && post.createdAt > lastSeenAt), 0);
+    });
   }
   publish(workspace: string, input: {
     kind: WorkbenchFeedPostKind; emoji?: string; title: string; summary: string;
@@ -218,7 +264,7 @@ export class WorkbenchFeedStore {
     return this.changes.run(async () => {
       const settings = await this.settings(workspace), posts = await this.posts(workspace);
       const existing = input.dedupeKey === undefined ? undefined : posts.find(post => post.dedupeKey === input.dedupeKey);
-      if (existing) return { post: existing, created: false };
+      if (existing) return { post: structuredClone(await this.body(workspace, existing)), created: false };
       const createdAt = input.createdAt ?? Date.now(), day = usageDay(new Date(createdAt), settings.timeZone);
       const index = Math.max(0, ...posts.filter(post => post.day === day).map(post => post.index)) + 1;
       if (index > 999) throw new WorkbenchFeedError(409, '今天的动态已满，请明天再发布。');

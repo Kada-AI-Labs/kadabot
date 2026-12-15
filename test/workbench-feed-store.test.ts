@@ -1,0 +1,64 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, readFile, rename, rm, stat, unlink, utimes, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { createHash } from 'node:crypto';
+import { WorkbenchFeedStore } from '../src/workbench-feed-store.js';
+
+test('feed reads observe updates, seen state, deduplication and external edits across workspaces', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'kada-feed-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const store = new WorkbenchFeedStore(root), other = new WorkbenchFeedStore(root);
+  const a = join(root, 'a'), b = join(root, 'b');
+  const input = { kind: 'delivery' as const, title: 'First', summary: 'Report', dedupeKey: 'one',
+    artifact: { taskId: 'test', index: 0, name: 'summary.txt' } };
+  const { post } = await store.publish(a, input);
+  await store.publish(b, { ...input, title: 'Other' });
+  const list = await store.list(a);
+  assert.equal(list.unreadCount, 1);
+  list.posts[0]!.artifact!.name = 'changed';
+  const dup = await store.publish(a, input);
+  assert.equal(dup.created, false);
+  assert.equal(dup.post.artifact!.name, 'summary.txt');
+  dup.post.title = 'changed';
+  assert.equal((await store.list(a)).posts[0]!.title, 'First');
+  assert.equal((await store.list(b)).posts[0]!.title, 'Other');
+  await other.toggleLike(a, post.day, post.index);
+  assert.equal((await store.list(a)).posts[0]!.liked, true);
+  await store.list(a, { markSeen: true });
+  assert.equal(await other.unreadCount(a), 0);
+  assert.equal(await store.unreadCount(b), 1);
+  const { post: next } = await other.publish(a, { ...input, dedupeKey: 'two', createdAt: Date.now() + 1000 });
+  assert.equal(await store.unreadCount(a), 1);
+  await store.dismiss(a, next.day, next.index);
+  assert.equal(await store.unreadCount(a), 0);
+  assert.equal((await store.publish(a, { ...input, dedupeKey: 'two' })).created, false);
+  const file = join(root, 'workbench-feed', createHash('sha256').update(a).digest('hex').slice(0,24), post.day, '01.md');
+  const original = await readFile(file, 'utf8');
+  const info = await stat(file);
+  await writeFile(file + '.replacement', original.replace('Report', 'Update'));
+  await utimes(file + '.replacement', info.atime, info.mtime);
+  await rename(file + '.replacement', file);
+  assert.equal((await store.list(a)).posts[0]!.summary, 'Update');
+  await writeFile(file, original.replace('Report', 'Replacement report'));
+  assert.equal((await store.list(a)).posts[0]!.summary, 'Replacement report');
+  await writeFile(file, 'invalid');
+  await assert.rejects(store.unreadCount(a), /动态文件格式无效/);
+  await unlink(file);
+  assert.deepEqual((await store.list(a)).posts, []);
+});
+
+test('simultaneous duplicate delivery creates one post and unread counts use the complete feed', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'kada-feed-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const store = new WorkbenchFeedStore(root);
+  const input = { kind: 'digest' as const, title: 'Day', summary: 'Report', dedupeKey: 'once' };
+  const results = await Promise.all([store.publish(root, input), store.publish(root, input)]);
+  assert.deepEqual(results.map(x => x.created), [true, false]);
+  await store.publish(root, { ...input, dedupeKey: 'twice' });
+  const one = await store.list(root, { limit: 1 });
+  assert.equal(one.posts.length, 1);
+  assert.equal(one.unreadCount, 2);
+  assert.equal(await store.unreadCount(root), 2);
+});

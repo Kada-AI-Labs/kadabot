@@ -94,6 +94,9 @@ test('scoped question receipts contain only saved native answers, preserving exa
   const earlierResponse = await page.get(route + '?before=' + latest.before);
   assert.equal(earlierResponse.status, 200);
   const earlier = await earlierResponse.json();
+  assert.ok(earlier.activity.some((item: { name?: string }) => item.name === 'ask_user'));
+  assert.equal(new Set(earlier.activity.map((item: { id: string }) => item.id)).size, earlier.activity.length);
+  assert(!JSON.stringify(earlier.activity).includes('synthetic-free-private'));
   assert.equal(earlier.messages.find((message: { sequence: number }) => message.sequence === nativeFreeText.entry).text, '请使用 JSON。\n[凭据内容已省略]');
   assert.deepEqual((await page.read(id)).questionHistory, received);
   const other = join(fixture.directory, 'other');

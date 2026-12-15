@@ -4,6 +4,7 @@ import { modelRef, type ModelRef } from './config.js';
 import type { ProviderSettings } from './provider-settings.js';
 import { createLocalBrowserSessions } from './local-browser-sessions.js';
 import { projectModelPage } from './project-model-page.js';
+import { tryServeSpaShell } from './web-spa.js';
 
 const prefix = '/project-model';
 
@@ -24,6 +25,7 @@ export function createProjectModelAccess(providers: ProviderSettings, defaultMod
     };
     if (req.headers.host !== host || req.headers.origin && req.headers.origin !== origin) return send(403, { error: 'Use the local project model address.' });
     if (path === prefix && req.method === 'GET') {
+      if (await tryServeSpaShell(req, res, url)) return true;
       const nonce = randomBytes(18).toString('base64url');
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer',
         'X-Content-Type-Options': 'nosniff',

@@ -40,9 +40,9 @@ function previewShell(name: string, token: string,prefix:string,bridge?:string,n
       border-radius: 0; border-bottom: 1px solid var(--line); background: var(--toolbar);
       -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3); }
     .kada-titlebar h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-      font-size: 14px; font-weight: 600; line-height: 1.4; }
+      font-size:var(--font-body); font-weight: 600; line-height:var(--line-body); }
     .kada-titlebar p { display: inline-flex; flex: none; max-width: 100%; margin: 0; padding: 2px 8px;
-      border: 1px solid var(--line); border-radius: 999px; background: var(--mint-bg); color: var(--mint-ink); font-size: 11px; line-height: 1.3; }
+      border: 1px solid var(--line); border-radius: 999px; background: var(--mint-bg); color: var(--mint-ink); font-size:var(--font-caption); line-height:var(--line-caption); }
     .kada-brand-mark { width: 28px; height: 28px; }
     .file-identity { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
     .preview-actions { display: flex; align-items: center; flex: none; gap: 6px; }

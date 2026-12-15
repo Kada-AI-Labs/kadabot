@@ -69,7 +69,7 @@ export class ChatSession {
       if (command === "/quit" || command === "/exit") return false;
       if(command==='/refresh-assistants'){
         if(!this.taskId||(argument!=='project'&&argument!=='registered'))throw new Error('用法：/refresh-assistants project|registered；先选择当前会话。');
-        if(!await this.client.healthy('assistant-directory-refresh'))throw new Error('请连接支持会话内助手名单刷新的后台版本。');
+        if(!await this.client.healthy('assistant-directory-refresh'))throw new Error('请连接支持会话内助手名单更新的后台版本。');
         const path='/v1/tasks/'+this.taskId+'/assistant-directory',scope=argument;
         if(this.pendingDirectory?.taskId!==this.taskId||this.pendingDirectory.scope!==scope){
           const state=await this.client.request<Awaited<ReturnType<LocalRuntime['taskAssistantDirectory']>>>(path);
@@ -80,7 +80,7 @@ export class ChatSession {
           await this.client.request(path,'POST',input);
           const state=await this.client.request<Awaited<ReturnType<LocalRuntime['taskAssistantDirectory']>>>(path);
           this.pendingDirectory=undefined;this.shownBrief=undefined;
-          this.info(`当前助手名单已刷新 · ${state.scope==='project'?'当前项目':'所有已登记项目'} · v${state.revision} · ${state.members.length} 位同事。\n仍使用原任务预算；已有方案须核对最新范围后重新确认。`);
+          this.info(`当前助手名单已更新 · ${state.scope==='project'?'当前项目':'所有已登记项目'} · v${state.revision} · ${state.members.length} 位同事。\n仍使用原任务预算；已有方案须核对最新范围后重新确认。`);
           await this.poll();return true;
         }catch(error){if([400,401,403,404,409].includes((error as {status?:number}).status??0))this.pendingDirectory=undefined;throw error;}
       }
@@ -202,7 +202,7 @@ export class ChatSession {
       if (command === '/credential' || command === '/decline-credential') {
         if (!this.taskId || !/^\d+$/.test(argument ?? '')) throw new Error('使用当前凭据问题 ID，不要在命令中填写密钥。');
         const status = await this.client.request<TaskStatus>(`/v1/tasks/${this.taskId}`), question = status.userQuestion;
-        if (!question?.credential || question.id !== argument) throw new Error('该凭据请求已变化，请刷新查看。');
+        if (!question?.credential || question.id !== argument) throw new Error('该凭据请求已变化，请用 /status 查看当前请求。');
         if (command === '/credential' && !this.protectedInput) throw new Error('凭据输入需要交互终端；不能通过普通聊天或管道提供。');
         const value = command === '/credential' ? await this.protectedInput!() : undefined;
         await this.client.request(`/v1/tasks/${this.taskId}/credentials/${question.id}`, 'POST', value === undefined ? { decline: true } : { value });

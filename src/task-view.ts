@@ -1,27 +1,38 @@
-import type { TaskStatus } from "./client.js";
+import type { TaskStatus, TaskSummary } from "./client.js";
 import { skillRecords, verificationText } from "./presentation.js";
 import { conversationAnswer } from "./conversation.js";
+
+export function taskSummaryView(status: TaskSummary) {
+  const goal = status.goal;
+  return {
+    brief: goal?.brief ?? null, briefDigest: status.briefDigest,
+    confirmed: Boolean(goal?.confirmation), question: goal?.question ?? status.userQuestion?.text ?? null, userQuestion: status.userQuestion,
+    reason: goal?.reason ?? status.initializationError ?? null,
+    budget: { estimatedCostUsd: status.budget.estimatedCostUsd, costLimit: status.budget.costLimit,priceKnown:status.budget.priceKnown,totalTokens:status.budget.totalTokens },
+    resumeBudget: status.resumeBudget,
+    progress: { steps: goal?.plan ?? [], tools: status.activeTools },
+    delivery: status.status === "completed" && goal?.candidate ? {
+      summary: goal.candidate.summary, artifacts: goal.candidate.artifacts,
+      verification: verificationText(status), assumptions: goal.brief?.assumptions ?? [],
+    } : null,
+  };
+}
 
 /** A delivery-oriented projection; no transcript, tool output or independent task state. */
 export function taskView(status: TaskStatus) {
   const goal = status.goal;
-  const message = status.interaction === "chat" ? [...status.messages].reverse().find(m => conversationAnswer(m) !== undefined) : undefined;
+  const message = status.interaction === "chat" ? status.messages.findLast(m => conversationAnswer(m) !== undefined) : undefined;
   return {
     id: status.id, objective: status.objective, workspace: status.workspace, status: status.status,
     thread: status.thread ?? null,
     interaction: status.interaction,
     reply: message ? { timestamp: message.timestamp, text: conversationAnswer(message)! } : null,
-    brief: goal?.brief ?? null, briefDigest: status.briefDigest,
-    confirmed: Boolean(goal?.confirmation), question: goal?.question ?? status.userQuestion?.text ?? null, userQuestion: status.userQuestion,
-    reason: goal?.reason ?? status.initializationError ?? null,
-    budget: { estimatedCostUsd: status.budget.estimatedCostUsd, costLimit: status.budget.costLimit,priceKnown:status.budget.priceKnown,totalTokens:status.budget.totalTokens },
+    ...taskSummaryView(status),
     consumption: {
       inputTokens: status.budget.inputTokens, cachedTokens: status.budget.cachedTokens,
       cacheWriteTokens: status.budget.cacheWriteTokens, outputTokens: status.budget.outputTokens,
       compactions: status.compactions, reworks: goal?.reworks ?? 0,
     },
-    resumeBudget: status.resumeBudget,
-    progress: { steps: goal?.plan ?? [], tools: status.activeTools },
     skills: skillRecords(status),
     delegations:status.delegations,
     assistantWork: status.assistantWork,
@@ -31,10 +42,6 @@ export function taskView(status: TaskStatus) {
     approvals: status.approvals.map(({ arguments: args, ...approval }) => ({
       ...approval, argumentsPreview: JSON.stringify(args, null, 2),
     })),
-    delivery: status.status === "completed" && goal?.candidate ? {
-      summary: goal.candidate.summary, artifacts: goal.candidate.artifacts,
-      verification: verificationText(status), assumptions: goal.brief?.assumptions ?? [],
-    } : null,
   };
 }
 
@@ -64,7 +71,7 @@ export function taskHandoffSummary(status: HandoffStatus) {
   return {group,summary:summary.slice(0,2000),question,step:step ?? null};
 }
 
-export function taskHandoff(status: TaskStatus) {
+export function taskHandoff(status: TaskSummary) {
   return { ...taskHandoffSummary(status),
     budget:{totalTokens:status.budget.totalTokens,estimatedCostUsd:status.budget.priceKnown ? status.budget.estimatedCostUsd : null,costLimit:status.budget.costLimit},
     artifacts:status.status === 'completed' ? status.goal?.candidate?.artifacts ?? [] : []};

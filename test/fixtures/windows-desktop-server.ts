@@ -4,7 +4,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { CallToolRequestSchema,ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { appendFile } from 'node:fs/promises';
 
-const image={type:'image' as const,mimeType:'image/png',data:'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l4cAAAAASUVORK5CYII='};
+const image={type:'image' as const,mimeType:'image/png',data:'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4////fwAJ+wP9KobjigAAAABJRU5ErkJggg=='};
 const server=new Server({name:'windows-mcp',version:'synthetic-contract'},{capabilities:{tools:{}},instructions:'Synthetic original Windows desktop: preserve pixel scale and use only the latest UIA labels.'});
 const names=['Screenshot','Snapshot','Click','Type','App','WaitFor','ControlStatus'];let owned=false;
 server.setRequestHandler(ListToolsRequestSchema,async()=>({tools:names.map(name=>({name,inputSchema:{type:'object' as const,properties:name==='App'?{mode:{type:'string'},executable:{type:'string'},args:{type:'array'},cwd:{type:'string'}}:name==='Snapshot'||name==='Screenshot'?{use_annotation:{type:'boolean'},use_ui_tree:{type:'boolean'},save_path:{type:'string'}}:{},additionalProperties:true},annotations:{readOnlyHint:['Snapshot','Screenshot','WaitFor'].includes(name)}}))}));

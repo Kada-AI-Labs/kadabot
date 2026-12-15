@@ -36,12 +36,13 @@ async function bytes(response:Response,maxBytes:number,uncertain=false){
 export class E2BProvider{
   readonly credentialHash:string;private readonly token:string;
   private readonly sessions=new Map<string,Session>();private readonly transfers=new Map<string,Transfer>();
-  constructor(readonly config:E2BProviderConfig,private readonly send:typeof fetch=fetch){
-    e2bProviderSchema.parse(config);const token=process.env[config.tokenEnv];
+  constructor(readonly config:E2BProviderConfig,private readonly send:typeof fetch=fetch,
+    private readonly resolveToken:()=>string|undefined=()=>process.env[config.tokenEnv]){
+    e2bProviderSchema.parse(config);const token=this.resolveToken();
     if(!token||token.length>8192||/[^\x21-\x7e]/.test(token))throw new E2BError(503,'The explicitly configured E2B credential is unavailable.');
     this.token=token;this.credentialHash=createHash('sha256').update(token).digest('hex');
   }
-  credentialCurrent(){return process.env[this.config.tokenEnv]===this.token;}
+  credentialCurrent(){return this.resolveToken()===this.token;}
   /** E2B's public sandbox API does not attest a stable account ID or login. */
   async account(_signal?:AbortSignal){return null;}
   private async response(url:URL,init:RequestInit,signal?:AbortSignal,uncertain=false,timeoutMs=45000){
