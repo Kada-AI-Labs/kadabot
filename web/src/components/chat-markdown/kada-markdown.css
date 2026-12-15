@@ -1,0 +1,53 @@
+.rk-chat-markdown {
+  --mono-font: ui-monospace, 'Cascadia Code', 'SFMono-Regular', Consolas, monospace;
+  --font-mono: var(--mono-font);
+  --syntax-keyword: var(--brand);
+  --syntax-string: var(--success);
+  --syntax-number: var(--warning);
+}
+.native-prose .rk-table-card { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.native-prose .rk-table-card > .rk-table-head {
+  order: 2; padding: 2px 6px; border: 0; justify-content: flex-end; min-height: 32px; color: var(--muted);
+}
+.native-prose .rk-table-card > .rk-table-head .rk-table-tool { opacity: 1; border: 0; background: transparent; }
+.native-prose .rk-table-card > .rk-table-head .rk-table-tool:hover { background: var(--hover); }
+.native-prose .rk-table-card > .rk-table-footer { padding: 5px 12px; font-size: 12px; }
+.native-prose .rk-table-card > .rk-table-footer:not(:has(button)) { position: absolute; bottom: 0; left: 0; min-height: 32px; border: 0; }
+.native-prose .rk-table-card .rk-table { font-size: 13px; font-variant-numeric: tabular-nums; }
+.native-prose .rk-table-card .rk-table :is(th,td) { padding: 7px 12px; border-bottom: 1px solid var(--line); }
+.native-prose .rk-table-card .rk-table th { background: var(--panel); position: sticky; top: 0; z-index: 1; font-weight: 500; }
+.native-prose .rk-table-card .rk-table-sort-icon { font-size: 10px; }
+.native-prose .rk-table-sort { justify-content: flex-start; gap: 7px; }
+.native-prose .rk-table td { font-family: inherit; font-size: 13px; }
+.native-prose .rk-table-card .rk-table-sort-icon svg { width: 13px; height: 13px; }
+.native-prose .rk-chat-markdown li::marker { color: var(--muted); }
+.native-prose .rk-chat-markdown blockquote { border-inline-start-color: color-mix(in srgb,var(--brand) 40%,var(--line)); }
+.rk-chat-markdown pre { max-width: 100%; }
+.rk-chat-markdown .rk-chat-markdown-pre-wrap:has(.rk-code-header) {
+  border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden;
+}
+.rk-code-header {
+  display: flex; align-items: center; justify-content: space-between; min-height: 34px;
+  padding: 2px 6px 2px 14px; gap: 8px; border-bottom: 1px solid var(--line);
+  color: var(--muted); background: var(--panel); font: 12px/1.5 var(--mono-font);
+}
+.rk-code-header > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rk-chat-markdown .rk-code-header .rk-chat-markdown-copy {
+  position: static; flex: none; opacity: 1; width: 28px; height: 28px; border: 0; background: transparent;
+}
+.rk-chat-markdown .rk-code-header .rk-chat-markdown-copy:hover { background: var(--hover); color: var(--ink); }
+.rk-chat-markdown .rk-code-header + pre { padding: 12px 14px; border: 0; border-radius: 0; background: transparent; }
+.rk-chat-markdown .rk-code-header + pre:not(.rk-chat-markdown-pre-prose) code { font-size: 13px; line-height: 1.65; }
+.rk-chat-markdown .rk-chat-markdown-copy { border-radius: 8px; }
+.rk-chat-markdown .rk-chat-markdown-diagram img { max-width: 100%; height: auto; }
+.rk-chat-markdown .rk-chat-markdown-diagram svg { width: auto; height: auto; }
+.rk-chat-markdown :is(.rk-table-scroll, pre) { scrollbar-gutter: auto; }
+.rk-chat-markdown .rk-table-head { padding-inline: 0; }
+.rk-table-box { font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) {
+  .native-prose .rk-table-card > .rk-table-footer:not(:has(button)) { min-height: 48px; }
+  .rk-chat-markdown :is(.rk-table-tool, .rk-chat-markdown-copy) { min-width: 44px; min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rk-chat-markdown *, .rk-table-box * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

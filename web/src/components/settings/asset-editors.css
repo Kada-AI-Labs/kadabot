@@ -1,0 +1,72 @@
+/* React token aliases for statically ported editor interiors; every rule stays inside the host. */
+.asset-host {
+  --settings-space-1: 4px; --settings-space-2: 8px; --settings-space-3: 12px; --settings-space-4: 16px; --settings-space-6: 24px;
+  --font-title: var(--text-heading2); --line-title: var(--text-heading2--line-height);
+  --font-section: var(--text-heading3); --line-section: var(--text-heading3--line-height);
+  --font-body: var(--text-body-lg); --line-body: var(--text-body-lg--line-height);
+  --font-control: var(--text-control); --line-control: var(--text-control--line-height);
+  --font-caption: var(--text-caption); --line-caption: var(--text-caption--line-height);
+  --settings-font-title: var(--font-title); --settings-line-title: var(--line-title);
+  --settings-font-body: var(--font-body); --settings-line-body: var(--line-body);
+  --settings-font-control: var(--font-control); --settings-line-control: var(--line-control);
+  --settings-font-caption: var(--font-caption); --settings-line-caption: var(--line-caption);
+  --settings-font-section: var(--font-section); --settings-line-section: var(--line-section);
+  --settings-control-height: var(--settings-field-height, 36px); --settings-radius-control: var(--radius); --settings-radius-card: 12px; --settings-radius-pill: 999px;
+  --ui-font: var(--font-sans); --mono-font: ui-monospace, "Cascadia Code", Consolas, monospace;
+  --inspector-bg: var(--surface); --focus: var(--brand); --link: var(--brand);
+  --brand-ink: var(--brand); --brand-border: var(--line); --mint-ink: var(--success); --mint-bg: var(--panel); --amber-ink: var(--warning); --amber-bg: var(--panel); --error-bg: var(--panel);
+  min-width: 0; font-size: var(--font-body); line-height: var(--line-body); font-variant-numeric: tabular-nums;
+}
+.asset-host .settings-content { container-type: inline-size; padding: 0; min-width: 0; max-width: none; margin: 0; }
+.asset-host :is(section,form,fieldset,details,div,label) { min-width: 0; }
+.asset-host :is(h2,h3,h4) { font-size: var(--text-heading3); line-height: var(--text-heading3--line-height); font-weight: 600; }
+.asset-host :is(p,pre,code,strong) { overflow-wrap: anywhere; }
+.asset-host .muted { color: var(--muted); font-size: var(--text-caption); line-height: var(--line-caption); }
+.asset-host button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--settings-control-height); max-width: 100%; padding: 5px 11px; border: 1px solid var(--control-line); border-radius: var(--radius); background: var(--surface); color: var(--ink); font-size: var(--font-control); font-weight: 500; line-height: var(--line-control); box-shadow: none; transition: background-color 240ms var(--spring), transform 240ms var(--spring); }
+.asset-host button:hover:not(:disabled) { background: var(--hover); }
+.asset-host button[data-primary="true"] { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
+.asset-host button[data-primary="true"]:hover:not(:disabled) { background: var(--primary-hover); }
+.asset-host :is(input:not([type="checkbox"]),select,textarea) { min-width: 0; max-width: 100%; padding: 6px 10px; border: 1px solid transparent; border-radius: var(--radius); background: var(--panel); color: var(--ink); font-size: var(--font-control); line-height: var(--line-control); font-weight: 500; }
+.asset-host :is(input:not([type="checkbox"]),select) { min-height: var(--settings-control-height); }
+.asset-host :is(input,select,textarea):focus { border-color: var(--brand); background: var(--surface); outline: none; }
+.asset-host textarea { width: 100%; resize: vertical; }
+.asset-host input[type="checkbox"] { appearance: auto; margin: 0; accent-color: var(--brand); width: 16px; height: 16px; }
+.asset-host .c1-row { display: flex; align-items: center; gap: 24px; min-height: 76px; padding: var(--settings-row-padding) 0; border-bottom: 1px solid var(--line); }
+.asset-host .c1-row-copy { flex: 1; min-width: 0; }
+.asset-host .c1-row-copy :is(strong,small) { display: block; }
+.asset-host .c1-row-copy strong { font-size: var(--text-body-lg); line-height: var(--line-body); font-weight: 550; }
+.asset-host .c1-row-copy small { margin-top: 4px; color: var(--muted); font-size: var(--text-caption); line-height: var(--line-caption); }
+.asset-host :is(.c1-surface,.card,.card-box,.pages-card,fieldset,details) { border-radius: 0; background: transparent; box-shadow: none; }
+.asset-host .settings-empty { display: grid; grid-template-columns: minmax(0,1fr); align-content: center; gap: 4px 16px; padding: 20px 0; text-align: start; }
+.asset-host .settings-empty:has(> .settings-empty-icon) { grid-template-columns: 36px minmax(0,1fr); }
+.asset-host .settings-empty-icon { display: grid; grid-row: 1 / span 2; place-items: center; align-self: center; width: 36px; height: 36px; border: 1px solid var(--line); background: var(--panel); border-radius: 12px; color: var(--muted); }
+.asset-host .settings-empty-icon svg { width: 20px; height: 20px; }
+.asset-host .settings-empty-icon ~ * { grid-column: 2; overflow-wrap: anywhere; }
+.asset-host .settings-empty strong { font-size: var(--text-heading3); line-height: 22px; font-weight: 600; }
+.asset-host .settings-empty p { color: var(--muted); font-size: var(--text-body-sm); line-height: 21px; }
+.asset-host .settings-fields { border: 0; padding: 0; margin: 0; }
+.asset-host .check { display: flex; align-items: center; gap: 12px; }
+.asset-host pre { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--mono-font); font-size: var(--text-body-sm); line-height: var(--line-control); }
+.asset-host .brand-tile { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 7px; background: var(--panel); color: var(--ink); }
+.asset-host .brand-glyph { display: block; width: 20px; height: 20px; fill: currentColor; stroke: none; }
+.asset-host .workspace-icon { fill: none; stroke: currentColor; stroke-width: 1.7; }
+.asset-host .org-page .switch { width: 34px; height: 20px; }
+.asset-host .org-page .org-switch-track::after { width: 14px; height: 14px; margin: 2px; }
+.asset-host .org-page .switch input { width: 100%; height: 100%; }
+.asset-host .editor-copy { display: inline-flex; margin-block: 8px; }
+.asset-host .pages-content .pages-card { padding-inline: 0; }
+.asset-host .pages-content .pages-tab-panel, .asset-host .org-tab-body { padding-inline: 0; }
+.asset-host .pages-content .pages-tabs, .asset-host .org-tabs { padding-inline: 0; gap: 12px; }
+.asset-host .template-settings #detail { padding: 0; }
+.asset-host .org-page #detail > form { margin-inline: 0; }
+.asset-host .org-detail-head, .asset-host .page-detail-heading { padding-inline: 0; }
+.asset-host #pending:not([hidden]) { padding-block: 16px; border-block: 1px solid var(--line); margin-bottom: 20px; }
+@media (max-width: 680px) {
+  .asset-host { --font-control: var(--text-mobile-input); --line-control: var(--text-mobile-input--line-height); }
+  .asset-host { --settings-control-height: 44px; }
+  .asset-host button, .asset-host summary, .asset-host :is(input:not([type="checkbox"]),select) { min-height: 44px; height: auto; }
+  .asset-host :is(input:not([type="checkbox"]),select,textarea) { font-size: var(--text-mobile-input); line-height: var(--text-mobile-input--line-height); }
+  .asset-host :is(.pages-form-grid,.form-grid) { grid-template-columns: minmax(0,1fr); }
+  .asset-host .org-page label.c1-row:has(> :is(select,input:not([type="checkbox"]))) { flex-direction: column; align-items: stretch; gap: 8px; }
+  .asset-host .org-page label.c1-row > :is(select,input:not([type="checkbox"])) { width: 100%; }
+}

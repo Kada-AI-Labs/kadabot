@@ -1,0 +1,19 @@
+/* Upstream Switch draws only a canvas. Keep a CSS track/knob beneath it at first paint and without WebGL2. */
+.glass-composer-pilot [role='switch'] {
+  background: var(--line);
+}
+.glass-composer-pilot [role='switch'][aria-checked='true'] {
+  background: var(--chat-accent);
+}
+.glass-composer-pilot [role='switch']::before {
+  content: '';
+  position: absolute;
+  inset-block: 2px;
+  left: 2px;
+  width: 58%;
+  border-radius: inherit;
+  background: #fff;
+}
+.glass-composer-pilot [role='switch'][aria-checked='true']::before {
+  left: calc(42% - 2px);
+}

@@ -1,0 +1,13 @@
+.teaching-react > :is(.automation-form, .teaching-session) { margin-bottom: var(--settings-group-gap); }
+.teaching-session { display: flex; flex-direction: column; gap: 20px; padding-block: 20px; }
+.teaching-session > header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.teaching-session h2, .teaching-detail-react h2, .teaching-react form h2 { font-size: var(--text-heading3); line-height: var(--text-heading3--line-height); font-weight: 600; }
+.teaching-session canvas { display: block; width: 100%; max-height: 55vh; object-fit: contain; touch-action: none; cursor: crosshair; border: 1px solid var(--line); }
+.teaching-text { display: grid; gap: 8px; font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); }
+.teaching-detail-react { display: flex; flex-direction: column; gap: 20px; min-width: 0; overflow-wrap: anywhere; }
+.teaching-detail-react ol { padding-left: 24px; }
+.teaching-detail-react li { padding: 12px 0; border-bottom: 1px solid var(--line); font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); }
+.teaching-detail-react dl > div { display: grid; grid-template-columns: 80px minmax(0,1fr); gap: 16px; padding-block: 8px; font-size: var(--text-caption); line-height: var(--text-caption--line-height); }
+.teaching-detail-react dt { color: var(--muted); }
+.teaching-detail-react dd { margin: 0; }
+@media(max-width:680px) { .teaching-session > header { flex-wrap: wrap; } }

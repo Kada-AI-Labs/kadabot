@@ -1,0 +1,71 @@
+/* Scoped compatibility styling for Kada's original workflow/routine editors. */
+.team-editors {
+  container: settings-editor / inline-size;
+  --settings-space-1: 4px; --settings-space-2: 8px; --settings-space-3: 12px; --settings-space-4: 16px;
+  --font-title: var(--text-heading2); --line-title: var(--text-heading2--line-height);
+  --font-section: var(--text-heading3); --line-section: var(--text-heading3--line-height);
+  --font-body: var(--text-body-lg); --line-body: var(--text-body-lg--line-height);
+  --font-control: var(--text-body-lg); --line-control: var(--text-body-lg--line-height);
+  --font-caption: var(--text-caption); --line-caption: var(--text-caption--line-height);
+  --settings-font-body: var(--text-body-lg); --settings-font-caption: var(--text-caption);
+  --settings-font-control: var(--font-control); --settings-font-section: var(--text-heading3);
+  --settings-radius-control: 7px; --settings-control-height: var(--settings-field-height, 36px);
+  --ui-font: var(--font-sans); --inspector-bg: var(--surface); --control-line: var(--line);
+  --focus: var(--brand); --selected: var(--brand-soft); --tint: var(--panel);
+  min-width: 0; padding-top: 16px; font-size: var(--text-body-lg); line-height: var(--text-body-lg--line-height);
+}
+.team-editors h2, .team-editors h3 { font-size: var(--text-heading3); line-height: var(--text-heading3--line-height); font-weight: 600; }
+.team-editors button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--settings-control-height); padding: 5px 10px; border-radius: 7px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: var(--font-control); line-height: var(--line-control); box-shadow: none; transition: transform 240ms var(--spring), background-color 240ms var(--spring); }
+.team-editors button:hover:not(:disabled) { background: var(--hover); }
+.team-editors button.primary { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
+.team-editors button.primary:hover:not(:disabled) { background: var(--primary-hover); }
+.team-editors input:not([type="checkbox"]), .team-editors select, .team-editors textarea { display: block; width: 100%; min-width: 0; margin: 6px 0 12px; padding: 6px 10px; border: 1px solid transparent; border-radius: 7px; background: var(--panel); color: var(--ink); font-size: var(--font-control); line-height: var(--line-control); }
+.team-editors :is(input:not([type="checkbox"]), select) { min-height: var(--settings-control-height); }
+.team-editors textarea { min-height: 84px; resize: vertical; }
+.team-editors input:focus, .team-editors textarea:focus, .team-editors select:focus { outline: 0; border-color: var(--brand); background: var(--surface); }
+.team-editors input[type="checkbox"] { display: inline-block; width: 16px; height: 16px; margin: 0; }
+.team-editors pre, .team-work pre { white-space: pre-wrap; overflow-wrap: anywhere; font-family: ui-monospace, "Cascadia Code", monospace; font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); margin: 8px 0; }
+.team-editors .muted { color: var(--muted); font-size: var(--text-caption); line-height: var(--text-caption--line-height); overflow-wrap: anywhere; }
+.team-editors .actions, .team-editors .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; }
+.team-editors .row > label { flex: 1 1 140px; min-width: 0; }
+.team-editors .choice { display: flex; align-items: center; gap: 8px; padding-block: 12px; font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); }
+.team-editors .kada-preference { display: grid; grid-template-columns: minmax(90px, 24%) minmax(0, 1fr); gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.team-editors .kada-preference dd { margin: 0; overflow-wrap: anywhere; }
+.team-editors .group-heading, .team-editors .editor-section-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 16px 0 12px; }
+.team-editors .team-group, .team-editors .settings-card { border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+.team-editors .workflow-list > button { display: flex; justify-content: flex-start; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 14px 0; }
+.team-editors .workflow-list button > span { flex: 1; min-width: 0; }
+.team-editors .workflow-list strong, .team-editors .workflow-list small { display: block; overflow-wrap: anywhere; }
+.team-editors .settings-empty { padding: 24px 0; }
+.team-editors .settings-empty button { margin-top: 12px; }
+.team-editors .routine-row { border-bottom: 1px solid var(--line); }
+.team-editors .routine-row-main { display: flex; align-items: center; gap: 12px; }
+.team-editors .routine-select { flex: 1; min-width: 0; justify-content: flex-start; border: 0; text-align: left; border-radius: 0; padding: 14px 0; }
+.team-editors .routine-select strong, .team-editors .routine-select small { display: block; overflow-wrap: anywhere; }
+.team-editors .routine-row[data-selected] .routine-select { color: var(--brand); }
+.team-editors .routine-switch { flex: none; width: 44px; min-height: 44px; position: relative; border: 0; background: transparent; }
+.team-editors .routine-switch::before { content: ''; width: 32px; height: 18px; border-radius: 20px; background: var(--muted); }
+.team-editors .routine-switch[aria-checked="true"]::before { background: var(--brand); }
+.team-editors .routine-switch::after { content: ''; position: absolute; width: 14px; height: 14px; background: var(--switch-thumb); border-radius: 50%; left: 8px; top: 15px; transition: transform 240ms var(--spring); }
+.team-editors .routine-switch[aria-checked="true"]::after { transform: translateX(14px); }
+.team-editors #routine-form, .team-editors #routine-detail, .team-editors #routine-history { padding: 20px 0; }
+.team-editors #routine-history article { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.team-editors #routine-pending { padding: 16px 0; color: var(--warning); }
+.team-editors #workflow-editor { min-height: 560px; }
+.team-editors .wf-layout { grid-template-columns: minmax(0, 1fr) minmax(240px, 38%); min-height: 560px; }
+.team-editors .wf-canvas { padding: 16px; min-height: 520px; }
+.team-editors .wf-inspector { padding: 16px; }
+.team-editors #wf-graph { max-width: 100%; scrollbar-gutter: stable; }
+.team-editors #workflow-toolbar { padding-bottom: 16px; }
+@media (max-width: 1100px) { .team-editors .wf-layout { grid-template-columns: minmax(0, 1fr); } .team-editors .wf-inspector { border-left: 0; border-top: 1px solid var(--line); } }
+@container settings-editor (max-width: 760px) {
+  .team-editors .wf-layout { grid-template-columns: minmax(0, 1fr); }
+  .team-editors .wf-inspector { border-left: 0; border-top: 1px solid var(--line); }
+}
+@media (max-width: 680px) {
+  .team-editors { --font-control: var(--text-mobile-input); --line-control: var(--text-mobile-input--line-height); }
+  .team-editors button, .team-editors select, .team-editors input:not([type="checkbox"]) { min-height: 44px; }
+  .team-editors :is(input:not([type="checkbox"]), select, textarea) { font-size: var(--font-control); line-height: var(--line-control); }
+  .team-editors .kada-preference { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .team-editors .wf-canvas, .team-editors .wf-inspector { padding: 12px 0; }
+}

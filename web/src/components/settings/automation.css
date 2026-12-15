@@ -1,0 +1,47 @@
+.automation-page { min-width: 0; }
+.automation-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.automation-status { margin-bottom: 24px; overflow-wrap: anywhere; }
+.automation-status:empty { display: none; }
+.automation-form fieldset, .automation-detail { display: flex; flex-direction: column; gap: 20px; padding: 16px 0; }
+.automation-form label { display: grid; gap: 8px; min-width: 0; color: var(--muted); font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); }
+.automation-form :is(input:not([type="checkbox"]), select, textarea) { width: 100%; min-width: 0; padding: 7px 12px; border: 1px solid transparent; border-radius: var(--radius); background: var(--panel); color: var(--ink); font-size: var(--text-control); line-height: var(--text-control--line-height); font-weight: 500; }
+.automation-form :is(input:not([type="checkbox"]), select) { min-height: var(--settings-field-height); height: auto; }
+.automation-form :is(input:not([type="checkbox"]), select, textarea):focus { outline: 0; border-color: var(--brand); background: var(--surface); }
+.automation-form textarea { min-height: 96px; }
+.event-fields { display: grid; min-width: 0; gap: 10px; }
+.event-fields > strong { font-size: 14px; font-weight: 550; }
+.event-field-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr) auto; gap: 8px; align-items: center; }
+.event-fields .automation-actions { justify-content: flex-start; }
+.event-json { width: 100%; background: var(--surface); color: var(--ink); padding: 12px; border: 1px solid var(--line); border-radius: 8px; font-family: monospace; }
+.automation-form .automation-check { display: flex; align-items: flex-start; gap: 12px; }
+.automation-check input { flex: none; margin-top: 4px; accent-color: var(--brand); }
+.automation-list { display: flex; flex-direction: column; min-width: 0; }
+.automation-list > button { justify-content: space-between; gap: 16px; text-align: start; min-height: 76px; height: auto; padding: var(--settings-row-padding) 0; border-bottom: 1px solid var(--line); border-radius: 0; white-space: normal; }
+.settings-section-card .automation-list > button:last-child { border-bottom: 0; }
+.automation-list > button[aria-current="true"] { color: var(--ink); background: var(--item-selected); }
+.automation-page .source-guide { margin-top: 8px; font-size: var(--text-body-sm); line-height: 19px; color: var(--muted); overflow-wrap: anywhere; }
+.automation-page .source-guide p + p { margin-top: 6px; }
+.automation-page .setting-row + .automation-disclosure { border: 0; padding-block: 4px; }
+.automation-page .automation-disclosure > .source-guide { margin-bottom: 12px; }
+.automation-page .settings-section + .settings-guided-empty { margin-top: var(--settings-group-gap); }
+.automation-page .source-guide strong { color: var(--ink); font-weight: 550; }
+.automation-list > button > span:first-child { min-width: 0; flex: 1; }
+.automation-list strong, .automation-list small { display: block; overflow-wrap: anywhere; }
+.automation-list small { margin-top: 4px; color: var(--muted); font-size: var(--text-caption); line-height: var(--text-caption--line-height); }
+.automation-detail > header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.automation-detail h3 { font-size: var(--text-heading3); line-height: var(--text-heading3--line-height); font-weight: 600; }
+.automation-detail p, .automation-info p, .automation-disclosure { overflow-wrap: anywhere; }
+.automation-disclosure { border-top: 1px solid var(--line); padding: 12px 0; }
+.automation-disclosure > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); }
+.automation-disclosure > summary > svg { width: 16px; height: 16px; flex: none; color: var(--muted); }
+.automation-info { display: grid; gap: 10px; padding-block: 16px; font-size: var(--text-body-sm); line-height: var(--text-body-sm--line-height); }
+.automation-info > button { justify-self: start; }
+.automation-form .form-pair { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 16px; }
+.automation-form pre, .automation-detail pre { max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media(max-width:680px) {
+  .automation-form :is(input:not([type="checkbox"]), select, textarea) { font-size: var(--text-mobile-input); line-height: var(--text-mobile-input--line-height); }
+  .automation-disclosure > summary { min-height: 44px; }
+  .automation-page .setting-row { flex-wrap: wrap; }
+  .automation-form .form-pair { grid-template-columns: minmax(0,1fr); }
+  .automation-list > button { align-items: flex-start; gap: 12px; }
+}

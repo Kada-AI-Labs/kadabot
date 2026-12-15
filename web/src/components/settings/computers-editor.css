@@ -1,0 +1,26 @@
+
+:where(.asset-host[data-asset="computers"]) section,
+:where(.asset-host[data-asset="computers"]) form,
+:where(.asset-host[data-asset="computers"]) fieldset{min-width: 0}:where(.asset-host[data-asset="computers"]) label{display: grid;gap: var(--settings-space-1);margin: var(--settings-space-3) 0}:where(.asset-host[data-asset="computers"]) input:not([type=checkbox]),
+:where(.asset-host[data-asset="computers"]) select,
+:where(.asset-host[data-asset="computers"]) textarea{width: 100%;box-sizing: border-box}:where(.asset-host[data-asset="computers"]) textarea{min-height: 9rem}:where(.asset-host[data-asset="computers"]) fieldset,
+:where(.asset-host[data-asset="computers"]) details{margin: var(--settings-space-3) 0}:where(.asset-host[data-asset="computers"]) .actions,
+:where(.asset-host[data-asset="computers"]) .pair{display: flex;gap: var(--settings-space-2);flex-wrap: wrap;margin: var(--settings-space-3) 0}:where(.asset-host[data-asset="computers"]) .pair label{flex: 1;min-width: 140px}:where(.asset-host[data-asset="computers"]) .muted{color: var(--muted)}:where(.asset-host[data-asset="computers"]) pre,
+:where(.asset-host[data-asset="computers"]) p,
+:where(.asset-host[data-asset="computers"]) code,
+:where(.asset-host[data-asset="computers"]) button,
+:where(.asset-host[data-asset="computers"]) summary{overflow-wrap: anywhere}:where(.asset-host[data-asset="computers"]) pre{white-space: pre-wrap}:where(.asset-host[data-asset="computers"]) [hidden]{display: none!important}
+:where(.asset-host[data-asset="computers"]) .settings-shell .settings-window { min-width: 0; background: var(--inspector-bg); }
+:where(.asset-host[data-asset="computers"]) .settings-content #notice:empty { display: none; }
+:where(.asset-host[data-asset="computers"]) .computer-detail { min-width: 0; }
+:where(.asset-host[data-asset="computers"]) .computer-detail :is(form,fieldset,details) { min-width: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+:where(.asset-host[data-asset="computers"]) .computer-detail fieldset { margin: var(--settings-space-4) 0; padding: var(--settings-space-3) 0; border-top: 1px solid var(--line); }
+:where(.asset-host[data-asset="computers"]) .computer-detail form { padding: 0; }
+:where(.asset-host[data-asset="computers"]) .computer-detail :is(h2,h3,h4) { margin: 0 0 var(--settings-space-2); font-size: var(--settings-font-section); line-height: var(--line-section); }
+:where(.asset-host[data-asset="computers"]) .computer-detail .muted { font-size: var(--settings-font-caption); line-height: var(--settings-line-caption); }
+:where(.asset-host[data-asset="computers"]) .computer-detail button.primary { margin-top: var(--settings-space-2); }
+:where(.asset-host[data-asset="computers"]) #jobs button { display:block;width:100%;min-height:52px;margin:0;padding:11px 16px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;text-align:start; }
+:where(.asset-host[data-asset="computers"]) #jobs button[aria-current="true"] { background: var(--brand-soft); color: var(--brand-ink); }
+:where(.asset-host[data-asset="computers"]) #jobs button:hover:not(:disabled):not([aria-current="true"]) { background: var(--hover); }
+:where(.asset-host[data-asset="computers"]) .settings-page-head .actions > :is(#connections,#cloud) { border-color: transparent; background: transparent; color: var(--link); }
+@media (max-width: 680px) { :where(.asset-host[data-asset="computers"]) .computer-detail summary { min-height: var(--settings-control-height); } }

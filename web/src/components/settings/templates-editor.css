@@ -1,0 +1,99 @@
+:where(.asset-host[data-asset="templates"]) .assistant-look{display:flex;align-items:center;gap:12px;margin:10px 0;overflow-wrap:anywhere}:where(.asset-host[data-asset="templates"]) .assistant-avatar{display:inline-flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:50%;color:white;font-weight:650;flex-shrink:0}:where(.asset-host[data-asset="templates"]) .assistant-avatar img{display:block}
+
+:where(.asset-host[data-asset="templates"]) .settings-window { min-width: 0; background: var(--inspector-bg); }
+:where(.asset-host[data-asset="templates"]) .kada-titlebar .template-crumb { color: var(--muted); font-size: var(--settings-font-control);line-height:var(--line-control); font-weight: 500; }
+:where(.asset-host[data-asset="templates"]) .kada-titlebar .template-separator { color: color-mix(in srgb, var(--muted) 55%, transparent); }
+:where(.asset-host[data-asset="templates"]) .kada-titlebar #project { max-width: min(240px, 45vw); }
+:where(.asset-host[data-asset="templates"]) .template-settings {     font-size: var(--settings-font-body);line-height:var(--line-body); }
+:where(.asset-host[data-asset="templates"]) .template-settings #detail button { padding: var(--settings-space-1) var(--settings-space-3); min-height: var(--settings-control-height); font-size: var(--settings-font-control);line-height:var(--line-control); }
+:where(.asset-host[data-asset="templates"]) .template-settings #notice:not(:empty) { margin: 0; padding: var(--settings-space-2) var(--settings-space-3); border-color: var(--brand-border); border-radius: var(--settings-radius-control); background: var(--brand-soft); color: var(--brand-ink); font-size: var(--settings-font-caption);line-height:var(--line-caption); }
+:where(.asset-host[data-asset="templates"]) .template-settings #notice.error { border-color: color-mix(in srgb, var(--error) 22%, transparent); background: var(--error-bg); color: var(--error); }
+:where(.asset-host[data-asset="templates"]) .template-filters { display: flex; flex-wrap: wrap; gap: var(--settings-space-1); }
+:where(.asset-host[data-asset="templates"]) .template-filters button { min-height: var(--settings-control-height); padding: var(--settings-space-1) var(--settings-space-2); border: 1px solid var(--line); border-radius:var(--settings-radius-control); background: var(--surface); color: var(--muted); font-size: var(--settings-font-caption);line-height:var(--line-caption); }
+:where(.asset-host[data-asset="templates"]) .template-filters button:hover { background: var(--panel); color: var(--ink); }
+:where(.asset-host[data-asset="templates"]) .template-filters button[aria-pressed=true] { border-color: var(--brand-border); background: var(--brand-soft); color: var(--brand-ink); font-weight: 550; }
+:where(.asset-host[data-asset="templates"]) #catalog { min-width: 0; }
+:where(.asset-host[data-asset="templates"]) .template-group { padding: var(--settings-space-2) 0 var(--settings-space-1); }
+:where(.asset-host[data-asset="templates"]) .template-group:not([hidden]) ~ .template-group { border-top: 1px solid var(--line); }
+:where(.asset-host[data-asset="templates"]) .template-group h2 { display: flex; align-items: center; justify-content: space-between; gap: var(--settings-space-1); margin: 0; padding: 0 var(--settings-space-3) var(--settings-space-1); color: var(--muted); font-size: var(--settings-font-caption);line-height:var(--line-caption); font-weight: 600; }
+:where(.asset-host[data-asset="templates"]) #catalog .template-choice { width: 100%; align-items: flex-start; justify-content: flex-start; min-height: var(--settings-control-height); padding: var(--settings-space-2) var(--settings-space-3); gap: var(--settings-space-2); border: 0; border-inline-start: 2px solid transparent; border-radius: 0; background: transparent; text-align: start; }
+:where(.asset-host[data-asset="templates"]) #catalog .template-choice:hover { background: var(--hover); }
+:where(.asset-host[data-asset="templates"]) #catalog .template-choice[aria-current=true] { border-inline-start-color: var(--brand); background: var(--brand-soft); }
+:where(.asset-host[data-asset="templates"]) #catalog .template-choice:focus-visible,
+:where(.asset-host[data-asset="templates"]) #detail .template-disclosure > summary:focus-visible { outline-offset: -2px; }
+:where(.asset-host[data-asset="templates"]) .template-choice .c1-dot { margin-top: var(--settings-space-1); }
+:where(.asset-host[data-asset="templates"]) .template-choice[aria-current=true] strong { color: var(--brand-ink); }
+:where(.asset-host[data-asset="templates"]) .template-choice .c1-row-copy :is(strong, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:where(.asset-host[data-asset="templates"]) .template-choice .c1-row-copy strong { font-size: var(--settings-font-control);line-height:var(--line-control); }
+:where(.asset-host[data-asset="templates"]) .template-choice .c1-row-copy small { margin: 0; font-size: var(--settings-font-caption);line-height:var(--line-caption); }
+:where(.asset-host[data-asset="templates"]) .template-version,
+:where(.asset-host[data-asset="templates"]) .template-badge { display: inline-flex; align-items: center; max-width: 100%; min-height: 19px; padding: 0 var(--settings-space-2); border: 1px solid var(--line); border-radius: var(--settings-radius-pill); color: var(--muted); font-size: var(--settings-font-caption);line-height:var(--line-caption); font-weight: 550; }
+:where(.asset-host[data-asset="templates"]) .template-version { display: inline-block; background: var(--surface); overflow-wrap: anywhere; }
+:where(.asset-host[data-asset="templates"]) .template-choice .template-version { flex: none; max-width: 35%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:where(.asset-host[data-asset="templates"]) .template-badge { background: var(--panel); }
+:where(.asset-host[data-asset="templates"]) .template-badge.warn,
+:where(.asset-host[data-asset="templates"]) .template-recovery { border-color: color-mix(in srgb, var(--amber-ink) 28%, transparent); background: var(--amber-bg); color: var(--amber-ink); }
+:where(.asset-host[data-asset="templates"]) .template-badge.mint { border-color: color-mix(in srgb, var(--mint-ink) 22%, transparent); background: var(--mint-bg); color: var(--mint-ink); }
+:where(.asset-host[data-asset="templates"]) .template-badge.accent { border-color: var(--brand-border); background: var(--brand-soft); color: var(--brand-ink); }
+:where(.asset-host[data-asset="templates"]) .template-badge.danger { border-color: color-mix(in srgb, var(--error) 22%, transparent); background: var(--error-bg); color: var(--error); }
+:where(.asset-host[data-asset="templates"]) #detail { display: flex; flex-direction: column; min-width: 0; padding: var(--settings-space-4) var(--settings-space-4) var(--settings-space-4); gap: var(--settings-space-3); overflow-wrap: anywhere; container-type: inline-size; }
+:where(.asset-host[data-asset="templates"]) #detail > .settings-empty { flex: 1; }
+:where(.asset-host[data-asset="templates"]) .settings-content .settings-split > .template-detail-pane { padding: 0; }
+:where(.asset-host[data-asset="templates"]) #detail :is(.lead-tile, .settings-empty-icon) svg { width: var(--settings-glyph-size); height: var(--settings-glyph-size); fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+:where(.asset-host[data-asset="templates"]) .detail-head { display: flex; align-items: flex-start; gap: var(--settings-space-3); flex-wrap: wrap; }
+:where(.asset-host[data-asset="templates"]) .lead-tile { display: grid; place-items: center;   flex: none; border: 1px solid var(--line);   color: var(--muted); }
+:where(.asset-host[data-asset="templates"]) .detail-title-wrap { flex: 1 1 140px; min-width: 0; }
+:where(.asset-host[data-asset="templates"]) .detail-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--settings-space-2); }
+:where(.asset-host[data-asset="templates"]) .detail-title-row h2 { margin: 0; font-size: var(--settings-font-section);line-height:var(--line-section); font-weight: 650; }
+:where(.asset-host[data-asset="templates"]) #detail .detail-sub { margin: var(--settings-space-1) 0 0; color: var(--muted); font-size: var(--settings-font-caption);line-height:var(--line-caption); }
+:where(.asset-host[data-asset="templates"]) .detail-head > button { margin-inline-start: auto; }
+:where(.asset-host[data-asset="templates"]) #detail .danger-ghost { min-height: 27px; border-color: transparent; background: transparent; color: var(--error); }
+:where(.asset-host[data-asset="templates"]) #detail .danger-ghost:hover:not(:disabled) { background: var(--error-bg); }
+:where(.asset-host[data-asset="templates"]) .chip-row { display: flex; flex-wrap: wrap; gap: var(--settings-space-1); }
+:where(.asset-host[data-asset="templates"]) .chip { padding: var(--settings-space-1) var(--settings-space-2); border: 1px solid var(--line); border-radius: var(--settings-radius-control); background: var(--inspector-bg); color: var(--muted); font-size: var(--settings-font-caption);line-height:var(--line-caption); }
+:where(.asset-host[data-asset="templates"]) #detail :is(form, fieldset, label) { min-width: 0; }
+:where(.asset-host[data-asset="templates"]) #detail :is(form, .template-fields, .version-changes, .template-options) { display: grid; gap: var(--settings-space-2); }
+:where(.asset-host[data-asset="templates"]) #detail :is(.version-changes, .remote-preview, .component-notice, .template-fields):empty { display: none; }
+:where(.asset-host[data-asset="templates"]) #detail .template-fields { margin: 0; padding: 0; border: 0; background: transparent; }
+:where(.asset-host[data-asset="templates"]) #detail :is(.card-box, .template-disclosure) { border: 0; border-top: 1px solid var(--line); border-radius: 0; }
+:where(.asset-host[data-asset="templates"]) #detail .card-box { display: grid; gap: var(--settings-space-2); margin: 0; padding: var(--settings-space-3) 0; background: transparent; }
+:where(.asset-host[data-asset="templates"]) #detail .card-box > legend { max-width: 100%; padding: 0 var(--settings-space-1); background: transparent; font-size: var(--settings-font-control);line-height:var(--line-control); font-weight: 600; }
+:where(.asset-host[data-asset="templates"]) #detail :is(p, h3, h4) { margin: 0; }
+:where(.asset-host[data-asset="templates"]) #detail :is(h3, h4) { font-size: var(--settings-font-control);line-height:var(--line-control); }
+:where(.asset-host[data-asset="templates"]) #detail .muted { color: var(--muted); }
+:where(.asset-host[data-asset="templates"]) .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--settings-space-2); }
+:where(.asset-host[data-asset="templates"]) #detail .field { display: grid; align-content: start; gap: var(--settings-space-1); font-size: var(--settings-font-caption);line-height:var(--line-caption); font-weight: 550; color: var(--muted); }
+:where(.asset-host[data-asset="templates"]) #detail .field :is(input,select,textarea) { width:100%;min-width:0;min-height:var(--settings-control-height);padding:var(--settings-space-1) var(--settings-space-2);color:var(--ink);font-size:var(--settings-font-control);line-height:var(--line-control); }
+:where(.asset-host[data-asset="templates"]) #detail .field select { padding-right: var(--settings-space-6); }
+:where(.asset-host[data-asset="templates"]) #detail .field textarea { min-height: 8rem; resize: vertical; }
+:where(.asset-host[data-asset="templates"]) #detail .check { justify-content: space-between; min-height: var(--settings-control-height); padding: var(--settings-space-2) 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; font-size: var(--settings-font-caption);line-height:var(--line-caption); cursor: pointer; }
+:where(.asset-host[data-asset="templates"]) #detail .check input[type=checkbox]:disabled { opacity: .45; cursor: not-allowed; }
+:where(.asset-host[data-asset="templates"]) #detail .check:has(input:disabled) { cursor: not-allowed; }
+:where(.asset-host[data-asset="templates"]) #detail .template-disclosure { padding: 0; background: transparent; }
+:where(.asset-host[data-asset="templates"]) #detail .template-disclosure > summary { display: flex; align-items: center; gap: var(--settings-space-2); min-height: var(--settings-control-height); margin: 0; padding: var(--settings-space-2) 0; border-radius: 0; background: transparent; font-size: var(--settings-font-control);line-height:var(--line-control); font-weight: 550; list-style: none; }
+:where(.asset-host[data-asset="templates"]) .template-disclosure > summary::-webkit-details-marker { display: none; }
+:where(.asset-host[data-asset="templates"]) .template-disclosure > summary::before { content: ''; flex: none; width: 6px; height: 6px; border: solid var(--muted); border-width: 0 1px 1px 0; transform: rotate(-45deg); }
+:where(.asset-host[data-asset="templates"]) #detail .template-disclosure[open] > summary { border-bottom: 1px solid var(--line); }
+:where(.asset-host[data-asset="templates"]) .template-disclosure[open] > summary::before { transform: rotate(45deg); }
+:where(.asset-host[data-asset="templates"]) #detail .template-disclosure > summary:hover { background: var(--panel); }
+:where(.asset-host[data-asset="templates"]) .template-disclosure-body { display: grid; gap: var(--settings-space-2); padding: var(--settings-space-2) 0 var(--settings-space-3); }
+:where(.asset-host[data-asset="templates"]) #detail pre { min-width:0;margin:0;padding:var(--settings-space-2);border:0;border-radius:var(--settings-radius-control);background:var(--panel);color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;font:var(--font-caption)/var(--line-caption) var(--mono-font); }
+:where(.asset-host[data-asset="templates"]) #detail .template-recovery { display: grid; gap: var(--settings-space-2); padding: var(--settings-space-3); border: 0; border-radius: var(--settings-radius-control); }
+:where(.asset-host[data-asset="templates"]) #detail .action-foot { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: var(--settings-space-2); padding-top: var(--settings-space-2); border-top: 1px solid var(--line); }
+:where(.asset-host[data-asset="templates"]) #detail .foot-note { flex: 1 1 190px; color: var(--muted); font-size: var(--settings-font-caption);line-height:var(--line-caption); }
+:where(.asset-host[data-asset="templates"]) #detail .action-foot button { max-width: 100%; white-space: normal; }
+@container (max-width: 360px) {
+  :where(.asset-host[data-asset="templates"]) .form-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  :where(.asset-host[data-asset="templates"]) #catalog { border-inline-end: 0; border-bottom: 1px solid var(--line); max-height: 260px; overflow: auto; }
+}
+@media (max-width: 680px) {
+  :where(.asset-host[data-asset="templates"]) .template-settings #detail button,
+:where(.asset-host[data-asset="templates"]) #detail .template-disclosure > summary,
+:where(.asset-host[data-asset="templates"]) .template-filters button { min-height: var(--settings-control-height); }
+  :where(.asset-host[data-asset="templates"]) #detail .field :is(input, select, textarea),
+:where(.asset-host[data-asset="templates"]) .template-toolbar .c1-search-bar input { font-size: var(--settings-font-section);line-height:var(--line-section); }
+  :where(.asset-host[data-asset="templates"]) #detail .field :is(input, select, textarea),
+:where(.asset-host[data-asset="templates"]) .template-toolbar .c1-search-bar { min-height: 44px; }
+}

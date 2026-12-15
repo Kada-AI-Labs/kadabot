@@ -1,0 +1,48 @@
+
+:where(.asset-host[data-asset="cloudComputers"]) .cloud-content.settings-content{gap:var(--settings-section-gap);background:var(--inspector-bg)}
+:where(.asset-host[data-asset="cloudComputers"]) body.cloud-management{background:var(--inspector-bg)}
+:where(.asset-host[data-asset="cloudComputers"]) .cloud-management .settings-window{background:var(--inspector-bg)}
+:where(.asset-host[data-asset="cloudComputers"]) .cloud-content .settings-page-head,
+:where(.asset-host[data-asset="cloudComputers"]) .cloud-management .cloud-content #notice{margin:0}
+:where(.asset-host[data-asset="cloudComputers"]) .cloud-management .cloud-content > section + section{margin-top:0}
+:where(.asset-host[data-asset="cloudComputers"]) .cloud-content :is(h2,h3,h4){margin:0;font-size:var(--settings-font-section);line-height:var(--line-section)}
+:where(.asset-host[data-asset="cloudComputers"]) .cloud-content p{margin:0;color:var(--muted);font-size:var(--settings-font-control);line-height:var(--line-body);overflow-wrap:anywhere}
+:where(.asset-host[data-asset="cloudComputers"]) .cloud-content .cloud-records{display:flex;flex-direction:column;gap:0;min-width:0;padding:0}
+:where(.asset-host[data-asset="cloudComputers"]) .cloud-content :is(#resources,#operations,#recovery-records){display:flex;flex-direction:column;min-width:0}
+:where(.asset-host[data-asset="cloudComputers"]) .cloud-content :is(#resources,.cloud-records,#recovery-records)>article{display:flex;flex-direction:column;gap:var(--settings-space-2);min-width:0;padding:14px 0;border:0;border-radius:0;background:transparent}
+:where(.asset-host[data-asset="cloudComputers"]) .cloud-content :is(#resources,.cloud-records,#recovery-records)>article+article{border-top:1px solid var(--line)}
+:where(.asset-host[data-asset="cloudComputers"]) .cloud-content .settings-group:has(#resources:empty),
+:where(.asset-host[data-asset="cloudComputers"]) .cloud-content .settings-group:has(#operations:empty){display:none}
+:where(.asset-host[data-asset="cloudComputers"]) .cloud-content :is(#resources,.cloud-records,#recovery-records)>article :is(h3,h4){display:flex;align-items:center;flex-wrap:wrap;gap:var(--settings-space-2)}
+:where(.asset-host[data-asset="cloudComputers"]) .cloud-content .cloud-fields{display:flex;flex-direction:column;gap:0;padding:0;margin:0;border:0;background:transparent}
+:where(.asset-host[data-asset="cloudComputers"]) .cloud-fields>label{display:flex;align-items:center;gap:var(--settings-space-3);min-width:0;margin:0;font-size:var(--settings-font-control);line-height:var(--line-body)}
+:where(.asset-host[data-asset="cloudComputers"]) .cloud-fields>label>span{flex:1;min-width:0}
+:where(.asset-host[data-asset="cloudComputers"]) .cloud-content .cloud-fields label> :is(select,input:not([type=checkbox]),textarea){width:min(55%,300px)}
+:where(.asset-host[data-asset="cloudComputers"]) .cloud-content .cloud-fields label:has(input[type=checkbox]){min-height:var(--settings-control-height)}
+:where(.asset-host[data-asset="cloudComputers"]) .cloud-fields>.actions{justify-content:flex-end;padding:14px 0}
+:where(.asset-host[data-asset="cloudComputers"]) .cloud-content :is(input:not([type=checkbox]),select,textarea){display:block;width:100%;max-width:100%}
+:where(.asset-host[data-asset="cloudComputers"]) .cloud-content #recovery-inventory-body select[size]{appearance:auto;background-image:none;padding:var(--settings-space-2)}
+:where(.asset-host[data-asset="cloudComputers"]) .cloud-content textarea{min-height:5rem;resize:vertical}
+:where(.asset-host[data-asset="cloudComputers"]) .cloud-content .actions{display:flex;align-items:center;gap:var(--settings-space-2);flex-wrap:wrap}
+:where(.asset-host[data-asset="cloudComputers"]) .cloud-content .settings-group-footer>.actions{justify-content:flex-end}
+:where(.asset-host[data-asset="cloudComputers"]) .cloud-content .actions>button{border-radius:var(--settings-radius-control)}
+:where(.asset-host[data-asset="cloudComputers"]) .cloud-content button:disabled{border-style:solid;background:var(--panel);color:var(--muted)}
+:where(.asset-host[data-asset="cloudComputers"]) .cloud-content button.primary:disabled{border-color:var(--control-line)}
+:where(.asset-host[data-asset="cloudComputers"]) .cloud-content :is(#preview-body,#recovery-preview-body,#recovery-inventory-body):not(:empty){display:flex;flex-direction:column;gap:var(--settings-space-3);padding:14px 0;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent}
+:where(.asset-host[data-asset="cloudComputers"]) .cloud-content :is(#preview-body,#recovery-preview-body,#recovery-inventory-body):empty{display:none}
+:where(.asset-host[data-asset="cloudComputers"]) .cloud-content pre{min-width:0;max-width:100%;margin:0;padding:var(--settings-space-3);border:1px solid var(--line);border-radius:var(--settings-radius-control);background:var(--panel);white-space:pre-wrap;overflow-wrap:anywhere}
+:where(.asset-host[data-asset="cloudComputers"]) .cloud-content .settings-badge[data-status=complete],
+:where(.asset-host[data-asset="cloudComputers"]) .cloud-content .settings-badge[data-status=running]{color:var(--mint-ink);background:var(--mint-bg)}
+:where(.asset-host[data-asset="cloudComputers"]) .cloud-content .settings-badge[data-status=unknown],
+:where(.asset-host[data-asset="cloudComputers"]) .cloud-content .settings-badge[data-status=pending]{color:var(--amber-ink);background:var(--amber-bg)}
+:where(.asset-host[data-asset="cloudComputers"]) .cloud-content .settings-badge[data-status=failed],
+:where(.asset-host[data-asset="cloudComputers"]) .cloud-content .settings-badge[data-status=refused]{color:var(--error);background:var(--error-bg)}
+:where(.asset-host[data-asset="cloudComputers"]) .cloud-content #recovery-panel{margin:0;padding:0;border:0;border-radius:0;background:transparent}
+:where(.asset-host[data-asset="cloudComputers"]) .cloud-content #recovery-panel>summary{margin:0;list-style:none}
+:where(.asset-host[data-asset="cloudComputers"]) #recovery-panel>summary::-webkit-details-marker{display:none}
+:where(.asset-host[data-asset="cloudComputers"]) .cloud-recovery-content{display:flex;flex-direction:column;gap:var(--settings-space-4);padding:14px 0;border-top:1px solid var(--line)}
+:where(.asset-host[data-asset="cloudComputers"]) .cloud-recovery-content .cloud-fields>.settings-form-row{padding-inline:0}
+:where(.asset-host[data-asset="cloudComputers"]) .cloud-content .settings-row-chevron svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+:where(.asset-host[data-asset="cloudComputers"]) .cloud-content #recovery-records{padding-top:var(--settings-space-4);border-top:1px solid var(--line)}
+@media(min-width:1021px){:where(.asset-host[data-asset="cloudComputers"]) .cloud-management .kada-titlebar{border-bottom-color:transparent;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}:where(.asset-host[data-asset="cloudComputers"]) .cloud-management .kada-titlebar h1{display:none}}
+@media(max-width:680px){:where(.asset-host[data-asset="cloudComputers"]) .cloud-content .cloud-fields label:has(> :is(select,input:not([type=checkbox]),textarea)){align-items:stretch;flex-direction:column}:where(.asset-host[data-asset="cloudComputers"]) .cloud-content .cloud-fields label> :is(select,input:not([type=checkbox]),textarea){width:100%}:where(.asset-host[data-asset="cloudComputers"]) .cloud-content .actions>button{flex:1 1 auto;white-space:normal}:where(.asset-host[data-asset="cloudComputers"]) .cloud-management .kada-titlebar h1{flex:none}:where(.asset-host[data-asset="cloudComputers"]) .cloud-management .kada-titlebar #project{max-width:55%}}

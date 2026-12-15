@@ -1,0 +1,8 @@
+// JSON view projections from the existing access handlers. Editor internals receive the complete response.
+// Keep Node/Pi runtime modules outside the separately typechecked browser application.
+export type PagesState = { workspace: string; pages: { id: string; title: string; archived: boolean; currentVersion: number; visibility: string }[] };
+export type TemplatesState = { workspace: string; requests: { id: string; name: string; release: string; status: string }[]; skills: unknown[]; installed: { requestId: string; status: string; slug: string; digest: string }[]; catalog: { slug: string; name: string; release: string; digest: string }[]; remoteSources: { computerId: string; name: string; origin: string }[] };
+export type OrganizationsState = { workspace: string; organizations: { id: string; name: string; memberCount: number; archived: boolean }[]; accounts: string[]; resources: { scope: string; id: string; label: string }[] };
+export type AssetController = { update: (state: unknown) => void; open: (id: string) => Promise<void>; action: () => void; connections?: () => void; dirty?: () => boolean; destroy: () => void };
+export type AssetEditorOptions = { state: unknown; request: (path: string, method?: string, body?: unknown) => Promise<unknown>; refresh: () => Promise<unknown>; selected: (id: string) => void; mode: (editing: boolean) => void; busy: (busy: boolean) => void; report: (text: string, error?: boolean) => void; confirm: (title: string, description: string, variant?: 'default' | 'destructive') => Promise<boolean>; copy: (text: string, target: HTMLElement) => void };
+export type AssetEditorModule = { markup: string; mount: (host: HTMLDivElement, options: AssetEditorOptions) => AssetController };
