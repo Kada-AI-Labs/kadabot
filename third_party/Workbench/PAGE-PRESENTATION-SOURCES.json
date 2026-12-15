@@ -1,0 +1,28 @@
+{
+  "revision": "2026-12-12-muse-page-rollout",
+  "scope": "Presentation changes to existing React workbench pages; no new framework, runtime, data transport or copied GPL source.",
+  "references": [
+    {
+      "repository": "https://github.com/replit/amuse.git",
+      "commit": "a71da98873f05928bed217be1a48f9e0109ad1c4",
+      "license": "Apache-2.0",
+      "paths": ["apps/web/src/components/ui.tsx", "apps/web/src/pages/Discover.tsx", "apps/web/src/pages/Ideas.tsx", "apps/web/src/pages/Goals.tsx", "apps/web/src/pages/Settings.tsx", "apps/web/src/components/ArtifactViewer.tsx"],
+      "usage": "Reuse the already adapted PageHeader/search/segmented/action composition. Existing Kada Rakazo/Base UI primitives implement those patterns; no Amuse routing, requests or backend is copied in this revision.",
+      "notices": ["third_party/Amuse/FRONTEND-NOTICE", "third_party/Amuse/UPSTREAM-LICENSE", "third_party/Amuse/FRONTEND-SOURCES.json"]
+    },
+    {
+      "repository": "https://github.com/nano-muse/nanoMuse.git",
+      "commit": "09850259cab00d27af83786f00faa09b5d8494bf",
+      "license": "GPL-3.0-or-later",
+      "paths": ["docs/screenshots/web/feed.png", "docs/screenshots/web/library.png", "docs/screenshots/web/goals.png"],
+      "usage": "Visual comparison only; no source, fonts, portraits, icons or product content copied."
+    }
+  ],
+  "deliberateDifferences": [
+    "Kada rail, desktop conversation navigation and real data/permission boundaries remain.",
+    "Settings retain the approved flat 02 layout rather than adopting nested Muse cards.",
+    "No copied avatars, invented personal recommendations, fake connected state, fabricated previews or global report-verification label.",
+    "Official Muse inner pages are not mirrored; available references do not establish pixel or behavior equivalence."
+  ],
+  "record": ".harness/muse-page-rollout-20261212/PAGES.md"
+}

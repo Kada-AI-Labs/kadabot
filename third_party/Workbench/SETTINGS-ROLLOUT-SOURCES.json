@@ -1,0 +1,54 @@
+{
+  "revision": "2026-12-12-settings-rollout",
+  "scope": "The remaining settings pages inherit the approved memory-page hierarchy. Directory filters, empty states, provider identities and progressive disclosure are adapted without replacing Kada execution APIs.",
+  "references": [
+    {
+      "repository": "cankao/nanoMuse",
+      "commit": "09850259cab00d27af83786f00faa09b5d8494bf",
+      "license": "GPL-3.0-or-later",
+      "files": ["web/src/screens/SettingsScreen.tsx", "web/src/screens/ConnectionsScreen.tsx", "web/src/screens/SkillsScreen.tsx", "web/src/screens/DevicesScreen.tsx", "web/src/screens/ChannelsScreen.tsx"],
+      "usage": "Visual and information-hierarchy reference only. No GPL code, portraits, fonts, runtime or permissions are copied."
+    },
+    {
+      "repository": "cankao/amuse",
+      "commit": "a71da98873f05928bed217be1a48f9e0109ad1c4",
+      "license": "Apache-2.0",
+      "files": ["apps/web/src/pages/Settings.tsx", "apps/web/src/components/ui.tsx"],
+      "usage": "Reference for compact settings rows and per-connection disclosure. Kada already uses its own compatible shared row structure; no connector runtime or account mutation is imported. Its enclosing cards are intentionally omitted."
+    },
+    {
+      "repository": "cankao/suparagent",
+      "commit": "f2ae9d0f5cc40e9acca9133be1b7abe9cb9af4fc",
+      "license": "Apache-2.0",
+      "files": ["frontend/components/settings/IntegrationsSettings.tsx", "frontend/components/settings/SettingsShell.tsx"],
+      "usage": "Reference for separating overview, saved access and draft edits. Kada retains independent project and machine-owner scopes and all original approvals."
+    }
+  ],
+  "actualReuse": [
+    {
+      "component": "SettingsFilterSelect.tsx",
+      "source": "Existing web/src/components/ui/select.tsx, Rakazo e64d73292179c16b29e4282b4ce6255e6e05d8be / installed Base UI 1.9.0",
+      "license": "Apache-2.0 / MIT",
+      "adaptation": "Thin controlled-filter adapter. Popup, keyboard, focus, positioning and selection behaviour remain in Base UI. Loaded only by pages with filters."
+    },
+    {
+      "component": "ProviderMark.tsx",
+      "source": "src/provider-brand-icons.ts, Lobe Icons 5034719d101444e1e5931831bdc1a858c9111f8a",
+      "license": "MIT",
+      "adaptation": "Reuses existing SVG symbols and provider alias map through React SVG use nodes. No inline script execution or external image fetching. Unknown providers retain a neutral symbol. Full original license remains in the source asset module."
+    },
+    {
+      "component": "SettingsPrimitives, Button, Switch, Tabs, Empty, AlertDialog, AssetDetails and TeamEditors",
+      "source": "Existing Kada / Rakazo adapters and fixed existing third-party ledgers",
+      "adaptation": "Shared title, spacing, neutral counters, memory-style empty states and mobile hit areas; original editing, secret handling, revisions and request identities remain owned by each page."
+    }
+  ],
+  "intentionalDifferences": [
+    "Keep Kada flat settings surfaces instead of copying reference-project cards or switching themes.",
+    "Keep professional workflow, cloud, credential and device editors and their real execution callbacks.",
+    "First visiting the model catalog no longer selects its first entry or creates an unsaved draft when the backend has no stored selection.",
+    "Light muted text is slightly darker within the existing grey hue so selected-row captions meet 4.5:1 contrast."
+  ],
+  "evidence": ".harness/settings-rollout-oil-ui-20261212/REPORT.md",
+  "status": "Frontend typecheck and build passed. All 20 settings entries captured at desktop and mobile sizes (40 final views), without observed horizontal overflow or script errors; six representative pages passed both Oil screenshot sizes without findings. Read-only filtering, keyboard, disclosure and login-consent states verified; external accounts/devices and independent review not completed. Original 4317 preview serves the final build. No commit, push or installer packaging."
+}

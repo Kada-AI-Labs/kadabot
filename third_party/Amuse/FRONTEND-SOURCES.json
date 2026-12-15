@@ -45,13 +45,19 @@
     "src/workbench-product-shell.ts",
     "src/workbench-product-pages.ts",
     "src/workbench-brand-style.ts",
-    "src/workbench-page.ts"
+    "src/workbench-page.ts",
+    "web/src/components/shell/ProductRail.tsx",
+    "web/src/components/shell/shell.css",
+    "web/src/components/workbench-native/ChatComposer.tsx",
+    "web/src/components/workbench-native/ChatTranscript.tsx",
+    "web/src/components/workbench-native/workbench-native.css"
   ],
   "adaptations": [
     "Adapt the icon rail, contextual chat list, grouped navigation and mobile destinations to existing Kada HTML and scoped sessions.",
     "Translate React and Tailwind presentation to the existing TypeScript HTML templates; do not import router, accounts, database or agent runtime.",
     "Use the user-provided light Muse screenshots for typography, spacing and neutral surfaces; retain Kada identity and existing task/approval/delivery flows.",
     "Populate activity and library from original Kada notifications and verified task artifacts; use explicit starter prompts rather than claiming generated personal ideas.",
-    "Do not import nanoMuse GPL source or its catalogue content."
+    "Do not import nanoMuse GPL source or its catalogue content.",
+    "2026-12-12 React presentation: reuse the same pinned Amuse Composer/AppShell/ChatView structure through existing Base UI controls, with a 720px inner reading axis, compact rounded input and progressive session options. Keep Kada React Router, task/stream ownership, permissions, uploads and voice protocols. See third_party/Workbench/CHAT-NATIVE-SOURCES.json presentationReferences and .harness/muse-rebuild-20261212/REBUILD_PLAN.md. Original Copyright 2026 The Amuse authors and Apache-2.0 notices remain intact."
   ]
 }

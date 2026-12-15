@@ -1,0 +1,260 @@
+{
+  "repository": "https://github.com/elie222/rakazo",
+  "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
+  "license": "Apache-2.0",
+  "attribution": "Rakazo contributors; upstream LICENSE, NOTICE and UPSTREAM-NOTICE retained in this directory.",
+  "files": [
+    {
+      "sourcePath": "packages/ui-web/src/lib/utils.ts",
+      "destinationPath": "web/src/lib/utils.ts",
+      "sourceSha256": "a23af8316f4dd12776bdf4d63d53addb985ec48758fd645d87caa2018c064216",
+      "destinationSha256": "af5597d58c0bacd0e2cdfa9b4d2e9e3b5f2d3bce03fd809e65a304877e12731a",
+      "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
+      "license": "Apache-2.0",
+      "adaptations": [
+        "Replace @rakazo/ui-web imports with the standalone @ alias; theme supplied by Kada semantic tokens."
+      ]
+    },
+    {
+      "sourcePath": "packages/ui-web/src/lib/control-size.ts",
+      "destinationPath": "web/src/lib/control-size.ts",
+      "sourceSha256": "505c72a05864609f9b220f3f36552565a96bd5c5006bb0b20d5b105c1ab6919f",
+      "destinationSha256": "38931d37049cc157985652c6f48d3a23be0cce238a21a8d07c2df6934dfec0f7",
+      "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
+      "license": "Apache-2.0",
+      "adaptations": [
+        "Replace @rakazo/ui-web imports with the standalone @ alias; theme supplied by Kada semantic tokens."
+      ]
+    },
+    {
+      "sourcePath": "packages/ui-web/src/components/ui/button.tsx",
+      "destinationPath": "web/src/components/ui/button.tsx",
+      "sourceSha256": "5e65dbc08d8b98b70b12f98d6d18f89fd734c447a406a413249bf1848114868f",
+      "destinationSha256": "0e5bfa560b38370907d450a131e71ee9edc633816608e63281923bd1e0e20daa",
+      "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
+      "license": "Apache-2.0",
+      "adaptations": [
+        "Replace @rakazo/ui-web imports with the standalone @ alias; theme supplied by Kada semantic tokens.",
+        "Replace one-pixel press translation with the specified 0.97 scale and 80ms press duration."
+      ]
+    },
+    {
+      "sourcePath": "packages/ui-web/src/components/ui/input.tsx",
+      "destinationPath": "web/src/components/ui/input.tsx",
+      "sourceSha256": "e110c9fc3adec8893e1c93c40953fbfda33d1f67eac0133072f1871546e7ba83",
+      "destinationSha256": "186329ca61c35c67e5f137cd9ed73d9b330845f5e98cc8fb01cf041d0ba0a66c",
+      "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
+      "license": "Apache-2.0",
+      "adaptations": [
+        "Replace @rakazo/ui-web imports with the standalone @ alias; theme supplied by Kada semantic tokens.",
+        "Kada CSS supplies recessed fields, 32px desktop / 44px mobile controls and a 160px instruction editor minimum."
+      ]
+    },
+    {
+      "sourcePath": "packages/ui-web/src/components/ui/textarea.tsx",
+      "destinationPath": "web/src/components/ui/textarea.tsx",
+      "sourceSha256": "f44ed81e696336ee943f14a06fb4e853e9eb4c5a7e1c1af5dea0b1e462411fad",
+      "destinationSha256": "ee6a161410db6efe80e3a6ef8ec5074df26598ae3c7f49097cc1b566a624db90",
+      "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
+      "license": "Apache-2.0",
+      "adaptations": [
+        "Replace @rakazo/ui-web imports with the standalone @ alias; theme supplied by Kada semantic tokens.",
+        "Kada CSS supplies recessed fields, 32px desktop / 44px mobile controls and a 160px instruction editor minimum."
+      ]
+    },
+    {
+      "sourcePath": "packages/ui-web/src/components/ui/switch.tsx",
+      "destinationPath": "web/src/components/ui/switch.tsx",
+      "sourceSha256": "ca5b631964e02795ab8fb59a2d6e78ae560001a6419da4d77e515ce907ce6feb",
+      "destinationSha256": "352e38f0e0631b1c25c47613faaaa15cbfb33279473241b6515f9c9a252adf6f",
+      "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
+      "license": "Apache-2.0",
+      "adaptations": [
+        "Replace @rakazo/ui-web imports with the standalone @ alias; theme supplied by Kada semantic tokens.",
+        "Brand accent for checked switches; remove thumb shadow for the zero-shadow setting canvas."
+      ]
+    },
+    {
+      "sourcePath": "packages/ui-web/src/components/ui/select.tsx",
+      "destinationPath": "web/src/components/ui/select.tsx",
+      "sourceSha256": "1e4a0272670ea22d3e6ba2d1094ccd366096ea7717ab0c1082445b8e9c205b83",
+      "destinationSha256": "cf6d0ade32cf02c15d08a9d61c3a966e1f3def13988ee2d808630e3e23fb5753",
+      "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
+      "license": "Apache-2.0",
+      "adaptations": [
+        "Replace @rakazo/ui-web imports with the standalone @ alias; theme supplied by Kada semantic tokens."
+      ]
+    },
+    {
+      "sourcePath": "packages/ui-web/src/components/ui/tabs.tsx",
+      "destinationPath": "web/src/components/ui/tabs.tsx",
+      "sourceSha256": "0dbeeea3578ba96b27941fa3b82f27ec661772a2ebb2fb3006f903ffceaaad36",
+      "destinationSha256": "1f48562be4518e20787722a9e05fcecb32e1caa06f4d3a4a80a8058704a5d8ba",
+      "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
+      "license": "Apache-2.0",
+      "adaptations": [
+        "Replace @rakazo/ui-web imports with the standalone @ alias; theme supplied by Kada semantic tokens.",
+        "Kada CSS explicitly sets the Tabs root to a column, supplies the brand underline and removes active tab shadows; Base UI keyboard/focus behavior is retained."
+      ]
+    },
+    {
+      "sourcePath": "packages/ui-web/src/components/ui/dialog.tsx",
+      "destinationPath": "web/src/components/ui/dialog.tsx",
+      "sourceSha256": "be880222993f74f556b0a46bdae6d4ee7499ab80cab5b78d0194a504667604c4",
+      "destinationSha256": "4bf371997c40c10c3afdd9e77dc88b9966cd21c4d97bf1edc871f6a36e70a4dd",
+      "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
+      "license": "Apache-2.0",
+      "adaptations": [
+        "Replace @rakazo/ui-web imports with the standalone @ alias; theme supplied by Kada semantic tokens.",
+        "Kada CSS supplies 14px popup radii and 220ms/150ms enter/exit depth. Alert action track uses 14px = 8px + 6px concentric radii. SettingsShell removes centering translate utilities for its mobile drawer."
+      ]
+    },
+    {
+      "sourcePath": "packages/ui-web/src/components/ui/alert-dialog.tsx",
+      "destinationPath": "web/src/components/ui/alert-dialog.tsx",
+      "sourceSha256": "bd327eca54895dd2b93d2fadb732a977fd76398e69174fb12a93df4163c3d1bb",
+      "destinationSha256": "8ea3af807f9bffbc39f82a70427f568f706931f12c83bd6ce0fbf91745a7b4df",
+      "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
+      "license": "Apache-2.0",
+      "adaptations": [
+        "Replace @rakazo/ui-web imports with the standalone @ alias; theme supplied by Kada semantic tokens.",
+        "Kada CSS supplies 14px popup radii and 220ms/150ms enter/exit depth. Alert action track uses 14px = 8px + 6px concentric radii. SettingsShell removes centering translate utilities for its mobile drawer."
+      ]
+    },
+    {
+      "sourcePath": "packages/ui-web/src/components/ui/badge.tsx",
+      "destinationPath": "web/src/components/ui/badge.tsx",
+      "sourceSha256": "81cf14d53923c7d595f3c98a9d5e44a3722bf5ab2db8ca58954f597bb3ef0822",
+      "destinationSha256": "80dc21da2253087de79544512ba408c0c8c3dcc251444e0cb9c8c07df64b6305",
+      "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
+      "license": "Apache-2.0",
+      "adaptations": [
+        "Replace @rakazo/ui-web imports with the standalone @ alias; theme supplied by Kada semantic tokens."
+      ]
+    },
+    {
+      "sourcePath": "packages/ui-web/src/components/ui/separator.tsx",
+      "destinationPath": "web/src/components/ui/separator.tsx",
+      "sourceSha256": "921f8114f8071abe3e93516b40c79846efa161fd8d5d99920070c499a83ffc7b",
+      "destinationSha256": "cddda7d08b4bd78224d2754979d3791f45c70e8d79d1d83073c35c0c262422db",
+      "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
+      "license": "Apache-2.0",
+      "adaptations": [
+        "Replace @rakazo/ui-web imports with the standalone @ alias; theme supplied by Kada semantic tokens."
+      ]
+    },
+    {
+      "sourcePath": "packages/ui-web/src/components/ui/empty.tsx",
+      "destinationPath": "web/src/components/ui/empty.tsx",
+      "sourceSha256": "f854fb6ce97ca6b0cf94883bc5ae4fbf3146c49063092d257c1651cd8f7810dc",
+      "destinationSha256": "3f3e52c79dfdadf33bf978fba2c7a914f6c99b8d0486c3c0b2f7553e62881fbb",
+      "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
+      "license": "Apache-2.0",
+      "adaptations": [
+        "Replace @rakazo/ui-web imports with the standalone @ alias; theme supplied by Kada semantic tokens."
+      ]
+    },
+    {
+      "sourcePath": "packages/ui-web/src/components/ui/list-search-input.tsx",
+      "destinationPath": "web/src/components/ui/list-search-input.tsx",
+      "sourceSha256": "ce9bddd6496b5108a3f4b2c1870c5af48e51afb57637bdacf17a33891d01c8c5",
+      "destinationSha256": "3c15e35b9eac9e621238e411afbd00f4f79f516dc3f5fa9d1b799a7a4c5c3976",
+      "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
+      "license": "Apache-2.0",
+      "adaptations": [
+        "Replace @rakazo/ui-web imports with the standalone @ alias; theme supplied by Kada semantic tokens.",
+        "Keep the controlled search input, icon, label and ref; omit unused cmdk branch and use a local flat group instead of importing the unrelated command palette/input-group closure."
+      ]
+    },
+    {
+      "sourcePath": "packages/ui-web/src/components/ui/collapsible.tsx",
+      "destinationPath": "web/src/components/ui/collapsible.tsx",
+      "sourceSha256": "b20cf507ca75e0a081e94dde05a96349d15b6771de4fd9ca99d86e2cbff6df67",
+      "destinationSha256": "3bbff11785196ebbca82c5a5064b61ef2f6e5acddc5578106558351de5464fd8",
+      "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
+      "license": "Apache-2.0",
+      "adaptations": [
+        "Replace @rakazo/ui-web imports with the standalone @ alias; theme supplied by Kada semantic tokens."
+      ]
+    },
+    {
+      "sourcePath": "packages/ui-web/src/components/ui/tooltip.tsx",
+      "destinationPath": "web/src/components/ui/tooltip.tsx",
+      "sourceSha256": "2ab406135ae0c0d87a36743adfd026858aede8df520e56041fb36d77dd4ff325",
+      "destinationSha256": "f7200778fb8593955b5509727ef3421ed53057301ad068d079c4c818a00225b4",
+      "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
+      "license": "Apache-2.0",
+      "adaptations": [
+        "Replace @rakazo/ui-web imports with the standalone @ alias; theme supplied by Kada semantic tokens."
+      ]
+    },
+    {
+      "sourcePath": "packages/ui-web/src/components/ui/sonner.tsx",
+      "destinationPath": "web/src/components/ui/sonner.tsx",
+      "sourceSha256": "217fbf078c8500a59ad2451e4f13dc564dab3efe2cc0161b6662d6fb6becb91f",
+      "destinationSha256": "735b6a23006b36f0e4217dc250f5269da44739f77ad1d34f91e9667ed248064a",
+      "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
+      "license": "Apache-2.0",
+      "adaptations": [
+        "Replace @rakazo/ui-web imports with the standalone @ alias; theme supplied by Kada semantic tokens."
+      ]
+    },
+    {
+      "sourcePath": "packages/ui-web/src/components/ui/spinner.tsx",
+      "destinationPath": "web/src/components/ui/spinner.tsx",
+      "sourceSha256": "f4ee7d26ec6dc65ed1a65c81cb1a29e2a28d987a37c54676b1adaff278faa2d2",
+      "destinationSha256": "dbbae06bdb7c59078c71b6bb6b0484ce468735d6b4fbd9a11004e2dd0cce424d",
+      "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
+      "license": "Apache-2.0",
+      "adaptations": [
+        "Replace @rakazo/ui-web imports with the standalone @ alias; theme supplied by Kada semantic tokens."
+      ]
+    },
+    {
+      "sourcePath": "packages/ui-web/src/components/ui/scroll-area.tsx",
+      "destinationPath": "web/src/components/ui/scroll-area.tsx",
+      "sourceSha256": "d4991059acb1fe8c2cae54269591c6ed1e7eeb82753aa2654b9d680fe428ca46",
+      "destinationSha256": "c9859e33873f4999d6c651f99d04088cce1afe2bfdfb16b8f175dee2c204a5de",
+      "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
+      "license": "Apache-2.0",
+      "adaptations": [
+        "Replace @rakazo/ui-web imports with the standalone @ alias; theme supplied by Kada semantic tokens."
+      ]
+    },
+    {
+      "sourcePath": "packages/ui-web/src/components/ui/kit-labels.tsx",
+      "destinationPath": "web/src/components/ui/kit-labels.tsx",
+      "sourceSha256": "7513d75c6d154df13e8c8ffe00125c6f7fa22228dd95b6daa42bc9d76b3730c8",
+      "destinationSha256": "2364bb8dd49ebf1c31763f44988eb1a0d596bc90e52c62b0e3bf9de610429122",
+      "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
+      "license": "Apache-2.0",
+      "adaptations": [
+        "Replace @rakazo/ui-web imports with the standalone @ alias; theme supplied by Kada semantic tokens."
+      ]
+    },
+    {
+      "sourcePath": "packages/ui-web/src/components/ui/command.tsx",
+      "destinationPath": "web/src/components/ui/command.tsx",
+      "sourceSha256": "8919b96158089846a32f67f2f04d35b7f1247419ae3f60b745cd6fffe0925d9d",
+      "destinationSha256": "cfdfa57a92b64e6d069b34172959ad48ce10eacdff8859af0d656eefe0f72881",
+      "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
+      "license": "Apache-2.0",
+      "adaptations": [
+        "Direct port with @rakazo/ui-web module aliases changed to the standalone @ alias and provenance header. Original Base UI/cmdk controls, keyboard navigation, focus, search and group behavior retained.",
+        "Kada semantic CSS supplies the restrained palette, concentric radii, mobile controls and reduced-motion behavior."
+      ]
+    },
+    {
+      "sourcePath": "packages/ui-web/src/components/ui/input-group.tsx",
+      "destinationPath": "web/src/components/ui/input-group.tsx",
+      "sourceSha256": "0a1f82950b618fcb929868cd028b3744dca614ee31fe1152dce4a5917f1b6fd6",
+      "destinationSha256": "4801254b25f339f0d1d4466c4f2d2a95da28e01c1b6d43e782ad2f50408dab43",
+      "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
+      "license": "Apache-2.0",
+      "adaptations": [
+        "Direct port with @rakazo/ui-web module aliases changed to the standalone @ alias and provenance header. Original Base UI/cmdk controls, keyboard navigation, focus, search and group behavior retained.",
+        "Kada semantic CSS supplies the restrained palette, concentric radii, mobile controls and reduced-motion behavior."
+      ]
+    }
+  ]
+}

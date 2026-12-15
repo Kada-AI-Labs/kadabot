@@ -1,0 +1,31 @@
+{
+  "package": "lucide-react",
+  "version": "1.70.0",
+  "source": "dist/esm/icons",
+  "destination": "web/src/assets/kada-icons",
+  "icons": {
+    "followups": "calendar-days",
+    "dashboard": "panel-left",
+    "appearance": "eclipse",
+    "assistants": "bot",
+    "memory": "book-open",
+    "teams": "users-round",
+    "model": "layers",
+    "modelLogin": "key-round",
+    "dailyBudget": "wallet",
+    "mcp": "layout-grid",
+    "connections": "link",
+    "skills": "sparkles",
+    "logins": "shield-check",
+    "templates": "files",
+    "pages": "panels-top-left",
+    "channels": "messages-square",
+    "computers": "monitor",
+    "cloudComputers": "cloud",
+    "organizations": "network",
+    "subscriptions": "bell",
+    "gmailWatches": "mail",
+    "calendarWatches": "calendar-check",
+    "teaching": "presentation"
+  }
+}

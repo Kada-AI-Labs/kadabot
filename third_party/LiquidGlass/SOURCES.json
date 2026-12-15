@@ -1,0 +1,217 @@
+{
+  "project": "Liquid Glass UI",
+  "author": "Bilal Abdullah Gürşen",
+  "repository": "https://github.com/bilalgursen/liquid-glass",
+  "commit": "4fe6b2cbaaedbd348cf7050851206888a5aff000",
+  "license": "MIT",
+  "licensePath": "third_party/LiquidGlass/LICENSE",
+  "licenseSha256": "d2efc5797d974d50e4a7e6270bd6564be163ce3406d58398c5ddbc886e08d669",
+  "documentation": [
+    "https://liquidglass.onemorethink.dev/llms.txt",
+    "https://liquidglass.onemorethink.dev/docs/ai"
+  ],
+  "files": [
+    {
+      "upstreamPath": "src/components/liquid-glass/engine.ts",
+      "localPath": "web/src/components/liquid-glass/engine.ts",
+      "sha256": "204cd470a79e5655c376c719a55cc9110e3b0d85fc3d4a1d92395bf4fd45f1c8",
+      "modifications": "None; copied verbatim, including original line endings."
+    },
+    {
+      "upstreamPath": "src/components/liquid-glass/dom-snapshot.ts",
+      "localPath": "web/src/components/liquid-glass/dom-snapshot.ts",
+      "sha256": "b3a0eadfa044915a5ce15e12cc755da16353a5ca182a461326e27b3fea2d3dad",
+      "modifications": "None; copied verbatim, including original line endings."
+    },
+    {
+      "upstreamPath": "src/components/liquid-glass/glass-layer.tsx",
+      "localPath": "web/src/components/liquid-glass/glass-layer.tsx",
+      "sha256": "753e76d20341a800edeed3538a982e4d127709a2a71321a8fd738fe3ec387bf4",
+      "modifications": "None; copied verbatim, including original line endings."
+    },
+    {
+      "upstreamPath": "src/components/liquid-glass/glass-lens.tsx",
+      "localPath": "web/src/components/liquid-glass/glass-lens.tsx",
+      "sha256": "3eea7db919cba35a28b29cf6c2847f2568988e9935b814220dcc0ee84f44d0d9",
+      "modifications": "None; copied verbatim, including original line endings."
+    },
+    {
+      "upstreamPath": "src/components/liquid-glass/glass-tabs.tsx",
+      "localPath": "web/src/components/liquid-glass/glass-tabs.tsx",
+      "sha256": "0f891be29507b71eca623f0801c62496c867de42ec7b0fb34f330655a97b714a",
+      "modifications": "None; copied verbatim, including original line endings."
+    },
+    {
+      "upstreamPath": "src/components/liquid-glass/glass-action-button.tsx",
+      "localPath": "web/src/components/liquid-glass/glass-action-button.tsx",
+      "sha256": "0102d59b4496aa6b6057c416925239fb8d671f9becc4e7285b401ef701fb9031",
+      "modifications": "None; copied verbatim, including original line endings."
+    },
+    {
+      "upstreamPath": "src/components/liquid-glass/glass-sweep.ts",
+      "localPath": "web/src/components/liquid-glass/glass-sweep.ts",
+      "sha256": "f093276ab12676b8aea4507eb65b6b5bcb73a074addd921e1a72afcb089ed839",
+      "modifications": "None; copied verbatim, including original line endings."
+    },
+    {
+      "upstreamPath": "src/components/liquid-glass/glass-gather.ts",
+      "localPath": "web/src/components/liquid-glass/glass-gather.ts",
+      "sha256": "88124e11e2e1921835b6776e067a4558ddca9c19fc463c455edbe27d42baf5c1",
+      "modifications": "None; copied verbatim, including original line endings."
+    },
+    {
+      "upstreamPath": "src/components/liquid-glass/glass-wave-renderer.ts",
+      "localPath": "web/src/components/liquid-glass/glass-wave-renderer.ts",
+      "sha256": "4c2cbfac5b87d4e25830dc90a4705d67e847788696fd007d6671c66d357e00e9",
+      "modifications": "None; copied verbatim, including original line endings."
+    },
+    {
+      "upstreamPath": "src/components/liquid-glass/glass-wave-model.ts",
+      "localPath": "web/src/components/liquid-glass/glass-wave-model.ts",
+      "sha256": "0ec20c8d04d18912d7ed7081582a462dbfe6c06d04b9bbcfb900cd594637acce",
+      "modifications": "None; copied verbatim, including original line endings."
+    },
+    {
+      "upstreamPath": "src/components/liquid-glass/controls/Switch.tsx",
+      "localPath": "web/src/components/liquid-glass/controls/Switch.tsx",
+      "sha256": "68242fa544831deb1a6b0469a8b35d9588f4d8c0077181864bf5946b9d77a7eb",
+      "modifications": "None; copied verbatim, including original line endings."
+    },
+    {
+      "upstreamPath": "src/components/liquid-glass/controls/shared.ts",
+      "localPath": "web/src/components/liquid-glass/controls/shared.ts",
+      "sha256": "937b517cdb394f49d508c33f4ae6c18e31dd4d1cae79e9290ee8dfb46ab3e362",
+      "modifications": "None; copied verbatim, including original line endings."
+    },
+    {
+      "upstreamPath": "src/components/liquid-glass/controls/glass/draw.ts",
+      "localPath": "web/src/components/liquid-glass/controls/glass/draw.ts",
+      "sha256": "3252e6996a439af0179579173fafc39cddfd588be8d803f188ad64fa4859ee69",
+      "modifications": "None; copied verbatim, including original line endings."
+    },
+    {
+      "upstreamPath": "src/components/liquid-glass/controls/glass/physics.ts",
+      "localPath": "web/src/components/liquid-glass/controls/glass/physics.ts",
+      "sha256": "bff75e98981989b20adf305e28983ed0adccee2223ef97573b109749f16c62f4",
+      "modifications": "None; copied verbatim, including original line endings."
+    },
+    {
+      "upstreamPath": "src/components/liquid-glass/controls/glass/runtime.ts",
+      "localPath": "web/src/components/liquid-glass/controls/glass/runtime.ts",
+      "sha256": "0517c1c8b9eb28d8d0a87bd345e4500f957ed098923a269559b01ca18ed803f1",
+      "modifications": "None; copied verbatim, including original line endings."
+    },
+    {
+      "upstreamPath": "src/components/liquid-glass/controls/glass/tokens.ts",
+      "localPath": "web/src/components/liquid-glass/controls/glass/tokens.ts",
+      "sha256": "c627c1be17e2ef26489eba8df7559d3acecf9e7da202f7e66b8df76c373a2d84",
+      "modifications": "None; copied verbatim, including original line endings."
+    },
+    {
+      "upstreamPath": "src/components/liquid-glass/controls/glass/useGlassCanvas.ts",
+      "localPath": "web/src/components/liquid-glass/controls/glass/useGlassCanvas.ts",
+      "sha256": "7b3a969204b9b573e116cf65b97d612168729e4187f9d43e02d6823742162926",
+      "modifications": "None; copied verbatim, including original line endings."
+    }
+  ],
+  "integration": "Default-off ?glass=1 composer-only experiment. Call-site props/classes and a scoped switch CSS fallback; no changes to shaders, springs, or copied files.",
+  "dependencies": [
+    "@ui-sdk/core@0.1.0-beta.13",
+    "@ui-sdk/react@0.1.0-beta.13"
+  ],
+  "notes": [
+    "The async action imports sweep/gather/wave modules; these transitive dependencies are retained verbatim but sweep is not enabled.",
+    "The controls runtime is plain WebGL2 at this commit; three is not required by these source files despite older hosted documentation."
+  ],
+  "generatedTypes": {
+    "config": "web/tsconfig.liquid-glass.json",
+    "command": "npm --prefix web run typecheck",
+    "reason": "Upstream strict TypeScript does not enable noUncheckedIndexedAccess. Its verbatim sources are checked separately with the upstream indexed-access setting, producing these declarations; Kada application code retains strict=true and noUncheckedIndexedAccess=true.",
+    "files": [
+      {
+        "path": "web/vendor-types/liquid-glass/dom-snapshot.d.ts",
+        "sha256": "4b9ca7490280ce54f6a59ab539b98c1b2be3b8ba379eb825cb331be800226d95"
+      },
+      {
+        "path": "web/vendor-types/liquid-glass/engine.d.ts",
+        "sha256": "8260e7d6c284b38344e47ce045ee563e81fcbd98306cb256c2e3684d07105f80"
+      },
+      {
+        "path": "web/vendor-types/liquid-glass/glass-action-button.d.ts",
+        "sha256": "15c9f8f555741cd33c2983ce5a25e81aa15e4de8db307b1aa036d87bf5b25287"
+      },
+      {
+        "path": "web/vendor-types/liquid-glass/glass-gather.d.ts",
+        "sha256": "ebb01e9e59b7b0055396da6610f7c7254fb528a22e60be4fd9f72ba66ac3bebc"
+      },
+      {
+        "path": "web/vendor-types/liquid-glass/glass-layer.d.ts",
+        "sha256": "12c747e6ae2f13bbaaf3beed6d435b3c1b141e539181f475228ae611c96f2150"
+      },
+      {
+        "path": "web/vendor-types/liquid-glass/glass-lens.d.ts",
+        "sha256": "a001cdb1004040d699b3da6f5fa09522d598f25c1d408e9befd3e69d60a9c257"
+      },
+      {
+        "path": "web/vendor-types/liquid-glass/glass-sweep.d.ts",
+        "sha256": "972a3fe5dd13b7bfd681fe430e7ccaa7d87dd01dc48e6f6c6b9788525f7d066b"
+      },
+      {
+        "path": "web/vendor-types/liquid-glass/glass-tabs.d.ts",
+        "sha256": "08c4b2be57941903586dc8e9ed605a26930c271dc9327ad92792709322c855a6"
+      },
+      {
+        "path": "web/vendor-types/liquid-glass/glass-wave-model.d.ts",
+        "sha256": "fb0d2963059155f460b93c66d10d0e1d9b567a573f300ed08a6a776be7a9cd46"
+      },
+      {
+        "path": "web/vendor-types/liquid-glass/glass-wave-renderer.d.ts",
+        "sha256": "0e0ee1f360a2efc3dbee1f42c56ceee57d51b121adb504c52dc4eef806b22497"
+      },
+      {
+        "path": "web/vendor-types/liquid-glass/controls/shared.d.ts",
+        "sha256": "5f5e6cd7ba0fb6b8609e68157618d8ed3f99f5c755a407f84c23d0f5071d5edf"
+      },
+      {
+        "path": "web/vendor-types/liquid-glass/controls/Switch.d.ts",
+        "sha256": "8303a0c1093ac04a64eb05e3b635e8f5ffc73c2a9ccb9f88db91ebc23a94850d"
+      },
+      {
+        "path": "web/vendor-types/liquid-glass/controls/glass/draw.d.ts",
+        "sha256": "c5fb1407efee8e76ad6e6859ddc7bce947ffce1390db49338ebd6f5da4b010f1"
+      },
+      {
+        "path": "web/vendor-types/liquid-glass/controls/glass/physics.d.ts",
+        "sha256": "8c3f68021058f6e0746bd52e2164eac2a4fa91a35245a4b6a3906d0d9c573821"
+      },
+      {
+        "path": "web/vendor-types/liquid-glass/controls/glass/runtime.d.ts",
+        "sha256": "41b84dbb2462c6dfb9893bf2baaf55315779d6cf9054e83aaaf3015a945f25a8"
+      },
+      {
+        "path": "web/vendor-types/liquid-glass/controls/glass/tokens.d.ts",
+        "sha256": "84e9ae3ec66943a6cc134abd98153a0c5a61328d03ab9f46240dcfc04183d52b"
+      },
+      {
+        "path": "web/vendor-types/liquid-glass/controls/glass/useGlassCanvas.d.ts",
+        "sha256": "26ac29da3349006f1960e69311c997b0ead607388712b114661fb6d70100346d"
+      }
+    ]
+  },
+  "dependencyLicenses": [
+    {
+      "package": "@ui-sdk/core",
+      "version": "0.1.0-beta.13",
+      "license": "Apache-2.0",
+      "path": "third_party/LiquidGlass/UI-SDK-CORE-LICENSE",
+      "sha256": "85dc930b9f77edd477ceddd7658dd3a4bb4411186718d19e137a7a5724ee7007"
+    },
+    {
+      "package": "@ui-sdk/react",
+      "version": "0.1.0-beta.13",
+      "license": "Apache-2.0",
+      "path": "third_party/LiquidGlass/UI-SDK-REACT-LICENSE",
+      "sha256": "85dc930b9f77edd477ceddd7658dd3a4bb4411186718d19e137a7a5724ee7007"
+    }
+  ]
+}

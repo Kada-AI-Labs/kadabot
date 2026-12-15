@@ -1,0 +1,34 @@
+{
+  "revision": "2026-12-12-five-user-screenshots",
+  "references": [
+    { "path": ".harness/muse-screenshots-parity-20261212/reference/chat-activity.png", "view": "Muse chat task/activity panel" },
+    { "path": ".harness/muse-screenshots-parity-20261212/reference/chat-approvals.png", "view": "Muse chat approval history" },
+    { "path": ".harness/muse-screenshots-parity-20261212/reference/chat-profile.png", "view": "Muse assistant/profile entries" },
+    { "path": ".harness/muse-screenshots-parity-20261212/reference/feed.png", "view": "Muse feed" },
+    { "path": ".harness/muse-screenshots-parity-20261212/reference/ideas.png", "view": "Muse ideas" }
+  ],
+  "use": "User-provided visual specifications for private local comparison. No Muse source, portraits, fonts, generated content or remote media are imported into the product.",
+  "reusedComponents": {
+    "rakazo": { "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be", "license": "Apache-2.0", "ledger": "third_party/Rakazo/UI-WEB-SOURCES.json", "components": ["Button", "Tabs", "Collapsible", "Dialog", "ChatMarkdown"] },
+    "amuse": { "commit": "a71da98873f05928bed217be1a48f9e0109ad1c4", "license": "Apache-2.0", "ledger": "third_party/Amuse/FRONTEND-SOURCES.json", "use": "Existing adapted workbench composition only; the user's new screenshots supersede the prior card-grid presentation." },
+    "baseUi": "Installed Base UI primitives handle keyboard, focus, tabs, disclosure, dialogs and popovers; no replacement framework is added."
+  },
+  "changes": [
+    "Chat retains its history state; browse pages have a separate, initially closed history state and a top rail avatar.",
+    "Inspector primary tabs become activity, approvals and profile. Existing file/source/report views remain inside activity.",
+    "Workspace routines and conversation dates come from existing APIs; approvals remain current-thread records.",
+    "Profile routes to existing scoped assistant and memory settings; status derives from current task/stream.",
+    "Feed becomes a single-column Markdown stream with original emoji/media metadata, likes, discussion, dismiss, settings and verified artifact lookup.",
+    "Ideas become grouped single-column starter rows; choosing one still only prefills a draft.",
+    "Nested delivery file surfaces and historical receipt borders are reduced without changing their handlers."
+  ],
+  "intentionalDifferences": [
+    "Kada branding and pixel companion remain; there is no copied Muse portrait or claimed official affiliation.",
+    "Activity includes Kada's file/report entry, which is absent from the supplied Muse panel screenshot.",
+    "Approval history is thread-scoped, not a newly invented permanent per-site authorization system.",
+    "Starter prompts are not presented as model-generated personal recommendations.",
+    "Remote Markdown media keeps the existing confirmation policy; no remote image is silently fetched to imitate screenshot content.",
+    "No main/side-chat ownership model or fake invitation control is introduced."
+  ],
+  "record": ".harness/muse-screenshots-parity-20261212/REFERENCE-MAP.md"
+}

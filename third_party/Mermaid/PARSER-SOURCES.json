@@ -1,0 +1,347 @@
+{
+  "repository": "https://github.com/mermaid-js/mermaid",
+  "license": "MIT",
+  "packages": [
+    {
+      "package": "mermaid",
+      "version": "11.17.2",
+      "license": "MIT",
+      "licenseSha256": "ec9fb67dcb25eccc416ed56e1aab819222c805a2a4bfe4cb19e7556bf2ffde80"
+    },
+    {
+      "package": "@mermaid-js/parser",
+      "version": "1.2.1",
+      "license": "MIT",
+      "licenseSha256": "d374061c40bfb6f99c5033290caefda97a9b3e7e477e5ee02f487143ef2177e8"
+    },
+    {
+      "package": "langium",
+      "version": "4.2.1",
+      "license": "MIT",
+      "licenseSha256": "599bf70b4e55f06250571d103dbd8441e0c47cb7f858c0147ca312ce38e9ef2a"
+    }
+  ],
+  "changes": "Build published original TypeScript from package source maps against the identical Langium version; no grammar changes. Vite splits real modules without raising its 500kB warning threshold.",
+  "buildAdapter": "web/mermaid-parser-source.ts",
+  "buildAdapterSha256": "e09b4ec0e233f0175f0e31e10e0c8d530481982cd3dae7267c8b6ebd8924d3fc",
+  "sourceMaps": [
+    {
+      "path": "mermaid-parser.core.mjs.map",
+      "sha256": "e54a4525848fc12d0688e3d46bc347952efeacdb9e725809545f04edeb306555"
+    },
+    {
+      "path": "chunks\\mermaid-parser.core\\architecture-7GRP2DOG.mjs.map",
+      "sha256": "ed562b0bba7ee7214e56ac7f728054b3496bec4597c94a4eb7b4179e6f5cb1c9"
+    },
+    {
+      "path": "chunks\\mermaid-parser.core\\chunk-2ZTRR5NV.mjs.map",
+      "sha256": "5ceb607bb0a519f645bd89f03bc8823aa66dc679a2927559698b79a54346ba03"
+    },
+    {
+      "path": "chunks\\mermaid-parser.core\\chunk-3Z5EZCMW.mjs.map",
+      "sha256": "9e05585afbe4cbdf5c51e99f7271fc98c4a3d27a8c3c8953bc237aafc69578e2"
+    },
+    {
+      "path": "chunks\\mermaid-parser.core\\chunk-5V3GS4D5.mjs.map",
+      "sha256": "433f3780260d1ca36baead227918170871651fce18332ca9085af91c3ee78b00"
+    },
+    {
+      "path": "chunks\\mermaid-parser.core\\chunk-6AZGARVD.mjs.map",
+      "sha256": "48125401c007ec97814fb6e7c129002e2dc320814f9f9ef79f57dbe6094b26cf"
+    },
+    {
+      "path": "chunks\\mermaid-parser.core\\chunk-6EIED4P4.mjs.map",
+      "sha256": "0cd690efc2f193950e5303d694312966e5e3c31d7a9eb7420292871dcf991e9a"
+    },
+    {
+      "path": "chunks\\mermaid-parser.core\\chunk-6K3QC6MW.mjs.map",
+      "sha256": "09bd07ea4d5458649b00832b36f80bdce1cb550101318d09eb7d7e0f579a00b0"
+    },
+    {
+      "path": "chunks\\mermaid-parser.core\\chunk-6TQVIW2G.mjs.map",
+      "sha256": "e161c69567810e0c71456d55f5571fd2d48cdabba8a365722960b0cecd71f6c9"
+    },
+    {
+      "path": "chunks\\mermaid-parser.core\\chunk-747NJXEK.mjs.map",
+      "sha256": "8ef31b906287150cd95932b76c990eb980e9cca8e43523761f3625de6773548d"
+    },
+    {
+      "path": "chunks\\mermaid-parser.core\\chunk-FOHPRMQF.mjs.map",
+      "sha256": "d0c740de3781a6575045f623a4cc7f3e01d9c0bd2956fc2de91840193caae7fd"
+    },
+    {
+      "path": "chunks\\mermaid-parser.core\\chunk-I5DQTOEV.mjs.map",
+      "sha256": "7d9657c6ec002b84b7c15bb3d065c06f0b8558138d867159f5a00dcfcbd07464"
+    },
+    {
+      "path": "chunks\\mermaid-parser.core\\chunk-ICYGCRZG.mjs.map",
+      "sha256": "34bbc9fc3bd91d7a37a58892deb4dc7c001eb0689d3c8445ffe1abbd21faa1ec"
+    },
+    {
+      "path": "chunks\\mermaid-parser.core\\chunk-IH6LHLGP.mjs.map",
+      "sha256": "701eb5ca8066db01a9af7995a245ec6cd22d5dc6b86607013e15cdc1c929c0dd"
+    },
+    {
+      "path": "chunks\\mermaid-parser.core\\chunk-KI3K4JFJ.mjs.map",
+      "sha256": "9caa9a25e9871d8dd6fc51419d10c68a9c56c51995235df8f993acf76399a7e8"
+    },
+    {
+      "path": "chunks\\mermaid-parser.core\\chunk-OUJLGHUK.mjs.map",
+      "sha256": "b2fc8f5373fe8e2571a072e04901eaa071acbc651c4018f6d461d8d7d47015bd"
+    },
+    {
+      "path": "chunks\\mermaid-parser.core\\chunk-UY3FDG6J.mjs.map",
+      "sha256": "766ec0381fc4911f4b999c2cb7b743015d5d4f6bbfe4e7d83f22e261dd403dae"
+    },
+    {
+      "path": "chunks\\mermaid-parser.core\\chunk-XHIXRSVI.mjs.map",
+      "sha256": "66016691c072207af8652feb584708ab342f3d58cb4bd48e8c4ca40668a7f3d9"
+    },
+    {
+      "path": "chunks\\mermaid-parser.core\\cynefin-OW5HDTMX.mjs.map",
+      "sha256": "ed562b0bba7ee7214e56ac7f728054b3496bec4597c94a4eb7b4179e6f5cb1c9"
+    },
+    {
+      "path": "chunks\\mermaid-parser.core\\eventmodeling-NTZA5JFV.mjs.map",
+      "sha256": "ed562b0bba7ee7214e56ac7f728054b3496bec4597c94a4eb7b4179e6f5cb1c9"
+    },
+    {
+      "path": "chunks\\mermaid-parser.core\\gitGraph-4MIJSDKK.mjs.map",
+      "sha256": "ed562b0bba7ee7214e56ac7f728054b3496bec4597c94a4eb7b4179e6f5cb1c9"
+    },
+    {
+      "path": "chunks\\mermaid-parser.core\\info-A6RAGUB7.mjs.map",
+      "sha256": "ed562b0bba7ee7214e56ac7f728054b3496bec4597c94a4eb7b4179e6f5cb1c9"
+    },
+    {
+      "path": "chunks\\mermaid-parser.core\\packet-AYTQ26CC.mjs.map",
+      "sha256": "ed562b0bba7ee7214e56ac7f728054b3496bec4597c94a4eb7b4179e6f5cb1c9"
+    },
+    {
+      "path": "chunks\\mermaid-parser.core\\pie-WAS4IAKB.mjs.map",
+      "sha256": "ed562b0bba7ee7214e56ac7f728054b3496bec4597c94a4eb7b4179e6f5cb1c9"
+    },
+    {
+      "path": "chunks\\mermaid-parser.core\\radar-RG4KPBEZ.mjs.map",
+      "sha256": "ed562b0bba7ee7214e56ac7f728054b3496bec4597c94a4eb7b4179e6f5cb1c9"
+    },
+    {
+      "path": "chunks\\mermaid-parser.core\\railroad-74A4TZTK.mjs.map",
+      "sha256": "ed562b0bba7ee7214e56ac7f728054b3496bec4597c94a4eb7b4179e6f5cb1c9"
+    },
+    {
+      "path": "chunks\\mermaid-parser.core\\railroad-abnf-HS5TGJTU.mjs.map",
+      "sha256": "ed562b0bba7ee7214e56ac7f728054b3496bec4597c94a4eb7b4179e6f5cb1c9"
+    },
+    {
+      "path": "chunks\\mermaid-parser.core\\railroad-ebnf-LZEXJU2U.mjs.map",
+      "sha256": "ed562b0bba7ee7214e56ac7f728054b3496bec4597c94a4eb7b4179e6f5cb1c9"
+    },
+    {
+      "path": "chunks\\mermaid-parser.core\\railroad-peg-WCYAUIDC.mjs.map",
+      "sha256": "ed562b0bba7ee7214e56ac7f728054b3496bec4597c94a4eb7b4179e6f5cb1c9"
+    },
+    {
+      "path": "chunks\\mermaid-parser.core\\treemap-WGGIJYW6.mjs.map",
+      "sha256": "ed562b0bba7ee7214e56ac7f728054b3496bec4597c94a4eb7b4179e6f5cb1c9"
+    },
+    {
+      "path": "chunks\\mermaid-parser.core\\treeView-Q6P3EWNA.mjs.map",
+      "sha256": "ed562b0bba7ee7214e56ac7f728054b3496bec4597c94a4eb7b4179e6f5cb1c9"
+    },
+    {
+      "path": "chunks\\mermaid-parser.core\\wardley-WFR3VGLG.mjs.map",
+      "sha256": "ed562b0bba7ee7214e56ac7f728054b3496bec4597c94a4eb7b4179e6f5cb1c9"
+    }
+  ],
+  "sources": [
+    {
+      "path": "src/parse.ts",
+      "sha256": "b084a6936ad863c4d5d35a2b8a76fc59f6990cebc3fc4365bc42f909d1f733c8"
+    },
+    {
+      "path": "src/language/railroad-ebnf/tokenBuilder.ts",
+      "sha256": "3385cf0b22fd97af81c4376194bbe1c9034a0274a8312da8d0e278009a61e19c"
+    },
+    {
+      "path": "src/language/railroad-ebnf/valueConverter.ts",
+      "sha256": "1047d625be31a7dd1eb4cd8f42b4df8ab0b02303fbf82c3d81876d9d243d2d4d"
+    },
+    {
+      "path": "src/language/railroad-ebnf/module.ts",
+      "sha256": "351859f39824c1b78d214ff7a984d7c4b3966bb1ed81f96a6441a30a8c2b9736"
+    },
+    {
+      "path": "src/language/pie/tokenBuilder.ts",
+      "sha256": "57b4f683cd315c25648eeb8e0815bf25b0ace579b1be1919403c191d8ea650c0"
+    },
+    {
+      "path": "src/language/pie/valueConverter.ts",
+      "sha256": "a70d893ad1f27fdd98a34ccbf78f2ce1f3946466f26af29544d4e3125f5b97cd"
+    },
+    {
+      "path": "src/language/pie/module.ts",
+      "sha256": "80d4dd208746485a63cda3d2a455e76c8e80762818d49dfdb36d388265861cf1"
+    },
+    {
+      "path": "src/language/info/tokenBuilder.ts",
+      "sha256": "7eaebd728a30f110be44ad55d9239252a82038544146f5790b2cce543e5799d0"
+    },
+    {
+      "path": "src/language/info/module.ts",
+      "sha256": "6fdef9896cc6ad3625d84690b55f5e00e01d0c88459b9fbcc00d284b0dd8b38e"
+    },
+    {
+      "path": "src/language/architecture/tokenBuilder.ts",
+      "sha256": "055ce9bc374b3aa944e0d393b817f5a5def15f6255a4bbf248991eed7168aebc"
+    },
+    {
+      "path": "src/language/architecture/valueConverter.ts",
+      "sha256": "7f11ebdd878c758d4a6e0ee7eaa5c813159760292db9932db4be4790d3069392"
+    },
+    {
+      "path": "src/language/architecture/module.ts",
+      "sha256": "b437b94cd9cf5070efb0f84924696f6d30366b5c85d2bd9c7a0fae7e76411368"
+    },
+    {
+      "path": "src/language/eventmodeling/tokenBuilder.ts",
+      "sha256": "9b24da716069629eb75df652789eaaf2b5a236dffa7a0f483405596c5d4515f3"
+    },
+    {
+      "path": "src/language/eventmodeling/event-modeling-validator.ts",
+      "sha256": "d431b824b7ee2c90ca0fb906b87e2fcc687c63e1477092774c2c7406ba160cab"
+    },
+    {
+      "path": "src/language/eventmodeling/module.ts",
+      "sha256": "8658b7360364bfd410faff59abbda7f78daabc5f80578385569d78f4339d6f69"
+    },
+    {
+      "path": "src/language/treemap/tokenBuilder.ts",
+      "sha256": "63df471d2ae23e0eafc75ebd1ab26531f3095a5005ee1c72202d8cdde0746bd2"
+    },
+    {
+      "path": "src/language/treemap/valueConverter.ts",
+      "sha256": "64df0fac013b1d8d430d50e394f363f7c35affb8b3ee4df887d4788091ca6303"
+    },
+    {
+      "path": "src/language/treemap/treemap-validator.ts",
+      "sha256": "897d77dd1a9f9a97a6b83c95e9035ecaa3b89d07868f00956c805155a135bfd8"
+    },
+    {
+      "path": "src/language/treemap/module.ts",
+      "sha256": "6a29475c65728928a9a1d3de86814bae1ce23bef46d0bd7dc18cfa86c04dad61"
+    },
+    {
+      "path": "src/language/cynefin/tokenBuilder.ts",
+      "sha256": "51e57c91580a9a5f75b37bdaca15f0a19f8aa388c5d3ac2ba031ff5d260c0089"
+    },
+    {
+      "path": "src/language/cynefin/module.ts",
+      "sha256": "325ad666af33dd224f6c6aff7b1bcc8fd58483c1f14e688fcf54ae0a02dd43ae"
+    },
+    {
+      "path": "src/language/railroad-peg/tokenBuilder.ts",
+      "sha256": "982324781222664862199f9598e57eb8630c9d953bb1a726faade0989098aa98"
+    },
+    {
+      "path": "src/language/railroad-peg/valueConverter.ts",
+      "sha256": "f7edc75c5e4c34919f1dd5e1b8f5e45d74754c278535f2ba352f81e545b434ab"
+    },
+    {
+      "path": "src/language/railroad-peg/module.ts",
+      "sha256": "ab8c4bfb87626cbc2373295b9dbfac5c77560ba0e3c015683af56d4b0fbbc51a"
+    },
+    {
+      "path": "src/language/generated/ast.ts",
+      "sha256": "1ae658480f295a190dc165cdbbcd13069e1a2f6a55d03f40379e9e94e81cef8a"
+    },
+    {
+      "path": "src/language/generated/grammar.ts",
+      "sha256": "fa02e998ddccaf8060dfab999cb48437e5a7c8feb50cdf8611f4049f91bbd071"
+    },
+    {
+      "path": "src/language/generated/module.ts",
+      "sha256": "9d5b7a67bad03b3c820a9eb4fd528932368764f8b280c984be2f2dc8466bc7f1"
+    },
+    {
+      "path": "src/language/common/matcher.ts",
+      "sha256": "20643c708cb43ed29bd0abb8fef00cd031abbd6a08cd9579e108b9bfcbf4e19c"
+    },
+    {
+      "path": "src/language/common/valueConverter.ts",
+      "sha256": "43b58df0bba9087c8b831cd53a12e8f1f85bf4a7352b388873d793325953ab37"
+    },
+    {
+      "path": "src/language/common/tokenBuilder.ts",
+      "sha256": "240237110f31c1d8d304306366bec04b311d59740192508376c84faee9df345d"
+    },
+    {
+      "path": "src/language/radar/tokenBuilder.ts",
+      "sha256": "6f665e477ac9ea8301660dff67fc8efc722740c7c440ace15b89d500e3fb4ede"
+    },
+    {
+      "path": "src/language/radar/module.ts",
+      "sha256": "0307c401c2bc84d41e1cd91af4acbd50484a7364af28aa9e56f2a1cacb37c3e7"
+    },
+    {
+      "path": "src/language/wardley/valueConverter.ts",
+      "sha256": "155d78f3136add3a95eaef1a46365ef419c0040424cacded8d9c604f073ec557"
+    },
+    {
+      "path": "src/language/wardley/module.ts",
+      "sha256": "e5f4d68e4973163229408ad972a1621491d82e013e7175ce0ba9091b1638b3ec"
+    },
+    {
+      "path": "src/language/treeView/valueConverter.ts",
+      "sha256": "fddddb34d256698a6c2b25bbff416c5dc949ddc9eac8f935a9a80ad02123d0cf"
+    },
+    {
+      "path": "src/language/treeView/tokenBuilder.ts",
+      "sha256": "c422c5df4141cacb1eb28ed552d57da183c897cfb2a44617a9243b776c72763b"
+    },
+    {
+      "path": "src/language/treeView/module.ts",
+      "sha256": "ed13707f9c261f61811a00011bfc1c8916daeced9084c82ac8d5953667aa0da9"
+    },
+    {
+      "path": "src/language/gitGraph/tokenBuilder.ts",
+      "sha256": "577f2292cad529c7a68bd11bb49dceb7e0e22adb07bb71ac2ecb7e15fd231a99"
+    },
+    {
+      "path": "src/language/gitGraph/module.ts",
+      "sha256": "ba9f61cc1bbac06bad89a71b2b1cc04f44e3d47718d0c82b70dd0a2c6e194aa0"
+    },
+    {
+      "path": "src/language/railroad/tokenBuilder.ts",
+      "sha256": "48ac35fd9b17f7a7170b9b92cb8f9fddbf5a0dd9e423ee13680cea4ad7157189"
+    },
+    {
+      "path": "src/language/railroad/valueConverter.ts",
+      "sha256": "5c7c6453aa62f6692614d87aee20cfabeb0418326faed24ae72d1be77edeef6e"
+    },
+    {
+      "path": "src/language/railroad/module.ts",
+      "sha256": "2d7620ba39bbf4ecab84571d36c6b10ee21b32437878f8ff7ebb58a197304d3e"
+    },
+    {
+      "path": "src/language/packet/tokenBuilder.ts",
+      "sha256": "ec720a614b574c2aad9fd62aca4753c73200195f477acf53e6ac083b1b45783a"
+    },
+    {
+      "path": "src/language/packet/module.ts",
+      "sha256": "96f8479defd8565727bffc2ac1aa340ef88d9e0a1a18fba0fb81806c1f0fdff8"
+    },
+    {
+      "path": "src/language/railroad-abnf/tokenBuilder.ts",
+      "sha256": "c37c76a6ae8f8f6a64ce3d1920dcdab5aa663d971b92739fb75e2ded9cd5e38a"
+    },
+    {
+      "path": "src/language/railroad-abnf/valueConverter.ts",
+      "sha256": "c66263d2c97fbc12d93d91b98ad221158cc1c4f8676c291077cbc7f4890a6e3b"
+    },
+    {
+      "path": "src/language/railroad-abnf/module.ts",
+      "sha256": "465c0d38fc8cc01d01bb2bd9b65781b8af688e732a0af5de074d02fd51efd5bc"
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "repository": "https://github.com/elie222/rakazo",
+  "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
+  "license": "Apache-2.0",
+  "files": [
+    {
+      "source": "packages/chat-ui/src/markdown.ts",
+      "destination": "web/src/components/chat-markdown/markdown.ts",
+      "sourceSha256": "2998a8dfbca28eea4aff59d27f7869bdc92babc7b2c60f15021d1cc2f5630c56",
+      "changes": "Kada UI primitives, semantic tokens, Chinese labels; browser-only clipboard; no remote images/favicons or workspace contracts; lazy Prism; no native renderer.",
+      "destinationSha256": "a8ac7025c8f1da753ec302ba31b7b8e691c9a6afb1d6f95fd806c8dd13436913",
+      "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
+      "license": "Apache-2.0"
+    },
+    {
+      "source": "packages/chat-ui/src/markdown.web.tsx",
+      "destination": "web/src/components/chat-markdown/markdown.web.tsx",
+      "sourceSha256": "3090eed24025d756c35551990f835293949f88023e52bdec6fbb7493ce8a3d9d",
+      "changes": "Kada UI primitives, semantic tokens, Chinese labels; browser-only clipboard; no remote images/favicons or workspace contracts; lazy Prism; no native renderer.",
+      "destinationSha256": "a53830384931cbdbbed1b523487b34c746f870bd81fccd7fb7f1d0ef77d8f2b8",
+      "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
+      "license": "Apache-2.0"
+    },
+    {
+      "source": "packages/chat-ui/src/markdown-table.tsx",
+      "destination": "web/src/components/chat-markdown/markdown-table.tsx",
+      "sourceSha256": "244ebb1deb72a0f942d5b3a56122870ec3ef69510c8b08557636ddaa8d7b83b1",
+      "changes": "Kada UI primitives, semantic tokens, Chinese labels; browser-only clipboard; no remote images/favicons or workspace contracts; lazy Prism; no native renderer.",
+      "destinationSha256": "f3f5e86c9fcbf71a9db4578ebed21851c97a0492984022d75ae06cf200b2e9f1",
+      "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
+      "license": "Apache-2.0"
+    },
+    {
+      "source": "packages/chat-ui/src/markdown-copy.tsx",
+      "destination": "web/src/components/chat-markdown/markdown-copy.tsx",
+      "sourceSha256": "3e4e77bfa197ee9a3632dcfe03bb446564f55da018b763b610bce3cb261a4aac",
+      "changes": "Kada UI primitives, semantic tokens, Chinese labels; browser-only clipboard; no remote images/favicons or workspace contracts; lazy Prism; no native renderer.",
+      "destinationSha256": "50ceefdb6c80e5662316b625281f565ba4445cb6f2d30e4546629bac9227d4e0",
+      "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
+      "license": "Apache-2.0"
+    },
+    {
+      "source": "packages/chat-ui/src/markdown-link-prompt.tsx",
+      "destination": "web/src/components/chat-markdown/markdown-link-prompt.tsx",
+      "sourceSha256": "1b1e03803f363a66d3d7823803d3bae7e2e0c1fab0a80705f2865b383a674876",
+      "changes": "Kada UI primitives, semantic tokens, Chinese labels; browser-only clipboard; no remote images/favicons or workspace contracts; lazy Prism; no native renderer.",
+      "destinationSha256": "3f80c522552791177142f5ca54852f976a5f01d903d3b6ddb6542af4dbae688f",
+      "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
+      "license": "Apache-2.0"
+    },
+    {
+      "source": "packages/chat-ui/src/mermaid.ts",
+      "destination": "web/src/components/chat-markdown/mermaid.ts",
+      "sourceSha256": "81ea7943f558da6a5c09145bf87c7a2c93c70061ec36d5e5f35a9afd8e768664",
+      "changes": "Kada UI primitives, semantic tokens, Chinese labels; browser-only clipboard; no remote images/favicons or workspace contracts; lazy Prism; no native renderer.",
+      "destinationSha256": "643fde86e8c1fb7cf1261b2ba33f95d9bacdd0cd9557333b5f63a8d128da937a",
+      "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
+      "license": "Apache-2.0"
+    },
+    {
+      "source": "packages/chat-ui/src/mermaid.web.ts",
+      "destination": "web/src/components/chat-markdown/mermaid.web.ts",
+      "sourceSha256": "d93ade2134ab9375900005387ac3dc846bd8ec844f51a74b0461daea7b9fe618",
+      "changes": "Kada UI primitives, semantic tokens, Chinese labels; browser-only clipboard; no remote images/favicons or workspace contracts; lazy Prism; no native renderer.",
+      "destinationSha256": "e50f3789e814017c733bfdf2f6a3664894a5597cb793e5e31fcd3370e5929e10",
+      "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
+      "license": "Apache-2.0"
+    },
+    {
+      "source": "packages/chat-ui/src/table-utils.ts",
+      "destination": "web/src/components/chat-markdown/table-utils.ts",
+      "sourceSha256": "bfc0959d077f1e3c1d2dfec02d90cc3bdbe009865b93f360b3c37598e4d130e0",
+      "changes": "Kada UI primitives, semantic tokens, Chinese labels; browser-only clipboard; no remote images/favicons or workspace contracts; lazy Prism; no native renderer.",
+      "destinationSha256": "d794d20d7e4e0dcb4c7ae8facd2f29eff91da86b87bbe8d2dc7cc1b85b171fb8",
+      "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
+      "license": "Apache-2.0"
+    },
+    {
+      "source": "packages/chat-ui/src/icons.tsx",
+      "destination": "web/src/components/chat-markdown/icons.tsx",
+      "sourceSha256": "ea5a607d5fc11482d1261d1b267314ef0341651b821441091d9bf2a4957e747c",
+      "changes": "Kada UI primitives, semantic tokens, Chinese labels; browser-only clipboard; no remote images/favicons or workspace contracts; lazy Prism; no native renderer.",
+      "destinationSha256": "0d0884ed70ea2f04c7bbf1784f616de32753772c8ac8b595c40928e7ab536ff9",
+      "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
+      "license": "Apache-2.0"
+    },
+    {
+      "source": "packages/chat-ui/src/page-icon.ts",
+      "destination": "web/src/components/chat-markdown/page-icon.ts",
+      "sourceSha256": "24ee4f8d8dbd4b2a0fe40b201e1dc787000bd34b5b02c32eb28d1b7d0c37e295",
+      "changes": "Kada UI primitives, semantic tokens, Chinese labels; browser-only clipboard; no remote images/favicons or workspace contracts; lazy Prism; no native renderer.",
+      "destinationSha256": "9fd8dc8249d3a8d8aad6b89f036d5bd52a4483a7e1a45e76e18a26155f977e30",
+      "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
+      "license": "Apache-2.0"
+    },
+    {
+      "source": "packages/chat-ui/src/linkify-it.d.ts",
+      "destination": "web/src/components/chat-markdown/linkify-it.d.ts",
+      "sourceSha256": "404376796e4fe81da8cc26c47a20fa03b9323d51259f33654319dcfd0e3d2cbb",
+      "changes": "Kada UI primitives, semantic tokens, Chinese labels; browser-only clipboard; no remote images/favicons or workspace contracts; lazy Prism; no native renderer.",
+      "destinationSha256": "736a8343cfa3aeafad509ff1f4c6abd372679213ce4b9938d2ff899ad3700ffb",
+      "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
+      "license": "Apache-2.0"
+    },
+    {
+      "source": "packages/chat-ui/src/markdown.web.css",
+      "destination": "web/src/components/chat-markdown/markdown.web.css",
+      "sourceSha256": "f007072ff15ba54a41b8a8bdc3bc6164541f93731391fcace02b9879a6a2401e",
+      "changes": "Kada UI primitives, semantic tokens, Chinese labels; browser-only clipboard; no remote images/favicons or workspace contracts; lazy Prism; no native renderer.",
+      "destinationSha256": "ba3bdc19523d129fd9fb11cf815057c0b60e6e498f1e1fbaaa54e60176fc6a17",
+      "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
+      "license": "Apache-2.0"
+    },
+    {
+      "source": "packages/chat-ui/src/markdown-table.css",
+      "destination": "web/src/components/chat-markdown/markdown-table.css",
+      "sourceSha256": "fe76411f9fae76e9bfcbeab6226acfde5754d540676294467aabb73a1ab1fc56",
+      "changes": "Kada UI primitives, semantic tokens, Chinese labels; browser-only clipboard; no remote images/favicons or workspace contracts; lazy Prism; no native renderer.",
+      "destinationSha256": "05b43a7b14e33902a106aa71d9f8182d1d64b5c259da7f9162430d8b7b4b20d0",
+      "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
+      "license": "Apache-2.0"
+    },
+    {
+      "source": "packages/contracts/src/text/link-label.ts",
+      "destination": "web/src/components/chat-markdown/link-label.ts",
+      "sourceSha256": "2ca6b03ef2253b4a207720d950c034e9557ea21d64a1173a312a958e2a1918f2",
+      "changes": "Kada UI primitives, semantic tokens, Chinese labels; browser-only clipboard; no remote images/favicons or workspace contracts; lazy Prism; no native renderer.",
+      "destinationSha256": "454775ed507dc25dd910dea94af2a6e092786fe5c24cd6b3b39454620822bb95",
+      "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
+      "license": "Apache-2.0"
+    },
+    {
+      "source": "packages/contracts/src/text/markdown-text.ts",
+      "destination": "web/src/components/chat-markdown/markdown-text.ts",
+      "sourceSha256": "94fd5ef1ab731cbe4b9e5eb0e744b66d0c70d2e8ce782149de1fd7ce96eb914e",
+      "changes": "Kada UI primitives, semantic tokens, Chinese labels; browser-only clipboard; no remote images/favicons or workspace contracts; lazy Prism; no native renderer.",
+      "destinationSha256": "936f491d1680a190eaf7c05a9feb7b74c3455368c3f0507ce0564ca57d8f356d",
+      "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
+      "license": "Apache-2.0"
+    },
+    {
+      "source": "packages/ui-web/src/copy-text.ts",
+      "destination": "web/src/components/chat-markdown/copy-text.ts",
+      "sourceSha256": "fcd1fd06bbbbdd572e8895c0bed140768d56ef95cff1aeaacd9d090d57a7736b",
+      "changes": "Kada UI primitives, semantic tokens, Chinese labels; browser-only clipboard; no remote images/favicons or workspace contracts; lazy Prism; no native renderer.",
+      "destinationSha256": "1e4c6f6536b630e2e3a182da49937773754e3f11f53fa1cd73bf94c1ac669dcb",
+      "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
+      "license": "Apache-2.0"
+    },
+    {
+      "source": "packages/ui-web/src/copy-text-fallback.tsx",
+      "destination": "web/src/components/chat-markdown/copy-text-fallback.tsx",
+      "sourceSha256": "85108e6c357882c040d79f1ca76960400ce086c0a5b0c90f030c863bf485274b",
+      "changes": "Kada UI primitives, semantic tokens, Chinese labels; browser-only clipboard; no remote images/favicons or workspace contracts; lazy Prism; no native renderer.",
+      "destinationSha256": "7d9852db323f01e23a1b15ed5ba33f204176ac603e052fa8a8346192d509b584",
+      "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
+      "license": "Apache-2.0"
+    }
+  ],
+  "attribution": "Rakazo contributors. Existing LICENSE, NOTICE and UPSTREAM-NOTICE in this directory remain applicable."
+}

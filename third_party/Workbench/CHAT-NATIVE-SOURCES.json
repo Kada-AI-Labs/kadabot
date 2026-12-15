@@ -1,0 +1,175 @@
+{
+  "milestone": 6,
+  "presentationRevision": "2026-12-12-muse-screenshots-and-voice",
+  "screenshotReference": {
+    "source": "Two Muse desktop/conversation screenshots supplied by the user on 2026-12-12. Visual specification only; no Muse code, avatars, fonts or conversation content imported.",
+    "changes": "74px icon-only rail, 264px chat column, compact 40px companion, 674px conversation and 848px white composer, grey assistant and accessible blue user bubbles. Session options move to the header; existing inspector content remains behind profile-style tabs.",
+    "voice": "Kada-owned entry calls the existing thread-scoped voice-call endpoint. The existing voice page retains target, budget, permission and microphone confirmation. Configuration uses the original scoped channel link and opens tab=mobile.",
+    "record": ".harness/muse-first-page-call-20261212/REPORT.md"
+  },
+  "presentationReferences": [
+    {
+      "repository": "nanoMuse",
+      "commit": "09850259cab00d27af83786f00faa09b5d8494bf",
+      "license": "GPL-3.0-or-later",
+      "usage": "Visual design reference only; no source, fonts, avatars or brand assets copied into Kada. Kada remains MIT with its existing compatible third-party notices.",
+      "paths": [
+        "web/src/components/MuseHeader.tsx",
+        "web/src/components/Sidebar.tsx",
+        "web/src/index.css",
+        "docs/screenshots/web/chat-approval.png"
+      ],
+      "destinations": [
+        "web/src/components/workbench-native/CompanionHeader.tsx",
+        "web/src/components/workbench-native/ThreadSidebar.tsx",
+        "web/src/components/workbench-native/workbench-native.css",
+        "web/src/components/shell/ProductRail.tsx",
+        "web/src/components/shell/shell.css"
+      ],
+      "differences": "Kada pixel brand and real assistant name; system fonts; original task/stream statuses, digest-bound inline approvals and actual product routes. Two status lines are reserved. The options popover preserves all original selectors and shows execution mode outside it."
+    },
+    {
+      "repository": "amuse",
+      "commit": "a71da98873f05928bed217be1a48f9e0109ad1c4",
+      "license": "Apache-2.0",
+      "attribution": "Copyright 2026 The Amuse authors. Original notice: third_party/Amuse/FRONTEND-NOTICE; licenses: third_party/Workbench/amuse-LICENSE and third_party/Amuse/UPSTREAM-LICENSE.",
+      "sourceLedger": "third_party/Amuse/FRONTEND-SOURCES.json",
+      "paths": [
+        "apps/web/src/components/Composer.tsx",
+        "apps/web/src/components/AppShell.tsx",
+        "apps/web/src/pages/ChatView.tsx"
+      ],
+      "usage": "Reapply compact single-row geometry and existing Apache-derived presentation to the React workbench; use installed Base UI and Kada handlers instead of copying Wouter, react-query, speech transport or the agent runtime.",
+      "adaptations": "720px inner reading axis plus responsive gutter; 24px rounded composer with plus/textarea/mic/send-stop; stable disabled send; original four labels and selection handlers in an accessible options popover; quiet message actions, assistant surfaces, distinct approvals/deliveries and mobile navigation through the existing Dialog. glass=1 and lazy pilot components remain shared with the same composer."
+    }
+  ],
+  "sourceHashBasis": "Exact git-show bytes at the pinned commit; local worktree digest is also recorded for line-ending transparency.",
+  "sources": [
+    {
+      "repository": "rakazo",
+      "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
+      "path": "apps/web/src/components/messages/ToolActivityDisclosure.tsx",
+      "sha256": "f358b898360cf6beace1861a8ff80a214feced1e5eea52876ac5534ce8e24b7e",
+      "sha256LocalWorktree": "f358b898360cf6beace1861a8ff80a214feced1e5eea52876ac5534ce8e24b7e",
+      "license": "Apache-2.0",
+      "attribution": "rakazo contributors; original copyright and license notices retained under third_party/Rakazo",
+      "destination": "TurnActivityDisclosure",
+      "adaptations": "React Base UI collapsed-by-default turn activity, rotating chevron, left guide, six live steps; sequence association is Kada-specific."
+    },
+    {
+      "repository": "rakazo",
+      "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
+      "path": "apps/web/src/pages/shell/chat/message-hover-actions.tsx",
+      "sha256": "83cfb4d84199d203b93a5048559d91a9996b18696b15f80edf1b8b68cc666109",
+      "sha256LocalWorktree": "83cfb4d84199d203b93a5048559d91a9996b18696b15f80edf1b8b68cc666109",
+      "license": "Apache-2.0",
+      "attribution": "rakazo contributors; original copyright and license notices retained under third_party/Rakazo",
+      "destination": "MessageHoverActions",
+      "adaptations": "Localized Copy/Quote rail with 1800ms Check feedback; no Rakazo reactions or backend."
+    },
+    {
+      "repository": "rakazo",
+      "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
+      "path": "apps/web/src/components/messages/ArtifactFileCard.tsx",
+      "sha256": "cdccc538a66520922265730acd9aed54d0512f7f09bf352dca5a7a4a2b513e5a",
+      "sha256LocalWorktree": "cdccc538a66520922265730acd9aed54d0512f7f09bf352dca5a7a4a2b513e5a",
+      "license": "Apache-2.0",
+      "attribution": "rakazo contributors; original copyright and license notices retained under third_party/Rakazo",
+      "destination": "ArtifactFileCard / InspectorDrawer",
+      "adaptations": "Clean filename/icon/state/preview cards using original Kada sha256 and deliveryId."
+    },
+    {
+      "repository": "rakazo",
+      "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
+      "path": "apps/web/src/pages/shell/composer/composer.tsx",
+      "sha256": "605a625341968a7d0484b858f54f055e86952f6013db07d0e704539331e56c19",
+      "sha256LocalWorktree": "605a625341968a7d0484b858f54f055e86952f6013db07d0e704539331e56c19",
+      "license": "Apache-2.0",
+      "attribution": "rakazo contributors; original copyright and license notices retained under third_party/Rakazo",
+      "destination": "ChatComposer",
+      "adaptations": "IME guard, file-drop feedback, pending chips and draft-safe send; single reference and request IDs use Kada API."
+    },
+    {
+      "repository": "suparagent",
+      "commit": "f2ae9d0f5cc40e9acca9133be1b7abe9cb9af4fc",
+      "path": "frontend/components/chat/Conversation.tsx",
+      "sha256": "bfe924e137cf179403b427a23b624940b4c09503711f45da8e448887daee1d88",
+      "sha256LocalWorktree": "1ec10f4f70d8bd69fca4a40d7c996ee6a8eea4f994d194b5555d324ef55305f0",
+      "license": "Apache-2.0",
+      "attribution": "suparagent contributors; original copyright and license notices retained under third_party/Suparagent",
+      "destination": "ChatTranscript",
+      "adaptations": "80px sticky scroll threshold, floating return-to-bottom control, local calendar date pills."
+    },
+    {
+      "repository": "suparagent",
+      "commit": "f2ae9d0f5cc40e9acca9133be1b7abe9cb9af4fc",
+      "path": "frontend/components/chat/items.tsx",
+      "sha256": "871388821a7a2cc77a161b97aff38d62cc6a7c59a500f8c3b5ad48c8f659d9bf",
+      "sha256LocalWorktree": "e9b76667607dbcf866f8f94c5bf5869e24dfe87f6fa207f3c6d4d532c669308e",
+      "license": "Apache-2.0",
+      "attribution": "suparagent contributors; original copyright and license notices retained under third_party/Suparagent",
+      "destination": "ChatTranscript / ChatInlineCards",
+      "adaptations": "Rounded user bubble, unboxed assistant, expandable tools, 4000-character preview, pending amber approvals and compact resolved receipts."
+    },
+    {
+      "repository": "suparagent",
+      "commit": "f2ae9d0f5cc40e9acca9133be1b7abe9cb9af4fc",
+      "path": "frontend/components/chat/Attachments.tsx",
+      "sha256": "bf877a35beca969cdaeee5320df5b5e7b52afa2dbc7f7e3ff7290635f732b5da",
+      "sha256LocalWorktree": "e08f3c69c76ae8b242b165b730947bf8c0a1a22cc44c74b128e71b96b9b0c64e",
+      "license": "Apache-2.0",
+      "attribution": "suparagent contributors; original copyright and license notices retained under third_party/Suparagent",
+      "destination": "AttachmentChip / ChatComposer",
+      "adaptations": "Clean pending/sent filename chips; internal upload directories are parsed in pure Kada transcript functions."
+    },
+    {
+      "repository": "suparagent",
+      "commit": "f2ae9d0f5cc40e9acca9133be1b7abe9cb9af4fc",
+      "path": "frontend/components/chat/WorkingStatus.tsx",
+      "sha256": "cf0ed208982412853213df99b959123620d7b4796fff6277ce43edaa2d724ab9",
+      "sha256LocalWorktree": "ed420a574c2155f3d326ce041d299703b2f5764d2a3284a2a3f355fccd33ca25",
+      "license": "Apache-2.0",
+      "attribution": "suparagent contributors; original copyright and license notices retained under third_party/Suparagent",
+      "destination": "WorkingStatusBar / Elapsed",
+      "adaptations": "Live elapsed status with tabular numbers, reduced-motion Loader2 and Clock; timestamps from Kada messages."
+    },
+    {
+      "repository": "amuse",
+      "commit": "a71da98873f05928bed217be1a48f9e0109ad1c4",
+      "path": "apps/web/src/components/Composer.tsx",
+      "sha256": "64ed1ea9d1efb6e2a46fd7eda22d3cd44fe66296a2a172d64f7d8b6086e56250",
+      "sha256LocalWorktree": "b588568a8819d4b0de10c0a81299b3b7063a130482822481874a352b8759c80b",
+      "license": "Apache-2.0",
+      "attribution": "amuse contributors; original copyright and license notices retained under third_party/Amuse",
+      "destination": "ChatComposer",
+      "adaptations": "Auto-growing compact 24px composer, plus menu, voice/send/stop, quote preview; 2026-12-12 presentation places textarea and actions on one row and moves the same four Kada selectors into a Base UI options popover. Alerts use sonner; WAV, upload IDs, draft retention and send transport remain Kada-owned."
+    },
+    {
+      "repository": "amuse",
+      "commit": "a71da98873f05928bed217be1a48f9e0109ad1c4",
+      "path": "apps/web/src/pages/ChatView.tsx",
+      "sha256": "15d3e7a59b603a9e7451f1d857eff8263426a26710a0be17337fb542e3930966",
+      "sha256LocalWorktree": "15d7619a96cb7449c96a602db7a4499e1678a0918f01d72c3af17737b14585be",
+      "license": "Apache-2.0",
+      "attribution": "amuse contributors; original copyright and license notices retained under third_party/Amuse",
+      "destination": "ChatTranscript / WorkbenchPage",
+      "adaptations": "Calm message rhythm, neutral assistant surface and distinct user bubble, quiet hover actions, short Chinese empty prompt and existing prefill suggestions; sticky scroll and quote-to-composer retain their original Kada/Rakazo/Suparagent behavior. The former marketing welcome and letter-K placeholder are replaced by a shared Kada companion header."
+    },
+    {
+      "repository": "amuse",
+      "commit": "a71da98873f05928bed217be1a48f9e0109ad1c4",
+      "path": "apps/web/src/components/Parts.tsx",
+      "sha256": "ff4e1054338439a197f443091289a4d5e8b5653aeeb8b00fa3b2143f2147604f",
+      "sha256LocalWorktree": "fe18cc7d3bc53eea545cb929574aeb39753cbe070a2066dcbff50569f30527ba",
+      "license": "Apache-2.0",
+      "attribution": "amuse contributors; original copyright and license notices retained under third_party/Amuse",
+      "destination": "ArtifactFileCard",
+      "adaptations": "Compact artifact icon/title/preview affordance; structured report and source verification stay Kada-native."
+    }
+  ],
+  "kada": {
+    "license": "MIT",
+    "source": "web/src/components/workbench/workbench-surface.js",
+    "adaptations": "Original API/receipt, queue versions, routine revision checks and 16kHz mono WAV protocol; no legacy renderer is imported into WorkbenchPage."
+  }
+}

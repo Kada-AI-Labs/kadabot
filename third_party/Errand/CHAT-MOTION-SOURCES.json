@@ -1,0 +1,15 @@
+{
+  "repository": "https://github.com/runta-dev/errand",
+  "commit": "a20b925b740b8e3ab1f639b53e3adc1e913f39fb",
+  "license": "Apache-2.0",
+  "files": [
+    {
+      "source": "src/ui/components/Conversation.tsx",
+      "sourceSha256": "25210338adc727b91c886fc1d62059cd8b7c3e05e7bd084b81983e5c0f10fb76",
+      "destination": "web/src/components/workbench-native/ChatTranscript.tsx",
+      "changes": "Message identity, entry/settle layout effect, Web Animations 260ms cubic-bezier(.2,.82,.3,1), reduced-motion and cleanup.",
+      "destinationSha256": "e7faedd0d68c1cddb5ad9f5e66e1cdfe47ee1248b2a9bcdc434ae9ae3f375503"
+    }
+  ],
+  "attribution": "Errand contributors, Apache-2.0. The full upstream LICENSE is retained here."
+}

@@ -1,0 +1,39 @@
+{
+  "revision": "2026-12-12-memory-settings-rebuild",
+  "target": "web/src/pages/MemoryManagementPage.tsx",
+  "references": [
+    {
+      "repository": "cankao/nanoMuse",
+      "commit": "09850259cab00d27af83786f00faa09b5d8494bf",
+      "path": "web/src/screens/MemoryScreen.tsx",
+      "license": "GPL-3.0-or-later",
+      "usage": "Information hierarchy and memory-specific empty-state reference only. No GPL source, fonts, portraits or assets are copied into Kada. Its add/tidy/undo operations are not imitated without matching Kada APIs."
+    },
+    {
+      "repository": "cankao/suparagent",
+      "commit": "f2ae9d0f5cc40e9acca9133be1b7abe9cb9af4fc",
+      "path": "frontend/components/chat/MemoryPanel.tsx",
+      "license": "Apache-2.0",
+      "usage": "Reference for separating committed memory from proposed memory and keeping detail editing local. Its agent/topic APIs and frontend runtime are not ported into the project-scoped Kada access flow."
+    },
+    {
+      "repository": "Rakazo",
+      "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
+      "license": "Apache-2.0",
+      "ledger": "third_party/Rakazo/UI-WEB-SOURCES.json",
+      "reuse": "Existing Button, Switch, Textarea, Select, Tabs, Collapsible, Empty and AlertDialog components; installed Base UI Popover handles the rules disclosure. ListSearchInput gains optional native disabled forwarding and uses the existing muted-foreground token for readable placeholder text."
+    }
+  ],
+  "retainedKadaContracts": [
+    "Original memory route state and project binding",
+    "capture/review immediate updates and disabled discovery state",
+    "Fact correction and forgetting with original id/revision/requestId",
+    "Candidate accept/reject payloads and human confirmation",
+    "Scope, category, timestamp, stale state, source evidence and backend notices",
+    "Unsaved editor and pending-operation navigation protection"
+  ],
+  "presentation": "Content-first flat list, rules in an on-demand popover, a shared type filter, memory-specific empty states, lightweight row actions and collapsible evidence. Candidate evidence starts expanded; saved memory evidence starts collapsed.",
+  "scope": "This memory settings page only. Global legacy memory classes remain for the real AssistantTeamsPage consumer; new styles are page-scoped. No new dependencies, backend endpoints, model calls or automatic memory enabling.",
+  "evidence": ".harness/memory-settings-rebuild-20261212/REPORT.md",
+  "status": "Frontend built and served by the original local 4317 preview. Type checks and 24 focused tests passed; real compiled UI flows verified using a disposable server, fake home and sample memories. Final desktop/mobile Oil checks have no issues or lint findings. Real preview read only; discovery remains disabled. No independent review, native installer validation, commit, push or packaging."
+}
