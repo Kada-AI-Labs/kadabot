@@ -20,13 +20,11 @@
 .cloud-service + .cloud-service { border-top: 1px solid var(--line); }
 .cloud-identity { min-width: 0; overflow-wrap: anywhere; }
 .cloud-identity h3 { font-size: 14px; line-height: 20px; font-weight: 500; }
-.cloud-identity p, .cloud-security, .cloud-problem { font-size: var(--text-body-sm); line-height: 19px; color: var(--muted); }
+.cloud-identity p, .cloud-problem { font-size: var(--text-body-sm); line-height: 19px; color: var(--muted); }
 .cloud-identity p { margin-top: 2px; }
 .cloud-badges { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .cloud-badges span { padding: 2px 8px; border-radius: 6px; font-size: var(--text-caption); line-height: 18px; background: color-mix(in srgb, currentColor 9%, transparent); }
 .cloud-badges span + span { color: var(--muted); }
-.cloud-security { display: flex; align-items: flex-start; gap: 6px; }
-.cloud-security svg { width: 14px; height: 14px; margin-top: 3px; flex: none; }
 .cloud-connection .setup-provider { margin-top: 0; }
 .cloud-connection .setup-provider button:disabled { cursor: default; }
 .cloud-connection .setup-provider button:disabled[aria-pressed=false] { opacity: .55; }

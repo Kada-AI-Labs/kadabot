@@ -29,6 +29,7 @@ import { nativeTeamReceiptSchema,nativeTeamSettingsInput,nativeTeamSettingsState
 import {sharedProjectAssistantsPage} from './project-assistants-page.js';
 import { OrganizationError, type Organizations } from './organizations.js';
 import { VoiceCallError } from './voice-calls.js';
+import { VoiceSettingsError } from './voice-settings.js';
 import { nativeProjectSettingsState,pairedProjectInput,projectSettingsReceipt } from './native-project-settings.js';
 import { workflowEditorActionSchema,workflowEditorScope,workflowEditorDirectory,originalWorkflowDefinition,type WorkflowEditorGrant } from './native-workflow-editors.js';
 import { nativeWorkflowEditorPage } from './native-workflow-editor-page.js';
@@ -936,10 +937,10 @@ export function createRemoteHandler(runtime: LocalRuntime, options: RemoteOption
           assistantChatTaskId: device.assistantChatTaskId ?? null,
         })) : {};
         if (!binding) throw new HttpError(401, 'This device is no longer paired.');
-        send(response, 200, { ...scope, pairingId, ...(runtime.voiceInputAvailable ? { voiceInput: true } : {}),
+        send(response, 200, { ...scope, pairingId, ...(await runtime.hasVoiceNotes() ? { voiceInput: true } : {}),
           ...binding,
           ...(runtime.voiceOutputAvailable ? { voiceOutput: true } : {}),
-          ...(runtime.config.realtimeVoice ? { realtimeVoice: true } : {}),
+          ...(await runtime.hasRealtimeVoice() ? { realtimeVoice: true } : {}),
           ...(options.computers?.length ? { computers: options.computers.map(({name,origin})=>({name,origin})) } : {}),
           ...(options.organizations ? { organizations: true } : {}), ...(options.templates ? { sharedTemplates: true } : {}),...(options.templateRequests?{templateInstalls:true}:{}),...(options.pages?{sharedPages:true}:{}),computerDispatch:true,computerDispatchQueue:true,...(options.cloudDesktops?{cloudDesktops:true}:{}),...(options.cloudManagement?{cloudManagement:true}:{}),...(options.systemDesktops?{systemDesktops:true}:{}),
           ...(options.sharedDevices ? { actionApprovals: true, workItems: true, workPlanning:true,workflowEditors:true,workflowRunners:true,workflowSchedules:true,appConnections:true,sharedThreads: true, sharedRooms: true,teamSettings:true,projectSettings:true,...(options.assistantSettings?{assistantSettings:true}:{}) } : {}) });
@@ -1019,7 +1020,7 @@ export function createRemoteHandler(runtime: LocalRuntime, options: RemoteOption
         send(response,200,await options.nativeClients.replaceClient(tokenHash,await json(request)));
       } else if(options.sharedDevices&&route==='/remote/api/voice-targets'){
         if(method!=='GET')throw new HttpError(405,'The original voice target directory is read-only.');
-        if(!runtime.config.realtimeVoice)throw new HttpError(503,'The original host has not configured realtime voice.');
+        if(!await runtime.hasRealtimeVoice())throw new HttpError(503,'The original host has not configured realtime voice.');
         const targets=async(team:boolean)=>options.sharedDevices!.withPairedDevice(tokenHash,async device=>{
           const rows=[];
           for(const grant of device.sharedThreads??[]){
@@ -1795,7 +1796,7 @@ export function createRemoteHandler(runtime: LocalRuntime, options: RemoteOption
       if (response.destroyed) return true;
       if (response.headersSent) response.destroy();
       else if(error instanceof McpProposalError||error instanceof McpAuthError)send(response,error.status,{error:error.message});
-      else if (error instanceof HttpError || error instanceof RemotePushError || error instanceof NativePushError || error instanceof DelegationInputError || error instanceof ApprovalError || error instanceof TaskConflictError || error instanceof QuestionError || error instanceof RoomError || error instanceof WorkItemError || error instanceof VoiceNoteError || error instanceof VoiceCallError || error instanceof AssistantError || error instanceof OrganizationError || error instanceof ShareError||error instanceof SavedPageError||error instanceof CloudComputerError) send(response, error.status, { error: error.message });
+      else if (error instanceof HttpError || error instanceof RemotePushError || error instanceof NativePushError || error instanceof DelegationInputError || error instanceof ApprovalError || error instanceof TaskConflictError || error instanceof QuestionError || error instanceof RoomError || error instanceof WorkItemError || error instanceof VoiceNoteError || error instanceof VoiceCallError || error instanceof VoiceSettingsError || error instanceof AssistantError || error instanceof OrganizationError || error instanceof ShareError||error instanceof SavedPageError||error instanceof CloudComputerError) send(response, error.status, { error: error.message });
       else send(response, 500, { error: "The portal could not complete this request." });
     }
     return true;

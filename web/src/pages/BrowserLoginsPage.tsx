@@ -1,11 +1,12 @@
 // Port of src/browser-logins-page.ts. Secrets stay in form memory; durable intents contain metadata only.
 import { useEffect, useRef, useState } from 'react';
 import { KadaIcon } from '@/components/ui/kada-icon';
-import { ChevronDown, KeyRound, LockKeyhole, ShieldCheck } from 'lucide-react';
+import { ChevronDown, LockKeyhole, ShieldCheck } from 'lucide-react';
+import { BitwardenMark } from '@/components/settings/ProviderMark';
 import type { BrowserLogin, BrowserLoginTarget } from '../../../src/browser-logins';
 import type { BitwardenLoginReference } from '../../../src/ports/bitwarden-logins';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Input, InputRevealLabelsProvider } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { ListSearchInput } from '@/components/ui/list-search-input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -24,6 +25,7 @@ type SaveIntent = { kind: 'save'; requestId: string; metadata: Metadata & { exte
 type FillIntent = { kind: 'fill'; taskId: string; target: BrowserLoginTarget; login: { name: string; revision: number; requestId: string }; knownState?: 'unknown' };
 type Intent = SaveIntent | FillIntent;
 type FillReceipt = { state: 'unknown' | 'submitted' | 'refused'; text: string };
+const fillStatus: Record<FillReceipt['state'], string> = { submitted: '已提交填充', refused: '已拒绝填充', unknown: '状态未确认' };
 type Editor = { kind: 'local'; metadata: Metadata; frozen?: boolean } | { kind: 'connect' } | { kind: 'linked'; row?: BrowserLogin; items: VaultItem[] };
 
 function LoginEditor({ editor, profiles, busy, close, save, connect, link }: { editor: Editor; profiles: string[]; busy: boolean; close: () => void; save: (metadata: Metadata, username: string, password: string) => void; connect: (value: { executable: string; sessionKey: string }) => void; link: (metadata: Metadata, external: BitwardenLoginReference) => void }) {
@@ -38,11 +40,11 @@ function LoginEditor({ editor, profiles, busy, close, save, connect, link }: { e
     else if (chosen && chosen.origins.includes(metadata.origin)) link(metadata, chosen.reference);
   }}><fieldset disabled={busy} className="asset-fields"><h2>{editor.kind === 'connect' ? '连接已安装的 Bitwarden' : editor.kind === 'linked' ? '链接 Bitwarden 登录资料' : editor.frozen ? '重新输入原账号密码' : editor.kind === 'local' && editor.metadata.expectedRevision ? '替换登录资料' : '添加登录资料'}</h2>
     <p className="caption">{editor.kind === 'connect' ? '使用已安装 CLI 的绝对路径和你已解锁的会话密钥。提交后立即清除输入。' : '每次填充均需你确认。账号密码只留在此页内存，保存后清除。'}</p>
-    {editor.kind === 'connect' ? <><label>已安装 CLI 的绝对路径<Input autoFocus name="executable" required maxLength={4096} autoComplete="off" /></label><label>已解锁会话的密钥<Input name="sessionKey" type="password" required maxLength={8192} autoComplete="off" /></label></> : <>
+    {editor.kind === 'connect' ? <><label>已安装 CLI 的绝对路径<Input autoFocus name="executable" required maxLength={4096} autoComplete="off" /></label><label>已解锁会话的密钥<InputRevealLabelsProvider show="显示密钥" hide="隐藏密钥"><Input name="sessionKey" type="password" required maxLength={8192} autoComplete="off" /></InputRevealLabelsProvider></label></> : <>
       {editor.kind === 'linked' && <label>登录条目<select autoFocus required value={item} onChange={event => setItem(event.target.value)}><option value="">明确选择一份登录条目</option>{editor.items.map(row => <option key={row.reference.itemId} value={row.reference.itemId}>{row.title} · {row.reference.itemId}</option>)}</select></label>}
       <label>识别名称<Input name="name" autoFocus={editor.kind === 'local'} defaultValue={meta?.name ?? ''} disabled={editor.kind === 'local' && editor.frozen || editor.kind === 'linked' && Boolean(editor.row)} pattern="[a-z][a-z0-9_-]{0,63}" required maxLength={64} autoComplete="off" /></label>
       <label>网站地址{editor.kind === 'linked' ? <select name="origin" required key={item}><option value="">明确选择一个精确网站</option>{chosen?.origins.map(origin => <option key={origin} value={origin}>{origin}</option>)}</select> : <Input name="origin" type="url" required maxLength={2048} defaultValue={meta?.origin ?? ''} disabled={editor.frozen} />}</label>
-      {editor.kind === 'local' && <><label>账号<Input name="username" maxLength={512} autoComplete="off" /></label><label>密码<Input name="password" type="password" required maxLength={512} autoComplete="new-password" /></label></>}
+      {editor.kind === 'local' && <><label>账号<Input name="username" maxLength={512} autoComplete="off" /></label><label>密码<InputRevealLabelsProvider show="显示密码" hide="隐藏密码"><Input name="password" type="password" required maxLength={512} autoComplete="new-password" /></InputRevealLabelsProvider></label></>}
       <label>原浏览器配置<select name="profile" defaultValue={meta?.browserProfile ?? ''} disabled={editor.kind === 'local' && editor.frozen}><option value="">默认浏览器</option>{[...new Set([...profiles, ...(meta?.browserProfile ? [meta.browserProfile] : [])])].map(profile => <option key={profile} value={profile}>{profile}</option>)}</select></label>
       {chosen && <p className="caption">原账号：{chosen.reference.accountId} · {chosen.reference.server}</p>}
     </>}
@@ -59,7 +61,7 @@ export default function BrowserLoginsPage() {
   const { data, error, reload } = useRouteState<State>('logins');
   const [tab, setTab] = useState('entries'), [query, setQuery] = useState(''), [filter, setFilter] = useState('all');
   const [linked, setLinked] = useState<LinkedState>({ connected: false }), [editor, setEditor] = useState<Editor>();
-  const [busy, setBusy] = useState(false), [status, setStatus] = useState(''), [receipt, setReceipt] = useState<unknown>();
+  const [busy, setBusy] = useState(false), [status, setStatus] = useState(''), [receipt, setReceipt] = useState<BrowserLogin | FillReceipt>();
   const [intent, updateIntent] = useState<Intent>(), [remove, setRemove] = useState<BrowserLogin>();
   const [task, setTask] = useState(''), [targets, setTargets] = useState<Target[]>(), [targetError, setTargetError] = useState('');
   const [intentProblem, setIntentProblem] = useState(''), [projectLink, setProjectLink] = useState('');
@@ -75,8 +77,8 @@ export default function BrowserLoginsPage() {
   async function finish(value: BrowserLogin) { saveBody.current = undefined; setIntent(); setEditor(undefined); setReceipt(value); setStatus(value.external ? 'Bitwarden 登录引用已链接到当前项目。' : '登录资料已保存到当前用户的保护存储。'); await reload(); }
   async function sendSave() { const body = saveBody.current, original = intentRef.current; if (!body || original?.kind !== 'save') return; try { await finish(await api<BrowserLogin>('logins', 'entries', 'POST', body, AbortSignal.timeout(45000))); } catch (error) { if (error instanceof ApiError && error.status < 500) { const reply = await api<{ result: BrowserLogin | null }>('logins', 'operations/' + original.requestId); if (reply.result) { await finish(reply.result); return; } saveBody.current = undefined; setIntent(); setEditor(undefined); } throw error; } }
   function save(metadata: Metadata, username: string, password: string) { const original = intentRef.current; const next: SaveIntent = original?.kind === 'save' ? original : { kind: 'save', metadata, requestId: crypto.randomUUID() }; saveBody.current = { ...next.metadata, username, password, requestId: next.requestId }; setIntent(next); void perform(sendSave); }
-  async function readReceipt() { const original = intentRef.current; if (!original) return; if (original.kind === 'save') { const reply = await api<{ result: BrowserLogin | null }>('logins', 'operations/' + original.requestId); if (reply.result) await finish(reply.result); else setStatus('还未收到保存结果，已保留本次请求和内容。'); } else { const value = await api<FillReceipt>('logins', `tasks/${original.taskId}/receipt`, 'POST', { target: original.target, requestId: original.login.requestId }); setReceipt(value); if (value.state === 'unknown') setIntent({ ...original, knownState: 'unknown' }); else setIntent(); setStatus('填充状态：' + value.state + '。请在原浏览器核对。'); } }
-  async function sendFill(original: FillIntent) { const value = await api<FillReceipt>('logins', `tasks/${original.taskId}/fill`, 'POST', { target: original.target, login: original.login }); setReceipt(value); if (value.state === 'unknown') setIntent({ ...original, knownState: 'unknown' }); else setIntent(); setStatus('填充状态：' + value.state + '。请核对浏览器后回交。'); }
+  async function readReceipt() { const original = intentRef.current; if (!original) return; if (original.kind === 'save') { const reply = await api<{ result: BrowserLogin | null }>('logins', 'operations/' + original.requestId); if (reply.result) await finish(reply.result); else setStatus('还未收到保存结果，已保留本次请求和内容。'); } else { const value = await api<FillReceipt>('logins', `tasks/${original.taskId}/receipt`, 'POST', { target: original.target, requestId: original.login.requestId }); setReceipt(value); if (value.state === 'unknown') setIntent({ ...original, knownState: 'unknown' }); else setIntent(); setStatus(fillStatus[value.state] + '。请在原浏览器核对。'); } }
+  async function sendFill(original: FillIntent) { const value = await api<FillReceipt>('logins', `tasks/${original.taskId}/fill`, 'POST', { target: original.target, login: original.login }); setReceipt(value); if (value.state === 'unknown') setIntent({ ...original, knownState: 'unknown' }); else setIntent(); setStatus(fillStatus[value.state] + '。请核对浏览器后回交。'); }
   async function control(taskId: string, target: BrowserLoginTarget, action: string) { if (action === 'project-link') { const value = await api<{ url: string }>('logins', `tasks/${taskId}/project-link`, 'POST', { target }); setProjectLink(value.url); return; } await api('logins', `tasks/${taskId}/control`, 'POST', { target, action }); const original = intentRef.current; if (action !== 'takeover' && original?.kind === 'fill' && original.taskId === taskId && JSON.stringify(original.target) === JSON.stringify(target)) setIntent(); setStatus(action === 'takeover' ? '已请求接管浏览器。' : action === 'continue' ? '已交还浏览器控制权，操作记录已保留。' : '已拒绝登录请求。'); if (task === taskId) setTargets((await api<{ targets: Target[] }>('logins', `tasks/${taskId}`)).targets); }
   function openLocal(row?: BrowserLogin) { saveBody.current = undefined; setTab('entries'); setEditor({ kind: 'local', metadata: { name: row?.name ?? '', origin: row?.origin ?? '', browserProfile: row?.browserProfile ?? null, expectedRevision: row?.revision ?? 0 } }); }
   async function openLinked(row?: BrowserLogin) { const value = await api<{ items: VaultItem[] }>('logins', 'linked/items', 'GET', undefined, AbortSignal.timeout(240000)); setTab('entries'); setEditor({ kind: 'linked', items: value.items, row }); }
@@ -93,17 +95,30 @@ export default function BrowserLoginsPage() {
           action={<>{addLogin}<Button variant="outline" disabled={blocked} onClick={() => setTab('bitwarden')}>使用 Bitwarden</Button></>}>
           <SettingsGuideGrid title="保存与填充范围">
             <SettingsGuideCard icon={<LockKeyhole />} title="本地保护存储" description="由本机当前用户保管" />
-            <SettingsGuideCard icon={<KeyRound />} title="Bitwarden" description="项目只保存条目引用" />
+            <SettingsGuideCard icon={<BitwardenMark />} title="Bitwarden" description="项目只保存条目引用" />
             <SettingsGuideCard icon={<ShieldCheck />} title="逐次确认填充" description="核对网站，验证码在原浏览器处理" />
           </SettingsGuideGrid>
         </GuidedEmptyCanvas>
           : !editor && !entries.length && <SettingsEmptyState icon="logins" title="没有匹配的登录资料"
             action={<Button variant="ghost" disabled={blocked} onClick={() => { setQuery(''); setFilter('all'); }}>清除筛选</Button>} />}
       </TabsContent>
-      <TabsContent value="bitwarden"><SettingRow label="Bitwarden" description={<span className="inline-identity"><span className="binding-state" data-state={linked.connected ? 'ready' : 'idle'}>{linked.connected ? '已连接' : '未连接'}</span>{linked.connected && `${linked.accountId} · ${linked.items} 个可用条目`}</span>}><Button variant="outline" disabled={blocked} onClick={() => { setTab('entries'); setEditor({ kind: 'connect' }); }}>{linked.connected ? '更换连接' : '连接 Bitwarden'}</Button></SettingRow><div className="action-row"><Button variant="outline" disabled={blocked || !linked.connected} onClick={() => void perform(() => openLinked())}>选择条目</Button><Button variant="destructive" disabled={blocked || !linked.connected} onClick={() => void perform(async () => { setLinked(await api<LinkedState>('logins', 'linked/disconnect', 'POST', {})); setStatus('已断开本机内存中的 Bitwarden 连接。原项目引用和回执保留。'); })}>断开</Button></div></TabsContent>
+      <TabsContent value="bitwarden"><SettingRow label={<span className="inline-identity"><BitwardenMark tile />Bitwarden</span>} description={<span className="inline-identity"><span className="binding-state" data-state={linked.connected ? 'ready' : 'idle'}>{linked.connected ? '已连接' : '未连接'}</span>{linked.connected && `${linked.accountId} · ${linked.items} 个可用条目`}</span>}><Button variant="outline" disabled={blocked} onClick={() => { setTab('entries'); setEditor({ kind: 'connect' }); }}>{linked.connected ? '更换连接' : '连接 Bitwarden'}</Button></SettingRow><div className="action-row"><Button variant="outline" disabled={blocked || !linked.connected} onClick={() => void perform(() => openLinked())}>选择条目</Button><Button variant="destructive" disabled={blocked || !linked.connected} onClick={() => void perform(async () => { setLinked(await api<LinkedState>('logins', 'linked/disconnect', 'POST', {})); setStatus('已断开本机内存中的 Bitwarden 连接。原项目引用和回执保留。'); })}>断开</Button></div></TabsContent>
       <TabsContent value="targets"><label className="form-field section-note">选择任务或群组<select value={task} disabled={blocked} onChange={event => setTask(event.target.value)}><option value="">选择原任务或群组</option>{data.tasks.map(row => <option key={row.id} value={row.id}>{row.title}{row.control ? ' · ' + row.control : ''}</option>)}</select></label>{task && !targets ? <PageLoad error={targetError} /> : targets?.map(row => <FillTarget key={JSON.stringify(row.target)} row={row} locked={blocked} ownProject={data.project} fill={login => { const next: FillIntent = { kind: 'fill', taskId: task, target: row.target, login: { name: login.name, revision: login.revision, requestId: crypto.randomUUID() } }; setIntent(next); void perform(() => sendFill(next)); }} control={action => void perform(() => control(task, row.target, action))} />)}{(!task || targets?.length === 0) && <SettingsEmptyState icon="logins" title={task ? '暂无登录待办' : '选择任务或群组'} description="逐次批准填充，在原浏览器验证" />}</TabsContent>
     </Tabs>
-    <p className="caption section-note" role="status">{intentProblem || status}</p>{projectLink && <p className="caption section-note"><a className="settings-link" href={projectLink} target="_blank" rel="noopener noreferrer">管理原成员项目</a></p>}{receipt !== undefined && <details className="asset-disclosure"><summary>请求记录</summary><pre>{JSON.stringify(receipt, null, 2)}</pre></details>}
+    <p className="caption section-note" role="status">{intentProblem || status}</p>{projectLink && <p className="caption section-note"><a className="settings-link" href={projectLink} target="_blank" rel="noopener noreferrer">管理原成员项目</a></p>}
+    {receipt && <details className="asset-disclosure"><summary>请求记录</summary>
+      <dl className="login-receipt">
+        {'state' in receipt ? <>
+          <dt>填充状态</dt><dd>{fillStatus[receipt.state]}</dd>
+          <dt>说明</dt><dd>{receipt.text}</dd>
+        </> : <>
+          <dt>资料名称</dt><dd>{receipt.name}</dd>
+          <dt>网站地址</dt><dd>{receipt.origin}</dd>
+          <dt>浏览器配置</dt><dd>{receipt.browserProfile || '默认浏览器'}</dd>
+          <dt>修订版本</dt><dd>{receipt.revision}</dd>
+        </>}
+      </dl>
+    </details>}
   </>}
     <AlertDialog open={Boolean(remove)} onOpenChange={open => { if (!open && !busy) setRemove(undefined); }}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>删除登录资料？</AlertDialogTitle><AlertDialogDescription>删除 {remove?.name} 的当前修订；原填充回执继续保留。</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel variant="ghost" disabled={busy}>取消</AlertDialogCancel><AlertDialogAction variant="destructive" disabled={busy} onClick={event => { event.preventDefault(); if (remove) void perform(async () => { await api('logins', 'entries/remove', 'POST', { name: remove.name, revision: remove.revision }); await reload(); setRemove(undefined); setStatus('登录资料已删除。'); }); }}>确认删除</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
   </div>;

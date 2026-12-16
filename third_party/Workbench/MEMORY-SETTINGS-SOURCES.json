@@ -1,13 +1,29 @@
 {
-  "revision": "2026-12-12-memory-settings-rebuild",
+  "revision": "2026-12-15-memory-management",
   "target": "web/src/pages/MemoryManagementPage.tsx",
   "references": [
+    {
+      "repository": "cankao/Codync",
+      "commit": "9dae3e2bec9b91a4a42f85a943eb3983f95d0503",
+      "license": "Apache-2.0",
+      "paths": ["apps/desktop/src/renderer/views/bots/MemoryView.tsx", "apps/desktop/src/renderer/views/bots/MemoryFiles.tsx", "apps/desktop/src/renderer/views/bots/memory.css", "docs/design/bot-memory.md"],
+      "usage": "Adapted the conditional harness section, file rows and on-demand read-only sheet flow to the Kada session API and existing Base UI components. No desktop store or host bridge copied."
+    },
+    {
+      "repository": "cankao/amuse",
+      "commit": "a71da98873f05928bed217be1a48f9e0109ad1c4",
+      "license": "Apache-2.0",
+      "path": "apps/server/src/agent/tools/memory.ts",
+      "usage": "Reference for named personal files and explicit memory sources. Kada retains the local snapshot and project isolation rules instead of importing the database query."
+    },
     {
       "repository": "cankao/nanoMuse",
       "commit": "09850259cab00d27af83786f00faa09b5d8494bf",
       "path": "web/src/screens/MemoryScreen.tsx",
       "license": "GPL-3.0-or-later",
-      "usage": "Information hierarchy and memory-specific empty-state reference only. No GPL source, fonts, portraits or assets are copied into Kada. Its add/tidy/undo operations are not imitated without matching Kada APIs."
+      "androidRoot": "android/src/android/app/src/main/java/com/openminis/app/",
+      "androidPaths": ["ui/settings/MemoryManagementScreen.kt", "ui/chat/MemoryDetailScreens.kt", "data/repository/MemoryRepository.kt", "tools/MemoryTools.kt"],
+      "usage": "Scope selection, direct editing and empty state interaction reference only. No GPL source or assets copied."
     },
     {
       "repository": "cankao/suparagent",
@@ -33,7 +49,6 @@
     "Unsaved editor and pending-operation navigation protection"
   ],
   "presentation": "Content-first flat list, rules in an on-demand popover, a shared type filter, memory-specific empty states, lightweight row actions and collapsible evidence. Candidate evidence starts expanded; saved memory evidence starts collapsed.",
-  "scope": "This memory settings page only. Global legacy memory classes remain for the real AssistantTeamsPage consumer; new styles are page-scoped. No new dependencies, backend endpoints, model calls or automatic memory enabling.",
-  "evidence": ".harness/memory-settings-rebuild-20261212/REPORT.md",
-  "status": "Frontend built and served by the original local 4317 preview. Type checks and 24 focused tests passed; real compiled UI flows verified using a disposable server, fake home and sample memories. Final desktop/mobile Oil checks have no issues or lint findings. Real preview read only; discovery remains disabled. No independent review, native installer validation, commit, push or packaging."
+  "scope": "Kada schema 1 store, authenticated /memory-management state, create and preview routes and React settings page. Existing Pi tools retain scoped recall. No new dependencies or model calls.",
+  "previousVerification": ".harness/memory-settings-rebuild-20261212/REPORT.md"
 }

@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
-import type { Api, Model, Models } from '@earendil-works/pi-ai';
+import { getSupportedThinkingLevels, type Api, type Model, type Models } from '@earendil-works/pi-ai';
 import type { ModelRef } from './config.js';
 import { memoryProject } from './memory-sources.js';
 import { modelCostKnown, validateModel } from './models.js';
@@ -89,6 +89,42 @@ async function projectKey(workspace: string): Promise<string> {
   const project = await memoryProject(workspace);
   if (!project) throw new Error('The model settings workspace must be an existing directory.');
   return project;
+}
+
+async function providerAuthentication(models: Models, id: string) {
+  const auth = await models.checkAuth(id).catch(() => undefined);
+  return { configured: auth !== undefined, source: auth?.type };
+}
+
+type PickerRefs = readonly (ModelRef | null | undefined)[];
+type PickerOptions = { configuredOnly?: boolean; include?: PickerRefs | Promise<PickerRefs> };
+
+export async function pickerModels(models: Models, options: PickerOptions = {}) {
+  const catalog = models.getModels();
+  const providers = new Set<string>();
+  for (const model of catalog) providers.add(model.provider);
+  // Resolve saved selections while Pi checks the catalog providers.
+  const [auth, include] = await Promise.all([
+    Promise.all([...providers].map(async id => [id, (await providerAuthentication(models, id)).configured] as const)),
+    options.include,
+  ]);
+  const configured = new Map(auth);
+  const included = new Map<string, Set<string>>();
+  for (const ref of include ?? []) {
+    if (!ref) continue;
+    let ids = included.get(ref.provider);
+    if (!ids) included.set(ref.provider, ids = new Set());
+    ids.add(ref.modelId);
+  }
+  const visible = options.configuredOnly
+    ? catalog.filter(model => configured.get(model.provider) || included.get(model.provider)?.has(model.id))
+    : catalog;
+  return visible.map(model => ({
+    provider: model.provider, modelId: model.id, name: model.name,
+    providerName: model.provider.startsWith('kada-custom-') ? models.getProvider(model.provider)?.name : undefined,
+    configured: configured.get(model.provider) === true,
+    thinkingLevels: getSupportedThinkingLevels(model),
+  }));
 }
 
 export class ProviderSettings {
@@ -242,6 +278,10 @@ export class ProviderSettings {
     });
   }
 
+  pickerModels(options?: PickerOptions) {
+    return pickerModels(this.models, options);
+  }
+
   async list(defaultModel?: ModelRef, workspace?: string) {
     const project = workspace === undefined ? undefined : await projectKey(workspace);
     const settings = await this.read();
@@ -260,9 +300,27 @@ export class ProviderSettings {
       });
     }
     return Promise.all([...providers].map(async ([id, models]) => {
-      const auth = await this.models.checkAuth(id).catch(() => undefined);
-      return { id, authentication: { configured: auth !== undefined, source: auth?.type }, models };
+      const authentication = await providerAuthentication(this.models, id);
+      const name = id.startsWith('kada-custom-') ? this.models.getProvider(id)?.name : undefined;
+      return { id, ...(name && { name }), authentication, models };
     }));
+  }
+
+  async invalidateChecks(provider: string, remaining: string[]) {
+    await this.changes.run(async () => {
+      const settings = await this.read();
+      let changed = false;
+      for (const key of Object.keys(settings.checks)) {
+        let parsed: unknown;
+        try { parsed = JSON.parse(key); } catch { continue; }
+        if (!Array.isArray(parsed) || typeof parsed[0] !== 'string' || typeof parsed[1] !== 'string') continue;
+        const [id, model] = parsed;
+        if (id !== provider || remaining.includes(model)) continue;
+        delete settings.checks[key];
+        changed = true;
+      }
+      if (changed) await atomicJson(this.path, settings);
+    });
   }
 
   async check(ref: ModelRef, options: { signal?: AbortSignal } = {}): Promise<ModelCheck> {
@@ -287,6 +345,7 @@ export class ProviderSettings {
     await this.changes.run(async () => {
       const settings = await this.read();
       const key = modelKey(ref);
+      if (ref.provider.startsWith('kada-custom-') && this.models.getModel(ref.provider, ref.modelId) !== model) return;
       if ((settings.checks[key]?.checkedAt ?? '') > checkedAt) return;
       settings.checks[key] = check;
       await atomicJson(this.path, settings);

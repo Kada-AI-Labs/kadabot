@@ -1,6 +1,11 @@
 {
   "milestone": 6,
-  "presentationRevision": "2026-12-12-muse-screenshots-and-voice",
+  "presentationRevision": "2026-12-15-muse-chat-flow",
+  "chatFlow": {
+    "reference": "User-provided conversation screenshots and nanoMuse at 09850259cab00d27af83786f00faa09b5d8494bf, web/src/screens/ChatScreen.tsx lines 513 and 594–606 and web/src/index.css lines 80–102. Visual reference only.",
+    "changes": "Kada renders the conversation as left and right message bubbles. The existing attachment menu also opens schedules. Usage lives in conversation details. Saved answers retain their own tool history. Existing Pi approvals, scoped requests and execution preferences remain authoritative.",
+    "record": "DESIGN.md §16.1"
+  },
   "screenshotReference": {
     "source": "Two Muse desktop/conversation screenshots supplied by the user on 2026-12-12. Visual specification only; no Muse code, avatars, fonts or conversation content imported.",
     "changes": "74px icon-only rail, 264px chat column, compact 40px companion, 674px conversation and 848px white composer, grey assistant and accessible blue user bubbles. Session options move to the header; existing inspector content remains behind profile-style tabs.",
@@ -15,6 +20,7 @@
       "usage": "Visual design reference only; no source, fonts, avatars or brand assets copied into Kada. Kada remains MIT with its existing compatible third-party notices.",
       "paths": [
         "web/src/components/MuseHeader.tsx",
+        "web/src/screens/ChatScreen.tsx",
         "web/src/components/Sidebar.tsx",
         "web/src/index.css",
         "docs/screenshots/web/chat-approval.png"

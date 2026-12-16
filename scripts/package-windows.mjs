@@ -27,7 +27,7 @@ const browserSources = [
 // Runtime assets kept beside dist/desktop-host.js (relative URLs resolve against dist/).
 const runtimeAssets = [
   'package.json', 'package-lock.json', 'LICENSE', 'THIRD_PARTY_NOTICES.md',
-  'skills', 'methods', 'docs/brand', 'third_party/Rakazo', 'third_party/noVNC',
+  'dist/web', 'skills', 'methods', 'docs/brand', 'third_party/Rakazo', 'third_party/noVNC',
   'scripts/document-extract.py', 'scripts/document-requirements.txt', ...browserSources,
 ];
 const externalRuntimeRoots = [
@@ -64,6 +64,19 @@ async function exists(path) {
 async function requireFile(path) {
   const info = await stat(path);
   if (!info.isFile() || !info.size) throw new Error(`Missing or empty required file: ${path}`);
+}
+
+async function requireWebBuild(base) {
+  const web = join(base, 'dist', 'web');
+  const index = join(web, 'index.html');
+  await requireFile(index);
+  const html = await readFile(index, 'utf8');
+  const assets = [...html.matchAll(/\b(src|href)=["']\/assets\/([\w.-]+)["']/g)];
+  if (!assets.some(([, attr, file]) => attr === 'src' && file.endsWith('.js'))
+    || !assets.some(([, attr, file]) => attr === 'href' && file.endsWith('.css'))) {
+    throw new Error(`Missing Vite script or stylesheet in ${index}`);
+  }
+  for (const [, , file] of assets) await requireFile(join(web, 'assets', file));
 }
 
 async function sha256(path) {
@@ -279,7 +292,7 @@ async function bundleBackend(modulesDir, externalPackages) {
 
 async function stageApplication(node, env) {
   for (const asset of runtimeAssets) await copyAsset(asset);
-  if (await exists(join(root, 'dist', 'web', 'index.html'))) await copyAsset('dist/web');
+  await requireWebBuild(app);
   await copyNotices();
   // Install into a build-only temp folder so npm verifies lockfile integrity without shipping 24k loose files.
   const installDir = join(stage, 'npm-install');
@@ -337,6 +350,9 @@ async function main() {
   const env = { ...process.env, [pathKey]: `${dirname(node.executable)}${delimiter}${process.env[pathKey] ?? ''}` };
   if (!options['skip-build']) await run(node.executable, [node.npm, 'run', 'build'], root, env);
   await requireFile(join(root, 'dist', 'desktop-host.js'));
+  // --skip-build only reuses the backend. Never ship a stale SPA or fall back to legacy HTML.
+  await run(node.executable, [node.npm, '--prefix', 'web', 'run', 'build'], root, env);
+  await requireWebBuild(root);
   await stageApplication(node, env);
   if (!await exists(join(desktop, 'icon.ico')) || !await exists(join(desktop, 'icon.png'))) {
     await run(node.executable, [join(root, 'scripts', 'build-win-icon.mjs')], root, env);
@@ -350,6 +366,7 @@ async function main() {
   await requireFile(builder);
   const targets = options.target === 'all' ? ['nsis', 'portable'] : [options.target];
   await run(node.executable, [builder, '--config', 'electron-builder.yml', '--win', ...targets, '--x64', '--publish', 'never'], desktop, env);
+  await requireWebBuild(join(desktop, 'dist', 'win-unpacked', 'resources', 'app-runtime'));
 }
 
 main().catch(error => { console.error(`Windows packaging failed: ${error.message}`); process.exitCode = 1; });

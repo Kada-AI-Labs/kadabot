@@ -10,7 +10,7 @@ import { message } from '@/lib/api';
 import { fileIdentity, previewFile, request, routines, threadPath } from './api';
 import type { DirectoryPayload, FilePreview, FollowUpRule, PreviewTarget, ReportPayload, ThreadDetail, ThreadSummary } from './types';
 import { statusLabels } from './types';
-import { AsyncButton, CompanionAvatar, CopyButton, ErrorState, FileIcon, Fold, LoadingState, useMedia, when } from './shared';
+import { AsyncButton, CompanionAvatar, CopyButton, ErrorState, FileIcon, Fold, LoadingState, resolveCompanionMood, useMedia, when } from './shared';
 
 const approvalStatusLabels: Record<string, string> = { pending: '待批准', allowed: '已批准', denied: '已拒绝', dispatching: '执行中', completed: '已完成', uncertain: '结果待核对', expired: '已过期', stale: '已失效' };
 
@@ -50,11 +50,12 @@ export function InspectorDrawer({ open, onClose, task, directory, streamStatus, 
   const pending = task?.approvals.some(item => item.status === 'pending' && !item.decision);
   const connectionLabel = task?.archived ? '已归档' : streamStatus === 'reconnecting' ? '重新连接中'
     : pending ? '等待你批准' : task ? statusLabels[task.status] ?? task.status : '新会话';
+  const companionMood = resolveCompanionMood({ task });
   const content = <div className="native-inspector flex h-full min-h-0 flex-col" data-testid="inspector-drawer">
     <header className="native-profile-header">
       <Button variant="ghost" size="icon" className="native-profile-close" aria-label="关闭检查器" onClick={onClose}><X /></Button>
       <div className="native-profile-portrait">
-        <CompanionAvatar name={name} />
+        <CompanionAvatar name={name} state={companionMood} interactive />
         <AsyncButton variant="secondary" size="icon" className="native-profile-edit" aria-label="助手设置" action={() => onSettings('assistants')}><Pencil /></AsyncButton>
       </div>
       <h2>{name}</h2>
@@ -113,7 +114,7 @@ export function InspectorDrawer({ open, onClose, task, directory, streamStatus, 
   </div>;
   if (!open) return null;
   if (docked) return <aside className="native-inspector-dock h-full shrink-0 border-l bg-background">{content}</aside>;
-  return <Dialog open={open} onOpenChange={value => { if (!value) onClose(); }}><DialogContent showCloseButton={false} className="native-inspector-sheet inset-y-0! right-0! left-auto! flex! h-dvh! w-[min(420px,100%)]! max-w-full! translate-x-0! translate-y-0! flex-col! gap-0! rounded-r-none! p-0!">
+  return <Dialog open={open} onOpenChange={value => { if (!value) onClose(); }}><DialogContent showCloseButton={false} className="native-inspector-sheet right-0! left-auto! flex! w-[min(420px,100%)]! max-w-full! translate-x-0! translate-y-0! flex-col! gap-0! rounded-r-none! p-0!">
     <DialogTitle className="sr-only">任务与助手详情</DialogTitle><DialogDescription className="sr-only">查看日程、会话记录、批准记录、个人资料和交付文件</DialogDescription>{content}
   </DialogContent></Dialog>;
 }

@@ -310,7 +310,7 @@ function render(state) {
       configKey: 'realtimeVoice', guidance: '配置 provider、tokenEnv、model、voice、transcribeModel。', envVars: realtimeVoice.envVars, open: openRows.has('realtimeVoice') }),
     channelRow({ key: 'voiceNotes', mark: 'transcript', name: '语音转写', configured: voiceNotes.configured,
       meta: '将收到的语音消息转为文字', guidance: '设置环境变量后，即可在支持语音消息的已配对渠道中使用，无需单独配置 config.json。',
-      envVars: ['SILICONFLOW_API_KEY'], open: openRows.has('voiceNotes') }),
+      envVars: ['DASHSCOPE_API_KEY', 'SILICONFLOW_API_KEY'], open: openRows.has('voiceNotes') }),
   );
 
   const paired = section(devicesPanel, '已配对设备', deviceCount + ' 台设备');

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createServer, request } from 'node:http';
-import { mkdtemp, mkdir, rename, rm, symlink, writeFile } from 'node:fs/promises';
+import { createServer, request, type IncomingHttpHeaders } from 'node:http';
+import { mkdtemp, mkdir, readFile, rename, rm, symlink, writeFile } from 'node:fs/promises';
+import { brotliDecompressSync, gunzipSync } from 'node:zlib';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { serveWebAsset, tryServeSpaShell } from '../src/web-spa.js';
@@ -158,6 +159,9 @@ test('legacy=1 and absent dist/web shell fall back without changing the legacy r
   const f = await fixture();
   try {
     for (const route of migratedRoutes) assert.equal(await (await fetch(f.origin + route + '?legacy=1')).text(), 'legacy-page');
+    assert.match(await (await fetch(f.origin + '/workbench')).text(), /id="root"/);
+    await writeFile(join(f.web, 'index.html'), 'updated shell');
+    assert.equal(await (await fetch(f.origin + '/workbench')).text(), 'updated shell');
     await rm(join(f.web, 'index.html'));
     for (const route of migratedRoutes) {
       assert.equal(await (await fetch(f.origin + route)).text(), 'legacy-page');
@@ -189,6 +193,85 @@ test('assets have correct MIME, immutable cache, HEAD support, and bounded missi
   } finally { await f.close(); }
 });
 
+// Fetch transparently decompresses the body, so inspect the actual HTTP payload here.
+function wire(url: string, headers: Record<string, string> = {}, method = 'GET') {
+  return new Promise<{ status: number; headers: IncomingHttpHeaders; body: Buffer }>((resolve, reject) => {
+    request(url, { headers, method }, response => {
+      const chunks: Buffer[] = [];
+      response.on('data', chunk => chunks.push(chunk));
+      response.on('error', reject);
+      response.on('end', () => resolve({
+        status: response.statusCode!, headers: response.headers, body: Buffer.concat(chunks),
+      }));
+    }).on('error', reject).end();
+  });
+}
+
+test('compressed assets negotiate wire bytes, validators and bodyless HEAD and 304 responses', async t => {
+  const f = await fixture();
+  t.after(() => f.close());
+  const name = 'main-Ab_12-xy.js';
+  const file = join(f.web, 'assets', name);
+  const url = f.origin + '/assets/' + name;
+  await writeFile(file, 'console.log("你好");\n'.repeat(200));
+  const expected = await readFile(file);
+  for (const [accept, encoding, decompress] of [
+    ['gzip, br', 'br', brotliDecompressSync],
+    ['br;q=0, gzip', 'gzip', gunzipSync],
+    ['gzip;q=0, br;q=0', undefined, (bytes: Buffer) => bytes],
+  ] as const) {
+    const headers = { 'Accept-Encoding': accept };
+    const get = await wire(url, headers);
+    assert.equal(get.status, 200);
+    assert.equal(get.headers.vary, 'Accept-Encoding');
+    assert.equal(get.headers['content-encoding'], encoding);
+    assert.equal(Number(get.headers['content-length']), get.body.length);
+    assert.deepEqual(decompress(get.body), expected);
+    assert.ok(get.headers.etag);
+    const head = await wire(url, headers, 'HEAD');
+    assert.equal(head.status, 200);
+    assert.equal(head.body.length, 0);
+    for (const field of ['content-length', 'content-encoding', 'cache-control', 'etag', 'vary']) {
+      assert.equal(head.headers[field], get.headers[field], field);
+    }
+    const cached = await wire(url, { ...headers, 'If-None-Match': get.headers.etag });
+    assert.equal(cached.status, 304);
+    assert.equal(cached.body.length, 0);
+    assert.equal(cached.headers.etag, get.headers.etag);
+    assert.equal(cached.headers.vary, 'Accept-Encoding');
+    assert.equal(cached.headers['content-security-policy'], get.headers['content-security-policy']);
+  }
+  assert.equal((await wire(url, { Origin: 'https://foreign.invalid' })).status, 403);
+  assert.equal((await wire(url, {}, 'POST')).status, 405);
+});
+
+test('cached files stay scoped to their build directory and mutable assets refresh or disappear', async t => {
+  const f = await fixture();
+  t.after(() => f.close());
+  const other = await fixture();
+  t.after(() => other.close());
+  for (const build of [f, other]) {
+    await writeFile(join(build.web, 'assets', 'main-Ab_12-xy.js'), build.origin);
+    const result = await wire(build.origin + '/assets/main-Ab_12-xy.js', { 'Accept-Encoding': 'br' });
+    assert.equal(result.headers['content-encoding'], undefined);
+    assert.equal(result.body.toString(), build.origin);
+  }
+  const file = join(f.web, 'assets', 'app.css');
+  const url = f.origin + '/assets/app.css';
+  const headers = { 'Accept-Encoding': 'gzip' };
+  await writeFile(file, 'a{}'.repeat(500));
+  const first = await wire(url, headers);
+  assert.ok(first.headers.etag);
+  await writeFile(file + '.new', 'b{}'.repeat(500));
+  await rename(file + '.new', file);
+  const updated = await wire(url, { ...headers, 'If-None-Match': first.headers.etag });
+  assert.equal(updated.status, 200);
+  assert.notEqual(updated.headers.etag, first.headers.etag);
+  assert.deepEqual(gunzipSync(updated.body), await readFile(file));
+  await rm(file);
+  assert.equal((await wire(url, headers)).status, 404);
+});
+
 test('raw and encoded traversal, nested paths and symlink escapes cannot expose files', async () => {
   const f = await fixture();
   const raw = (path: string) => new Promise<number>(resolve => {
@@ -197,8 +280,12 @@ test('raw and encoded traversal, nested paths and symlink escapes cannot expose 
   try {
     for (const path of ['/assets/../private.txt', '/assets/%2e%2e/private.txt', '/assets/%252e%252e%252fprivate.txt',
       '/assets/..%5cprivate.txt', '/assets/nested/app.js', '/assets/%00.js']) {
-      assert.ok([400, 403, 404].includes(await raw(path)), path);
+      assert.equal(await raw(path), 400, path);
     }
+    const escape = join(f.web, 'assets', 'escape.js');
+    await writeFile(escape, 'original');
+    assert.equal(await raw('/assets/escape.js'), 200);
+    await rm(escape);
     // A directory junction exercises the same realpath boundary without Windows file-symlink privileges.
     try { await symlink(join(f.directory, 'private.txt'), join(f.web, 'assets', 'escape.js')); }
     catch (error) {

@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai';
 import { LocalRuntime } from '../src/runtime.js';
+import { atomicJson } from '../src/util.js';
 import { workbenchOverview } from '../src/workbench-overview.js';
 import { workbenchProjectRoutines } from '../src/workbench-routines.js';
 import { scriptedFixture, until } from './helpers.js';
@@ -53,7 +54,10 @@ test('directory and follow-ups honor the current original chat, workspace, renam
   const { runtime, workspace } = f;
   const other = join(f.directory, 'other');
   await mkdir(other);
+  const loginTasks = () => runtime.browserLoginTasks(workspace);
+  assert.deepEqual(await loginTasks(), []);
   const { id } = await runtime.create('Original', workspace, [], { chat: true, prepare: true });
+  assert.deepEqual(await loginTasks(), [{ id, title: 'Original', kind: 'task', control: 'active' }]);
   await until(() => runtime.taskSummary(id), task => task.status === 'answered');
   const directory = () => runtime.workbenchDirectory(workspace);
   const routines = () => workbenchProjectRoutines(runtime, workspace);
@@ -68,9 +72,11 @@ test('directory and follow-ups honor the current original chat, workspace, renam
   assert.deepEqual((await runtime.workbenchDirectory(other)).rows, []);
   assert.deepEqual((await directory()).rows.map(row => row.id), [id]);
   const renamed = await runtime.editThread(id, { revision: 0, title: 'Edited' });
+  assert.equal((await loginTasks())[0]?.title, 'Edited');
   assert.equal((await directory()).rows[0]?.thread?.title, 'Edited');
   assert.deepEqual((await routines()).routines.map(row => row.sourceTitle), ['Edited', 'Edited']);
   const archived = await runtime.editThread(id, { revision: renamed.revision, archived: true });
+  assert.deepEqual(await loginTasks(), []);
   assert.deepEqual((await directory()).rows, []);
   assert.deepEqual((await routines()).routines, []);
   await runtime.editThread(id, { revision: archived.revision, archived: false });
@@ -81,6 +87,32 @@ test('directory and follow-ups honor the current original chat, workspace, renam
   const reopened = new LocalRuntime(f.settings, { models: f.models });
   try {
     assert.deepEqual(await reopened.workbenchDirectory(workspace), restored);
+    assert.equal((await reopened.browserLoginTasks(workspace))[0]?.title, 'Edited');
     assert.deepEqual((await workbenchProjectRoutines(reopened, workspace)).routines.map(row => row.sourceTitle), ['Edited', 'Edited']);
   } finally { await reopened.close(); }
+});
+
+test('metadata snapshots isolate callers and observe external writes while the runtime stays open', async t => {
+  const f = await scriptedFixture(() => fauxAssistantMessage('Ready.'));
+  t.after(() => f.close());
+  const { runtime, workspace } = f;
+  const { id } = await runtime.create('Original', workspace, [], { chat: true, prepare: true });
+  await until(() => runtime.taskSummary(id), task => task.status === 'answered');
+  await runtime.editThread(id, { revision: 0, title: 'Edited' });
+  const directory = () => runtime.workbenchDirectory(workspace);
+  await directory();
+  const meta = await runtime.metadata(id);
+  meta.thread!.title = 'Caller edit';
+  (await directory()).rows[0]!.thread!.title = 'Caller edit';
+  assert.equal((await runtime.metadata(id)).thread?.title, 'Edited');
+  const file = join(f.directory, 'tasks', id, 'task.json');
+  meta.thread!.title = 'External edit';
+  await writeFile(file, JSON.stringify(meta));
+  assert.equal((await runtime.browserLoginTasks(workspace))[0]?.title, 'External edit');
+  assert.equal((await directory()).rows[0]?.thread?.title, 'External edit');
+  await atomicJson(file, { ...meta, workspace: join(workspace, 'other') });
+  assert.deepEqual(await runtime.browserLoginTasks(workspace), []);
+  assert.deepEqual((await directory()).rows, []);
+  await atomicJson(file, meta);
+  assert.equal((await runtime.metadata(id)).workspace, workspace);
 });

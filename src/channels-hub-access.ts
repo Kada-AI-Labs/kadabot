@@ -5,6 +5,7 @@ import { channelsHubPage } from './channels-hub-page.js';
 import { createLocalBrowserSessions } from './local-browser-sessions.js';
 import type { RemoteDevices } from './remote-devices.js';
 import type { LocalRuntime } from './runtime.js';
+import { VoiceSettingsError } from './voice-settings.js';
 import { Workspace } from './workspace.js';
 import { tryServeSpaShell } from './web-spa.js';
 
@@ -33,7 +34,9 @@ export function createChannelsHubAccess(
       res.end(JSON.stringify(body));
       return true;
     };
-    if (req.headers.host !== host || req.headers.origin && req.headers.origin !== origin) return send(403, { error: '请使用 Kada 的本地渠道管理地址。' });
+    if (req.headers.host !== host || (req.method === 'POST' || req.headers.origin !== undefined) && req.headers.origin !== origin) {
+      return send(403, { error: '请使用 Kada 的本地渠道管理地址。' });
+    }
     if (await tryServeSpaShell(req, res, url)) return true;
     if (path === prefix && req.method === 'GET') {
       const nonce = randomBytes(18).toString('base64url');
@@ -49,6 +52,14 @@ export function createChannelsHubAccess(
       }
       const project = sessions.scope(req.headers.authorization);
       if (!project) return send(401, { error: '请从 Kada 设置重新打开消息渠道与设备。' });
+      const voice = /^\/channels\/(voice-call|voice-notes)\/(connect|disconnect)$/.exec(path);
+      if (voice && req.method === 'POST') {
+        const input = await readBody(req).catch(() => undefined);
+        if (!input || voice[2] === 'disconnect' && Object.keys(input).length) return send(400, { error: '请检查语音连接信息。' });
+        const call = voice[1] === 'voice-call';
+        if (voice[2] === 'connect') return send(200, call ? await runtime.connectRealtimeVoice(input) : await runtime.connectVoiceNotes(input));
+        return send(200, call ? await runtime.disconnectRealtimeVoice() : await runtime.disconnectVoiceNotes());
+      }
       if (path === prefix + '/state' && req.method === 'GET') {
         const config = runtime.config;
         // Project only an explicit allowlist; credential values and device grants never leave the server.
@@ -66,13 +77,12 @@ export function createChannelsHubAccess(
           teams: { name: 'Microsoft Teams', configured: Boolean(config.teams), configKey: 'teams', envVars: envNames(config.teams?.clientSecretEnv ?? 'TEAMS_CLIENT_SECRET', config.teams?.pairingTokenEnv ?? 'TEAMS_PAIRING_TOKEN') },
           remoteWeb: { configured: Boolean(config.remoteOrigin), origin: config.remoteOrigin ?? null, pushEnabled: Boolean(config.remotePush) },
           nativeMobile: { configured: Boolean(config.nativeMobile), name: config.nativeMobile?.name ?? null },
-          realtimeVoice: { configured: Boolean(config.realtimeVoice), provider: config.realtimeVoice?.provider ?? null, model: config.realtimeVoice?.model ?? null, voice: config.realtimeVoice?.voice ?? null,
-            envVars: envNames(config.realtimeVoice?.tokenEnv ?? 'OPENAI_API_KEY') },
-          voiceNotes: { configured: Boolean(process.env.SILICONFLOW_API_KEY?.trim()) },
+          ...await runtime.voiceSettingsState(),
           devices: (await devices.list()).map(device => ({ accountId: device.accountId, deviceId: device.deviceId, hasAssistantChat: Boolean(device.assistantChatTaskId) })) });
       }
       return send(404, { error: '未找到渠道管理操作。' });
-    } catch {
+    } catch (error) {
+      if (error instanceof VoiceSettingsError) return send(error.status, { error: error.message });
       return send(500, { error: '渠道与设备状态暂时无法读取，请稍后重试。' });
     }
   }

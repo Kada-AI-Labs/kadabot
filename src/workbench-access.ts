@@ -24,7 +24,7 @@ import { workbenchOverview } from './workbench-overview.js';
 import { WorkbenchFeedError } from './workbench-feed-store.js';
 import { VoiceCallError } from './voice-calls.js';
 import { serveWorkbenchEvents } from './workbench-events.js';
-import { validateVoiceClip, siliconFlowVoiceTranscriber, voiceClipLimit, VoiceNoteError } from './voice-notes.js';
+import { voiceClipLimit, VoiceNoteError } from './voice-notes.js';
 
 const prefix = '/workbench';
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
@@ -164,9 +164,7 @@ export function createWorkbenchAccess(runtime: LocalRuntime, origin: string,
         chunks.push(Buffer.from(chunk));
       }
       try {
-        const buffer = Buffer.concat(chunks);
-        validateVoiceClip(buffer);
-        const text = await siliconFlowVoiceTranscriber()(buffer);
+        const text = await runtime.transcribeRecording(Buffer.concat(chunks));
         return send(200, { text });
       } catch (error) {
         if (error instanceof VoiceNoteError) return send(error.status, { error: error.message });
@@ -238,14 +236,20 @@ export function createWorkbenchAccess(runtime: LocalRuntime, origin: string,
       const task = await runtime.workItems.run(prepareItem, { ...input, confirmed: false });
       return send(201, { id: task.id });
     }
-    if (path === prefix + '/threads' && req.method === 'GET') {
-      const [{ rows, inbox }, projectRoot, preferences, feedUnread, model, assistants] = await Promise.all([
+    if ((path === prefix + '/threads' || path === prefix + '/state') && req.method === 'GET') {
+      const selected = runtime.providers.selected(runtime.config.model, project);
+      const [{ rows, inbox }, projectRoot, preferences, feedUnread, model, assistants, models,
+        brief, voiceCallAvailable, voiceNoteAvailable] = await Promise.all([
         runtime.workbenchDirectory(project),
         memoryProject(project),
         runtime.feed.getPreferences(project),
         runtime.feed.unreadCount(project),
-        runtime.providers.selected(runtime.config.model, project),
+        selected,
         runtime.assistants.list(project),
+        runtime.providers.pickerModels({ configuredOnly: true, include: selected.then(model => [model]) }),
+        runtime.dailyBrief.refresh(project),
+        options?.voiceCallLink ? runtime.hasRealtimeVoice() : false,
+        runtime.hasVoiceNotes(),
       ]);
       const threads = rows.map(row => ({ id: row.id, title: workbenchTitle(row), status: row.status, group: row.group, createdAt: row.createdAt,
         ...(row.workItem ? { workItem: row.workItem } : {}) }));
@@ -256,11 +260,11 @@ export function createWorkbenchAccess(runtime: LocalRuntime, origin: string,
         preferences,
         feedUnread,
         inbox,
-        brief: await runtime.dailyBrief.refresh(project),
+        brief,
         model: model ?? null,
-        models: runtime.workflowModels(),
-        voiceCallAvailable: Boolean(runtime.config.realtimeVoice && options?.voiceCallLink),
-        voiceNoteAvailable: Boolean(process.env.SILICONFLOW_API_KEY?.trim()),
+        models,
+        voiceCallAvailable,
+        voiceNoteAvailable,
         assistants: assistants.filter(item => !item.archived)
           .map(({ id, revision, name, description }) => ({ id, revision, name, description })),
       });
@@ -302,7 +306,7 @@ export function createWorkbenchAccess(runtime: LocalRuntime, origin: string,
       }
     }
 
-    const route = /^\/workbench\/threads\/([a-f0-9-]{36})(?:\/(events|messages|voice-call|confirm|read|pause|resume|cancel|queue\/(?:initial|work-\d+)\/(?:cancel|retry|edit|up|down|stop)|approvals\/(?:[a-f0-9-]{36}:)?\d+\/(?:allow|deny)|files\/(\d+)\/(preview|open)))?$/.exec(path);
+    const route = /^\/workbench\/threads\/([a-f0-9-]{36})(?:\/(events|messages|voice-call(?:-link)?|confirm|read|pause|resume|cancel|queue\/(?:initial|work-\d+)\/(?:cancel|retry|edit|up|down|stop)|approvals\/(?:[a-f0-9-]{36}:)?\d+\/(?:allow|deny)|files\/(\d+)\/(preview|open)))?$/.exec(path);
     if (!route || !uuid.test(route[1]!)) return send(404, { error: '当前工作台没有该入口。' });
     const [, id, action, index, fileAction] = route;
     const meta = await findTask(id!);
@@ -351,9 +355,9 @@ export function createWorkbenchAccess(runtime: LocalRuntime, origin: string,
         files, before: history.before, messages, archived: Boolean(meta.thread?.archivedAt), followUp: await workbenchFollowUp(runtime, meta) });
     }
     if (req.method !== 'POST' || !action) return send(405, { error: '当前请求不支持该操作。' });
-    if (action === 'voice-call') {
-      if (!runtime.config.realtimeVoice || !options?.voiceCallLink) {
-        return send(409, { error: '请先在 config.json 配置 realtimeVoice 后再发起实时通话。' });
+    if (action === 'voice-call' || action === 'voice-call-link') {
+      if (!options?.voiceCallLink || !await runtime.hasRealtimeVoice()) {
+        return send(409, { error: '请先在「设置 → 消息渠道与设备 → 手机与语音」中连接实时语音通话。' });
       }
       try { return send(200, await options.voiceCallLink(meta.id)); }
       catch (error) {

@@ -89,7 +89,7 @@ export function SettingsActionGrid({ children, columns = 3, title }: { children:
 }
 
 export function budgetPercent(used: number, limit: number | null) {
-  if (limit === null || limit <= 0) return null;
+  if (limit === null || !Number.isFinite(limit) || limit <= 0) return null;
   if (used >= limit) return 100;
   // Normalize decimal ratios such as $0.08 / $0.10 without rounding up to the cap.
   const percent = Math.max(0, used / limit * 100);
@@ -97,28 +97,14 @@ export function budgetPercent(used: number, limit: number | null) {
   return normalized === 100 ? percent : normalized;
 }
 
-export function PrecisionMeter({ used, limit, compact = false }: {
-  used: number; limit: number | null; compact?: boolean;
-}) {
-  const count = compact ? 20 : 28;
-  const percent = budgetPercent(used, limit);
-  const tone = percent === null ? 'idle' : percent >= 100 ? 'error' : percent >= 80 ? 'warning' : 'brand';
-  const label = percent === null ? '按用量估算'
-    : '已用 ' + (percent > 0 && percent < 1 ? '<1' : Math.floor(percent)) + '%';
-  return <div className="precision-meter" data-tone={tone} data-compact={compact}>
-    <div className="meter-ticks" {...(percent === null ? { 'aria-hidden': true } : {
-      role: 'progressbar', 'aria-label': '每日预算使用进度', 'aria-valuenow': percent,
-      'aria-valuetext': label,
-    })}>
-      {Array.from({ length: count }, (_, index) => {
-        const fill = Math.min(100, (percent ?? 0) * count - index * 100);
-        return <span key={index}>{fill > 0 && <i style={{ width: fill + '%' }} />}</span>;
-      })}
-    </div>
-    <div className="meter-scale">
-      <span>$0</span><span>{label}</span>
-      <span>{percent === null ? '不限' : '$' + limit?.toLocaleString('en-US', { maximumFractionDigits: 6 })}</span>
-    </div>
+// Adapted from Codync UsageBar.tsx and usage.css (9dae3e2bec9b91a4a42f85a943eb3983f95d0503).
+// Copyright 2026 Po Kai Lee and contributors, Apache-2.0 (third_party/Codync/{LICENSE,NOTICE}).
+// Kada shows the exact fraction, including zero, and supplies a localized accessible label.
+export function BudgetProgress({ percent, label }: { percent: number; label: string }) {
+  const tone = percent >= 90 ? 'error' : percent >= 70 ? 'warning' : 'brand';
+  return <div className="budget-progress" role="progressbar" aria-label="每日预算使用进度"
+    aria-valuenow={percent} aria-valuetext={label} data-tone={tone}>
+    <span style={{ width: percent + '%' }} />
   </div>;
 }
 
@@ -190,10 +176,12 @@ export function GuidedEmptyCanvas({ icon, title, description, action, badge, chi
   </section>;
   return children ? <SettingsBentoRow label={title}>{hero}{children}</SettingsBentoRow> : hero;
 }
-export function SettingsSection({ title, children, description, className, id }: { title: string; children: ReactNode; description?: string; className?: string; id?: string }) {
+export function SettingsSection({ title, children, description, className, id, action }: {
+  title: string; children: ReactNode; description?: string; className?: string; id?: string; action?: ReactNode;
+}) {
   return (
     <section id={id} className={cn('settings-section reveal', className)}>
-      <h2>{title}</h2>
+      <h2>{title}{action}</h2>
       <div className="settings-section-card">{children}</div>
       {description && <p className="caption section-note">{description}</p>}
     </section>

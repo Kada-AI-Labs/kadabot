@@ -46,7 +46,7 @@ export function parseActivitySeq(id: string) {
 }
 export type ChatTimelineEntry =
   | { kind: 'date'; key: string; day: string; timestamp: number }
-  | { kind: 'question'; key: string; question: QuestionHistoryItem }
+  | { kind: 'question'; key: string; question: QuestionHistoryItem; activities: ActivityItem[] }
   | { kind: 'user'; key: string; message: ThreadMessage; parsed: ParsedUserMessage }
   | { kind: 'assistant'; key: string; message: ThreadMessage; activities: ActivityItem[] }
   | { kind: 'activity'; key: string; activities: ActivityItem[]; live: boolean };
@@ -67,10 +67,11 @@ export function buildChatTimeline(
       .filter((q) => q.status === 'answered' && q.answerSequence !== undefined)
       .map((q) => [q.answerSequence, q]),
   );
-  const receipt = (q: QuestionHistoryItem): ChatTimelineEntry => ({
+  const receipt = (q: QuestionHistoryItem): Extract<ChatTimelineEntry, { kind: 'question' }> => ({
     kind: 'question',
     key: 'question-' + q.id,
     question: q,
+    activities: [],
   });
   let previousDay = '',
     prevSeq = 0;
@@ -86,7 +87,11 @@ export function buildChatTimeline(
     if (message.sequence < prevSeq) ordered = false;
     const question = message.role === 'user' ? answered.get(message.sequence) : undefined;
     if (question) {
-      rows.push(receipt(question));
+      // The question can be a tool-only turn without an assistant text entry.
+      // Its steps precede the saved answer and belong with that exchange.
+      const entry = receipt(question);
+      replies.push({ after: prevSeq, through: message.sequence, items: entry.activities });
+      rows.push(entry);
       answered.delete(message.sequence);
     } else if (message.role === 'user')
       rows.push({
@@ -150,6 +155,7 @@ export function buildChatTimeline(
 }
 const compact = (text: string, max: number) => text.replace(/\s+/g, ' ').trim().slice(0, max);
 export const toolLabels: Record<string, string> = {
+  ask_user: '询问你',
   read: '读取文件',
   read_file: '读取文件',
   create_event: '创建日程',
@@ -174,6 +180,7 @@ export function summarizeToolArgs(name: string, rawText: string): string {
   }
   if (value && typeof value === 'object' && !Array.isArray(value)) {
     const args = value as Record<string, unknown>;
+    if (name === 'ask_user' && typeof args.question === 'string') return compact(hideUploadPaths(args.question), 72);
     if (['read', 'read_file', 'read_document', 'write', 'edit', 'task_verify'].includes(name)) {
       const path = args.path ?? args.file_path;
       if (typeof path === 'string') return compact(hideUploadPaths(path), 72);

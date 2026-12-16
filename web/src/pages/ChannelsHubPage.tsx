@@ -3,18 +3,19 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ChevronRight, Globe, MessagesSquare, Mic, ShieldCheck, Smartphone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { brandIcon, brandIcons, brandIconStyle } from '../../../src/brand-icons';
+import { brandIcon } from '../../../src/brand-icons';
+import { BrandDefinitions } from '@/components/settings/ProviderMark';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { GuidedEmptyCanvas, PageLoad, SettingsActionGrid, SettingsBentoRow, SettingsGuideCard, SettingsGuideGrid, SettingsEmptyState, SettingsPageHeader, SettingsSection } from '@/components/settings/SettingsPrimitives';
 import { SetupDrawer } from '@/components/settings/SetupInstructions';
 import { SettingsFilterSelect } from '@/components/settings/SettingsFilterSelect';
 import { useProject } from '@/components/settings/SettingsShell';
 import { useRouteState } from '@/lib/api';
+import { VoiceConnectionDrawer, voiceServices, type VoiceConnections, type VoiceKind } from './VoiceConnectionDrawer';
 
 type Channel = { name: string; configured: boolean; configKey: string; envVars: string[]; groupCount?: number; privateChatCount?: number };
-type State = { workspace: string; workspaceName: string; feishu: Channel; dingtalk: Channel; wecom: Channel; telegram: Channel; discord: Channel; slack: Channel; teams: Channel;
+type State = VoiceConnections & { workspace: string; workspaceName: string; feishu: Channel; dingtalk: Channel; wecom: Channel; telegram: Channel; discord: Channel; slack: Channel; teams: Channel;
   remoteWeb: { configured: boolean; origin: string | null; pushEnabled: boolean }; nativeMobile: { configured: boolean; name: string | null };
-  realtimeVoice: { configured: boolean; provider: string | null; model: string | null; voice: string | null; envVars: string[] }; voiceNotes: { configured: boolean };
   devices: { accountId: string; deviceId: string; hasAssistantChat: boolean }[] };
 const domestic = ['feishu', 'dingtalk', 'wecom'] as const;
 const international = ['telegram', 'discord', 'slack', 'teams'] as const;
@@ -39,7 +40,7 @@ function ChannelMark({ mark }: { mark: string }) {
   return <span className="settings-icon-well channel-mark" aria-hidden="true" dangerouslySetInnerHTML={{ __html: brandIcon(mark) }} />;
 }
 
-const mobileKeys = ['remoteWeb', 'nativeMobile', 'realtimeVoice', 'voiceNotes'] as const;
+const mobileKeys = ['remoteWeb', 'nativeMobile'] as const;
 type EntryKey = ChannelKey | typeof mobileKeys[number];
 type Entry = {
   name: string; mark: string; caption: string; description: string; configured: boolean;
@@ -71,28 +72,6 @@ function channelEntry(key: EntryKey, data: State): Entry {
       configKey: 'nativeMobile.name', fields: '可选 discovery、relayOrigin、relayTokenEnv、pushRelayOrigin。中继密钥存入 relayTokenEnv 指向的本机环境变量。',
       details: data.nativeMobile.name ?? undefined,
     };
-    case 'realtimeVoice': return {
-      name: '实时语音通话', mark: 'voice', caption: '直接与助手交谈', configured: data.realtimeVoice.configured,
-      description: '通过实时语音与助手讨论任务，边说边听回复。',
-      steps: [
-        ['准备语音服务', '选择 OpenAI 或 Gemini，准备可用的访问密钥。'],
-        ['选择声音和转写方式', '按下方参考填写模型和声音，将密钥单独保存在本机。'],
-        ['重启 Kada 并试拨', '发起一次语音通话，按提示允许使用麦克风。'],
-      ],
-      configKey: 'realtimeVoice', fields: 'provider、tokenEnv、model、voice、transcribeModel，可选 maxDurationMinutes。',
-      envVars: data.realtimeVoice.envVars,
-      details: data.realtimeVoice.configured ? [data.realtimeVoice.provider === 'gemini' ? 'Gemini' : 'OpenAI', data.realtimeVoice.model, data.realtimeVoice.voice].filter(Boolean).join(' · ') : undefined,
-    };
-    case 'voiceNotes': return {
-      name: '语音转写', mark: 'transcript', caption: '将语音消息转为文字', configured: data.voiceNotes.configured,
-      description: '在已配对的聊天渠道中发送语音，助手会将内容转成文字。',
-      steps: [
-        ['准备转写服务', '从硅基流动获取语音转写所需的访问密钥。'],
-        ['在本机保存密钥', '按下方参考保存密钥并重启 Kada。'],
-        ['发送一条语音', '在支持语音消息的已配对渠道中查看转写结果。'],
-      ],
-      fields: '只需设置本机环境变量，无需更改配置文件。', envVars: ['SILICONFLOW_API_KEY'],
-    };
     default: {
       const channel = data[key];
       const [first, detail, fields] = guidance[key];
@@ -117,13 +96,14 @@ function ChannelStatus({ configured }: { configured: boolean }) {
   </span>;
 }
 export default function ChannelsHubPage() {
-  const { data, error } = useRouteState<State>('channels');
+  const { data, error, reload } = useRouteState<State>('channels');
   const [query, setQuery] = useSearchParams();
   const requestedTab = query.get('tab');
   const tab = requestedTab === 'mobile' || requestedTab === 'devices' ? requestedTab : 'im';
   const setTab = (value: string) => { const next = new URLSearchParams(query); next.set('tab', value); setQuery(next, { replace: true }); };
   const [filter, setFilter] = useState('all');
   const [selected, setSelected] = useState<EntryKey>();
+  const [voice, setVoice] = useState<VoiceKind>();
   const channel = selected && data && channelEntry(selected, data);
   function card(key: EntryKey, state: State) {
     const entry = channelEntry(key, state);
@@ -135,10 +115,30 @@ export default function ChannelsHubPage() {
       <ChevronRight className="card-arrow" aria-hidden="true" />
     </button>;
   }
+  function voiceCard(key: VoiceKind, state: State) {
+    const item = state[key], service = voiceServices[key];
+    const pending = !item.configured && item.source === 'config';
+    const status = item.configured ? (item.credentialSource === 'env' ? '已连接 · 环境变量' : '已连接')
+      : pending ? '待补充密钥' : '未连接';
+    const caption = key === 'voiceNotes'
+      ? (state.voiceNotes.provider === 'qwen' ? '通义千问' : state.voiceNotes.provider === 'siliconflow' ? 'SiliconFlow' : '通义千问 / SiliconFlow')
+      : !state.realtimeVoice.provider ? '与助手交谈'
+        : state.realtimeVoice.provider === 'gemini' ? 'Gemini Live' : 'OpenAI Realtime';
+    const mark = key === 'voiceNotes' ? (state.voiceNotes.provider ?? service.mark) : (state.realtimeVoice.provider ?? service.mark);
+    return <button key={key} type="button" className="settings-action-card horizontal channel-card voice-card"
+      aria-haspopup="dialog" aria-expanded={voice === key} data-channel={service.path} onClick={() => setVoice(key)}>
+      <ChannelMark mark={mark} />
+      <span className="row-copy"><strong>{service.title}</strong><small>
+        <span className="voice-caption">{caption} · </span>{item.configured ? '点击管理' : '点击连接'}
+      </small></span>
+      <span className="binding-state" data-state={item.configured ? 'ready' : pending ? 'warn' : 'idle'}>{status}</span>
+      <ChevronRight className="card-arrow" aria-hidden="true" />
+    </button>;
+  }
   useProject(data?.workspace);
   const matches = (channel: Channel) => filter === 'all' || String(channel.configured) === filter;
   return <div className="settings-page reading-page channels-page">
-    <div hidden dangerouslySetInnerHTML={{ __html: brandIcons }} /><style>{brandIconStyle}</style>
+    <BrandDefinitions />
     <SettingsPageHeader title="消息渠道与设备" />
     {!data ? <PageLoad error={error} /> : <Tabs className="bento-tabs" value={tab} onValueChange={value => setTab(String(value))}>
     <div className="channel-toolbar">
@@ -162,7 +162,11 @@ export default function ChannelsHubPage() {
     </TabsContent>
     <TabsContent value="mobile">
       <SettingsBentoRow label="手机远程与实时语音">
-        <div className="bento-card mobile-channels">{mobileKeys.map(key => card(key, data))}</div>
+        <div className="bento-card mobile-channels">
+          {mobileKeys.map(key => card(key, data))}
+          {voiceCard('realtimeVoice', data)}
+          {voiceCard('voiceNotes', data)}
+        </div>
         <SettingsGuideGrid title="设置手机与语音">
       <SettingsGuideCard icon={<Globe />} title="手机网页版" description="用手机浏览器配对" />
       <SettingsGuideCard icon={<Smartphone />} title="手机 App" description="在附近或远程连接"
@@ -182,11 +186,12 @@ export default function ChannelsHubPage() {
       </GuidedEmptyCanvas>}
     </TabsContent>
   </Tabs>}
+    {voice && data && <VoiceConnectionDrawer kind={voice} connections={data} close={() => setVoice(undefined)} reload={reload} />}
     {channel && <SetupDrawer open onOpenChange={open => { if (!open) setSelected(undefined); }}
       title={<><ChannelMark mark={channel.mark} />{channel.name}</>}
       status={<ChannelStatus configured={channel.configured} />}
       description={channel.description} steps={channel.steps} referenceLabel="配置文件字段（高级）">
-      {channel.configKey && <p>在 <code>harness.config.json</code> 中设置 <code>{channel.configKey}</code>。</p>}
+      {channel.configKey && <p>在{tab === 'mobile' ? '本机配置文件' : <code>harness.config.json</code>}中设置 <code>{channel.configKey}</code>。</p>}
       <p>{channel.fields}</p>
       {channel.envVars && channel.envVars.length > 0 && <div>本机环境变量
         <ul>{channel.envVars.map(name => <li key={name}><code>{name}</code></li>)}</ul>

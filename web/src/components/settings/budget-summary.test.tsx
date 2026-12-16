@@ -4,8 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, expect, it, vi } from 'vitest';
 import { DailyBudgetPage } from '@/pages/DailyBudgetPage';
-import { budgetCycle, CurrencyFigure, type Budget } from './BudgetSummary';
-import { PrecisionMeter } from './SettingsPrimitives';
+import { BudgetSummary, resetCountdown, CurrencyFigure, type Budget } from './BudgetSummary';
 
 vi.mock('./SettingsShell', () => ({ useUnsavedChanges: vi.fn() }));
 
@@ -24,40 +23,46 @@ it('distinguishes zero, sub-cent spend and ordinary dollar amounts', () => {
   expect(render(<CurrencyFigure value={1234.567} />).textContent).toBe('$1,234.57');
 });
 
-it('shows unrestricted spend without announcing a false zero percent', () => {
-  const meter = render(<PrecisionMeter used={1} limit={null} />);
-  expect(meter.textContent).toContain('不限');
-  expect(meter.textContent).not.toContain('%');
-  expect(meter.querySelector('[role=progressbar]')).toBeNull();
+const example: Budget = {
+  day: '2026-12-14', timeZone: 'Asia/Shanghai', resetsAt: '2026-12-14T16:00:00Z',
+  limitUsd: null, usedUsd: 0, remainingUsd: null, tokens: 556141, blocked: false, priceKnown: true,
+};
+
+it.each([null, 0, -1])('omits the entire scale without a positive limit (%s)', limitUsd => {
+  const summary = render(<BudgetSummary budget={{ ...example, limitUsd }} />);
+  expect(summary.textContent).toContain('未设上限');
+  expect(summary.textContent).toContain('556,141');
+  expect(summary.textContent).not.toMatch(/%|实时统计|按用量估算/);
+  expect(summary.querySelector('[role=progressbar], .budget-scale, .meter-ticks')).toBeNull();
 });
 
 it.each([
-  [0, 0, 'brand', 0], [0.005, 0.5, 'brand', 1], [0.25, 25, 'brand', 7],
-  [0.8, 80, 'warning', 23], [1, 100, 'error', 28], [2, 100, 'error', 28],
-] as const)('calibrates the bounded meter at $%s of $1', (used, percent, tone, lit) => {
-  const meter = render(<PrecisionMeter used={used} limit={1} />);
-  const bar = meter.querySelector('[role=progressbar]')!;
+  [0, 0, 'brand'], [0.005, 0.5, 'brand'], [0.69, 69, 'brand'],
+  [0.70, 70, 'warning'], [0.89, 89, 'warning'], [0.90, 90, 'error'], [1, 100, 'error'], [2, 100, 'error'],
+] as const)('shows one continuous fill at $%s of $1', (usedUsd, percent, tone) => {
+  const summary = render(<BudgetSummary budget={{ ...example, usedUsd, limitUsd: 1 }} />);
+  const bar = summary.querySelector('[role=progressbar]')!;
   expect(bar.getAttribute('aria-valuenow')).toBe(String(percent));
-  expect(bar.getAttribute('aria-valuetext')).toBe('已用 ' + (percent === 0.5 ? '<1' : percent) + '%');
-  expect(meter.firstElementChild?.getAttribute('data-tone')).toBe(tone);
-  expect(bar.children).toHaveLength(28);
-  expect(bar.querySelectorAll('i')).toHaveLength(lit);
+  expect(bar.getAttribute('aria-valuetext')).toContain('上限 $1.00（' + (percent === 0.5 ? '<1' : percent) + '%）');
+  expect(bar.getAttribute('data-tone')).toBe(tone);
+  expect(bar.children).toHaveLength(1);
+  expect(bar.querySelector('span')?.style.width).toBe(percent + '%');
 });
 
-it('warns at 80% even for a decimal cap', () => {
-  const meter = render(<PrecisionMeter used={0.08} limit={0.10} />);
-  expect(meter.textContent).toContain('已用 80%');
-  expect(meter.firstElementChild?.getAttribute('data-tone')).toBe('warning');
-});
-
-it('clamps the 24-hour cycle while counting down to the actual reset', () => {
-  const reset = '2026-12-15T00:00:00Z';
-  const before = (minutes: number) => budgetCycle(reset, Date.parse(reset) - minutes * 60_000);
-  expect(before(1500).elapsed).toBe(0);
-  expect(before(720)).toEqual({ elapsed: 0.5, countdown: '还有 12 小时 0 分钟' });
-  expect(before(67).countdown).toBe('还有 1 小时 7 分钟');
-  expect(before(0.5).countdown).toBe('即将重置');
-  expect(before(-1)).toEqual({ elapsed: 1, countdown: '即将重置' });
+it('labels the actual reset in the saved time zone and shows the spending scale in words', () => {
+  const reset = Date.parse(example.resetsAt);
+  const before = (minutes: number) => resetCountdown(example.resetsAt, reset - minutes * 60_000);
+  expect(before(720)).toBe('12 小时后');
+  expect(before(67)).toBe('1 小时 7 分钟后');
+  expect(before(15)).toBe('15 分钟后');
+  expect(before(0.5)).toBe('即将重置');
+  expect(before(-1)).toBe('即将重置');
+  const now = vi.spyOn(Date, 'now').mockReturnValue(reset - 72 * 60_000);
+  try {
+    const summary = render(<BudgetSummary budget={{ ...example, limitUsd: 10, usedUsd: 1.2 }} />);
+    expect(summary.textContent).toContain('下次重置1 小时 12 分钟后00:00 · Asia/Shanghai');
+    expect(summary.textContent).toContain('已用 $1.20 / 上限 $10.00（12%）');
+  } finally { now.mockRestore(); }
 });
 
 afterEach(() => {

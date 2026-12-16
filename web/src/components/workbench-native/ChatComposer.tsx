@@ -4,6 +4,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import {
   ArrowUp,
+  CalendarClock,
   FileText,
   FolderOpen,
   Loader2,
@@ -18,6 +19,7 @@ import { Popover } from '@base-ui/react/popover';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { message } from '@/lib/api';
+import { isSelectableModel, modelLabel } from '@/lib/model-picker';
 import { hideUploadPaths } from '@/lib/chat-transcript';
 import { uploadFile, transcribeWav } from './api';
 import { recordWav, type DictationRecognition } from './voice';
@@ -26,10 +28,11 @@ import type {
   DirectoryPayload,
   DraftUpdate,
   ExecutionMode,
+  FollowUpRule,
   ModelRef,
   ThreadDetail,
 } from './types';
-import { NativeDialog } from './shared';
+import { NativeDialog, when } from './shared';
 
 const GlassComposerAction = lazy(() =>
   import('./GlassComposerPilot').then((module) => ({ default: module.GlassComposerAction })),
@@ -59,6 +62,7 @@ export function ChatComposer({
   sending,
   onSend,
   onPause,
+  onSchedule,
   onBusyChange,
   focusToken,
   optionsOpen,
@@ -74,6 +78,7 @@ export function ChatComposer({
   sending: boolean;
   onSend: (input: SendDraft) => Promise<void>;
   onPause: () => Promise<void>;
+  onSchedule: (rule?: FollowUpRule) => void;
   onBusyChange: (busy: boolean) => void;
   focusToken: number;
   optionsOpen: boolean;
@@ -121,7 +126,7 @@ export function ChatComposer({
       text.current.style.height = 'auto';
       text.current.style.height = Math.min(text.current.scrollHeight, 180) + 'px';
     }
-  }, [draft.text, welcome]);
+  }, [draft.text, welcome, draft.reference]);
   useEffect(() => {
     if (focusToken) text.current?.focus();
   }, [focusToken]);
@@ -162,12 +167,13 @@ export function ChatComposer({
       return;
     }
     const Speech = window.SpeechRecognition ?? window.webkitSpeechRecognition;
-    if (!Speech && !directory.voiceNoteAvailable) {
+    const useRecording = directory.voiceNoteAvailable && !!navigator.mediaDevices?.getUserMedia && typeof AudioContext !== 'undefined';
+    if (!Speech && !useRecording) {
       toast.error('此浏览器不支持语音输入，请配置语音转写或使用 Chrome / Edge。');
       return;
     }
     setVoice('recording');
-    if (Speech) {
+    if (Speech && !useRecording) {
       const capture = new Speech();
       recognition.current = capture;
       capture.lang = 'zh-CN';
@@ -215,11 +221,10 @@ export function ChatComposer({
       stopRecording.current = undefined;
     }
   }
-  const selectedModel =
-    directory.models.find(
-      (model) =>
-        JSON.stringify({ provider: model.provider, modelId: model.modelId }) === selection.model,
-    ) ??
+  const explicitModel = selection.model && directory.models.find(
+    (model) => JSON.stringify({ provider: model.provider, modelId: model.modelId }) === selection.model,
+  );
+  const selectedModel = explicitModel ||
     directory.models.find(
       (model) =>
         model.provider === directory.model?.provider && model.modelId === directory.model?.modelId,
@@ -229,6 +234,12 @@ export function ChatComposer({
     (assistant) => assistant.id + '@' + assistant.revision === selection.assistant,
   )?.name ?? 'Kada';
   const executionMode = task?.executionMode ?? selection.executionMode;
+  const followUp = task && !task.archived && ['answered', 'completed'].includes(task.status) ? task.followUp : null;
+  const showSend = Boolean(stopping || sending || draft.text.trim() || draft.reference);
+  function schedule(rule?: FollowUpRule) {
+    setMenu(false);
+    onSchedule(rule);
+  }
   const executionControl = (
     <label className="native-field">
       执行模式
@@ -344,14 +355,14 @@ export function ChatComposer({
           <Popover.Root open={menu} onOpenChange={setMenu}>
             <Popover.Trigger
               render={<Button variant="ghost" size="icon" className="native-composer-icon" />}
-              aria-label="添加附件"
+              aria-label={followUp ? '添加附件或定时跟进' : '添加附件'}
               disabled={disabled}
             >
               <Plus />
             </Popover.Trigger>
             <Popover.Portal>
               <Popover.Positioner side="top" align="start" sideOffset={8} className="native-popover-positioner">
-                <Popover.Popup className="native-popover native-attachment-menu" aria-label="添加附件">
+                <Popover.Popup className="native-popover native-attachment-menu" aria-label="添加到会话">
                   <Button
                     variant="ghost"
                     className="native-menu-action"
@@ -361,7 +372,8 @@ export function ChatComposer({
                     }}
                   >
                     <Upload className="size-4" />
-                    上传本地文件（≤ 5 MiB）
+                    上传文件
+                    <span className="ml-auto text-xs text-muted-foreground">≤ 5 MiB</span>
                   </Button>
                   <Button
                     variant="ghost"
@@ -373,8 +385,23 @@ export function ChatComposer({
                     }}
                   >
                     <FolderOpen className="size-4" />
-                    引用工作区路径
+                    引用工作区文件
                   </Button>
+                  {followUp && <>
+                    <Button variant="ghost" className="native-menu-action" onClick={() => schedule()}>
+                      <CalendarClock />定时跟进
+                    </Button>
+                    {followUp.routines.map(rule => (
+                      <Button key={rule.id} variant="ghost" className="native-menu-action"
+                        onClick={() => schedule(rule)}>
+                        <span className="min-w-0 truncate">{rule.objective}</span>
+                        <span className="ml-auto shrink-0 text-xs text-muted-foreground">
+                          {rule.status === 'scheduled' ? when(rule.nextRunAt) :
+                            rule.status === 'paused' ? '已暂停' : rule.status === 'cancelled' ? '已取消' : '已结束'}
+                        </span>
+                      </Button>
+                    ))}
+                  </>}
                 </Popover.Popup>
               </Popover.Positioner>
             </Popover.Portal>
@@ -395,7 +422,7 @@ export function ChatComposer({
             data-testid="composer-input"
             ref={text}
             aria-label={`发送给 ${assistantName}`}
-            rows={welcome ? 2 : 1}
+            rows={1}
             maxLength={32000}
             value={draft.text}
             readOnly={disabled}
@@ -411,7 +438,7 @@ export function ChatComposer({
                 send();
               }
             }}
-            placeholder={task ? '继续聊聊，或交代下一步…' : `发消息给 ${assistantName}…`}
+            placeholder={task?.archived ? '会话已归档' : task?.userQuestion ? '输入答复' : '消息'}
           />
           <Button
             variant="ghost"
@@ -436,7 +463,7 @@ export function ChatComposer({
               <Mic className="size-4" />
             )}
           </Button>
-          {glassPilot ? (
+          {showSend && (glassPilot ? (
             <Suspense fallback={actionButton}>
               <GlassComposerAction
                 stopping={Boolean(stopping)}
@@ -447,19 +474,21 @@ export function ChatComposer({
             </Suspense>
           ) : (
             actionButton
-          )}
+          ))}
         </div>
       </div>
       <NativeDialog open={optionsOpen} onOpenChange={setOptionsOpen}
         title={task ? '会话信息' : '会话选项'}
-        description={task ? '沿用创建时的设置，当前为只读信息。' : '助手、模型与思考强度用于本次新会话。'}>
+        description={task ? '本次会话的设置和用量' : '选择新会话使用的助手和模型'}>
         <div className="native-session-options">
                 {task ? (
                   <dl className="native-session-details">
                     <div><dt>助手</dt><dd>{assistantName}</dd></div>
                     <div><dt>执行模式</dt><dd>{executionMode === 'direct' ? '直接执行' : '先确认方案'}</dd></div>
-                    <div><dt>模型</dt><dd>{task.model?.modelId ?? '默认模型'}</dd></div>
+                    <div><dt>模型</dt><dd>{task.model ? modelLabel(task.model) : '默认模型'}</dd></div>
                     <div><dt>思考强度</dt><dd>{task.thinkingLevel ?? '默认思考'}</dd></div>
+                    <div><dt>用量</dt><dd>{task.budget.totalTokens.toLocaleString()} tokens</dd></div>
+                    {task.budget.priceKnown && <div><dt>预估费用</dt><dd>${task.budget.estimatedCostUsd.toFixed(3)}</dd></div>}
                   </dl>
                 ) : (
                   <div className="native-session-fields">
@@ -492,8 +521,8 @@ export function ChatComposer({
                     ) : executionControl}
                     <p className="native-mode-description">
                       {selection.executionMode === 'direct'
-                        ? '收到消息后直接执行；需要权限的动作仍会单独请求批准。'
-                        : '先准备方案，由你确认后再执行。'}
+                        ? '日常任务直接处理，需要授权时再询问。'
+                        : '你确认方案后再开始。'}
                     </p>
                     <label className="native-field">
                       模型
@@ -504,12 +533,13 @@ export function ChatComposer({
                         onChange={(event) => setSelection({ ...selection, model: event.target.value, thinking: '' })}
                       >
                         <option value="">默认模型</option>
-                        {directory.models.map((model) => (
+                        {selection.model && !explicitModel && <option value={selection.model}>当前目录不可用</option>}
+                        {directory.models.filter(model => model === explicitModel || isSelectableModel(model)).map((model) => (
                           <option
                             key={model.provider + ':' + model.modelId}
                             value={JSON.stringify({ provider: model.provider, modelId: model.modelId } satisfies ModelRef)}
                           >
-                            {model.name || model.modelId}
+                            {modelLabel(model)}
                           </option>
                         ))}
                       </select>
@@ -538,7 +568,7 @@ export function ChatComposer({
                     />
                   </Suspense>
                 )}
-          {(!glassPilot || showHelp) && <p className="native-composer-help">Enter 发送 · Shift Enter 换行</p>}
+          {!task && (!glassPilot || showHelp) && <p className="native-composer-help">Enter 发送 · Shift + Enter 换行</p>}
         </div>
       </NativeDialog>
       {voice === 'recording' && <p className="native-composer-recording" role="status">正在录音 · 点击麦克风结束</p>}

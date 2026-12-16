@@ -14,6 +14,54 @@ async function writeSkill(root: string, source: string, name: string, content: s
   return path;
 }
 
+test('warm catalogues reuse unchanged trees and immediately reflect edits, limits and settings', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'kada-skill-cache-'));
+  try {
+    const workspace = await Workspace.open(join(root, 'project'));
+    const store = await SkillStore.open(join(root, 'data'));
+    const path = await writeSkill(root, '.agents', 'warm-recipe', 'First recipe');
+    const nested = join(dirname(path), 'references');
+    await mkdir(nested);
+    const discovered = [{ path, name: 'warm-recipe', description: 'Stale discovery', owner: 'shared', disabled: false }];
+    const catalog = () => store.catalog(workspace, discovered);
+    const recipe = async () => (await catalog()).find(skill => skill.name === 'warm-recipe')!;
+    const inspect = t.mock.method(Workspace.prototype, 'inspectTree');
+    const first = await catalog();
+    const coldCalls = inspect.mock.callCount();
+    assert.ok(coldCalls > 0);
+    assert.deepEqual(await catalog(), first);
+    assert.equal(inspect.mock.callCount(), coldCalls);
+    const original = await recipe();
+    assert.ok(original.currentVersion);
+    original.versions.length = 0;
+    const candidate = (await store.candidates(workspace, discovered)).find(item => item.entry.name === 'warm-recipe')!;
+    candidate.versions.get(original.currentVersion)!.description = 'caller mutation';
+    assert.deepEqual(await catalog(), first);
+
+    await writeFile(path, '---\nname: warm-recipe\ndescription: A revised skill\n---\n\nFirst recipe\n');
+    const edited = await recipe();
+    assert.equal(edited.description, 'A revised skill');
+    assert.notEqual(edited.currentVersion, original.currentVersion);
+    const file = join(nested, 'notes.txt');
+    await writeFile(file, 'additional reference');
+    const added = await recipe();
+    assert.ok(added.currentVersion);
+    assert.notEqual(added.currentVersion, edited.currentVersion);
+    await writeFile(file, 'x'.repeat(32769));
+    assert.match((await recipe()).issue ?? '', /size limits/);
+    await rm(file);
+    assert.deepEqual(await recipe(), edited);
+    await store.setEnabled('warm-recipe', false, workspace, discovered);
+    assert.equal((await recipe()).enabled, false);
+    await store.setEnabled('warm-recipe', true, workspace, discovered);
+    assert.equal((await recipe()).enabled, true);
+    discovered[0]!.disabled = true;
+    assert.match((await recipe()).issue ?? '', /originating Agent/);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test('F09 discovered home Skills share catalogue settings and immutable full-version pins', async () => {
   const root = await mkdtemp(join(tmpdir(), 'kada-home-skills-'));
   try {

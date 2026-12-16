@@ -201,7 +201,7 @@ export function SettingsShell() {
                 if (reason) { event.preventDefault(); return; }
                 listTop.current = directory.current?.scrollTop ?? 0;
               }}>
-              <KadaIcon name={key} size={compact ? 18 : 15} monochrome />
+              <KadaIcon name={key} size={compact ? 18 : 16} monochrome />
               <span>{label}{hubLabel && <small>{hubLabel}</small>}</span>
               {compact && <ChevronRight aria-hidden="true" />}
             </Link>)}

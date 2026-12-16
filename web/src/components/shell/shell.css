@@ -22,6 +22,15 @@
   background: var(--canvas);
 }
 .product-outlet { min-width: 0; min-height: 0; height: 100%; }
+@container not style(--desktop-controls-inset: 0px) {
+  :is(.product-rail, .native-thread-heading, .native-companion-header, .native-browse-header,
+      .native-profile-header, .board-heading, .workspace-inspector-bar, .directory-heading, .settings-app .topbar) {
+    -webkit-app-region: drag;
+  }
+  :is(button, a, input, select, textarea, summary, label, [role="button"], [role="tab"], [tabindex], [contenteditable]) {
+    -webkit-app-region: no-drag;
+  }
+}
 .product-rail {
   --rail-gap: clamp(4px, 1.5vh, 13px);
   display: flex;

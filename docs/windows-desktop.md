@@ -1,6 +1,6 @@
 # Windows 桌面打包
 
-状态：本批仅写入打包代码与说明，尚未执行测试、构建、安装、检查或真实 Windows 验收。下文是打包入口及目标布局，不代表已经产出或验收 `.exe`。
+本文说明 Windows 打包流程和产物布局。生成安装包后仍需单独验收安装、升级和卸载。
 
 Electron 只负责窗口、托盘、单实例和本机页面边界。Kada 后端由随包携带的官方 Windows x64 Node.js 24 运行，继续使用原 Pi、模型、工具、会话和任务数据。后端不放进 ASAR，也不把 Node 原生依赖重建为 Electron ABI；builder 固定 `npmRebuild: false`。
 
@@ -10,15 +10,15 @@ builder 的资源与 ASAR 模式取自 OpenMausBot `3aec210054cdbafec07011007963
 
 在 Windows 10/11 x64 上准备 Node.js **24.x >=24.7.0** 与 npm。根项目依赖使用现有 `package-lock.json`；Electron / electron-builder 使用 `desktop/windows/package.json` 中的开发依赖。首次准备需要网络访问 npm、Electron 和 electron-builder 的发布资源；选择下载 Node 时还需要系统自带的 `tar.exe`。
 
-以下命令留待明确开始安装、构建时执行，本批没有运行：
+首次打包前安装根项目、React 前端和桌面壳的依赖。
 
 ```powershell
 npm ci
+npm --prefix web ci
 npm --prefix desktop/windows install
-npm run desktop:win
 ```
 
-`desktop:win` 是源码开发入口，具体启动前置条件沿桌面壳入口执行；打包脚本默认先执行根项目 `npm run build`。项目并不新增 Agent 运行时或驱动安装器。
+`npm run desktop:win` 用于源码开发。打包脚本默认先执行根项目 `npm run build`，再运行 `npm --prefix web run build` 生成 React 工作台。脚本会在构建目录、暂存目录和解包目录检查 `dist/web/index.html` 及其中引用的脚本和样式。缺少这些文件或文件为空时，打包失败。
 
 ## 生成安装包与便携包
 
@@ -48,7 +48,7 @@ node scripts/package-windows.mjs --stage-only
 node scripts/package-windows.mjs --stage-only --skip-build --node-dir="C:\Tools\node-v24.20.0-win-x64"
 ```
 
-`--skip-build` 只跳过根项目编译，必须已有 `dist/desktop-host.js`。`--stage-only` 跳过 electron-builder，仍会按需编译、安装锁定的生产依赖并生成缺失图标；它不是只读检查。每次暂存仅重建 `desktop/windows/stage/`，不复用工作区 `node_modules`，不删除用户数据。
+`--skip-build` 只跳过根项目编译，必须已有 `dist/desktop-host.js`，前端仍会重新构建。`--stage-only` 跳过 electron-builder，仍会编译前端、安装锁定的生产依赖并生成缺失图标。每次暂存都会重建 `desktop/windows/stage/`，不删除用户数据。
 
 产物位于 `desktop/windows/dist/`：
 
@@ -66,6 +66,7 @@ resources/
     node-runtime-manifest.json
   app-runtime/
     dist/                        含 desktop-host.js
+      web/                       React 工作台的 index.html 和 assets/
     package.json / package-lock.json
     node_modules/                锁定生产依赖，保留全部包内资产
     skills/ / methods/ / docs/brand/

@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { getSupportedThinkingLevels, type Models } from '@earendil-works/pi-ai';
+import type { Models } from '@earendil-works/pi-ai';
+import { pickerModels } from './provider-settings.js';
 import type { ModelRef } from './config.js';
 import { AssistantError, assistantProject, type Assistants } from './assistants.js';
 import { createLocalBrowserSessions } from './local-browser-sessions.js';
@@ -22,9 +23,17 @@ export function createProjectAssistantsAccess(assistants: Assistants, models: Mo
   const host = new URL(origin).host, sessions = createLocalBrowserSessions();
   const settings = {
     async state(project:string) {
-      return {project,windows:process.platform==='win32',roles:await assistants.list(project,project),
-        models:models.getModels().map(model=>({provider:model.provider,modelId:model.id,name:model.name,thinkingLevels:getSupportedThinkingLevels(model)})),
-        defaultModel:await defaultModel(project)??null,skills:await skills(project),browserProfiles:browserProfiles(project)};
+      const selections = Promise.all([assistants.list(project, project), defaultModel(project)]);
+      const [[roles, selected], catalog, availableSkills] = await Promise.all([
+        selections,
+        pickerModels(models, {
+          configuredOnly: true,
+          include: selections.then(([roles, selected]) => [selected, ...roles.map(role => role.model)]),
+        }),
+        skills(project),
+      ]);
+      return { project, windows: process.platform === 'win32', roles, models: catalog,
+        defaultModel: selected ?? null, skills: availableSkills, browserProfiles: browserProfiles(project) };
     },
     async role(project:string,id:string) {
       if(await assistantProject(project)!==project)throw new AssistantError(409,'The original assistant project changed.');

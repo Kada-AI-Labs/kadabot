@@ -1,13 +1,13 @@
 // Presentation follows the user's Muse screenshots (2026-12-12); no Muse source/assets copied.
 // Kada identity, Base UI controls and task/stream projections remain local.
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Popover } from '@base-ui/react/popover';
 import { History, Loader2, Menu, MoreHorizontal, PanelLeftClose, PanelRight } from 'lucide-react';
 import { KadaIcon } from '@/components/ui/kada-icon';
 import { ThemeToggle, openCommandPalette } from '@/components/shell/ProductShell';
 import { Button } from '@/components/ui/button';
 import type { StreamStatus } from '@/lib/chat-stream';
-import { CompanionAvatar } from './shared';
+import { CompanionAvatar, resolveCompanionMood } from './shared';
 import type { DirectoryPayload, ExecutionMode, ThreadDetail } from './types';
 import { liveStatuses, statusLabels } from './types';
 import { VoiceCallEntry } from './VoiceCallEntry';
@@ -44,18 +44,40 @@ export function CompanionHeader({
   onConfigureVoice: () => Promise<void>;
 }) {
   const [toolsOpen, setToolsOpen] = useState(false);
+  const [completedHappy, setCompletedHappy] = useState(false);
+  const previousTask = useRef<{ id: string; status: string } | null>(null);
+  const happyTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => {
+    const prev = previousTask.current;
+    previousTask.current = task ? { id: task.id, status: task.status } : null;
+    if (!task) {
+      setCompletedHappy(false);
+      return;
+    }
+    const justCompleted =
+      prev?.id === task.id && prev.status !== 'completed' && task.status === 'completed';
+    if (justCompleted) {
+      setCompletedHappy(true);
+      clearTimeout(happyTimer.current);
+      happyTimer.current = setTimeout(() => setCompletedHappy(false), 6000);
+    } else if (prev?.id !== task.id || task.status !== 'completed') {
+      setCompletedHappy(false);
+    }
+  }, [task?.id, task?.status]);
+  useEffect(() => () => clearTimeout(happyTimer.current), []);
   const approval = task?.approvals.some((item) => item.status === 'pending' && !item.decision);
   const waiting = approval || Boolean(task?.userQuestion) || Boolean(task &&
     ['awaiting_confirmation', 'clarifying', 'waiting_user', 'waiting_assistant', 'needs_attention'].includes(task.status));
   const failed = Boolean(task && ['failed', 'blocked', 'budget_limited'].includes(task.status));
   const working = Boolean(task && !task.archived && !waiting && !failed &&
     (task.streamRunning || liveStatuses.has(task.status)));
+  const companionMood = resolveCompanionMood({ task, error, happy: completedHappy });
   const status = task?.archived ? '已归档 · 只读'
     : approval ? '等待你批准'
       : task?.userQuestion?.credential ? '等待填写凭据'
         : task?.userQuestion?.browserSignIn ? '等待网页登录'
           : task?.userQuestion ? '等待你答复'
-            : task ? statusLabels[task.status] ?? task.status
+            : task ? (task.status === 'answered' || task.status === 'completed' ? '' : statusLabels[task.status] ?? task.status)
               : loading ? '正在读取会话' : '';
   const reconnecting = Boolean(task && streamStatus === 'reconnecting');
 
@@ -75,7 +97,7 @@ export function CompanionHeader({
         </Button>
       </div>
       <div className="native-companion-identity">
-        <CompanionAvatar name={name} />
+        <CompanionAvatar name={name} state={companionMood} interactive />
         <div className="native-companion-nameplate">
           <h1 title={name}>{name}</h1>
         </div>

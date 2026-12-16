@@ -43,8 +43,8 @@ export default function ComputerWorkPage() {
         </SettingsGuideGrid>
       </GuidedEmptyCanvas>}
       <div className={data.jobs.length || editing ? 'asset-split' : ''}>
-      {(data.jobs.length > 0 || editing) && <aside className="asset-list" aria-label="派工记录"><ListSearchInput query={query} setQuery={setQuery} label="搜索派工记录" placeholder="搜索电脑或任务…" /><nav>{[...visible].reverse().map(job => <Button key={job.id} className="asset-choice" variant="ghost" disabled={busy} aria-current={selected === job.id ? 'true' : undefined} onClick={() => choose(job.id)}><span><strong>{job.computer}</strong><small>{job.identityRetired ? '旧电脑身份已隔离' : job.state} · {job.message.slice(0, 60)}</small></span></Button>)}{!visible.length && <p className="caption section-note">{data.jobs.length ? '没有匹配的派工' : '暂无派工记录'}</p>}</nav></aside>}
+      {data.jobs.length > 0 && <aside className="asset-list" aria-label="派工记录"><ListSearchInput query={query} setQuery={setQuery} label="搜索派工记录" placeholder="搜索电脑或任务…" /><nav>{[...visible].reverse().map(job => <Button key={job.id} className="asset-choice" variant="ghost" disabled={busy} aria-current={selected === job.id ? 'true' : undefined} onClick={() => choose(job.id)}><span><strong>{job.computer}</strong><small>{job.identityRetired ? '旧电脑身份已隔离' : job.state} · {job.message.slice(0, 60)}</small></span></Button>)}{!visible.length && <p className="caption section-note">没有匹配的派工</p>}</nav></aside>}
       <div hidden={!data.jobs.length && !editing}><AssetDetails kind="computers" module={editor} state={data} selected={selected} controller={controller} refresh={reload} onSelected={setSelected} onMode={setEditing} onBusy={setBusy} onPrimary={setPrimary} report={(text, error = false) => setStatus({ text, error })} /></div>
-    </div></>}
+    </div></> }
   </div>;
 }

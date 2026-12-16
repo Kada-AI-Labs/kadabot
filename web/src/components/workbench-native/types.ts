@@ -184,7 +184,7 @@ export interface DirectoryPayload {
   inbox: { taskId?: string; readAt?: number }[];
   brief: DailyBrief;
   model: ModelRef | null;
-  models: (ModelRef & { name: string; thinkingLevels?: string[] })[];
+  models: (ModelRef & { name: string; configured?: boolean; thinkingLevels?: string[] })[];
   voiceCallAvailable: boolean;
   voiceNoteAvailable: boolean;
   assistants: { id: string; revision: number; name: string; description?: string }[];

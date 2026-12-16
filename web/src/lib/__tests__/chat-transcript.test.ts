@@ -131,6 +131,16 @@ describe('buildChatTimeline', () => {
     ]);
     expect(rows.filter((r) => r.kind === 'user')).toHaveLength(0);
   });
+  it('keeps a tool-only question with the saved reply instead of a later unrelated answer', () => {
+    const ask = { id: '2:0:0', kind: 'tool' as const, name: 'ask_user', text: '{}' };
+    const rows = buildChatTimeline(
+      [msg(1, 'user'), msg(3, 'user'), msg(4, 'assistant'), msg(5, 'user'), msg(7, 'assistant')],
+      [activity[2]!, ask],
+      [{ id: 'q', text: '选择哪版？', options: [], createdAt: 1, status: 'answered', answerSequence: 3, answer: { text: '第二版' } }],
+    );
+    expect(rows.find(row => row.kind === 'question')?.activities).toEqual([ask]);
+    expect(rows.filter(row => row.kind === 'assistant').map(row => row.activities)).toEqual([[], [activity[2]]]);
+  });
   it('groups nonnumeric IDs with the last assistant, or one standalone disclosure when no assistant exists', () => {
     const odd = [{ id: 'fixture:abc', kind: 'thinking' as const, text: 'fallback' }];
     expect(buildChatTimeline([msg(1, 'assistant')], odd, [], false).at(-1)).toMatchObject({

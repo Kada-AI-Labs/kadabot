@@ -1,12 +1,13 @@
 // Adapted Apache-2.0 patterns: Rakazo ToolActivityDisclosure/message-hover-actions;
 // Suparagent Conversation/items/WorkingStatus. See CHAT-NATIVE-SOURCES.json.
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowDown, Check, ChevronRight, Clock, Loader2, Reply, Sparkles } from 'lucide-react';
+import { ArrowDown, Check, ChevronRight, Clock, ListChecks, Loader2, MoreHorizontal, Reply } from 'lucide-react';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Button } from '@/components/ui/button';
 import {
   buildChatTimeline,
   hideUploadPaths,
+  parseUserMessage,
   summarizeToolArgs,
   toolLabels,
   type ChatTimelineEntry,
@@ -17,7 +18,6 @@ import type { ActivityItem, ThreadDetail, ThreadMessage } from './types';
 import { liveStatuses } from './types';
 import { CopyButton, FileIcon, Fold } from './shared';
 import { Prose } from './Prose';
-import { QuestionReceiptCard } from './ChatInlineCards';
 
 const LIVE_TOOL_STEP_WINDOW = 6;
 const STICK_DISTANCE_PX = 80;
@@ -76,14 +76,14 @@ export function AttachmentChip({ attachment }: { attachment: ParsedAttachment })
     </span>
   );
 }
-function MessageHoverActions({
+function MessageActions({
   text,
   timestamp,
   onQuote,
   user = false,
 }: {
   text: string;
-  timestamp: number;
+  timestamp?: number;
   onQuote: (text: string) => void;
   user?: boolean;
 }) {
@@ -97,12 +97,31 @@ function MessageHoverActions({
       <button className="native-icon" title="引用" aria-label="引用" onClick={() => onQuote(text)}>
         <Reply className="size-3.5" />
       </button>
-      <time
+      {timestamp !== undefined && <time
         dateTime={new Date(timestamp).toISOString()}
         className="ml-1 text-[11px] tabular-nums text-muted-foreground"
       >
         {messageTime.format(timestamp)}
-      </time>
+      </time>}
+    </div>
+  );
+}
+function MessageTools({ children, user = false }: { children: ReactNode; user?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  return (
+    <div className="native-message-tools" data-open={open} onKeyDown={event => {
+      if (event.key === 'Escape' && open) {
+        setOpen(false);
+        trigger.current?.focus();
+      }
+    }}>
+      <button ref={trigger} type="button" className="native-more-trigger"
+        aria-label={user ? '用户消息选项' : '助手消息选项'}
+        aria-expanded={open} onClick={() => setOpen(value => !value)}>
+        <MoreHorizontal className="size-4" />
+      </button>
+      <div className="native-tool-content">{children}</div>
     </div>
   );
 }
@@ -123,7 +142,7 @@ const UserMessageBubble = memo(function UserMessageBubble({
   const copy = parsed.body || parsed.attachments.map((a) => a.displayName).join(', ');
   return (
     <article
-      className="native-user-turn group/message ml-auto flex max-w-[78%] flex-col items-end gap-1"
+      className="native-user-turn group/message ml-auto flex min-w-0 flex-col items-end"
       data-testid="user-turn"
       data-sequence={message.sequence}
     >
@@ -142,7 +161,7 @@ const UserMessageBubble = memo(function UserMessageBubble({
           {parsed.body}
         </div>
       )}
-      <MessageHoverActions text={copy} timestamp={message.timestamp} onQuote={onQuote} user />
+      <MessageTools user><MessageActions text={copy} timestamp={message.timestamp} onQuote={onQuote} user /></MessageTools>
     </article>
   );
 }, (a, b) => a.onQuote === b.onQuote && sameMessage(a.message, b.message));
@@ -206,10 +225,12 @@ export function TurnActivityDisclosure({
   activities,
   live = false,
   since,
+  actions,
 }: {
   activities: ActivityItem[];
   live?: boolean;
   since: number;
+  actions?: ReactNode;
 }) {
   const body = useRef<HTMLDivElement>(null);
   const previousLive = useRef(live);
@@ -221,36 +242,28 @@ export function TurnActivityDisclosure({
     const animation = node.animate([{ opacity: .65, transform: 'translateY(2px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 260, easing: 'cubic-bezier(.2,.82,.3,1)' });
     return () => animation.cancel();
   }, [live]);
-  const tools = activities.filter((item) => item.kind === 'tool').length,
-    thinking = activities.some((item) => item.kind === 'thinking');
-  const summary =
-    thinking && tools
-      ? `已思考 · 调用 ${tools} 个工具`
-      : tools
-        ? `调用 ${tools} 个工具`
-        : '思考过程';
+  const summary = live ? '正在处理' : '查看过程';
   const hidden = live ? Math.max(0, activities.length - LIVE_TOOL_STEP_WINDOW) : 0;
   return (
     <div ref={body}><Collapsible
       key={live ? 'working' : 'done'}
-      defaultOpen={live}
       data-testid="turn-activity"
       data-live={live}
-      className="native-activity group/activity mb-3 min-w-0"
+      className="native-activity group/activity min-w-0"
     >
-      <CollapsibleTrigger
-        className="inline-flex w-fit max-w-full items-center gap-1.5 rounded-[8px] px-2 py-1 text-[12px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-        data-testid="turn-activity-trigger"
-      >
-        <ChevronRight className="size-3.5 transition-transform duration-150 group-data-open/activity:rotate-90 motion-reduce:transition-none" />
-        {live ? (
-          <Loader2 className="size-3 animate-spin motion-reduce:animate-none" />
-        ) : (
-          <Sparkles className="size-3" />
-        )}
-        <span>{live ? `正在处理 · ${activities.length} 步` : summary}</span>
-        {live && <Elapsed since={since} />}
-      </CollapsibleTrigger>
+      <div className={actions ? 'native-turn-actions' : 'native-progress-summary'}>
+        <CollapsibleTrigger
+          className={actions ? 'native-icon' : 'inline-flex items-center gap-1.5 text-xs text-muted-foreground'}
+          data-testid="turn-activity-trigger"
+          aria-label={`${summary}（${activities.length} 步）`}
+          title={summary}
+        >
+          {live ? <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" /> : <ListChecks className="size-4" />}
+          {!actions && <><span>{summary}</span><ChevronRight className="size-3 group-data-open/activity:rotate-90" /></>}
+          {live && <Elapsed since={since} />}
+        </CollapsibleTrigger>
+        {actions}
+      </div>
       <CollapsibleContent>
         <div
           className="native-steps"
@@ -308,6 +321,9 @@ const AssistantMessageTurn = memo(function AssistantMessageTurn({
     const animation = body.animate([{ opacity: .65, transform: 'translate3d(-6px,4px,0)' }, { opacity: 1, transform: 'translate3d(0,0,0)' }], { duration: 260, easing: 'cubic-bezier(.2,.82,.3,1)' });
     return () => animation.cancel();
   }, [message.streaming]);
+  const actions = !message.streaming && message.text && (
+    <MessageActions text={message.text} timestamp={message.timestamp} onQuote={onQuote} />
+  );
   return (
     <article
       ref={root}
@@ -317,13 +333,16 @@ const AssistantMessageTurn = memo(function AssistantMessageTurn({
       data-streaming={Boolean(message.streaming)}
     >
       <div className="native-assistant-body min-w-0 flex-1" aria-label={assistantName}>
-        {activities.length > 0 && (
+        {message.text && <div className="native-assistant-content" data-testid="assistant-prose">
+          <Prose text={message.text} streaming={message.streaming} />
+        </div>}
+        {actions ? (
+          <MessageTools>
+            {activities.length ? <TurnActivityDisclosure activities={activities} since={message.timestamp} actions={actions} /> : actions}
+          </MessageTools>
+        ) : activities.length > 0 && (
           <TurnActivityDisclosure activities={activities} live={message.streaming} since={message.timestamp} />
         )}
-        <div className="native-assistant-content" data-testid="assistant-prose">
-          <Prose text={message.text} streaming={message.streaming} />
-        </div>
-        {!message.streaming && <MessageHoverActions text={message.text} timestamp={message.timestamp} onQuote={onQuote} />}
       </div>
     </article>
   );
@@ -381,7 +400,9 @@ export function ChatTranscript({
               className="flex justify-center py-1"
             >
               <span className="native-chat-date">
-                {messageDay.format(row.timestamp)}
+                <time dateTime={new Date(row.timestamp).toISOString()}>
+                  {messageDay.format(row.timestamp)} · {messageTime.format(row.timestamp)}
+                </time>
               </span>
             </div>
           );
@@ -404,11 +425,33 @@ export function ChatTranscript({
               assistantName={assistantName}
             />
           );
-        case 'question':
-          return <QuestionReceiptCard key={row.key} question={row.question} />;
+        case 'question': {
+          const { question, activities } = row;
+          const clean = question.answer && parseUserMessage(question.answer.text);
+          const answer = clean?.body || clean?.attachments.map(file => file.displayName).join(', ');
+          const actions = <MessageActions text={question.text} timestamp={question.createdAt} onQuote={onQuote} />;
+          return (
+            <div key={row.key} className="native-question-exchange" data-testid="question-receipt">
+              <div className="native-assistant-body group/message" aria-label={assistantName}>
+                <div className="native-assistant-content whitespace-pre-wrap">{question.text}</div>
+                <MessageTools>
+                  {activities.length ? <TurnActivityDisclosure activities={activities} since={question.createdAt} actions={actions} /> : actions}
+                </MessageTools>
+              </div>
+              {question.status === 'answered' && answer ? (
+                <div className="native-user-turn group/message self-end" aria-label="你的答复">
+                  <div className="native-user-bubble whitespace-pre-wrap">{answer}</div>
+                  <MessageTools user><MessageActions text={answer} onQuote={onQuote} user /></MessageTools>
+                </div>
+              ) : (
+                <span className="text-xs text-muted-foreground">{question.status === 'answered' ? '已答复' : '问题已结束'}</span>
+              )}
+            </div>
+          );
+        }
         case 'activity':
           return (
-            <div key={row.key} className="pl-9">
+            <div key={row.key}>
               <TurnActivityDisclosure
                 activities={row.activities}
                 live={row.live}
@@ -534,7 +577,8 @@ export function ChatTranscript({
       {away && (
         <button
           aria-label="回到底部"
-          className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full border bg-background px-3 py-2 text-xs"
+          className="native-jump-latest absolute bottom-2 left-1/2 flex -translate-x-1/2 items-center justify-center rounded-full border bg-background shadow-sm"
+          title="回到底部"
           onClick={() => {
             const element = scroller.current;
             if (!element) return;
@@ -548,7 +592,6 @@ export function ChatTranscript({
           }}
         >
           <ArrowDown className="size-4" />
-          回到底部
         </button>
       )}
     </div>

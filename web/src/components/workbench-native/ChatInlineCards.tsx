@@ -4,7 +4,6 @@ import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import {
   ArrowDown,
-  ArrowRight,
   ArrowUp,
   ChartColumn,
   Check,
@@ -32,9 +31,7 @@ import { request, threadPath } from './api';
 import type {
   ApprovalItem,
   DeliveryFile,
-  FollowUpRule,
   PreviewTarget,
-  QuestionHistoryItem,
   QueueItem,
   TaskBudget,
   ThreadDetail,
@@ -89,7 +86,7 @@ export function BriefConfirmationCard({
             disabled={task.control !== 'active'}
             action={() => act('confirm', { revision: brief.revision, digest: task.briefDigest })}
           >
-            按此方案直接开始
+            确认并开始
           </AsyncButton>
           <Button variant="outline" onClick={() => prefill('调整分析范围或输出格式：')}>
             调整范围或格式
@@ -149,19 +146,15 @@ export function ActiveQuestionCard({
 }) {
   const question = task.userQuestion;
   return (
-    <section className={`${frame} native-question`} data-testid="question-card">
-      <p className="native-card-label">
-        <Clock className="size-4" />
-        需要你补充
-      </p>
-      <h2 className="text-[15px] leading-6 font-medium">{question?.text ?? task.question}</h2>
-      {question?.detail && (
-        <p className="mt-2 text-xs leading-6 text-muted-foreground">{question.detail}</p>
-      )}
+    <section className="native-question" data-testid="question-card" aria-label="等待答复">
+      <div className="native-assistant-content">
+        <h2 className="font-normal">{question?.text ?? task.question}</h2>
+        {question?.detail && <p className="mt-2 text-sm">{question.detail}</p>}
+      </div>
       {question?.credential || question?.browserSignIn ? (
         <p className="mt-3 text-sm text-muted-foreground">请在本机终端接回会话并处理该请求。</p>
       ) : (
-        <div className="mt-3 grid gap-2">
+        <div className="mt-3 flex flex-wrap justify-end gap-2">
           {question?.options.map((option, index) => (
             <AsyncButton
               key={index}
@@ -170,41 +163,15 @@ export function ActiveQuestionCard({
               disabled={busy || task.archived || task.control !== 'active'}
               action={() => answer(option)}
             >
-              <span className="native-choice-index">{index + 1}</span>
-              <span className="min-w-0 flex-1">{option}</span>
-              <ArrowRight aria-hidden="true" />
+              {option}
             </AsyncButton>
           ))}
-          <Button variant="ghost" className="native-choice-other" onClick={() => prefill('')}>
-            <Pencil />输入其他想法…
+          <Button variant="ghost" className="native-choice-other" disabled={busy || task.archived || task.control !== 'active'} onClick={() => prefill('')}>
+            <Pencil />自行输入
           </Button>
         </div>
       )}
     </section>
-  );
-}
-export function QuestionReceiptCard({ question }: { question: QuestionHistoryItem }) {
-  const clean = question.answer ? parseUserMessage(question.answer.text) : undefined;
-  return (
-    <div
-      className="native-receipt text-[12px]"
-      data-testid="question-receipt"
-    >
-      <Fold
-        label={
-          <>
-            <Check className="size-3" />
-            {question.status === 'answered' ? '已答复' : '问题已结束'} · {question.text}
-          </>
-        }
-      >
-        <p className="py-2 leading-6 whitespace-pre-wrap">
-          {clean
-            ? clean.body || clean.attachments.map((a) => a.displayName).join(', ')
-            : '该问题已结束，无需继续答复。'}
-        </p>
-      </Fold>
-    </div>
   );
 }
 export function ApprovalCard({
@@ -401,82 +368,33 @@ export function DeliveryHistorySection({
     </Fold>
   );
 }
-export function FollowupInlineCard({
-  task,
-  onSchedule,
-  prefill,
-}: {
-  task: ThreadDetail;
-  onSchedule: (rule?: FollowUpRule) => void;
-  prefill: (text: string) => void;
-}) {
-  const [choice, setChoice] = useState('keep');
-  if (!task.followUp || !['completed', 'answered'].includes(task.status)) return null;
-  return (
-    <section className="px-1 py-1" data-testid="followup-inline">
-      <p className="mb-3 text-xs text-muted-foreground">接下来</p>
-      <div className="flex flex-wrap gap-x-4 gap-y-2 text-[12px]">
-        {[
-          ['schedule', '定时更新报告'],
-          ['continue', '继续补充'],
-          ['keep', '保留本次结果'],
-        ].map(([value, label]) => (
-          <label key={value} className="flex items-center gap-1.5">
-            <input
-              type="radio"
-              name="after-delivery"
-              value={value}
-              checked={choice === value}
-              onChange={() => {
-                setChoice(value!);
-                if (value === 'schedule') onSchedule();
-                if (value === 'continue') prefill('请继续补充：');
-              }}
-            />
-            {label}
-          </label>
-        ))}
-      </div>
-      {task.followUp.routines.map((rule) => (
-        <button
-          key={rule.id}
-          className="mt-3 flex items-center gap-2 rounded-xl border px-3 py-2 text-xs"
-          onClick={() => onSchedule(rule)}
-        >
-          <Clock className="size-3.5" />
-          <span className="max-w-60 truncate">{rule.objective}</span>
-          <span className="text-muted-foreground">
-            {rule.status === 'scheduled'
-              ? when(rule.nextRunAt)
-              : (statusLabels[rule.status] ?? rule.status)}
-          </span>
-        </button>
-      ))}
-    </section>
-  );
-}
 export function RunControlBar({ task, act }: { task: ThreadDetail; act: ThreadAction }) {
   const [cancel, setCancel] = useState(false);
   if (task.archived) return <p className="text-xs text-muted-foreground">会话已归档，只读。</p>;
+  if (['answered', 'completed'].includes(task.status) && !task.needsResume && !task.reason) return null;
   const live = liveStatuses.has(task.status);
+  // The visible brief or question already supplies this prompt. Keep any distinct
+  // reason (including failures) and all controls available.
+  const shownInCard =
+    (task.status === 'awaiting_confirmation' && task.brief &&
+      (!task.reason || task.reason === 'Review the task brief and total budget before execution.')) ||
+    (['waiting_user', 'clarifying'].includes(task.status) && task.question &&
+      (!task.reason || task.reason === task.question ||
+        task.reason === 'Material information is missing; no execution has been authorized.'));
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2 border-t pt-3 text-xs">
+      <div className="native-run-actions flex flex-wrap items-center gap-2 text-xs">
         {live ? (
           <WorkingStatusBar
             since={task.messages.at(-1)?.timestamp ?? Date.now()}
             tool={task.progress.tools[0]?.name}
           />
-        ) : (
+        ) : shownInCard ? null : (
           <span className="text-muted-foreground">
             {statusLabels[task.status] ?? task.status}
             {task.reason && ` · ${task.reason}`}
           </span>
         )}
-        <span className="ml-auto tabular-nums text-[11px] text-muted-foreground">
-          {task.budget.totalTokens.toLocaleString()} tokens
-          {task.budget.priceKnown && ` · $${task.budget.estimatedCostUsd.toFixed(3)}`}
-        </span>
         {live && (
           <AsyncButton size="sm" variant="ghost" action={() => act('pause', {})}>
             暂停
@@ -489,7 +407,7 @@ export function RunControlBar({ task, act }: { task: ThreadDetail; act: ThreadAc
         )}
         {!['completed', 'answered', 'cancelled'].includes(task.status) && (
           <Button size="sm" variant="ghost" onClick={() => setCancel(true)}>
-            取消
+            取消任务
           </Button>
         )}
       </div>

@@ -229,10 +229,22 @@ test('UI sessions guard direct connection, disconnection and the persistent glob
     assert.deepEqual(await (await post(disconnect, {}, cloud)).json(), { disconnected: true, id: 'boat' });
     assert.equal((await post(disconnect, {}, cloud)).status, 404);
     assert.equal((await state()).memory.enabled, false);
+    const create = '/memory-management/create';
+    const entry = { text: '项目周报先写关键进展。', category: 'projects', scope: 'project', requestId: 'direct-entry' };
+    assert.equal((await post(create, entry, memory)).status, 400);
+    assert.equal((await post(create, entry, workbench)).status, 401);
+    assert.equal((await post(create, entry, memory, 'https://elsewhere.invalid')).status, 403);
     for (const bad of [true, {}, { enabled: 'true' }, { enabled: true, extra: 1 }]) assert.equal((await post(enabled, bad, memory)).status, 400);
     assert.deepEqual(await (await post(enabled, { enabled: true }, memory)).json(), { enabled: true });
     assert.equal((await state()).memory.enabled, true);
     assert.equal(server.runtime.isMemoryEnabled(), true);
+    for (const bad of [{ text: ' ' }, { text: 'x'.repeat(641) }, { text: 'api_key=SECRET_SENTINEL' }, { category: 'environment' }, { scope: 'other' }, { workspace }, { requestId: '' }])
+      assert.equal((await post(create, { ...entry, ...bad }, memory)).status, 400);
+    const created = await (await post(create, entry, memory)).json();
+    assert.equal(created.state, 'active');
+    assert.deepEqual(await (await post(create, entry, memory)).json(), created);
+    assert.equal((await post(create, { ...entry, scope: 'global' }, memory)).status, 409);
+    assert.equal((await state()).memory.facts.filter((fact: { text: string }) => fact.text === entry.text).length, 1);
     assert.deepEqual(await (await post(enabled, { enabled: false }, memory)).json(), { enabled: false });
     assert.equal((await state()).memory.enabled, false);
     await assert.rejects(server.runtime.memoryCapture(workspace), { status: 400 });

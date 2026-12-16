@@ -7,10 +7,15 @@
   --selection: var(--brand);
   --settings-bar-height: 52px;
   --directory-gutter: 10px;
+  --directory-edge: 2px;
+  --directory-inset: 10px;
+  --directory-icon: 16px;
+  --directory-gap: 10px;
 }
 .settings-directory {
   display: flex;
   flex-direction: column;
+  container-type: inline-size;
   min-height: 0;
   min-width: 0;
   padding: 0 var(--directory-gutter);
@@ -23,15 +28,15 @@
   align-items: center;
   justify-content: space-between;
   height: 64px;
-  padding-inline: 6px;
+  padding-inline: var(--directory-edge);
   font-size: 16px;
   font-weight: 600;
 }
 .directory-back, .directory-toggle { color: var(--muted); border-radius: var(--radius); }
-.directory-back { display: inline-flex; gap: 8px; align-items: center; min-height: 34px; padding-inline: 6px; font-size: 13px; font-weight: 500; }
-.directory-back svg, .directory-toggle svg { width: 16px; height: 16px; }
+.directory-back { display: inline-flex; gap: var(--directory-gap); align-items: center; min-height: 34px; padding-inline: var(--directory-inset); font-size: 13px; font-weight: 500; }
+.directory-back svg, .directory-toggle svg { width: var(--directory-icon); height: var(--directory-icon); }
 .directory-back:hover { color: var(--ink); background: var(--item-hover); }
-.directory-search { position: relative; margin: 0 6px 18px; }
+.directory-search { position: relative; margin: 0 var(--directory-edge) 18px; }
 .directory-search kbd {
   position: absolute; right: 8px; top: 50%; transform: translateY(-50%); pointer-events: none;
   font: 500 11px/18px var(--font-sans); color: var(--muted); background: var(--panel);
@@ -40,10 +45,10 @@
 .directory-search:not(:has(button)) .list-search { padding-inline-end: 54px; }
 .directory-footer {
   display: flex; align-items: center; gap: 1px; margin-top: auto;
-  border-top: 1px solid var(--line); padding: 12px 2px; color: var(--muted);
+  border-top: 1px solid var(--line); padding-block: 12px; margin-inline: var(--directory-edge); color: var(--muted);
 }
 .directory-footer .project-pill {
-  min-width: 0; margin-right: auto; padding: 4px 8px; background: var(--panel);
+  min-width: 0; margin-right: auto; padding: 4px var(--directory-inset); background: var(--panel);
   border-radius: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   font-size: 12px; line-height: 18px; color: var(--ink);
 }
@@ -56,12 +61,13 @@
 .directory-search .list-search {
   min-height: 36px;
   background: var(--surface);
-  gap: 7px;
+  gap: var(--directory-gap);
   border-color: var(--line);
-  padding-inline: 9px 36px;
+  padding-inline: calc(var(--directory-inset) - 1px) 36px;
   border-radius: var(--radius);
   transition: background-color 130ms, box-shadow 130ms;
 }
+.directory-search .search-icon .kada-icon { width: var(--directory-icon); height: var(--directory-icon); }
 .directory-search .list-search:focus-within {
   outline: none;
   background: var(--surface);
@@ -72,12 +78,19 @@
   position: absolute; inset-inline-end: 0; top: 0; padding: 0; width: 36px; height: 100%;
   min-height: 0; color: var(--muted);
 }
-.directory-scroll { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 3px 2px 22px; scrollbar-width: thin; scrollbar-color: transparent transparent; }
+.directory-scroll {
+  min-height: 0; overflow: auto; overscroll-behavior: contain;
+  padding: 3px var(--directory-edge) 22px;
+  margin-inline-end: calc(-1 * var(--directory-gutter));
+  scrollbar-width: thin; scrollbar-color: transparent transparent;
+}
+/* Let a classic scrollbar occupy the outer gutter without narrowing the selection. */
+.directory-scroll > :is(section, .directory-empty) { max-width: calc(100cqi - 2 * var(--directory-edge)); }
 .directory-scroll:is(:hover,:focus-within) { scrollbar-color: color-mix(in srgb, var(--muted) 44%, transparent) transparent; }
 .directory-scroll section + section { margin-top: 18px; }
-.directory-scroll h2 { padding: 0 10px 6px; font-size: var(--text-caption); line-height: var(--text-caption--line-height); font-weight: 550; color: var(--muted); }
+.directory-scroll h2 { padding: 0 var(--directory-inset) 6px; font-size: var(--text-caption); line-height: var(--text-caption--line-height); font-weight: 550; color: var(--muted); }
 .directory-scroll a {
-  display: flex; align-items: center; gap: 11px; padding: 6px 10px; min-height: 36px;
+  display: flex; align-items: center; gap: var(--directory-gap); padding: 6px var(--directory-inset); min-height: 36px;
   border-radius: var(--radius); color: var(--ink); font-size: 14px; line-height: 21px;
   transition: background-color 110ms ease-out, color 110ms ease-out;
 }
@@ -132,6 +145,20 @@
   padding-top: var(--settings-bar-height);
   scroll-padding-top: var(--settings-bar-height);
 }
+@container not style(--desktop-controls-inset: 0px) {
+  /* Keep the scrollport itself clear, including sticky page actions after scrolling. */
+  .settings-main:not(:has(> .topbar))::before {
+    content: "";
+    flex: none;
+    height: var(--desktop-titlebar-height);
+    -webkit-app-region: drag;
+  }
+  .settings-main { --settings-page-top: 12px; }
+  .settings-app .topbar + .page-scroll { margin-top: 0; padding-top: 0; scroll-padding-top: 0; }
+  .settings-app .topbar, .settings-app[data-directory-only="true"] .directory-heading {
+    margin-right: var(--desktop-controls-inset, 0px);
+  }
+}
 .topbar > a, .topbar [data-slot="button"] { display: inline-flex; align-items: center; justify-content: center; min-width: 36px; min-height: 36px; border-radius: var(--radius); }
 .topbar > a:hover { color: var(--ink); background: var(--hover); }
 .topbar svg { width: 17px; height: 17px; }
@@ -151,14 +178,19 @@
 .settings-help p { margin-top: 8px; font-size: 14px; line-height: 1.65; text-wrap: pretty; }
 .topbar .project-pill { font-size: var(--text-caption); max-width: min(190px, 25%); text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
 @media (max-width: 900px) {
-  .settings-app { grid-template-columns: minmax(0,1fr); --directory-gutter: 16px; }
+  .settings-app {
+    grid-template-columns: minmax(0,1fr);
+    --directory-gutter: calc(var(--settings-page-gutter) - var(--directory-edge));
+    --directory-icon: 18px;
+    --directory-gap: 12px;
+  }
   .settings-app[data-directory-only="true"] .settings-main,
   .settings-app[data-directory-only="false"] .settings-directory { display: none; }
   .settings-directory { background: var(--canvas); border: 0; }
   .directory-heading { font-size: var(--settings-title-size); line-height: var(--settings-title-line); letter-spacing: -.015em; font-weight: var(--settings-title-weight); }
   .directory-search .list-search { min-height: 44px; padding-inline-end: 44px; }
   .directory-search [data-slot="button"] { width: 44px; }
-  .directory-scroll a { min-height: 48px; font-size: 16px; gap: 12px; }
+  .directory-scroll a { min-height: 48px; font-size: 16px; }
   .directory-back { min-height: 44px; }
   .settings-app .topbar { padding: 0 12px; gap: 4px; }
   .topbar > a, .topbar [data-slot="button"] { min-width: 44px; min-height: 44px; }
@@ -260,7 +292,9 @@
 .settings-app[data-collapsed="true"] { grid-template-columns: minmax(0,1fr); }
 .settings-app[data-collapsed="true"] .settings-directory { display:none; }
 @media (prefers-reduced-motion: no-preference) {
-  .settings-app .route-view, .binding-guide[open] .setup-reference, .assistants-page[data-detail=true] .assistant-detail {
+  .settings-app .route-view { animation: settings-fade 140ms ease-out; }
+  @keyframes settings-fade { from { opacity: .72; } }
+  .binding-guide[open] .setup-reference, .assistants-page[data-detail=true] .assistant-detail {
     animation: preferences-in 160ms var(--spring);
   }
   @keyframes preferences-in { from { opacity: .72; transform: translateY(3px); } }

@@ -4,6 +4,7 @@ import { copyJson, type Context, type JsonValue } from '@earendil-works/chord';
 import { z } from 'zod';
 import type { RealtimeVoiceConfig } from './config.js';
 import { redactCredentials } from './util.js';
+import { readVoiceKey } from './voice-settings.js';
 
 // Codync voice session/tool/transcript contracts adapted to the original Pi conversation.
 // Source: third_party/Codync/VOICE-SOURCES.json. No separate voice Agent runtime.
@@ -79,11 +80,19 @@ export async function voiceToolClaim(harness:Harness,id:string,input:unknown,con
 }
 export function voiceToolDone(harness:Harness,id:string,toolId:string,result:unknown,context:Context,binding?:string){const saved=copyJson(result);return harness.commit(async tx=>{const call=authorized((await tx.doc(RealtimeVoiceCalls)).calls[key(id)],binding),receipt=call?.tools[toolId];if(!call||!receipt)throw new VoiceCallError(409,'The original voice tool receipt is unavailable.');receipt.result=saved;for(const line of receipt.lineIds??[])if(!call.sent.includes(line))call.sent.push(line);return saved;},context);}
 export function requireVoiceCall(harness:Harness,id:string,context:Context,binding?:string){return harness.commit(async tx=>{const call=active(authorized((await tx.doc(RealtimeVoiceCalls)).calls[key(id)],binding));return {expiresAt:call.expiresAt};},context);}
-export function readVoiceCall(harness:Harness,id:string,context:Context,binding?:string,ending=false){return harness.commit(async tx=>{const saved=authorized((await tx.doc(RealtimeVoiceCalls)).calls[key(id)],binding);if(!saved)throw new VoiceCallError(404,'Original voice call not found.');const call=ending?saved:active(saved);return structuredClone(call);},context);}
+export function readVoiceCall(harness: Harness, id: string, context: Context, binding?: string, ending = false) {
+  return harness.commit(async tx => {
+    const saved = authorized((await tx.doc(RealtimeVoiceCalls)).calls[key(id)], binding);
+    if (!saved) throw new VoiceCallError(404, 'Original voice call not found.');
+    // Pi documents are transaction proxies. Detach the JSON before leaving the transaction.
+    return copyJson(ending ? saved : active(saved)) as VoiceCall;
+  }, context);
+}
 export function currentVoiceCall(harness:Harness,context:Context,binding?:string){return harness.commit(async tx=>{const calls=Object.values((await tx.doc(RealtimeVoiceCalls)).calls).filter(call=>!call.endedAt&&Date.now()<call.expiresAt),own=calls.find(call=>call.binding===binding);return {current:own?{id:own.id,expiresAt:own.expiresAt}:null,busy:calls.length>0&&!own};},context);}
 
-export async function mintRealtimeVoice(settings:RealtimeVoiceConfig){
-  const token=process.env[settings.tokenEnv];if(!token||!token.trim()||token.length>8192||/[\r\n]/.test(token))throw new VoiceCallError(503,'The configured realtime voice provider key is unavailable.');
+export async function mintRealtimeVoice(settings:RealtimeVoiceConfig, resolveToken?: () => string | undefined){
+  const token = readVoiceKey(resolveToken ?? (() => process.env[settings.tokenEnv]));
+  if (!token) throw new VoiceCallError(503,'The configured realtime voice provider key is unavailable.');
   let response:Response;
   const gemini=settings.provider==='gemini';
   try{response=await fetch(gemini?'https://generativelanguage.googleapis.com/v1alpha/auth_tokens':'https://api.openai.com/v1/realtime/client_secrets',{
@@ -91,6 +100,6 @@ export async function mintRealtimeVoice(settings:RealtimeVoiceConfig){
     body:JSON.stringify(gemini?{uses:1,expireTime:new Date(Date.now()+30*60000).toISOString(),newSessionExpireTime:new Date(Date.now()+60000).toISOString()}:{expires_after:{anchor:'created_at',seconds:600},session:{type:'realtime',model:settings.model,audio:{output:{voice:settings.voice}}}}),redirect:'error',signal:AbortSignal.timeout(15000)});}
   catch{throw new VoiceCallError(502,'The realtime voice provider could not be reached.');}
   if(!response.ok){await response.body?.cancel();throw new VoiceCallError(502,'The realtime voice provider refused the session (HTTP '+response.status+').');}
-  const value=await response.json() as {value?:unknown;name?:unknown},credential=gemini?value.name:value.value;
-  if(typeof credential!=='string'||!credential||credential.length>8192)throw new VoiceCallError(502,'The realtime provider returned no usable ephemeral credential.');return credential;
+  const value=await response.json().catch(()=>undefined) as {value?:unknown;name?:unknown}|undefined,credential=gemini?value?.name:value?.value;
+  if(typeof credential!=='string'||!credential||credential.length>8192||credential===token)throw new VoiceCallError(502,'The realtime provider returned no usable ephemeral credential.');return credential;
 }

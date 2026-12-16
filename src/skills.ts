@@ -1,4 +1,5 @@
-import { lstat, mkdir, mkdtemp, rename, rm } from "node:fs/promises";
+import { lstat, mkdir, mkdtemp, readdir, rename, rm } from "node:fs/promises";
+import type { BigIntStats } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadSkills, formatSkillsForPrompt, type Skill } from "@earendil-works/pi-coding-agent";
@@ -8,7 +9,7 @@ import { createReadTool } from "@earendil-works/pi-durable/tools";
 import { GoalDoc, plain, type GoalState } from "./goal.js";
 import { confirmedProof } from "./verification.js";
 import { Workspace } from "./workspace.js";
-import { errorText, SerialQueue } from "./util.js";
+import { errorText, mapConcurrent, SerialQueue } from "./util.js";
 import type { LocalSkill } from "./discovery.js";
 
 export type SkillPin = { name: string; description: string; filePath: string; version: string; managed: boolean };
@@ -33,33 +34,126 @@ export type SkillCatalogEntry = {
 type Candidate = { entry: SkillCatalogEntry; versions: Map<string, Skill> };
 type DisabledSkills = Record<string, string[]>;
 
+type Stamp = { path: string; value: string };
+type Cached<T> = { stamps: Stamp[]; result: T };
+type CatalogSkill = { skill: Skill; sha256?: string };
+const parsedRoots = new Map<string, Cached<Skill[]>>();
+const directoryVersions = new Map<string, Cached<string | undefined>>();
+const skillFiles = new Map<string, Cached<CatalogSkill | undefined>>();
+const stamp = (s: BigIntStats) => `${s.dev}:${s.ino}:${s.mode}:${s.size}:${s.mtimeNs}:${s.ctimeNs}`;
+
+async function unchanged(stamps: Stamp[]) {
+  const matches = await mapConcurrent(stamps, 8, async ({ path, value }) =>
+    stamp(await lstat(path, { bigint: true })) === value);
+  return matches.every(Boolean);
+}
+
+// Track directories too, including empty ones. Pi can discover new or formerly invalid
+// manifests anywhere under a source root, and changes to ignore files affect discovery.
+async function inventory(root: string, discovery: boolean) {
+  const stamps: Stamp[] = [];
+  async function visit(path: string): Promise<boolean> {
+    if (stamps.length >= (discovery ? 2048 : 128)) return false;
+    const info = await lstat(path, { bigint: true });
+    if (!info.isDirectory() && !info.isFile()) return false;
+    stamps.push({ path, value: stamp(info) });
+    if (info.isDirectory()) {
+      for (const child of await readdir(path, { withFileTypes: true })) {
+        if (discovery && child.isDirectory() && (child.name.startsWith(".") || child.name === "node_modules")) continue;
+        if (discovery && child.isFile() && !child.name.endsWith(".md") &&
+          ![".gitignore", ".ignore", ".fdignore"].includes(child.name)) continue;
+        if (!await visit(join(path, child.name))) return false;
+      }
+    }
+    return true;
+  }
+  return await visit(root) ? stamps : undefined;
+}
+
+async function cachedCatalog<T>(cache: Map<string, Cached<T>>, key: string, root: string,
+  discovery: boolean, read: () => Promise<T>): Promise<T> {
+  const cached = cache.get(key);
+  if (cached && await unchanged(cached.stamps).catch(() => false)) return cached.result;
+  // Never associate an old parse or digest with the stamps of a concurrent edit.
+  const stamps = await inventory(root, discovery).catch(() => undefined);
+  const result = await read();
+  if (stamps && await unchanged(stamps).catch(() => false)) {
+    cache.set(key, { stamps, result });
+    if (cache.size > (discovery ? 32 : 1024)) cache.delete(cache.keys().next().value!);
+  }
+  return result;
+}
+
+async function catalogVersion(dir: string) {
+  try {
+    const snapshot = await tree(await Workspace.open(dir, { create: false }), ".");
+    return snapshot.root.sha256;
+  } catch (error) {
+    // Cache deterministic size failures, but retry transient I/O errors next time.
+    if (!(error instanceof SkillSizeError)) throw error;
+  }
+}
+
+async function authoredFiles(cwd: string, path: string, direct: boolean): Promise<CatalogSkill[]> {
+  const key = cwd + "\0" + path;
+  if (direct && isAbsolute(path) && path.endsWith(".md")) {
+    const dir = dirname(path);
+    try {
+      const item = await cachedCatalog(skillFiles, key, dir, false, async () => {
+        const [skill] = load(cwd, [path]).skills;
+        if (skill && validName.test(skill.name)) return { skill, sha256: await catalogVersion(dir) };
+      });
+      return item ? [item] : [];
+    } catch {
+      return load(cwd, [path]).skills.filter(skill => validName.test(skill.name)).map(skill => ({ skill }));
+    }
+  }
+  if (isAbsolute(path) && !await lstat(path).catch(() => undefined)) return [];
+  const skills = await cachedCatalog(parsedRoots, key, path, true, async () => load(cwd, [path]).skills);
+  return mapConcurrent(skills.filter(skill => validName.test(skill.name)), 8, async skill => {
+    const dir = skill.baseDir;
+    const sha256 = await cachedCatalog(directoryVersions, dir, dir, false, () => catalogVersion(dir)).catch(() => undefined);
+    return { skill, sha256 };
+  });
+}
+
+async function managedFiles(cwd: string, dir: string) {
+  return cachedCatalog(skillFiles, cwd + "\0" + dir, dir, false, async () => {
+    const sha256 = await catalogVersion(dir);
+    if (!sha256) return;
+    const [skill] = load(cwd, [dir]).skills;
+    if (skill) return { skill, sha256 };
+  });
+}
+
+const cloneSkill = (skill: Skill): Skill => ({ ...skill, sourceInfo: { ...skill.sourceInfo } });
+
 async function authoredCandidates(workspace: Workspace, disabled: string[] = [], discovered: LocalSkill[] = []): Promise<Candidate[]> {
   const roots: { path: string; source: SkillCatalogEntry["source"]; disabled?: boolean }[] = [
     ...projectSources(workspace.root).map(path => ({ path, source: "project" as const })),
     ...discovered.map(skill => ({ path: skill.path, source: "user" as const, disabled: skill.disabled })),
     { path: bundled, source: "bundled" },
   ];
-  return (await Promise.all(roots.map(async root => {
-    const parsed = load(workspace.root, [root.path]);
-    return Promise.all(parsed.skills.filter(skill => validName.test(skill.name)).map(async skill => {
+  return (await mapConcurrent(roots, 16, async root => {
+    const files = await authoredFiles(workspace.root, root.path, root.source === "user");
+    return files.map(({ skill, sha256 }) => {
       const entry: SkillCatalogEntry = {
         name: skill.name, description: skill.description, source: root.source, versions: [], enabled: !disabled.includes(skill.name),
       };
       const versions = new Map<string, Skill>();
-      try {
-        const { root: snapshot } = await tree(await Workspace.open(skill.baseDir, { create: false }), ".");
-        entry.currentVersion = snapshot.sha256;
-        entry.versions.push(snapshot.sha256);
-        versions.set(snapshot.sha256, skill);
-      } catch {
+      if (sha256) {
+        entry.currentVersion = sha256;
+        entry.versions.push(sha256);
+        versions.set(sha256, cloneSkill(skill));
+      } else {
         entry.issue = "Skill files are unavailable or exceed the size limits.";
       }
       if (root.disabled) entry.issue = "The originating Agent has disabled this Skill.";
       if (skill.disableModelInvocation) entry.issue = "The Skill disables model invocation.";
       entry.enabled &&= entry.issue === undefined;
       return { entry, versions };
-    }));
-  }))).flat();
+    });
+  })).flat();
 }
 
 function withoutCollisions(candidates: Candidate[]): Candidate[] {
@@ -80,12 +174,14 @@ const contains = (parent: string, child: string) => {
 };
 const load = (cwd: string, paths: string[]) => loadSkills({ cwd, agentDir: join(cwd, ".pi"), skillPaths: paths, includeDefaults: false });
 
+class SkillSizeError extends Error {}
+
 /** File bounds protect this optional local catalogue; native Pi handles parsing and routing. */
 async function tree(workspace: Workspace, path: string) {
   const value = await workspace.inspectTree(path);
   if (!("kind" in value.root) || value.files.length > 16 || value.root.bytes > 131072 ||
     value.files.some(f => f.bytes > 32768) || !value.files.some(f => f.path === join(value.root.path, "SKILL.md") && f.bytes <= 8192)) {
-    throw new Error("A local Skill needs SKILL.md (at most 8 KiB), at most 16 UTF-8 files / 128 KiB total");
+    throw new SkillSizeError("A local Skill needs SKILL.md (at most 8 KiB), at most 16 UTF-8 files / 128 KiB total");
   }
   return value;
 }
@@ -170,10 +266,10 @@ export class SkillStore {
         if (!/^[0-9a-f]{64}$/.test(version)) continue;
         try {
           const dir = join(this.files.root, name, version);
-          const snapshot = await tree(await Workspace.open(dir, { create: false }), ".");
-          const [skill] = load(workspace.root, [dir]).skills;
-          if (snapshot.root.sha256 !== version || skill?.name !== name || skill.disableModelInvocation) continue;
-          versions.set(version, skill);
+          const snapshot = await managedFiles(workspace.root, dir);
+          if (snapshot?.sha256 !== version || snapshot.skill.name !== name || snapshot.skill.disableModelInvocation) continue;
+          const { skill } = snapshot;
+          versions.set(version, cloneSkill(skill));
           entry.versions.push(version);
           if (version === head.version) entry.description = skill.description;
         } catch (error) {

@@ -1,13 +1,13 @@
-import { constants } from "node:fs";
-import { copyFile, mkdir, open, realpath, rename, writeFile } from "node:fs/promises";
-import { isAbsolute, join } from "node:path";
+import { constants, type BigIntStats } from "node:fs";
+import { copyFile, mkdir, open, realpath, rename, stat, writeFile } from "node:fs/promises";
+import { basename, isAbsolute, join } from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import lockfile from "proper-lockfile";
 import { Type } from "@earendil-works/pi-ai";
 import { defineDoc, defineExtension, defineTool,type ToolExecutionApi } from "@earendil-works/pi-durable";
 import type { Context } from '@earendil-works/chord/context';
 import { GoalDoc, plain } from "./goal.js";
-import { atomicJson, readJson, redactCredentials as redact, SerialQueue } from "./util.js";
+import { atomicJson, mapConcurrent, readJson, redactCredentials as redact, SerialQueue } from "./util.js";
 import { allowedMemoryPath, claudeProject, memoryProject, memorySources, type MemoryDomain, type MemoryProvider } from "./memory-sources.js";
 import type { LocalInventory } from "./discovery.js";
 
@@ -25,6 +25,19 @@ export type MemoryContext = { home: string; profile: string; evidence: string; s
 export type MemoryFactView = UserFact & { revision: string };
 export type MemoryReference = { factId: string; revision: string; scope: "global" | "project"; project?: string; sourceHash: string; text: string; evidence: Citation[] };
 export type MemoryChange = { action: "correct" | "forget"; text?: string; expectedRevision: string; requestId: string };
+export type MemoryCreate = { text: string; scope: UserFact["scope"]; category: Exclude<Category, "environment">; requestId: string };
+export function isMemoryCreate(input: Record<string, unknown>): input is MemoryCreate {
+  return Object.keys(input).every(key => ["text", "scope", "category", "requestId"].includes(key)) &&
+    typeof input.text === "string" && (input.scope === "global" || input.scope === "project") &&
+    typeof input.category === "string" && categories.some(c => c !== "environment" && c === input.category) &&
+    typeof input.requestId === "string" && !!input.requestId.trim() && input.requestId.length <= 200;
+}
+function checkedText(input: unknown) {
+  const text = typeof input === "string" ? input.trim() : "";
+  if (!text || text.length > 640 || text.includes("\0") || redact(text) !== text)
+    throw new MemoryMutationError(400, "Use 1–640 characters of memory text without credentials.");
+  return text;
+}
 export type MemoryChangeResult = { id: string; revision: string; state: UserFact["state"]; scope: UserFact["scope"]; project?: string; affectedIds: string[] };
 type MemoryReceipt = { inputHash: string; result: MemoryChangeResult };
 function validSource(source: Source): boolean {
@@ -104,23 +117,50 @@ function factDomain(category: Category, text: string, source?: Source): MemoryDo
 function citation(source: Source, quote: string): Citation {
   return { sourceId: source.id, path: source.path, sha256: source.sha256, quote, observedAt: source.observedAt, ...(source.snapshot ? { snapshot: source.snapshot } : {}) };
 }
+function external(source: Source) {
+  return source.kind === "environment" || (source.kind === "guidance" && !/^user\.md$/i.test(basename(source.path))) ||
+    (source.kind === "memory" && !source.template && !source.domain && !/^(?:user|memory)\.md$/i.test(basename(source.path)));
+}
+function personalFact(fact: UserFact, externalIds: Set<string>) {
+  return fact.origin === "organized" ||
+    (fact.category !== "environment" && !fact.evidence.some(e => externalIds.has(e.sourceId)));
+}
+
+// Keep exact source spans for citations. Oversized sentences remain in the snapshot.
+function excerpts(text: string): string[] {
+  if (text.length <= 640) return [text];
+  return text.split(/(?<=[。！？])|(?<=[.!?])\s+/u).map(sentence => sentence.trim()).filter(sentence => sentence.length <= 640);
+}
 function imported(source: Source): UserFact[] {
-  const facts: UserFact[] = []; let heading = "", code = false, paragraph: string[] = [];
+  if (source.kind === "environment") return [];
+  const facts: UserFact[] = []; let heading = "", fence = "", paragraph: string[] = [];
   const append = (text:string) => {
     if (!text || !source.template&&text.includes("[凭据内容已省略]")) return;
-    for (let offset = 0; offset < text.length; offset += 640) {
-      const quote = text.slice(offset, offset + 640).trim(); if (!quote||quote.includes('[凭据内容已省略]')) continue;
-      const cat = source.kind === "environment" ? "environment" : category(`${heading}\n${quote}`);
+    for (const quote of excerpts(text)) {
+      if (!quote || quote.includes('[凭据内容已省略]')) continue;
+      const cat = category(`${heading}\n${quote}`);
       facts.push({ id: hash(`${source.id}:${quote}`).slice(0, 24), text: quote, category: cat, domain: factDomain(cat, `${heading}\n${quote}`, source),
         scope: source.scope, ...(source.project ? { project: source.project } : {}), certainty: source.kind === "memory" ? "inferred" : "stated", origin: "imported", state: "active", evidence: [citation(source, quote)], updatedAt: source.observedAt });
     }
   };
-  if(source.template){append(source.text);return facts;}
+  // Explicit private template seeds intentionally preserve code as data.
+  if(source.template){
+    for (let i = 0; i < source.text.length; i += 640) append(source.text.slice(i, i + 640).trim());
+    return facts;
+  }
   const emit=()=>{const text=paragraph.join('\n').trim();paragraph=[];append(text);};
-  const body = source.text.replace(/^---\n[\s\S]*?\n---(?:\n|$)/, "");
+  const body = source.text.replace(/^---\n[\s\S]*?\n---(?:\n|$)/, "")
+    .replace(/(?:<!--\s*)?fastctx:begin\b[\s\S]*?(?:fastctx:end\b(?:\s*-->)?|$)/gi, "\n\n")
+    .replace(/<!--[\s\S]*?(?:-->|$)/g, "\n\n");
   for (const line of body.split("\n")) {
-    if (/^\s*(```|~~~)/.test(line)) { emit(); code = !code; continue; }
-    if (code) continue;
+    if (fence) {
+      const marker = line.trim();
+      if (marker.startsWith(fence) && !marker.split(fence[0]!).join("")) fence = "";
+      continue;
+    }
+    const marker = /^\s*(`{3,}|~{3,})/.exec(line);
+    if (marker) { emit(); fence = marker[1]!; continue; }
+    if (/fastctx:(begin|end)|FastCtx MCP|inspect_local_file/i.test(line)) { emit(); continue; }
     if (/^#{1,6}\s/.test(line)) { emit(); heading = line; continue; }
     if (!line.trim()) { emit(); continue; }
     if (/^\s*(?:[-*+]\s|\d+[.)]\s)/.test(line)) emit();
@@ -128,7 +168,7 @@ function imported(source: Source): UserFact[] {
   }
   emit(); return facts;
 }
-function belongs(fact: UserFact, project?: string): boolean {
+function belongs(fact: Pick<UserFact, "scope" | "project">, project?: string): boolean {
   if (fact.scope === "global") return true;
   return !!project && !!fact.project && (fact.project === project || fact.project === claudeProject(project));
 }
@@ -162,21 +202,36 @@ function safeDomain(query: string): "work" | "life" {
   return /生活|家庭|家人|健康|饮食|旅游|旅行|爱好|兴趣|日常|生日|personal life|family|health|travel|hobb(?:y|ies)/i.test(query) ? "life" : "work";
 }
 
+function versionOf(s: BigIntStats) {
+  return s.isFile() ? `${s.dev}:${s.ino}:${s.size}:${s.mtimeNs}:${s.ctimeNs}` : undefined;
+}
+
+// Missing inputs are stable until created. Other probe failures must force a retry.
+async function fileVersion(path: string): Promise<string | undefined> {
+  try {
+    return versionOf(await stat(path, { bigint: true }));
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === "ENOENT" ? "" : undefined;
+  }
+}
+
 /** Ordinary local files and Pi tools; no separate model, service, index database, or scheduler. */
 export class UserMemoryStore {
   readonly profile: string;
   readonly evidence: string;
   private queue = new SerialQueue();
+  private refreshCache?: { inputs: string; outputs: string; memoryVersion: string; value: UserMemory };
   constructor(readonly directory: string, private readonly policyDirectory = directory) {
     this.profile = join(directory, "user-memory.md");
     this.evidence = join(directory, "user-evidence.md");
   }
   private async exclusive<T>(operation: () => Promise<T>): Promise<T> {
-    return this.queue.run(async () => {
-      await mkdir(this.directory, { recursive: true, mode: 0o700 });
-      const release = await lockfile.lock(this.policyDirectory, { stale: 30000, update: 10000, retries: { retries: 100, minTimeout: 50, maxTimeout: 200 } });
-      try { return await operation(); } finally { await release(); }
-    });
+    return this.queue.run(() => this.withLock(operation));
+  }
+  private async withLock<T>(operation: () => Promise<T>): Promise<T> {
+    await mkdir(this.directory, { recursive: true, mode: 0o700 });
+    const release = await lockfile.lock(this.policyDirectory, { stale: 30000, update: 10000, retries: { retries: 100, minTimeout: 50, maxTimeout: 200 } });
+    try { return await operation(); } finally { await release(); }
   }
   private async disabledProjects(): Promise<string[]> {
     const file = join(this.policyDirectory, "memory-capture.json");
@@ -202,7 +257,10 @@ export class UserMemoryStore {
       const disabled = new Set(await this.disabledProjects());
       const changed = enabled ? disabled.delete(project) : !disabled.has(project);
       if (!enabled) disabled.add(project);
-      if (changed) await atomicJson(join(this.policyDirectory, "memory-capture.json"), [...disabled].sort());
+      if (changed) {
+        this.refreshCache = undefined;
+        await atomicJson(join(this.policyDirectory, "memory-capture.json"), [...disabled].sort());
+      }
       return { project, enabled };
     });
   }
@@ -228,19 +286,27 @@ export class UserMemoryStore {
       const projects = new Set(await this.reviewedProjects());
       const changed = enabled ? !projects.has(project) : projects.delete(project);
       if (enabled) projects.add(project);
-      if (changed) await atomicJson(join(this.policyDirectory, "memory-review.json"), [...projects].sort());
+      if (changed) {
+        this.refreshCache = undefined;
+        await atomicJson(join(this.policyDirectory, "memory-review.json"), [...projects].sort());
+      }
       return { project, enabled };
     });
   }
   private candidateView(candidate: MemoryCandidate) {
     return { id: candidate.id, project: candidate.project, taskId: candidate.taskId, status: candidate.status,
-      text: candidate.fact.text, scope: candidate.fact.scope, certainty: candidate.fact.certainty,
+      text: candidate.fact.text, scope: candidate.fact.scope, category: candidate.fact.category, certainty: candidate.fact.certainty,
       evidence: candidate.fact.evidence.map(({ sourceId, path, sha256, quote, observedAt }) => ({ sourceId, path, sha256, quote, observedAt })),
       createdAt: candidate.createdAt };
   }
   async listCandidates(home: string, workspace: string) {
     const { project } = await this.reviewSettings(workspace);
-    return (await this.read(home)).candidates?.filter(candidate => candidate.project === project).map(candidate => this.candidateView(candidate)) ?? [];
+    return this.queue.run(async () => {
+      const cached = this.refreshCache;
+      const value = cached && cached.value.home === home && cached.memoryVersion === await fileVersion(join(this.directory, "user-memory.json"))
+        ? cached.value : await this.read(home);
+      return value.candidates?.filter(candidate => candidate.project === project).map(candidate => this.candidateView(candidate)) ?? [];
+    });
   }
   async decideCandidate(home: string, workspace: string, id: string, decision: "accept" | "reject") {
     if (!/^[a-f0-9]{24}$/.test(id) || !["accept", "reject"].includes(decision)) throw new MemoryMutationError(400, "Invalid memory candidate decision.");
@@ -300,6 +366,7 @@ export class UserMemoryStore {
       }
       throw new Error("invalid or incompatible memory cache");
     } catch (error) {
+      this.refreshCache = undefined;
       if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
         if(strict)throw new MemoryMutationError(409,'Restore the original memory cache before importing template notes.');
         // Never destroy possibly user-maintained history when a cache is malformed or newer.
@@ -326,6 +393,7 @@ export class UserMemoryStore {
     }
   }
   private async save(value: UserMemory): Promise<void> {
+    this.refreshCache = undefined;
     const sections = (origin: UserFact["origin"]) => domains.flatMap(domain => {
       const facts = value.facts.filter(f => f.state === "active" && f.origin === origin && (f.domain ?? "unknown") === domain);
       if (!facts.length) return [];
@@ -368,71 +436,125 @@ export class UserMemoryStore {
       result.factIds=[...new Set(result.factIds)];value.seedImports??={};value.seedImports[operationKey]={inputHash,result};value.updatedAt=now;await this.save(value);return structuredClone(result);
     });
   }
-  async refresh(inventory: LocalInventory, workspace?: string,strict=false): Promise<UserMemory> {
-    return this.exclusive(async () => {
-      const disabled = await this.disabledProjects();
-      const disabledScopes = new Set(disabled.flatMap(project => [project, claudeProject(project)]));
-      const frozen = (source: Pick<Source, "scope" | "project">) => source.scope === "project" && !!source.project && disabledScopes.has(source.project);
-      const value = await this.read(inventory.home,strict), now = Date.now();
+  private async outputVersions() {
+    const [memoryVersion, profile, evidence] = await Promise.all([
+      fileVersion(join(this.directory, "user-memory.json")), fileVersion(this.profile), fileVersion(this.evidence),
+    ]);
+    if (memoryVersion && profile && evidence) return { memoryVersion, outputs: [memoryVersion, profile, evidence].join("|") };
+  }
+  async refresh(inventory: LocalInventory, workspace?: string, strict = false): Promise<UserMemory> {
+    return this.queue.run(async () => {
       const shared = this.directory === this.policyDirectory;
-      const { specs, project, notices } = shared ? await memorySources(inventory, this.directory, workspace)
-        : { specs: [], project: await memoryProject(workspace), notices: [] as string[] };
-      const sources: Source[] = [], seen = new Set<string>(); let bytes = 0;
-      await mkdir(this.directory, { recursive: true, mode: 0o700 });
-      // Preserve the previous version before replacing a legacy source cache.
-      for (const old of value.sources) if (old.kind !== "environment" && !old.snapshot && !frozen(old)) {
-        old.text = redact(old.text);
-        old.snapshot = join(this.directory, "memory-snapshots", old.id, `${old.sha256}.md`);
-        await this.snapshot(old);
-        for (const fact of value.facts) for (const e of fact.evidence)
-          if (e.sourceId === old.id && e.sha256 === old.sha256) e.snapshot ??= old.snapshot;
-      }
-      for (const spec of specs) {
-        if (frozen(spec)) continue;
-        if (sources.length >= MAX_SOURCES - 32 || bytes >= MAX_TOTAL_BYTES) { notices.push("User memory scan was partial (source/byte limit)."); break; }
-        let handle;
-        try {
-          const canonical = await realpath(spec.path);
-          if (!allowedMemoryPath(spec, canonical, inventory.home, project) || seen.has(canonical)) continue;
-          handle = await open(spec.path, constants.O_RDONLY | constants.O_NONBLOCK | (constants.O_NOFOLLOW ?? 0));
-          const info = await handle.stat(), limit = spec.kind === "memory" ? 1048576 : 65536;
-          if (!info.isFile() || info.size > limit || bytes + info.size > MAX_TOTAL_BYTES) { notices.push(`Skipped oversized/non-file user source: ${spec.path}`); continue; }
-          const buffer = Buffer.alloc(limit + 1); let bytesRead = 0;
-          while (bytesRead < buffer.length) {
-            const read = await handle.read(buffer, bytesRead, buffer.length - bytesRead, bytesRead);
-            if (!read.bytesRead) break;
-            bytesRead += read.bytesRead;
-          }
-          if (bytesRead > limit || bytes + bytesRead > MAX_TOTAL_BYTES) { notices.push(`Skipped oversized user source: ${spec.path}`); continue; }
-          const raw = buffer.subarray(0, bytesRead), text = redact(new TextDecoder("utf-8", { fatal: true }).decode(raw));
-          if (text.includes("\0")) { notices.push(`Skipped non-text user source: ${spec.path}`); continue; }
-          bytes += bytesRead; seen.add(canonical);
-          const id = hash(canonical).slice(0, 16), sha256 = hash(raw);
-          const source: Source = { id, path: canonical, kind: spec.kind, scope: spec.scope, provider: spec.provider, ...(spec.domain ? { domain: spec.domain } : {}), ...(spec.project ? { project: spec.project } : {}), sha256, text, observedAt: now, snapshot: join(this.directory, "memory-snapshots", id, `${sha256}.md`) };
-          await this.snapshot(source, raw); sources.push(source);
-        } catch (error) {
-          if ((error as NodeJS.ErrnoException).code !== "ENOENT") notices.push(`Unreadable user source: ${spec.path}`);
-        } finally { await handle?.close(); }
-      }
+      const cached = this.refreshCache;
+      const policy = join(this.policyDirectory, "memory-capture.json");
+      const [{ specs, project, notices }, captureVersion, outputs] = await Promise.all([
+        shared ? memorySources(inventory, this.directory, workspace)
+          : memoryProject(workspace).then(project => ({ specs: [], project, notices: [] as string[] })),
+        fileVersion(policy), cached && this.outputVersions(),
+      ]);
       const environment = [`系统：${inventory.platform}；语言环境：${inventory.locale}；时区：${inventory.timezone}`,
         ...inventory.agents.filter(a => a.language).map(a => `${a.name} 配置语言：${a.language}`),
         ...inventory.agents.filter(a => a.model).map(a => `${a.name} 配置模型：${a.model}`)].join("\n\n");
-      if (shared) sources.push({ id: "environment", kind: "environment", scope: "global", provider: "shared", path: join(this.directory, "inventory.json"), text: environment, sha256: hash(environment), observedAt: inventory.scannedAt });
-      // Workspace instructions for another project were not scanned; retain their last observation.
-      const retained = value.sources.filter(s => frozen(s) || s.kind === "user"||s.template!==undefined || (s.scope === "project" && s.project && !s.project.startsWith("claude:") && s.project !== project && !sources.some(n => n.id === s.id)));
-      value.sources = [...sources, ...retained.filter(s => !sources.some(n => n.id === s.id))];
-      if (value.sources.length > MAX_SOURCES) throw new Error("Memory source capacity reached; existing history was retained");
-      const fresh = new Map(value.sources.map(s => [s.id, s]));
-      for (const fact of value.facts) if (fact.state !== "superseded" && fact.state !== "forgotten") fact.state = fact.evidence.every(e => fresh.get(e.sourceId)?.sha256 === e.sha256) ? "active" : "stale";
-      const byId = new Map(value.facts.map(f => [f.id, f]));
-      for (const source of sources) for (const fact of imported(source)) {
-        const existing = byId.get(fact.id);
-        if (existing?.state === "superseded" || existing?.state === "forgotten") continue;
-        if (existing) Object.assign(existing, fact);
-        else if (value.facts.length < MAX_FACTS) { value.facts.push(fact); byId.set(fact.id, fact); }
-        else if (!notices.includes("Memory fact limit reached; source snapshots remain complete.")) notices.push("Memory fact limit reached; source snapshots remain complete.");
-      }
-      value.updatedAt = now; value.notices = [...new Set([...value.notices.filter(n => n.startsWith("原记忆缓存不可读取")), ...notices])].slice(0, 64); await this.save(value); return structuredClone(value);
+      const environmentHash = hash(environment);
+      const disabled = captureVersion === "" ? [] : await this.disabledProjects();
+      const disabledScopes = new Set(disabled.flatMap(project => [project, claudeProject(project)]));
+      const frozen = (source: Pick<Source, "scope" | "project">) => source.scope === "project" && !!source.project && disabledScopes.has(source.project);
+      const active = specs.filter(spec => !frozen(spec));
+      const versions = await mapConcurrent(active, 32, spec => fileVersion(spec.path));
+      const inputs = captureVersion !== undefined && !versions.includes(undefined)
+        ? hash(JSON.stringify([inventory.home, project, strict, inventory.scannedAt, environmentHash, captureVersion, active, versions, notices]))
+        : undefined;
+      if (cached && cached.inputs === inputs && cached.outputs === outputs?.outputs && this.refreshCache === cached)
+        return structuredClone(cached.value);
+      this.refreshCache = undefined;
+      return this.withLock(async () => {
+        // Capture can be toggled by another store while we wait for the policy lock.
+        const currentCapture = await fileVersion(policy);
+        let cacheable = currentCapture !== undefined && currentCapture === captureVersion;
+        if (!cacheable) {
+          disabledScopes.clear();
+          for (const path of await this.disabledProjects()) disabledScopes.add(path).add(claudeProject(path));
+        }
+        const value = await this.read(inventory.home, strict), now = Date.now();
+        const sources: Source[] = [], seen = new Set<string>(); let bytes = 0;
+        // Preserve the previous version before replacing a legacy source cache.
+        for (const old of value.sources) if (old.kind !== "environment" && !old.snapshot && !frozen(old)) {
+          old.text = redact(old.text);
+          old.snapshot = join(this.directory, "memory-snapshots", old.id, `${old.sha256}.md`);
+          await this.snapshot(old);
+          for (const fact of value.facts) for (const e of fact.evidence)
+            if (e.sourceId === old.id && e.sha256 === old.sha256) e.snapshot ??= old.snapshot;
+        }
+        const scan = cacheable ? active : specs.filter(spec => !frozen(spec));
+        for (const [index, spec] of scan.entries()) {
+          if (sources.length >= MAX_SOURCES - 32 || bytes >= MAX_TOTAL_BYTES) { notices.push("User memory scan was partial (source/byte limit)."); break; }
+          if (cacheable && versions[index] === "") continue;
+          let handle;
+          try {
+            const canonical = await realpath(spec.path);
+            if (!allowedMemoryPath(spec, canonical, inventory.home, project) || seen.has(canonical)) continue;
+            handle = await open(spec.path, constants.O_RDONLY | constants.O_NONBLOCK | (constants.O_NOFOLLOW ?? 0));
+            const info = await handle.stat({ bigint: true }), limit = spec.kind === "memory" ? 1048576 : 65536;
+            if (versionOf(info) !== versions[index]) cacheable = false;
+            const size = Number(info.size);
+            if (!info.isFile() || size > limit || bytes + size > MAX_TOTAL_BYTES) { notices.push(`Skipped oversized/non-file user source: ${spec.path}`); continue; }
+            let buffer = Buffer.alloc(size + 1), bytesRead = 0;
+            while (bytesRead < buffer.length) {
+              const read = await handle.read(buffer, bytesRead, buffer.length - bytesRead, bytesRead);
+              if (!read.bytesRead) break;
+              bytesRead += read.bytesRead;
+              if (bytesRead === buffer.length && bytesRead <= limit) {
+                const expanded = Buffer.alloc(limit + 1);
+                buffer.copy(expanded);
+                buffer = expanded;
+              }
+            }
+            if (bytesRead !== size) cacheable = false;
+            if (bytesRead > limit || bytes + bytesRead > MAX_TOTAL_BYTES) { notices.push(`Skipped oversized user source: ${spec.path}`); continue; }
+            const raw = buffer.subarray(0, bytesRead), text = redact(new TextDecoder("utf-8", { fatal: true }).decode(raw));
+            if (text.includes("\0")) { notices.push(`Skipped non-text user source: ${spec.path}`); continue; }
+            bytes += bytesRead; seen.add(canonical);
+            const id = hash(canonical).slice(0, 16), sha256 = hash(raw);
+            const source: Source = { id, path: canonical, kind: spec.kind, scope: spec.scope, provider: spec.provider, ...(spec.domain ? { domain: spec.domain } : {}), ...(spec.project ? { project: spec.project } : {}), sha256, text, observedAt: now, snapshot: join(this.directory, "memory-snapshots", id, `${sha256}.md`) };
+            await this.snapshot(source, raw); sources.push(source);
+          } catch (error) {
+            cacheable = false;
+            if ((error as NodeJS.ErrnoException).code !== "ENOENT") notices.push(`Unreadable user source: ${spec.path}`);
+          } finally { await handle?.close(); }
+        }
+        if (shared) sources.push({ id: "environment", kind: "environment", scope: "global", provider: "shared", path: join(this.directory, "inventory.json"), text: environment, sha256: environmentHash, observedAt: inventory.scannedAt });
+        // Workspace instructions for another project were not scanned; retain their last observation.
+        const retained = value.sources.filter(s => frozen(s) || s.kind === "user"||s.template!==undefined || (s.scope === "project" && s.project && !s.project.startsWith("claude:") && s.project !== project && !sources.some(n => n.id === s.id)));
+        value.sources = [...sources, ...retained.filter(s => !sources.some(n => n.id === s.id))];
+        if (value.sources.length > MAX_SOURCES) throw new Error("Memory source capacity reached; existing history was retained");
+        const fresh = new Map(value.sources.map(s => [s.id, s]));
+        // Re-index imports even if only extraction rules changed. Preserve corrections and tombstones.
+        const scanned = new Set(sources.map(source => source.id));
+        for (const fact of value.facts) {
+          if (fact.state === "superseded" || fact.state === "forgotten") continue;
+          const current = fact.evidence.every(e => fresh.get(e.sourceId)?.sha256 === e.sha256);
+          if (!current || (fact.origin === "imported" && fact.evidence.some(e => scanned.has(e.sourceId)))) fact.state = "stale";
+          else if (fact.origin === "organized") fact.state = "active";
+        }
+        const byId = new Map(value.facts.map(f => [f.id, f]));
+        for (const source of sources) for (const fact of imported(source)) {
+          const existing = byId.get(fact.id);
+          if (existing?.state === "superseded" || existing?.state === "forgotten") continue;
+          if (existing) {
+            if (existing.evidence[0]?.sha256 === source.sha256) fact.updatedAt = existing.updatedAt;
+            Object.assign(existing, fact);
+          }
+          else if (value.facts.length < MAX_FACTS) { value.facts.push(fact); byId.set(fact.id, fact); }
+          else if (!notices.includes("Memory fact limit reached; source snapshots remain complete.")) notices.push("Memory fact limit reached; source snapshots remain complete.");
+        }
+        value.updatedAt = now; value.notices = [...new Set([...value.notices.filter(n => n.startsWith("原记忆缓存不可读取")), ...notices])].slice(0, 64);
+        await this.save(value);
+        if (inputs && cacheable) {
+          const saved = await this.outputVersions();
+          if (saved) this.refreshCache = { inputs, ...saved, value };
+        }
+        return structuredClone(value);
+      });
     });
   }
   list(value: UserMemory, project?: string): MemoryFactView[] {
@@ -440,16 +562,63 @@ export class UserMemoryStore {
     return value.facts.filter(fact => fact.state === "active" && (!project || belongs(fact, project)))
       .map(fact => ({ ...structuredClone(fact), revision: memoryRevision(fact) }));
   }
-  async change(home: string, id: string, input: MemoryChange, workspace?: string): Promise<MemoryChangeResult> {
+  managementView(value: UserMemory, project: string) {
+    const documents = value.sources.filter(source => external(source) && belongs(source, project));
+    const ids = new Set(documents.map(source => source.id));
+    const facts = this.list(value, project).filter(fact => personalFact(fact, ids));
+    return { enabled: true, updatedAt: value.updatedAt, notices: value.notices, facts,
+      external: documents.map(source => ({
+        id: source.id, scope: source.scope, kind: source.kind, provider: source.provider ?? "other",
+        name: source.kind === "environment" ? "本机环境" : basename(source.path),
+      })) };
+  }
+  async preview(home: string, workspace: string, id: string) {
+    const project = await memoryProject(workspace);
+    const source = (await this.read(home, true)).sources.find(item => item.id === id);
+    if (!project || !source || !belongs(source, project) || !external(source))
+      throw new MemoryMutationError(404, "Unknown memory document.");
+    return { text: redact(source.text).replace(/<!--[\s\S]*?(?:-->|$)/g, "").replace(/\n{3,}/g, "\n\n").trim() };
+  }
+  async create(home: string, input: MemoryCreate, workspace: string): Promise<MemoryChangeResult> {
+    if (!input || !isMemoryCreate(input)) throw new MemoryMutationError(400, "Invalid memory input.");
+    const text = checkedText(input.text), project = await memoryProject(workspace);
+    if (!project) throw new MemoryMutationError(400, "The memory workspace must be an existing directory.");
+    const { scope, category } = input;
+    return this.exclusive(async () => {
+      const value = await this.read(home, true);
+      const key = hash(input.requestId), inputHash = hash(JSON.stringify(["create", project, scope, category, text]));
+      const operations = value.operations ??= {};
+      const previous = operations[key];
+      if (previous) {
+        if (previous.inputHash !== inputHash) throw new MemoryMutationError(409, "Conflicting memory request.");
+        return structuredClone(previous.result);
+      }
+      if (value.sources.length >= MAX_SOURCES || value.facts.length >= MAX_FACTS || Object.keys(operations).length >= MAX_FACTS)
+        throw new MemoryMutationError(409, "User memory capacity reached.");
+      const now = Date.now(), id = hash("memory-create:" + key).slice(0, 16), sha256 = hash(text);
+      const location = scope === "project" ? { project } : {};
+      const domain = category === "preferences" ? "general" : category === "notes" && scope === "project" ? "work" : factDomain(category, text);
+      const source: Source = { id, path: "user:memory-create/" + id, kind: "user", scope, ...location, domain, sha256, text,
+        observedAt: now, snapshot: join(this.directory, "memory-snapshots", id, sha256 + ".md") };
+      const fact: UserFact = { id: hash("memory-create-fact:" + key).slice(0, 24), text, scope, ...location, category, domain,
+        certainty: "stated", origin: "organized", state: "active", evidence: [citation(source, text)], updatedAt: now };
+      const result = { id: fact.id, revision: memoryRevision(fact), state: fact.state, scope, ...location, affectedIds: [fact.id] };
+      await this.snapshot(source);
+      value.sources.push(source);
+      value.facts.push(fact);
+      operations[key] = { inputHash, result };
+      value.updatedAt = now;
+      await this.save(value);
+      return result;
+    });
+  }
+  async change(home: string, id: string, input: MemoryChange, workspace?: string, personalOnly = false): Promise<MemoryChangeResult> {
     if (!input || !["correct", "forget"].includes(input.action) ||
         typeof input.requestId !== "string" || !input.requestId.trim() || input.requestId.length > 200 ||
         typeof input.expectedRevision !== "string" || !/^[a-f0-9]{64}$/.test(input.expectedRevision)) {
       throw new MemoryMutationError(400, "Memory changes require an action, requestId and expectedRevision.");
     }
-    const text = input.action === "correct" && typeof input.text === "string" ? input.text.trim() : "";
-    if (input.action === "correct" && (!text || text.length > 640 || text.includes("\0") || redact(text) !== text)) {
-      throw new MemoryMutationError(400, "Use 1–640 characters of memory text without credentials.");
-    }
+    const text = input.action === "correct" ? checkedText(input.text) : "";
     const project = await memoryProject(workspace);
     if (workspace && !project) throw new MemoryMutationError(400, "The memory workspace must be an existing directory.");
     return this.exclusive(async () => {
@@ -463,7 +632,10 @@ export class UserMemoryStore {
         return structuredClone(previous.result);
       }
       const old = value.facts.find(fact => fact.id === id);
-      if (!old || !belongs(old, project)) throw new MemoryMutationError(404, "Memory was not found in this workspace.");
+      const readOnlyIds = new Set(personalOnly ? value.sources.filter(external).map(s => s.id) : []);
+      const editable = (fact: UserFact) => !personalOnly || personalFact(fact, readOnlyIds);
+      if (!old || !belongs(old, project) || !editable(old) || personalOnly && old.state === "stale")
+        throw new MemoryMutationError(404, "Memory was not found in this workspace.");
       if (old.state === "superseded" || old.state === "forgotten" || memoryRevision(old) !== input.expectedRevision) {
         // Corrections are appended in order, so a replacement can extend an earlier replacement's lineage.
         const replaced = new Set([old.id]);
@@ -476,7 +648,7 @@ export class UserMemoryStore {
         }
         throw new MemoryMutationError(409, "Memory changed. Read the current version before saving.", { ...structuredClone(latest), revision: memoryRevision(latest) });
       }
-      const related = value.facts.filter(fact => fact.scope === old.scope && fact.project === old.project &&
+      const related = value.facts.filter(fact => editable(fact) && fact.scope === old.scope && fact.project === old.project &&
         (fact.id === old.id || fact.text === old.text || fact.evidence.some(left =>
           old.evidence.some(right => left.sourceId === right.sourceId && left.quote === right.quote))));
       const now = Date.now();

@@ -57,7 +57,8 @@ ${settingsFormGroup({ title: '通话控制', footnote: '音频直接发送到已
 export function createVoiceCallAccess(runtime:LocalRuntime,origin:string,body:(req:IncomingMessage)=>Promise<Record<string,unknown>>){
   const host=new URL(origin).host,sessions=createLocalBrowserSessions();
   async function link(id:string){
-    if(!runtime.config.realtimeVoice)throw new VoiceCallError(409,'Configure realtimeVoice first.');await runtime.realtimeVoiceTarget(id);
+    if (!await runtime.hasRealtimeVoice()) throw new VoiceCallError(409, '请先在「设置 → 消息渠道与设备 → 手机与语音」中连接实时语音通话。');
+    await runtime.realtimeVoiceTarget(id);
     return {url:origin+'/voice-call#'+sessions.ticket(id)};
   }
   async function handle(req:IncomingMessage,res:ServerResponse,url:URL){

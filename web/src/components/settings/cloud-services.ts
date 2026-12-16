@@ -1,11 +1,10 @@
-import { Box, Monitor } from 'lucide-react';
 export * as cloudEditor from './cloudComputers-editor';
 import './cloudComputers-editor.css';
 
 export const cloudRoute = 'cloudComputers';
 export const services = {
-  e2b: { name: 'E2B', title: 'E2B 云沙箱', use: '代码与数据分析', icon: Box, api: 'https://api.e2b.dev', placeholder: '粘贴 E2B API 密钥' },
-  boat: { name: 'Boat', title: 'Boat 云桌面', use: '网页与桌面操作', icon: Monitor, api: 'https://boat.dev/api/v1', placeholder: '粘贴 Boat API 令牌' },
+  e2b: { name: 'E2B', title: 'E2B 云沙箱', use: '代码与数据分析', api: 'https://api.e2b.dev', placeholder: '粘贴 E2B API 密钥' },
+  boat: { name: 'Boat', title: 'Boat 云桌面', use: '网页与桌面操作', api: 'https://boat.dev/api/v1', placeholder: '粘贴 Boat API 令牌' },
 };
 export type Service = keyof typeof services;
 export type CloudConnection = {

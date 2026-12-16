@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react';
 import { api, message, useRouteState } from '@/lib/api';
 import { Input } from '@/components/ui/input';
-import { Check } from 'lucide-react';
-import { PageLoad, SegmentedControl, SettingsBentoRow, SettingsPageHeader, SettingsSlideDrawer, UnsavedFooterBar } from '@/components/settings/SettingsPrimitives';
+import { Check, ChevronDown, Globe2 } from 'lucide-react';
+import { PageLoad, SegmentedControl, SettingsSection, SettingRow, SettingsPageHeader, SettingsSlideDrawer, UnsavedFooterBar } from '@/components/settings/SettingsPrimitives';
 import { useUnsavedChanges } from '@/components/settings/SettingsShell';
-import { BudgetCycleCard, BudgetSummary, useBudgetUpdates, type Budget } from '@/components/settings/BudgetSummary';
+import { BudgetSummary, useBudgetUpdates, type Budget } from '@/components/settings/BudgetSummary';
 
 const presets = ['2', '5', '10', '20'];
 type Draft = { limit: string; zone: string; autoPause: boolean };
@@ -93,33 +93,37 @@ export function DailyBudgetPage() {
   return <div className="settings-page reading-page budget-page"><SettingsPageHeader title="模型与用量" />
     {!data || !draft ? <PageLoad error={error} /> :
     <><form id="budget-form" onSubmit={event => { event.preventDefault(); void save(); }}>
-      <SettingsBentoRow label="今日预算概览">
-        <article className="bento-card hero-instrument">
-          <BudgetSummary budget={data} limit={limit} />
-          <div className="budget-limit-controls">
-            <span className="cap-label">每日限额</span>
-            <SegmentedControl label="快捷金额" value={selected} disabled={busy}
-              options={[{ value: 'unlimited', label: '不限' }, ...presets.map(value => ({ value, label: '$' + value })), { value: 'custom', label: '自定义' }]}
-              onChange={value => {
-                setCustom(value === 'custom');
-                patch(capSelection(value));
-                if (value === 'custom') requestAnimationFrame(focusAmount);
-              }} />
-            {selected === 'custom' && <div className="cap-entry">
-              <label htmlFor="budget-limit">每日上限</label>
-              <div className="currency-input"><span id="budget-currency">USD</span>
-                <Input ref={amount} id="budget-limit" aria-describedby="budget-currency" type="number" inputMode="decimal" min="0.000001" step="any"
-                  disabled={busy} required placeholder="金额" value={draft.limit}
-                  onChange={event => { setCustom(true); patch({ limit: event.target.value }); }} />
-              </div>
-            </div>}
-            <p className="caption">{!draft.autoPause && data.limitUsd !== null
-              ? '保存后取消限额，任务不再因超支暂停。'
-              : '本机各项目共用限额，达到上限后暂停新的模型任务。'}</p>
-          </div>
-        </article>
-        <BudgetCycleCard budget={data} zone={draft.zone} disabled={busy} onEditZone={() => setEditingZone(true)} />
-      </SettingsBentoRow>
+      <SettingsSection title="今日用量与预算" description="费用由 Pi 估算，实际金额以供应商账单为准。">
+        <BudgetSummary budget={data} limit={limit} />
+      </SettingsSection>
+      <SettingsSection title="每日限额">
+        <div className="budget-limit-controls">
+          <SegmentedControl label="快捷金额" value={selected} disabled={busy}
+            options={[{ value: 'unlimited', label: '不限' }, ...presets.map(value => ({ value, label: '$' + value })), { value: 'custom', label: '自定义' }]}
+            onChange={value => {
+              setCustom(value === 'custom');
+              patch(capSelection(value));
+              if (value === 'custom') requestAnimationFrame(focusAmount);
+            }} />
+          {selected === 'custom' && <div className="cap-entry">
+            <label htmlFor="budget-limit">每日上限</label>
+            <div className="currency-input"><span id="budget-currency">USD</span>
+              <Input ref={amount} id="budget-limit" aria-describedby="budget-currency" type="number" inputMode="decimal" min="0.000001" step="any"
+                disabled={busy} required placeholder="金额" value={draft.limit}
+                onChange={event => { setCustom(true); patch({ limit: event.target.value }); }} />
+            </div>
+          </div>}
+          <p className="caption">{!draft.autoPause && data.limitUsd !== null
+            ? '保存后取消限额，任务不再因超支暂停。'
+            : '本机各项目共用限额，达到上限后暂停新的模型任务。'}</p>
+        </div>
+        <SettingRow label="重置时区" description={draft.zone === data.timeZone ? '当地时间零点重置。' : '保存后按新时区重置。'}>
+          <button type="button" className="zone-chip" disabled={busy} onClick={() => setEditingZone(true)}
+            aria-haspopup="dialog" aria-label={'修改重置时区，已选 ' + draft.zone}>
+            <Globe2 size={15} />{draft.zone}<ChevronDown size={14} />
+          </button>
+        </SettingRow>
+      </SettingsSection>
       <UnsavedFooterBar dirty={dirty} busy={busy} status={status} form="budget-form"
         onDiscard={() => { setDraft(undefined); setCustom(false); setStatus(''); }} />
     </form>

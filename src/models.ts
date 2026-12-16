@@ -1,4 +1,4 @@
-import { createModels, createProvider, envApiKeyAuth, fauxAssistantMessage, fauxProvider, fauxToolCall, getSupportedThinkingLevels, type Model, type Models, type ModelThinkingLevel, type TranscriptContext } from "@earendil-works/pi-ai";
+import { createModels, createProvider, envApiKeyAuth, fauxAssistantMessage, fauxProvider, fauxToolCall, getSupportedThinkingLevels, InMemoryCredentialStore, type Model, type Models, type ModelThinkingLevel, type TranscriptContext } from "@earendil-works/pi-ai";
 import type { JsonObject } from "@earendil-works/pi-durable";
 import { builtinModels } from "@earendil-works/pi-ai/providers/all";
 import type { ModelRef } from "./config.js";
@@ -21,11 +21,12 @@ const siliconFlowModel: Model<"openai-completions"> = {
 };
 
 export function modelCostKnown(ref: ModelRef): boolean {
-  return ref.provider !== "siliconflow";
+  return ref.provider !== "siliconflow" && !ref.provider.startsWith("kada-custom-");
 }
 
-export function cloudModels(): Models {
-  const models = builtinModels();
+export function cloudModels() {
+  const credentials = new InMemoryCredentialStore();
+  const models = builtinModels({ credentials });
   models.setProvider(createProvider({
     id: siliconFlowModel.provider,
     name: "SiliconFlow",
@@ -38,7 +39,26 @@ export function cloudModels(): Models {
     ],
     api: openAICompletionsApi(),
   }));
-  return models;
+  return Object.assign(models, { listCredentials: () => credentials.list() });
+}
+
+export function compatibleProvider(entry: { id: string; name: string; baseUrl: string; apiKey?: string; models: { id: string; name: string }[] }, send: typeof fetch) {
+  const api = openAICompletionsApi();
+  return createProvider<"openai-completions">({
+    id: entry.id, name: entry.name, baseUrl: entry.baseUrl,
+    auth: { apiKey: {
+      name: entry.name,
+      // Pi's OpenAI client needs a nonempty key even for keyless loopback servers.
+      resolve: async () => ({ auth: { apiKey: entry.apiKey || "local" }, source: "Kada" }),
+    } },
+    models: entry.models.map(model => ({
+      ...siliconFlowModel, ...model, provider: entry.id, baseUrl: entry.baseUrl,
+    })),
+    api: {
+      stream: (model, context, options) => api.stream(model, context, { ...options, fetch: send }),
+      streamSimple: (model, context, options) => api.streamSimple(model, context, { ...options, fetch: send }),
+    },
+  });
 }
 /** Pi owns persistent login, credential locking and refresh; preserve Kada's existing custom provider. */
 export async function persistentCloudModels(): Promise<Models> {

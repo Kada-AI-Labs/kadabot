@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, readFile, readdir, realpath, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, readdir, realpath, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer } from "node:net";
@@ -25,6 +25,95 @@ async function fixture() {
   const discovery = new LocalDiscovery(data, { home, timezone: "America/Los_Angeles" });
   return { directory, home, data, alpha, beta, discovery, close: () => rm(directory, { recursive: true, force: true }) };
 }
+
+test("warm refresh keeps all outputs intact and invalidates on source edits and personal changes", async () => {
+  const f = await fixture();
+  try {
+    const store = f.discovery.memory, inventory = await f.discovery.load();
+    const refresh = () => store.refresh(inventory, f.alpha);
+    const versions = () => Promise.all([join(store.directory, "user-memory.json"), store.profile, store.evidence].map(async path => {
+      const { ino, mtimeNs, ctimeNs } = await stat(path, { bigint: true });
+      return [ino, mtimeNs, ctimeNs];
+    }));
+    const first = await refresh(), before = await versions();
+    const warm = await refresh();
+    assert.deepEqual(warm, first);
+    assert.deepEqual(store.managementView(warm, f.alpha), store.managementView(first, f.alpha));
+    warm.facts.length = warm.sources.length = 0;
+    assert.deepEqual(await refresh(), first);
+    assert.deepEqual(await versions(), before);
+
+    const path = join(f.alpha, "AGENTS.md");
+    await writeFile(path, "项目日报请用英文。");
+    const edited = await refresh();
+    assert.equal(edited.sources.find(source => source.path === path)?.text, "项目日报请用英文。");
+    assert(!store.list(edited, f.alpha).some(fact => fact.text === "项目日报请用中文。"));
+    const created = await store.create(f.home, { text: "用短句。", scope: "project", category: "preferences", requestId: "warm-create" }, f.alpha);
+    assert(store.managementView(await refresh(), f.alpha).facts.some(fact => fact.id === created.id));
+    const changed = await store.change(f.home, created.id, { action: "correct", text: "用长句。", expectedRevision: created.revision, requestId: "warm-edit" }, f.alpha);
+    assert(store.managementView(await refresh(), f.alpha).facts.some(fact => fact.id === changed.id && fact.text === "用长句。"));
+    await rm(path);
+    assert(!(await refresh()).sources.some(source => source.path === path));
+    await rm(store.evidence);
+    await refresh();
+    assert((await stat(store.evidence)).isFile());
+  } finally { await f.close(); }
+});
+
+test("strict refresh detects corruption after a warm read and respects changed capture settings", async () => {
+  const f = await fixture();
+  try {
+    const store = f.discovery.memory, inventory = await f.discovery.load();
+    const refresh = () => store.refresh(inventory, f.alpha, true);
+    const first = await refresh();
+    assert.deepEqual(await refresh(), first);
+    await new LocalDiscovery(f.data, { home: f.home }).memory.setCapture(f.alpha, false);
+    await writeFile(join(f.alpha, "AGENTS.md"), "项目日报请用英文。");
+    assert(store.list(await refresh(), f.alpha).some(fact => fact.text === "项目日报请用中文。"));
+    const path = join(store.directory, "user-memory.json");
+    await writeFile(path, "{");
+    await assert.rejects(refresh(), { status: 409 });
+    assert.equal(await readFile(path, "utf8"), "{");
+  } finally { await f.close(); }
+});
+
+test("management separates redacted, workspace-bound previews from personal facts and retires old fragments", async () => {
+  const f = await fixture();
+  try {
+    const store = f.discovery.memory, inventory = await f.discovery.load();
+    const instruction = "For reading, searching, and finding local files, prefer the FastCtx MCP server. ".repeat(12);
+    const guide = "<!-- fastctx:begin -->\n" + instruction + "\n<!-- fastctx:end -->\n\n构建说明\napi_key=PREVIEW_SECRET";
+    await writeFile(join(f.alpha, "CLAUDE.md"), guide);
+    await writeFile(join(f.home, "MEMORY.md"), "<!-- comment -->\n\n回复请用中文。\n\n~~~ts\nsecretCode()\n~~~\n\n" + "x".repeat(740) + "。末句完整。");
+    const original = await store.refresh(inventory, f.alpha);
+    const source = original.sources.find(s => s.path.endsWith("CLAUDE.md"))!;
+    original.facts.push({ ...original.facts.find(f => f.scope === "project")!, id: "old-guide", text: "the exact parameters a Partial note provides." });
+    const personal = original.facts.find(f => f.text === "回复请用中文。")!;
+    original.facts.push({ ...personal, id: "legacy", text: "the exact parameters a Partial note provides." });
+    await writeFile(join(store.directory, "user-memory.json"), JSON.stringify(original));
+    const refreshed = await store.refresh(inventory, f.alpha);
+    const view = store.managementView(refreshed, f.alpha);
+    assert.deepEqual(view.facts.map(f => f.text), ["回复请用中文。", "末句完整。"]);
+    assert.equal(refreshed.facts.find(f => f.id === "legacy")?.state, "stale");
+    assert(!refreshed.facts.some(f => /fastctx|secretCode|配置模型|系统：/i.test(f.text)));
+    assert(view.external.some(doc => doc.name === "CLAUDE.md" && doc.provider === "claude"));
+    assert(view.external.some(doc => doc.kind === "environment"));
+    const preview = await store.preview(f.home, f.alpha, source.id);
+    assert(preview.text.includes(instruction.trim()));
+    assert(!/<!--|PREVIEW_SECRET/.test(preview.text));
+    await assert.rejects(store.preview(f.home, f.beta, source.id), { status: 404 });
+    await assert.rejects(store.preview(f.home, f.alpha, personal.evidence[0]!.sourceId), { status: 404 });
+    const guideFact = store.list(refreshed, f.alpha).find(f => f.text === "项目日报请用中文。")!;
+    await assert.rejects(store.change(f.home, guideFact.id, { action: "forget", requestId: "readonly", expectedRevision: guideFact.revision }, f.alpha, true), { status: 404 });
+    for (const scope of ["global", "project"] as const) await store.create(f.home, { text: scope, scope, category: "preferences", requestId: scope }, f.alpha);
+    const otherProject = await store.refresh(inventory, f.beta);
+    assert.equal(otherProject.facts.find(f => f.id === "old-guide")?.state, "stale");
+    const beta = store.managementView(otherProject, f.beta);
+    assert(beta.facts.some(f => f.text === "global"));
+    assert(!beta.facts.some(f => f.text === "project"));
+    assert(!beta.external.some(doc => doc.id === source.id));
+  } finally { await f.close(); }
+});
 
 test("project capture can stop project sources and organizer writes while retaining local recall", async () => {
   const f = await fixture();

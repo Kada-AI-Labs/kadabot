@@ -4,6 +4,7 @@ import type { AuthEvent, AuthPrompt, AuthType, CredentialInfo, Models } from "@e
 import { CredentialSynchronizationError, SettingsManager } from "@earendil-works/pi-coding-agent";
 import { modelLoginPage } from "./model-login-page.js";
 import { tryServeSpaShell } from './web-spa.js';
+import { CustomProviderError, type CustomModelProviders } from './custom-model-providers.js';
 
 // Pots BotLogins AuthInteraction, short-lived browser ownership and literalKey; no provider auth copied.
 // Fixed source/license: third_party/Pots/MODEL-LOGIN-SOURCES.json.
@@ -37,6 +38,8 @@ export function createModelLoginAccess(
   localOrigin: string,
   publicOrigin: string | undefined,
   body: (request: IncomingMessage) => Promise<Record<string, unknown>>,
+  custom?: CustomModelProviders,
+  settingsDir?: string,
 ) {
   const origins = [localOrigin, ...(publicOrigin ? [publicOrigin] : [])].map(value => new URL(value));
   const address = origins.find(origin => origin.protocol === "https:") ?? origins[0]!;
@@ -147,10 +150,31 @@ export function createModelLoginAccess(
     }
 
     const action = url.pathname.slice("/remote/model-login/".length);
+    const route = /^custom-providers(?:\/(discover|kada-custom-[a-f0-9-]{36}))?$/.exec(action);
+    if (route) {
+      if (!custom || link.provider) return send(403, { error: '请从账号与密钥页面管理自定义接口。' });
+      const id = route[1];
+      try {
+        if (!id && request.method === 'GET') return send(200, { providers: custom.list() });
+        if (id === 'discover' && request.method === 'POST') return send(200, { models: await custom.discover(await body(request)) });
+        if (!id && request.method === 'POST' || id && id !== 'discover' && request.method === 'PUT') {
+          return send(200, { provider: await custom.save(await body(request), id) });
+        }
+        if (id && id !== 'discover' && request.method === 'DELETE') {
+          await custom.remove(id);
+          return send(200, { deleted: true });
+        }
+        return send(405, { error: '操作不支持。' });
+      } catch (error) {
+        if (error instanceof CustomProviderError) return send(error.status, { error: error.message });
+        return send(400, { error: '无法处理自定义接口，请检查输入和本机凭据。' });
+      }
+    }
     if (action === "state" && request.method === "GET") {
       const credentials = await credentialList();
       return send(200, {
         expiresAt: link.expiresAt,
+        canManageCustom: !!custom && !link.provider,
         sequence: link.sequence,
         running: link.running ?? null,
         result: link.result ?? null,
@@ -158,6 +182,7 @@ export function createModelLoginAccess(
         question: link.question ? { id: link.question.id, ...link.question.prompt, signal: undefined } : null,
         providers: models.getProviders()
           .filter(provider => !link.provider || provider.id === link.provider)
+          .filter(provider => !['local-test', 'demo'].includes(provider.id) && (provider.auth.oauth || provider.auth.apiKey?.login))
           .map(provider => ({
             id: provider.id,
             name: provider.name,
@@ -169,7 +194,8 @@ export function createModelLoginAccess(
     }
 
     if (request.method !== "POST") return send(405, { error: "Use the original sign-in action." });
-    const input = await body(request);
+    const input = await body(request).catch(() => undefined);
+    if (!input) return send(400, { error: '无法读取登录信息，请检查输入。' });
 
     if (action === "done") {
       link.controller?.abort();
@@ -202,12 +228,16 @@ export function createModelLoginAccess(
       return send(200, { accepted: true });
     }
 
-    if (action !== "start" || link.running) {
+    if (action !== "start" && action !== "api-key" || link.running) {
       return send(409, { error: "The original sign-in is already running or the action is unavailable." });
     }
 
     const provider = typeof input.provider === "string" ? models.getProvider(input.provider) : undefined;
-    const way = input.way;
+    const way = action === 'api-key' ? 'api_key' : input.way;
+    let directKey = action === 'api-key' && typeof input.apiKey === 'string' ? input.apiKey.trim() : undefined;
+    if (action === 'api-key' && (!directKey || directKey.length > 8192 || /[\x00-\x1f\x7f]/.test(directKey))) {
+      return send(400, { error: '请输入有效的 API 密钥。' });
+    }
     if (
       !provider || link.provider && provider.id !== link.provider ||
       way !== "api_key" && way !== "oauth" ||
@@ -216,16 +246,20 @@ export function createModelLoginAccess(
     ) {
       return send(400, { error: "Choose a supported original provider login." });
     }
-    if (input.replace !== true) {
-      return send(400, { error: "Confirm that this login may replace the original machine-wide Pi credential." });
-    }
     if (running.has(provider.id)) {
       return send(409, { error: "Another original sign-in to this provider is still running." });
     }
 
-    const settings = SettingsManager.create(process.cwd());
-    const deviceId = settings.getOrCreateDeviceId();
-    await settings.flush();
+    let deviceId: string | undefined;
+    if (way === 'oauth') {
+      const settings = SettingsManager.create(process.cwd(), settingsDir);
+      deviceId = settings.getOrCreateDeviceId();
+      await settings.flush();
+    }
+    if (input.replace !== true && (await credentialList()).some(row => row.providerId === provider.id)) {
+      return send(409, { error: "本机已经保存了凭据，请确认替换。" });
+    }
+    if (link.ended || link.expiresAt <= Date.now()) return send(401, { error: '登录会话已过期。' });
     if (link.running || running.has(provider.id)) {
       return send(409, { error: "Another original provider sign-in started. Wait for it to finish." });
     }
@@ -248,6 +282,15 @@ export function createModelLoginAccess(
         link.sequence++;
       },
       prompt: prompt => new Promise<string>((resolve, reject) => {
+        if (directKey && prompt.type === 'select') {
+          const choice = prompt.options.find(item => item.id === 'api-key' || item.id === 'bearer-token');
+          if (choice) { resolve(choice.id); return; }
+        }
+        if (directKey && prompt.type === 'secret') {
+          resolve(literalKey(directKey));
+          directKey = undefined;
+          return;
+        }
         const question: Question = {
           id: randomUUID(),
           prompt,
@@ -278,7 +321,7 @@ export function createModelLoginAccess(
           prompt.signal?.addEventListener("abort", abort, { once: true });
         }
       }),
-    }, { getDeviceId: () => deviceId, agentName: "Kada" })
+    }, { getDeviceId: deviceId ? () => deviceId! : undefined, agentName: "Kada" })
       .then(() => {
         link.result = {
           provider: provider.id,

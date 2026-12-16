@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { AppBrandMark } from '@/components/settings/ProviderMark';
-import { ArrowRight, ChevronDown, Globe, SlidersHorizontal } from 'lucide-react';
+import { AppBrandMark, BrandDefinitions, McpBrandMark, ProviderDefinitions } from '@/components/settings/ProviderMark';
+import { ArrowRight, ChevronDown, SlidersHorizontal } from 'lucide-react';
 import { api, canOpen, message, useRouteState } from '@/lib/api';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -76,7 +76,7 @@ export function ProjectMcpPage() {
     if (canOpen('connections')) navigate('/mcp-connections');
     else setGuide(true);
   }
-  return <div className="settings-page reading-page mcp-page"><SettingsPageHeader title="应用与能力" />
+  return <div className="settings-page reading-page mcp-page"><ProviderDefinitions /><BrandDefinitions /><SettingsPageHeader title="应用与能力" />
     {!data ? <PageLoad error={error} /> : <>
       <SettingsBentoRow label="项目能力概览">
         <article className="bento-card hero-instrument" id="settings">
@@ -102,7 +102,7 @@ export function ProjectMcpPage() {
       </SettingsBentoRow>
       {notice && <p className="settings-access-notice" role="status">{notice}</p>}
       {!inherit && <SettingsSection title="选择工具"><div className="list-toolbar"><ListSearchInput query={query} setQuery={setQuery} label="搜索连接或工具" placeholder="搜索连接或工具" /><small>保存工具范围后生效</small></div>
-        {connections?.map(connection => <details className="tool-connection" key={connection.id} open={normalized ? true : undefined}><summary><span className="settings-icon-well"><Globe aria-hidden="true" /></span><strong>{connection.id}</strong><span className="caption tabular-nums">{selected.filter(tool => tool.id === connection.id).length} / {data.connections.find(item => item.id === connection.id)?.tools.length} 项</span><ChevronDown /></summary><fieldset disabled={busy} aria-label={connection.id}>{connection.tools.map(tool => <SettingRow key={tool} className="tool-row" label={toolNames.get(tool) ?? tool} htmlFor={`tool-${connection.id}-${tool}`}><Switch id={`tool-${connection.id}-${tool}`} checked={selected.some(item => item.id === connection.id && item.tool === tool)} onCheckedChange={checked => { setSelected(previous => checked ? [...previous, { id: connection.id, tool }] : previous.filter(item => identityTool(item) !== identityTool({ id: connection.id, tool }))); setStatus(''); }} /></SettingRow>)}</fieldset></details>)}
+        {connections?.map(connection => <details className="tool-connection" key={connection.id} open={normalized ? true : undefined}><summary><McpBrandMark identity={connection.id} /><strong>{connection.id}</strong><span className="caption tabular-nums">{selected.filter(tool => tool.id === connection.id).length} / {data.connections.find(item => item.id === connection.id)?.tools.length} 项</span><ChevronDown /></summary><fieldset disabled={busy} aria-label={connection.id}>{connection.tools.map(tool => <SettingRow key={tool} className="tool-row" label={toolNames.get(tool) ?? tool} htmlFor={`tool-${connection.id}-${tool}`}><Switch id={`tool-${connection.id}-${tool}`} checked={selected.some(item => item.id === connection.id && item.tool === tool)} onCheckedChange={checked => { setSelected(previous => checked ? [...previous, { id: connection.id, tool }] : previous.filter(item => identityTool(item) !== identityTool({ id: connection.id, tool }))); setStatus(''); }} /></SettingRow>)}</fieldset></details>)}
         {!connections?.length && <SettingsEmptyState icon="mcp" title={data.connections.length ? '没有匹配的连接或工具' : '暂无已启用的 MCP 工具'} description={data.connections.length ? undefined : '先在 MCP 连接中启用工具'} />}</SettingsSection>}
       <UnsavedFooterBar dirty={dirty} busy={busy && dirty} status={status} onSave={() => void saveTools()} label="保存工具范围" />
       <div id="app-bindings">
@@ -115,7 +115,7 @@ export function ProjectMcpPage() {
             onDirty={value => setBindingDirty(previous => previous[kind] === value ? previous : { ...previous, [kind]: value })} />)}
           {data.connections.map(connection => <button type="button" key={connection.id} className="settings-action-card horizontal app-card"
             aria-haspopup="dialog" aria-expanded={connection.id === serverId} onClick={() => setServerId(connection.id)}>
-            <span className="settings-icon-well"><Globe /></span><strong>{connection.id}</strong>
+            <McpBrandMark identity={connection.id} /><strong>{connection.id}</strong>
             <span className="binding-state" data-state={connection.tools.length ? 'ready' : 'idle'}>{connection.tools.length} 项工具</span>
             <ArrowRight className="card-arrow" />
           </button>)}

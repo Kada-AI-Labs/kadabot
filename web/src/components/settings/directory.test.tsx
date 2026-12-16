@@ -54,8 +54,11 @@ it('uses the two-column shell for settings only, including the workbench setting
 }, 15_000);
 
 it('shows a bounded usage bar only for a real daily limit', async () => {
-  const { PrecisionMeter } = await import('./SettingsPrimitives');
-  const render = (limit: number | null) => renderToStaticMarkup(<PrecisionMeter used={3} limit={limit} />);
+  const { BudgetSummary } = await import('./BudgetSummary');
+  const render = (limitUsd: number | null) => renderToStaticMarkup(<BudgetSummary budget={{
+    limitUsd, usedUsd: 3, tokens: 0, day: '2026-12-14', resetsAt: '2026-12-15T00:00:00Z',
+    timeZone: 'UTC', remainingUsd: null, priceKnown: true, blocked: false,
+  }} />);
   expect(render(null)).not.toContain('role="progressbar"');
   expect(render(5)).toContain('aria-valuenow="60"');
   expect(render(2)).toContain('aria-valuenow="100"');

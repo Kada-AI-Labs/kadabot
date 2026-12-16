@@ -161,9 +161,9 @@ export function useRouteState<T>(key: BearerRouteKey) {
 }
 
 // Model sign-in owns an HttpOnly cookie and never uses or stores a Bearer token.
-export async function loginApi<T>(action: string, body?: unknown): Promise<T> {
+export async function loginApi<T>(action: string, body?: unknown, method = body === undefined ? 'GET' : 'POST'): Promise<T> {
   const response = await fetch('/remote/model-login/' + action, {
-    method: body === undefined ? 'GET' : 'POST', credentials: 'same-origin', redirect: 'error',
+    method, credentials: 'same-origin', redirect: 'error',
     ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
   });
   const value = await response.json();

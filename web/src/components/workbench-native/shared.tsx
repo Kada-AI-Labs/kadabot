@@ -17,11 +17,149 @@ export { PageEmptyState as EmptyState } from '@/components/ui/empty';
 import type { ComponentProps } from 'react';
 import { message } from '@/lib/api';
 import kadaIcon from '@/assets/kada-companion.png';
+import type { ThreadDetail } from './types';
+import { liveStatuses } from './types';
 
-export function CompanionAvatar({ name, className = '' }: { name: string; className?: string }) {
+export type CompanionMood = 'idle' | 'working' | 'waiting' | 'happy' | 'error' | 'sleep';
+
+const missingCompanionClips = new Set<string>();
+
+export function resolveCompanionMood({
+  task,
+  error = false,
+  happy = false,
+}: {
+  task?: ThreadDetail;
+  error?: boolean;
+  happy?: boolean;
+}): CompanionMood {
+  if (happy) return 'happy';
+  const failed = Boolean(task && ['failed', 'blocked', 'interrupted', 'budget_limited'].includes(task.status));
+  if (error || failed) return 'error';
+  const approval = task?.approvals.some((item) => item.status === 'pending' && !item.decision);
+  const waiting =
+    approval ||
+    Boolean(task?.userQuestion) ||
+    Boolean(
+      task &&
+        ['awaiting_confirmation', 'clarifying', 'waiting_user', 'waiting_assistant', 'needs_attention'].includes(
+          task.status,
+        ),
+    );
+  if (waiting) return 'waiting';
+  const working = Boolean(task && !task.archived && (task.streamRunning || liveStatuses.has(task.status)));
+  if (working) return 'working';
+  if (task && (task.archived || task.status === 'paused')) return 'sleep';
+  return 'idle';
+}
+
+export function CompanionAvatar({
+  name,
+  state = 'idle',
+  interactive = false,
+  className = '',
+}: {
+  name: string;
+  state?: CompanionMood;
+  interactive?: boolean;
+  className?: string;
+}) {
+  const reducedMotion = useMedia('(prefers-reduced-motion: reduce)');
+  const [poked, setPoked] = useState(false);
+  const [pokeHappy, setPokeHappy] = useState(false);
+  const [videoReady, setVideoReady] = useState(false);
+  const [failedUrl, setFailedUrl] = useState('');
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const pokeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const moodTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  useEffect(
+    () => () => {
+      clearTimeout(pokeTimer.current);
+      clearTimeout(moodTimer.current);
+    },
+    [],
+  );
+
+  const effectiveState: CompanionMood = pokeHappy ? 'happy' : state;
+  const candidateUrl = reducedMotion ? '' : `/workbench/companion/${effectiveState}.mp4`;
+  const clipUrl =
+    candidateUrl && candidateUrl !== failedUrl && !missingCompanionClips.has(candidateUrl) ? candidateUrl : '';
+
+  useEffect(() => {
+    if (!clipUrl) {
+      setVideoReady(false);
+      return;
+    }
+    const video = videoRef.current;
+    if (!video) return;
+    setVideoReady(video.readyState >= 2);
+    const playPromise = video.play?.();
+    if (playPromise && typeof playPromise.catch === 'function') playPromise.catch(() => {});
+  }, [clipUrl]);
+
+  const poke = () => {
+    clearTimeout(pokeTimer.current);
+    clearTimeout(moodTimer.current);
+    setPokeHappy(true);
+    setPoked(false);
+    requestAnimationFrame(() => setPoked(true));
+    pokeTimer.current = setTimeout(() => setPoked(false), 620);
+    moodTimer.current = setTimeout(() => setPokeHappy(false), 3600);
+  };
+
+  const media = (
+    <>
+      <img className="native-companion-fallback" src={kadaIcon} alt="" draggable={false} />
+      {clipUrl && (
+        <video
+          ref={videoRef}
+          className={`native-companion-video${videoReady ? ' is-ready' : ''}`}
+          src={clipUrl}
+          autoPlay
+          loop
+          muted
+          playsInline
+          disablePictureInPicture
+          aria-hidden="true"
+          onLoadedData={() => setVideoReady(true)}
+          onPlaying={() => setVideoReady(true)}
+          onError={() => {
+            missingCompanionClips.add(clipUrl);
+            setFailedUrl(clipUrl);
+            setVideoReady(false);
+          }}
+        />
+      )}
+    </>
+  );
+
+  if (interactive) {
+    return (
+      <button
+        type="button"
+        className={`native-companion-avatar native-companion-trigger ${className}`.trim()}
+        data-companion-state={effectiveState}
+        data-video-ready={videoReady ? 'true' : 'false'}
+        data-poked={poked ? 'true' : undefined}
+        aria-label={`${name}（点击互动）`}
+        title="点击与 Kada 互动"
+        onClick={poke}
+      >
+        {media}
+      </button>
+    );
+  }
+
   return (
-    <span className={`native-companion-avatar ${className}`} role="img" aria-label={name}>
-      <img src={kadaIcon} alt="" draggable={false} />
+    <span
+      className={`native-companion-avatar ${className}`.trim()}
+      data-companion-state={effectiveState}
+      data-video-ready={videoReady ? 'true' : 'false'}
+      role="img"
+      aria-label={name}
+    >
+      {media}
     </span>
   );
 }

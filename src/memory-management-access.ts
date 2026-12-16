@@ -5,7 +5,7 @@ import { createLocalBrowserSessions } from './local-browser-sessions.js';
 import { memoryManagementPage } from './memory-management-page.js';
 import { tryServeSpaShell } from './web-spa.js';
 import type { LocalRuntime } from './runtime.js';
-import { MemoryMutationError } from './user-memory.js';
+import { isMemoryCreate, MemoryMutationError } from './user-memory.js';
 import { Workspace } from './workspace.js';
 
 const prefix = '/memory-management';
@@ -49,10 +49,13 @@ export function createMemoryManagementAccess(
       if (!project) return send(401, { error: '请从 Kada 设置重新打开长期记忆。' });
       if (path === prefix + '/state' && req.method === 'GET') {
         const enabled = runtime.isMemoryEnabled();
-        return send(200, { workspace: project, workspaceName: basename(project), memory: await runtime.localMemory(project),
-          capture: enabled ? await runtime.memoryCapture(project) : { enabled: false },
-          review: enabled ? await runtime.memoryReview(project) : { enabled: false },
-          candidates: enabled ? await runtime.memoryCandidates(project) : [] });
+        const [memory, capture, review, candidates] = await Promise.all([
+          runtime.managedMemory(project),
+          enabled ? runtime.memoryCapture(project) : { enabled: false },
+          enabled ? runtime.memoryReview(project) : { enabled: false },
+          enabled ? runtime.memoryCandidates(project) : [],
+        ]);
+        return send(200, { workspace: project, workspaceName: basename(project), memory, capture, review, candidates });
       }
       if ((path === prefix + '/enabled' || path === prefix + '/capture' || path === prefix + '/review') && req.method === 'POST') {
         if (path === prefix + '/enabled' && req.headers.origin !== origin) return send(403, { error: '请使用 Kada 的本地记忆管理地址。' });
@@ -61,6 +64,14 @@ export function createMemoryManagementAccess(
         if (path === prefix + '/enabled') return send(200, await runtime.setMemoryEnabled(input.enabled));
         return send(200, path.endsWith('/capture') ? await runtime.memoryCapture(project, input.enabled) : await runtime.memoryReview(project, input.enabled));
       }
+      if (path === prefix + '/preview' && req.method === 'GET') {
+        return send(200, await runtime.memoryPreview(project, url.searchParams.get('id') ?? ''));
+      }
+      if (path === prefix + '/create' && req.method === 'POST') {
+        const input = await readBody(req).catch(() => undefined);
+        if (!input || !isMemoryCreate(input)) return send(400, { error: '请填写记忆内容、范围和类型。' });
+        return send(200, await runtime.createMemory(input, project));
+      }
       if (path === prefix + '/change' && req.method === 'POST') {
         const input = await readBody(req);
         if (Object.keys(input).some(key => !['id', 'action', 'text', 'expectedRevision', 'requestId'].includes(key)) ||
@@ -68,7 +79,7 @@ export function createMemoryManagementAccess(
           typeof input.expectedRevision !== 'string' || typeof input.requestId !== 'string' ||
           input.text !== undefined && typeof input.text !== 'string') return send(400, { error: '请提供原始记忆、操作、版本和请求编号。' });
         return send(200, await runtime.changeMemory(input.id, { action: input.action, text: input.text as string | undefined,
-          expectedRevision: input.expectedRevision, requestId: input.requestId }, project));
+          expectedRevision: input.expectedRevision, requestId: input.requestId }, project, undefined, true));
       }
       if (path === prefix + '/candidates' && req.method === 'POST') {
         const input = await readBody(req);

@@ -23,6 +23,7 @@ import { workflowEditorGrantSchema } from './native-workflow-editors.js';
 import { nativeConnectionGrantSchema } from './native-connections.js';
 import { persistentCloudModels } from "./models.js";
 import { createModelLoginAccess } from "./model-login.js";
+import { CustomModelProviders } from "./custom-model-providers.js";
 import { createDailyBudgetAccess } from "./daily-budget-access.js";
 import { createTeachingAccess } from "./teaching-access.js";
 import { createMemoryManagementAccess } from './memory-management-access.js';
@@ -1214,6 +1215,9 @@ export async function serve(config: Config, options?: RuntimeOptions) {
     }
     for(const entry of await cloudComputers.restoreDesktops())console.warn('Cloud desktop '+entry.profile+' is unavailable: '+entry.problem);
     const models = options?.models ?? await persistentCloudModels();
+    const customProviders = new CustomModelProviders(config.dataDir, models,
+      (id, remaining) => runtime!.providers.invalidateChecks(id, remaining));
+    await customProviders.restore();
     runtime = new LocalRuntime(config, { ...options, models,pages:savedPages, extensions: [...extensions, ...(options?.extensions ?? [])],
       nativeRoutineAdmission:(origin,workspace,revision,messageId)=>devices.workflowScheduleAdmission(origin,workspace,revision,messageId),
       remoteComputerRequest:async(peer,path,body,signal)=>{try{return await nativeComputerLinks.request(peer,path,body,signal)??await options?.remoteComputerRequest?.(peer,path,body,signal);}
@@ -1259,7 +1263,9 @@ export async function serve(config: Config, options?: RuntimeOptions) {
       models,
       `http://127.0.0.1:${config.port}`,
       config.remoteOrigin,
-      req => body(req, 16_384),
+      req => body(req, req.url?.startsWith('/remote/model-login/custom-providers') ? 262_144 : 16_384),
+      customProviders,
+      options?.models ? config.dataDir : undefined,
     );
     dailyBudgetBrowser = createDailyBudgetAccess(runtime.dailyBudget, `http://127.0.0.1:${config.port}`, body);
     teachingBrowser = createTeachingAccess(

@@ -72,7 +72,8 @@ it('connects the selected service, keeps secrets out of the page and asks before
   expect(requests).toEqual([['/cloud-computers/providers/connect', {
     id: 'boat', name: 'Boat', provider: 'boat', api: provider.api, apiKey: 'fake-boat-test',
   }]]);
-  expect(document.body.textContent).toContain('本机加密');
+  expect(document.body.textContent).toContain('已连接');
+  expect(document.body.textContent).not.toContain('本机加密');
   expect(document.body.innerHTML).not.toContain('fake-boat-test');
   await click(button('更新密钥'));
   expect(document.querySelector<HTMLInputElement>('#cloud-key')!.value).toBe('');
@@ -121,6 +122,46 @@ it('adds a fallback to an existing config connection without editing its endpoin
   await click(button('保存并连接'));
   expect(requests[0]?.[1]).toEqual({ provider: 'e2b', id: 'production', apiKey: 'test-fallback' });
   expect(button('断开连接')).toBeTruthy();
+});
+
+it('creates, corrects and forgets personal memories without mixing in external documents', async () => {
+  let facts: { id: string; text: string; state: string; revision: string }[] = [];
+  const requests = await render(<MemoryManagementPage />, (url, body) => {
+    if (url.endsWith('/create') || url.endsWith('/change')) {
+      facts = body.action === 'forget' ? [] : [{ ...body, state: 'active', id: 'personal', revision: 'v1', updatedAt: 10 }];
+      return Response.json({});
+    }
+    if (url.includes('/preview?')) return Response.json({ text: 'External tool instructions' });
+    return Response.json({ workspace: '/project', memory: { enabled: true, facts, notices: [],
+      external: [{ id: 'doc', scope: 'global', provider: 'claude', name: 'CLAUDE.md', kind: 'guidance' }] },
+      capture: { enabled: true }, review: { enabled: false }, candidates: [] });
+  });
+  async function fill(text: string) {
+    await act(async () => {
+      const input = document.querySelector('textarea')!;
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(input, text);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  }
+  expect(document.body.textContent).not.toContain('CLAUDE.md');
+  await click(button('添加记忆'));
+  expect(button('保存记忆').disabled).toBe(true);
+  await fill('回复简洁');
+  await click(button('保存记忆'));
+  expect(requests[0]).toEqual(['/memory-management/create', { text: '回复简洁', category: 'preferences', scope: 'project', requestId: expect.any(String) }]);
+  expect(document.querySelector('.memory-text')?.textContent).toBe('回复简洁');
+  await click(button('纠正这条记忆'));
+  await fill('先给结论');
+  await click(button('保存修改'));
+  expect(document.querySelector('.memory-text')?.textContent).toBe('先给结论');
+  await click(button('遗忘这条记忆'));
+  await click(button('确认遗忘'));
+  expect(document.querySelector('.memory-text')).toBeNull();
+  await click(button('外部指引'));
+  await click(document.querySelector<HTMLButtonElement>('.memory-file')!);
+  expect(document.querySelector('.memory-document')?.textContent).toBe('External tool instructions');
+  expect(document.querySelector('.memory-entry-actions')).toBeNull();
+  expect(requests).toHaveLength(3);
 });
 
 it('enables memory in one click and pauses it from the rules popover without changing project rules', async () => {

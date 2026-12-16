@@ -2,6 +2,8 @@
 
 The workbench and settings use 23 PNG icons adapted from lucide-react 1.70.0, with adjusted stroke weights and corner radii. See the [source mapping](third_party/Lucide/kada-icons.json) and [Lucide and Feather notices](third_party/Lucide/LICENSE).
 
+Official vendor and service brand SVGs in `src/provider-brand-icons.ts`, `src/brand-icons.ts`, and `web/src/components/settings/ProviderMark.tsx` are vendored verbatim from pinned upstream releases: `@lobehub/icons-static-svg@1.107.0` (`979a584b5e04a0354532c3ec296092ce57d9a9c9`, MIT), `@iconify-json/logos@1.2.21` (CC0-1.0), `simple-icons@11.15.0` / `16.40.0` / `16.41.0` (CC0-1.0), ByteDance IconPark `lark` (Apache-2.0), Ant Design `dingtalk` (MIT), Tencent TDesign `logo-wecom-filled` (MIT), E2B's official symbol (`https://e2b.dev/brand/e2b-symbol-fire-orange-s.svg`), and Boat's official sailboat mark (`OpenMausBot/docs/assets/sponsors/boat-logo.svg`, Apache-2.0). SVG paint/mask/filter IDs are namespaced for inline symbol composition; monochrome marks use `currentColor` for light/dark theme contrast.
+
 Kada's LICENSE applies to Kada-owned code and repository-owned character artwork. It does not relicense third-party packages, remote inputs, models or services. Dependencies are installed from the pinned npm lockfile; node_modules is not distributed in the source release.
 
 | Direct runtime dependency | Pinned version | Declared license |

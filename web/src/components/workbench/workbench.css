@@ -72,7 +72,7 @@
   --font-body: var(--text-body-lg); --line-body: var(--text-body-lg--line-height); --font-control: var(--text-body-sm); --line-control: var(--text-body-sm--line-height);
   --font-caption: var(--text-caption); --line-caption: var(--text-caption--line-height); --font-display: var(--text-heading2); --line-display: var(--text-heading2--line-height); --line-solid: 1;
   --line-prose: 1.7; --reading-max-width: 760px; --content-max-width: 880px; --ui-font: var(--font-sans); --mono-font: ui-monospace,Consolas,monospace;
-  --toolbar-height: 48px; --sidebar-width: 240px; --rail-width: 0px; --settings-sidebar-width: 232px; --desktop-controls-inset: 0px;
+  --toolbar-height: 48px; --sidebar-width: 240px; --rail-width: 0px; --settings-sidebar-width: 232px;
   --window-gutter: 0px; --window-block-gutter: 0px; --window-width: none; --window-radius: 0px; --panel-radius: 7px; --control-radius: 7px;
   --workspace-sidebar-width: 240px; --settings-content-top: 36px; --settings-content-inline: 36px; --settings-content-bottom: 36px; --settings-content-width: 952px;
   --settings-control-height: 32px; --settings-empty-height: 300px; --settings-radius-control: 7px; --settings-reading-width: 740px;
@@ -104,7 +104,11 @@
 }
 .workboard-page .workboard-surface .board-window { --board-content-width: var(--page-frame); }
 .workboard-page :is(.board-heading,.board-tools) { width: min(100%, calc(var(--page-frame) + 2 * var(--board-inset))); }
-.workboard-page .board-heading { align-items: center; gap: 12px; }
+.workboard-page .board-heading {
+  align-items: center;
+  gap: 12px;
+  padding-right: max(var(--board-inset), calc(var(--desktop-controls-inset, 0px) + 12px));
+}
 .workboard-page .board-heading h1 { text-wrap: balance; letter-spacing: -.02em; }
 .workboard-page #toolbar { gap: 12px; padding-top: 0; }
 .workboard-page #toolbar .board-actions { gap: 6px; }
@@ -140,6 +144,12 @@
 .workboard-page #board .collection-hero-card .workspace-icon { width: 20px; height: 20px; }
 .workboard-page #board [data-create-task] .workspace-icon { width: 16px; height: 16px; }
 .workboard-page #editor[open] { margin: auto; border-radius: 14px; }
+@container not style(--desktop-controls-inset: 0px) {
+  .workboard-page :is(#editor, #item-detail):modal {
+    top: var(--desktop-titlebar-height);
+    max-height: calc(100dvh - var(--desktop-titlebar-height) - 28px);
+  }
+}
 .workboard-page #board { container-type: inline-size; container-name: board; }
 .workboard-page .workboard-surface .board-search { background: var(--surface); border: 1px solid var(--control-line); }
 .workboard-page #board .board-list-head, .workboard-page .column button.card {
@@ -265,7 +275,7 @@
 .workboard-page #editor-title { font-weight: 600; }
 .workboard-page #editor .item-form :is(input:not([type=radio]),textarea,select) {
   border: 1px solid var(--control-line);
-  background: var(--surface);
+  background-color: var(--surface);
   font-size: 14px;
   min-width: 0;
   min-height: 36px;
@@ -273,6 +283,7 @@
   border-radius: 8px;
   color: var(--ink);
 }
+.workboard-page #editor .item-form select:not([multiple]) { padding-inline-end: 34px; }
 .workboard-page #editor .item-form .item-objective textarea { min-height: 86px; }
 .workboard-page #editor .actions button { min-height: 36px; padding: 6px 14px; border-radius: 8px; }
 .workboard-page #board > .board-empty {
@@ -379,7 +390,7 @@
 .workbench-page :is(.workbench-surface,.workboard-surface) button:active:not(:disabled) { transform: scale(.97); transition-duration: 80ms; }
 .workbench-page :is(.workbench-surface,.workboard-surface) :is(button.primary,.send) { background: var(--primary); color: var(--primary-ink); }
 .workbench-page .workbench-surface #app button.primary:not(.send) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; padding: 0 13px; border-radius: 7px; font-size: var(--font-control); line-height: var(--line-control); font-weight: 550; white-space: nowrap; }
-.workbench-page :is(.workbench-surface,.workboard-surface) :is(input:not([type=checkbox]):not([type=radio]),textarea,select) { background: var(--panel); border: 1px solid transparent; border-radius: 7px; }
+.workbench-page :is(.workbench-surface,.workboard-surface) :is(input:not([type=checkbox]):not([type=radio]),textarea,select) { background-color: var(--surface); border: 1px solid var(--control-line); border-radius: 8px; }
 .workbench-page :is(.workbench-surface,.workboard-surface) :is(input,textarea,select):focus-visible { border-color: var(--brand); outline: 2px solid var(--brand); outline-offset: 2px; }
 .workbench-page :is(.workbench-surface,.workboard-surface) dialog { color: var(--ink); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--dialog-shadow); max-width: calc(100vw - 32px); max-height: calc(100dvh - 32px); opacity: 0; scale: .98; transition: opacity 150ms ease-in,scale 150ms ease-in,display 150ms allow-discrete,overlay 150ms allow-discrete; }
 .workbench-page :is(.workbench-surface,.workboard-surface) dialog[open] { opacity: 1; scale: 1; transition-duration: 220ms; transition-timing-function: ease-out; }

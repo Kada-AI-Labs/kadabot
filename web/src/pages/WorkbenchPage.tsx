@@ -41,7 +41,6 @@ import {
   BriefConfirmationCard,
   DeliveryCard,
   DeliveryHistorySection,
-  FollowupInlineCard,
   RunControlBar,
   WorkQueuePanel,
 } from '@/components/workbench-native/ChatInlineCards';
@@ -470,7 +469,6 @@ export default function WorkbenchPage() {
                   )}
                   <DeliveryCard task={task} onPreview={openPreview} />
                   <DeliveryHistorySection task={task} onPreview={openPreview} />
-                  <FollowupInlineCard task={task} onSchedule={scheduleTask} prefill={prefill} />
                   <RunControlBar task={task} act={act} />
                 </ChatTranscript>}
                 {task?.workQueue && (
@@ -499,6 +497,7 @@ export default function WorkbenchPage() {
                   sending={sending || preferencesBusy}
                   onSend={input => send(input, true)}
                   onPause={() => act('pause')}
+                  onSchedule={scheduleTask}
                   onBusyChange={setComposerBusy}
                   focusToken={focusToken}
                 />

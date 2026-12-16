@@ -22,7 +22,10 @@ export function createBrowserLoginAccess(runtime:LocalRuntime,origin:string,read
     if(url.pathname===prefix+'/session'&&req.method==='POST'){const token=sessions.exchange((await readBody(req)).ticket);return token?send(200,{token}):send(401,{error:'Open browser logins again from the original workbench.'});}
     const grant=sessions.scope(req.headers.authorization);if(!grant)return send(401,{error:'Open browser logins again from the original workbench.'});const {workspace,project}=JSON.parse(grant) as {workspace:string;project:string};
     if((await Workspace.open(workspace,{create:false})).root!==workspace||await runtime.credentialScope(workspace)!==project)throw new BrowserLoginError(409,'The original login workspace or project changed. Reopen it.');
-    if(url.pathname===prefix+'/state'&&req.method==='GET'){const tasks=[];for(const row of await runtime.list('all',workspace)){const meta=await runtime.metadata(row.id);if(meta.workspace===workspace&&!meta.remotePolicy&&!meta.consultation&&!meta.thread?.archivedAt)tasks.push({id:meta.id,title:meta.thread?.title??meta.objective,kind:meta.room?'room':'task',control:meta.control});}return send(200,{workspace,project,entries:await runtime.browserLogins.list(project),tasks,profiles:runtime.computerProfiles(workspace).map(row=>row.name)});}
+    if(url.pathname===prefix+'/state'&&req.method==='GET'){
+      const [entries,tasks]=await Promise.all([runtime.browserLogins.list(project),runtime.browserLoginTasks(workspace)]);
+      return send(200,{workspace,project,entries,tasks,profiles:runtime.computerProfiles(workspace).map(row=>row.name)});
+    }
     if(url.pathname===prefix+'/linked/state'&&req.method==='GET')return send(200,runtime.browserLogins.linked.state());
     if(url.pathname===prefix+'/linked/connect'&&req.method==='POST'){
       try{return send(200,await runtime.browserLogins.linked.connect(await readBody(req)));}
