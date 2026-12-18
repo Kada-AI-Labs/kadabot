@@ -172,6 +172,17 @@ function belongs(fact: Pick<UserFact, "scope" | "project">, project?: string): b
   if (fact.scope === "global") return true;
   return !!project && !!fact.project && (fact.project === project || fact.project === claudeProject(project));
 }
+function withdrawn(fact: UserFact) {
+  return fact.state === "forgotten" || fact.state === "superseded";
+}
+function citesPassage(fact: UserFact, citation: Pick<Citation, "sourceId" | "quote">, origin: UserFact["origin"]) {
+  // Organized facts can quote part of a passage. Imported paragraphs are independent records.
+  return fact.evidence.some(old => old.sourceId === citation.sourceId && (old.quote === citation.quote ||
+    origin === "organized" && old.quote.includes(citation.quote)));
+}
+function withdrawnPassage(facts: UserFact[], evidence: Pick<Citation, "sourceId" | "quote">, project?: string) {
+  return facts.some(fact => withdrawn(fact) && belongs(fact, project) && citesPassage(fact, evidence, "organized"));
+}
 export function memoryTerms(query: string): string[] {
   const result = new Set<string>();
   for (const part of query.toLowerCase().match(/[a-z0-9_./-]{2,}|[\p{Script=Han}]{2,}/gu) ?? []) {
@@ -323,10 +334,11 @@ export class UserMemoryStore {
           for (const evidence of candidate.fact.evidence) {
             const source = value.sources.find(item => item.id === evidence.sourceId) ?? candidate.sources.find(item => item.id === evidence.sourceId);
             if (!source || source.sha256 !== evidence.sha256 || !source.text.includes(evidence.quote)) throw new MemoryMutationError(409, "The candidate's source changed. Request a new candidate.");
+            if (withdrawnPassage(value.facts, evidence, project)) throw new MemoryMutationError(409, "The candidate's source passage was corrected or forgotten.");
           }
           for (const [oldId, revision] of Object.entries(candidate.replaces)) {
             const old = value.facts.find(fact => fact.id === oldId);
-            if (!old || memoryRevision(old) !== revision) throw new MemoryMutationError(409, "Memory changed after this candidate was proposed.");
+            if (!old || withdrawn(old) || memoryRevision(old) !== revision) throw new MemoryMutationError(409, "Memory changed after this candidate was proposed.");
           }
           const sources = candidate.sources.filter(source => !value.sources.some(item => item.id === source.id));
           if (value.sources.length + sources.length > MAX_SOURCES || value.facts.length >= MAX_FACTS) throw new MemoryMutationError(409, "User memory capacity reached.");
@@ -531,7 +543,7 @@ export class UserMemoryStore {
         // Re-index imports even if only extraction rules changed. Preserve corrections and tombstones.
         const scanned = new Set(sources.map(source => source.id));
         for (const fact of value.facts) {
-          if (fact.state === "superseded" || fact.state === "forgotten") continue;
+          if (withdrawn(fact)) continue;
           const current = fact.evidence.every(e => fresh.get(e.sourceId)?.sha256 === e.sha256);
           if (!current || (fact.origin === "imported" && fact.evidence.some(e => scanned.has(e.sourceId)))) fact.state = "stale";
           else if (fact.origin === "organized") fact.state = "active";
@@ -539,7 +551,7 @@ export class UserMemoryStore {
         const byId = new Map(value.facts.map(f => [f.id, f]));
         for (const source of sources) for (const fact of imported(source)) {
           const existing = byId.get(fact.id);
-          if (existing?.state === "superseded" || existing?.state === "forgotten") continue;
+          if (existing && withdrawn(existing)) continue;
           if (existing) {
             if (existing.evidence[0]?.sha256 === source.sha256) fact.updatedAt = existing.updatedAt;
             Object.assign(existing, fact);
@@ -636,7 +648,7 @@ export class UserMemoryStore {
       const editable = (fact: UserFact) => !personalOnly || personalFact(fact, readOnlyIds);
       if (!old || !belongs(old, project) || !editable(old) || personalOnly && old.state === "stale")
         throw new MemoryMutationError(404, "Memory was not found in this workspace.");
-      if (old.state === "superseded" || old.state === "forgotten" || memoryRevision(old) !== input.expectedRevision) {
+      if (withdrawn(old) || memoryRevision(old) !== input.expectedRevision) {
         // Corrections are appended in order, so a replacement can extend an earlier replacement's lineage.
         const replaced = new Set([old.id]);
         let latest = old;
@@ -648,9 +660,9 @@ export class UserMemoryStore {
         }
         throw new MemoryMutationError(409, "Memory changed. Read the current version before saving.", { ...structuredClone(latest), revision: memoryRevision(latest) });
       }
-      const related = value.facts.filter(fact => editable(fact) && fact.scope === old.scope && fact.project === old.project &&
-        (fact.id === old.id || fact.text === old.text || fact.evidence.some(left =>
-          old.evidence.some(right => left.sourceId === right.sourceId && left.quote === right.quote))));
+      const key = factKey(old);
+      const related = value.facts.filter(fact => !withdrawn(fact) && editable(fact) && fact.scope === old.scope && fact.project === old.project &&
+        (factKey(fact) === key || fact.evidence.some(item => citesPassage(old, item, fact.origin))));
       const now = Date.now();
       let current = old;
       if (input.action === "correct") {
@@ -690,7 +702,7 @@ export class UserMemoryStore {
     const value = await this.read(home);
     return references.some(reference => {
       const fact = value.facts.find(item => item.id === reference.factId);
-      return fact?.state === "superseded" || fact?.state === "forgotten";
+      return fact?.state !== "active" || memoryRevision(fact) !== reference.revision;
     });
   }
   async historyExclusions(workspace:string):Promise<string[]> {
@@ -740,12 +752,23 @@ export class UserMemoryStore {
           const persisted = await this.read(home,authorize!==undefined), ids: string[] = [],retained:string[]=[];
           const review = project !== undefined && (await this.reviewedProjects()).includes(project);
           const value = review ? structuredClone(persisted) : persisted;
+          const firstNewSource = value.sources.length;
           for (const [index, input] of args.facts.entries()) {
-            const originalId = hash(JSON.stringify([api.taskId, index, input.text, input.scope, project ?? "", input.evidence])).slice(0, 24);
-            const candidateId = hash(JSON.stringify(["memory-candidate", taskId, originalId])).slice(0, 24);
+            // Pi task numbers are local to one conversation. Candidate IDs already included the Kada task.
+            const legacyId = hash(JSON.stringify([api.taskId, index, input.text, input.scope, project ?? "", input.evidence])).slice(0, 24);
+            const originalId = hash(JSON.stringify(["memory-fact", taskId, legacyId])).slice(0, 24);
+            const candidateId = hash(JSON.stringify(["memory-candidate", taskId, legacyId])).slice(0, 24);
             if (persisted.candidates?.some(candidate => candidate.id === candidateId)) { ids.push(candidateId); continue; }
+            // A replay keeps the original decision even if review was toggled between attempts.
+            const existing = persisted.facts.find(fact => fact.id === originalId || (fact.id === legacyId &&
+              (!input.evidence.some(item => item.sourceId === 'user') || fact.evidence.some(item => item.path === 'pi-task:' + taskId))));
+            if (existing) {
+              if (existing.state === "stale") throw new MemoryMutationError(409, "The source changed. Use current evidence to save a new memory.");
+              ids.push(existing.id);
+              if (withdrawn(existing)) retained.push(existing.id);
+              continue;
+            }
             const id = review ? candidateId : originalId;
-            if(value.facts.some(fact=>fact.id===id&&(fact.state==='superseded'||fact.state==='forgotten'))){ids.push(id);retained.push(id);continue;}
             if (redact(input.text) !== input.text) throw new Error("Do not put credentials in user memory");
             if (input.scope === "project" && !project) throw new Error("Project memory requires the current task workspace");
             const evidence: Citation[] = [];
@@ -758,7 +781,6 @@ export class UserMemoryStore {
                 source = value.sources.find(s => s.id === id);
                 if (!source) {
                   const sha256 = hash(message); source = { id, path: `pi-task:${taskId}`, kind: "user", scope: input.scope, ...(input.scope === "project" ? { project } : {}), sha256, text: e.quote, observedAt: Date.now(), snapshot: join(this.directory, "memory-snapshots", id, `${sha256}.md`) };
-                  if (!review) await this.snapshot(source);
                   value.sources.push(source);
                 }
               }
@@ -766,41 +788,48 @@ export class UserMemoryStore {
               if (input.scope === "global" && source.scope === "project") throw new Error("Project memory cannot become a global user preference");
               if (source.scope === "project" && (!project || (source.project !== project && source.project !== claudeProject(project)))) throw new Error("Memory belongs to a different project");
               if (input.certainty === "stated" && source.kind === "memory") throw new Error("Imported Agent memory remains tentative until supported by direct guidance or the user");
-              if(e.sourceId!=='user'&&value.facts.some(fact=>(fact.state==='forgotten'||fact.state==='superseded')&&fact.evidence.some(old=>old.sourceId===source!.id&&(old.quote.includes(e.quote)||e.quote.includes(old.quote)))))throw new Error('This source passage was corrected or forgotten; use current evidence or a new explicit user statement.');
+              if (e.sourceId !== "user" && withdrawnPassage(value.facts, e, project)) throw new Error("This source passage was corrected or forgotten; use current evidence or a new explicit user statement.");
               if (input.domain && source.domain && input.domain !== source.domain && source.domain !== "unknown") throw new Error("Memory domain must match the registered source");
               evidence.push(citation(source, e.quote));
             }
-            for (const id of input.supersedes ?? []) {
+            const supersedes = [...new Set(input.supersedes)];
+            for (const id of supersedes) {
               const old = value.facts.find(f => f.id === id);
               if (!old || old.scope !== input.scope || (old.scope === "project" && old.project !== project)) throw new Error("Only replace a known memory in the same scope and project");
+              if (withdrawn(old)) throw new MemoryMutationError(409, "Memory changed. Read the current version before saving.");
               if (!evidence.some(e => value.sources.find(s => s.id === e.sourceId)?.kind === "user") && old.state !== "stale" && !old.evidence.every(e => evidence.some(n => n.sourceId === e.sourceId))) throw new Error("Cross-source disagreements must retain both observations unless the user corrects them");
               old.state = "superseded";
             }
             const source = value.sources.find(s => s.id === evidence[0]?.sourceId);
-            const fact: UserFact = { id, text: input.text, category: input.category, domain: input.domain ?? factDomain(input.category, input.text, source), scope: input.scope, ...(input.scope === "project" ? { project } : {}), certainty: input.certainty, origin: "organized", state: "active", evidence, updatedAt: Date.now() };
-            const previous = value.facts.findIndex(f => f.id === id);
-            if (previous >= 0) value.facts[previous] = fact; else value.facts.push(fact); ids.push(id);
+            const fact: UserFact = { id, text: input.text, category: input.category, domain: input.domain ?? factDomain(input.category, input.text, source), scope: input.scope, ...(input.scope === "project" ? { project } : {}), certainty: input.certainty, origin: "organized", state: "active", evidence,
+              ...(supersedes.length ? { supersedes } : {}), updatedAt: Date.now() };
+            value.facts.push(fact);
+            ids.push(id);
             if (review) {
               persisted.candidates ??= [];
               if (!persisted.candidates.some(candidate => candidate.id === id)) {
                 persisted.candidates.push({ id, project: project!, taskId, fact,
                   sources: value.sources.filter(source => evidence.some(e => e.sourceId === source.id) && !persisted.sources.some(item => item.id === source.id)),
-                  replaces: Object.fromEntries((input.supersedes ?? []).map(oldId => [oldId, memoryRevision(persisted.facts.find(old => old.id === oldId)!)])),
+                  replaces: Object.fromEntries(supersedes.map(oldId => [oldId, memoryRevision(persisted.facts.find(old => old.id === oldId)!)])),
                   createdAt: Date.now(), status: "pending" });
               }
             }
           }
           if (value.sources.length > MAX_SOURCES || value.facts.length > MAX_FACTS) throw new Error("User memory is full; existing memory was retained");
-          if (review) {
-            if ((persisted.candidates?.length ?? 0) > MAX_FACTS) throw new Error("Memory candidate capacity reached.");
-            await authorize?.(api,ctx,'user_remember');await this.save(persisted);
-            return { ids, candidates: persisted.candidates?.filter(candidate => ids.includes(candidate.id)).map(candidate => ({ id: candidate.id, status: candidate.status })),
-              message: "Check the saved candidate decisions before using this memory." };
+          if ((persisted.candidates?.length ?? 0) > MAX_FACTS) throw new Error("Memory candidate capacity reached.");
+          await authorize?.(api, ctx, "user_remember");
+          if (!review) {
+            for (const source of persisted.sources.slice(firstNewSource)) await this.snapshot(source);
+            persisted.updatedAt = Date.now();
           }
-          value.updatedAt = Date.now();await authorize?.(api,ctx,'user_remember'); await this.save(value);
-          const candidates = value.candidates?.filter(candidate => ids.includes(candidate.id)).map(candidate => ({ id: candidate.id, status: candidate.status }));
-          if (candidates?.length) return { ids, candidates, message: "Existing candidate decisions were retained." };
-          return { ids,...(retained.length?{retained}:{}), profile: this.profile, message:retained.length?'Original corrected/forgotten memory decisions were retained; inspect current facts before using them.': "Saved source-bound user context; it does not change authorization or prove inferred facts." };
+          await this.save(persisted);
+          const receipt = { ids, ...(retained.length ? { retained } : {}) };
+          const candidates = persisted.candidates?.filter(candidate => ids.includes(candidate.id)).map(candidate => ({ id: candidate.id, status: candidate.status }));
+          if (candidates?.length) return { ...receipt, candidates, message: review
+            ? "Check the saved candidate decisions before using this memory." : "Existing candidate decisions were retained." };
+          return { ...receipt, profile: this.profile, message: retained.length
+            ? "Original corrected/forgotten memory decisions were retained; inspect current facts before using them."
+            : "Saved source-bound user context; it does not change authorization or prove inferred facts." };
         });
         return { output: [{ type: "text", text: JSON.stringify(result) }] };
       },

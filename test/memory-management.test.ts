@@ -60,6 +60,28 @@ test("warm refresh keeps all outputs intact and invalidates on source edits and 
   } finally { await f.close(); }
 });
 
+test("saved references expire when another store refreshes a revised or deleted source", async () => {
+  const f = await fixture();
+  try {
+    const first = f.discovery.memory, other = new LocalDiscovery(f.data, { home: f.home }).memory;
+    const inventory = await f.discovery.load(), path = join(f.alpha, "AGENTS.md");
+    const references = async (store: typeof first) =>
+      store.context(await store.refresh(inventory, f.alpha), "日报", f.alpha).references!;
+    const original = await references(first);
+    assert.equal(original.length, 1);
+    assert.equal(await first.referencesChanged(f.home, original), false);
+    await writeFile(path, "项目日报请用中文。\n\n另附交付日期。");
+    const revised = await references(other);
+    assert.equal(revised[0]!.factId, original[0]!.factId);
+    assert.notEqual(revised[0]!.revision, original[0]!.revision);
+    assert.equal(await first.referencesChanged(f.home, original), true);
+    assert.equal(await first.referencesChanged(f.home, revised), false);
+    await rm(path);
+    assert.deepEqual(await references(other), []);
+    assert.equal(await first.referencesChanged(f.home, revised), true);
+  } finally { await f.close(); }
+});
+
 test("strict refresh detects corruption after a warm read and respects changed capture settings", async () => {
   const f = await fixture();
   try {
@@ -305,6 +327,34 @@ test("M05/M06 forgotten project facts stay forgotten after scans and other proje
     const beta = await reopened.memoryView(f.beta);
     assert(beta.facts.some(item => item.text === "项目日报请用法文。"));
     await assert.rejects(reopened.memory.change(f.home, original.id, { ...input, requestId: "wrong-scope" }, f.beta), (error: { status?: number }) => error.status === 404);
+  } finally { await f.close(); }
+});
+
+test("forgetting a merged memory retires both writers' copies and preserves the original decision", async () => {
+  const f = await fixture();
+  try {
+    const first = f.discovery.memory, other = new LocalDiscovery(f.data, { home: f.home }).memory;
+    const input = { scope: "project", category: "preferences", text: "Reply in Chinese.", requestId: "first" } as const;
+    const [left, right] = await Promise.all([
+      first.create(f.home, input, f.alpha),
+      other.create(f.home, { ...input, text: "REPLY  in Chinese.", requestId: "second" }, f.alpha),
+    ]);
+    const inventory = await f.discovery.load();
+    const recall = async () => first.context(await first.refresh(inventory, f.alpha), "reply", f.alpha);
+    const before = await recall();
+    assert.equal(JSON.parse(before.summary).length, 1);
+    assert.equal(before.references!.length, 2);
+    const forgotten = await other.change(f.home, left.id, { action: "forget", expectedRevision: left.revision, requestId: "forget" }, f.alpha);
+    assert.deepEqual(forgotten.affectedIds.sort(), [left.id, right.id].sort());
+    assert.deepEqual((await recall()).references, []);
+
+    const fresh = await first.create(f.home, { ...input, requestId: "fresh" }, f.alpha);
+    const corrected = await first.change(f.home, fresh.id, {
+      action: "correct", text: "Reply in English.", expectedRevision: fresh.revision, requestId: "correct",
+    }, f.alpha);
+    assert.deepEqual(corrected.affectedIds, [fresh.id]);
+    await assert.rejects(other.change(f.home, left.id, { action: "forget", expectedRevision: left.revision, requestId: "retry" }, f.alpha),
+      (error: unknown) => error instanceof MemoryMutationError && error.current?.state === "forgotten");
   } finally { await f.close(); }
 });
 

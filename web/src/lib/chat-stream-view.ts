@@ -38,21 +38,38 @@ function committed(detail: ThreadDetail, entries: ChatStreamState['entries']) {
     }
   }
   const ordered = [...messages.values()].sort((a, b) => a.sequence - b.sequence);
-  return { detail, entries, messages: ordered, activity: [...activity.values()], completedOutput,
+  const byCall = new Map<string, number[]>();
+  const rows = [...activity.values()];
+  for (const [index, item] of rows.entries()) {
+    if (item.kind !== 'tool' || !item.callId) continue;
+    const positions = byCall.get(item.callId);
+    if (positions) positions.push(index);
+    else byCall.set(item.callId, [index]);
+    rows[index] = { ...item, output: completedOutput.get(item.callId), running: false };
+  }
+  return { detail, entries, messages: ordered, activity: rows, byCall,
     sequence: Math.max(lastSequence, ordered.at(-1)?.sequence ?? 0) + 1 };
 }
 
 function withTools(base: ReturnType<typeof committed>, state: ChatStreamState) {
-  // Pi's tool slots contain running output; the call id joins it to its original activity.
-  const slots = [...state.tools, ...state.nestedTools];
-  const outputByCall = new Map(slots.map(slot => [slot.callId, slot]));
-  const rows = base.activity.map(item => {
-    if (item.kind !== 'tool' || !item.callId) return item;
-    const slot = outputByCall.get(item.callId);
-    return { ...item, output: slot?.output ?? base.completedOutput.get(item.callId), running: slot ? slot.status !== 'done' : false };
-  });
-  return { base, tools: state.tools, nestedTools: state.nestedTools, activity: rows,
-    running: slots.some(slot => slot.status !== 'done') };
+  let rows = base.activity;
+  const updates = new Map<ActivityItem, ActivityItem>();
+  let running = false;
+  for (const slots of [state.tools, state.nestedTools]) for (const slot of slots) {
+    running ||= slot.status !== 'done';
+    const positions = base.byCall.get(slot.callId);
+    if (!positions) continue;
+    if (rows === base.activity) rows = base.activity.slice();
+    for (const index of positions) {
+      const item = base.activity[index]!;
+      if (item.kind !== 'tool') continue;
+      const latest = { ...item, output: slot.output ?? item.output, running: slot.status !== 'done' };
+      rows[index] = latest;
+      updates.set(item, latest);
+    }
+  }
+  const streamTools = updates.size ? { base: base.activity, updates } : undefined;
+  return { base, tools: state.tools, nestedTools: state.nestedTools, activity: rows, streamTools, running };
 }
 
 // One projection per mounted conversation. Pi replaces the entries and tool
@@ -65,7 +82,7 @@ export function createThreadProjector() {
     if (overlay?.base !== base || overlay.tools !== state.tools || overlay.nestedTools !== state.nestedTools)
       overlay = withTools(base, state);
     const { messages, sequence } = base;
-    const { activity } = overlay;
+    const { activity, streamTools } = overlay;
     const partial = state.generation?.message;
     const streamRunning = Boolean(state.run || partial || overlay.running);
     if (partial) {
@@ -73,11 +90,11 @@ export function createThreadProjector() {
       const extra = activities(partial, `${sequence}:0`);
       if (text || extra.length) {
         const turn: ThreadMessage = { sequence, role: 'assistant', text, timestamp: partial.timestamp, streaming: true };
-        return { ...detail, streamRunning, messages: messages.concat(turn), activity: extra.length ? activity.concat(extra) : activity,
+        return { ...detail, streamRunning, streamTools, messages: messages.concat(turn), activity: extra.length ? activity.concat(extra) : activity,
           streamPrefix: { messages, activity } };
       }
     }
-    return { ...detail, messages, activity, streamRunning };
+    return { ...detail, messages, activity, streamTools, streamRunning };
   };
 }
 

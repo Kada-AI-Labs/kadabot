@@ -44,8 +44,8 @@ export function ProductRail() {
     </RailHint>
   );
   return <><TooltipProvider delay={420}><aside className="product-rail" aria-label="产品导航">
-      <RailHint label="我的助手">
-        <Link to="/project-assistants" className="brand-link native-rail-avatar" aria-label="我的助手">
+      <RailHint label="Kada">
+        <Link to="/workbench?view=new" className="brand-link native-rail-avatar" aria-label="Kada">
           <img src={kadaIcon} alt="" draggable={false} />
         </Link>
       </RailHint>

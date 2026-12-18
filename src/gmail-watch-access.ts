@@ -6,7 +6,9 @@ import type { LocalRuntime } from './runtime.js';
 import { createLocalBrowserSessions } from './local-browser-sessions.js';
 import { Workspace } from './workspace.js';
 import { GmailWatchError } from './ports/gogcli-gmail-watch.js';
-import { gmailWatchDocument } from './gmail-watch-page.js';
+import { gmailWatchDocument } from './legacy-pages/gmail-watch-page.js';
+import { googleWatchAction } from './google-watch-access.js';
+import { type GoogleSync, GoogleSyncError } from './google-sync.js';
 
 // Gogcli watch start/status/renew/stop fields on original owner tickets and native routines.
 // Source/license: third_party/Gogcli/GMAIL-WATCH-UI-SOURCES.json.
@@ -14,7 +16,7 @@ const profileId=z.string().regex(/^[a-z][a-z0-9-]{0,47}$/);
 const ruleInput=z.object({requestId:z.string().uuid(),profileId,action:z.enum(['notify','task']),objective:z.string().trim().min(1).max(16000),assistant:z.object({id:z.string().uuid(),revision:z.number().int().positive()}).strict().optional(),budget:z.object({maxEstimatedCostUsd:z.number().positive().max(1000),maxDurationMs:z.number().int().positive().max(24*60*60_000)}).strict().optional()}).strict();
 const ruleId=(workspace:string,requestId:string)=>'gmail-watch-rule-'+createHash('sha256').update(JSON.stringify([workspace,requestId])).digest('hex');
 
-export function createGmailWatchAccess(runtime:LocalRuntime,origin:string,readBody:(request:IncomingMessage)=>Promise<Record<string,unknown>>){
+export function createGmailWatchAccess(runtime:LocalRuntime,origin:string,readBody:(request:IncomingMessage)=>Promise<Record<string,unknown>>,googleSync?:GoogleSync){
   const prefix='/gmail-watches',host=new URL(origin).host,sessions=createLocalBrowserSessions();
   async function link(workspace:unknown){if(typeof workspace!=='string'||!workspace)throw new GmailWatchError(400,'Choose the original Gmail watch project.');return {url:origin+prefix+'#'+sessions.ticket((await Workspace.open(workspace,{create:false})).root)};}
   function profile(id:string){const original=runtime.config.gmailWatches?.find(row=>row.id===id);if(!original)throw new GmailWatchError(404,'Choose a configured original Gmail watch profile.');return original;}
@@ -38,9 +40,28 @@ export function createGmailWatchAccess(runtime:LocalRuntime,origin:string,readBo
     if(url.pathname===prefix+'/session'&&req.method==='POST'){const token=sessions.exchange((await readBody(req)).ticket);return token?send(200,{token}):send(401,{error:'Open Gmail watch again from the original workbench.'});}
     const workspace=sessions.scope(req.headers.authorization);if(!workspace)return send(401,{error:'Open Gmail watch again from the original workbench.'});
     if((await Workspace.open(workspace,{create:false})).root!==workspace)throw new GmailWatchError(409,'The original project directory changed.');
-    if(url.pathname===prefix+'/state'&&req.method==='GET'){
-      const [directory,rules,assistants]=await Promise.all([runtime.gmailWatches.list(workspace),runtime.routines.list(),runtime.assistants.list(workspace)]);
-      return send(200,{...directory,workspace,profiles:directory.profiles.map(row=>({...row,pushServiceAccountEmail:runtime.config.gmailWatches?.find(profile=>profile.id===row.id)?.pushServiceAccountEmail})),rules:rules.filter(row=>row.workspace===workspace&&row.event?.source==='webhook'&&row.event.type==='gmail-watch').map(({id,revision,status,action,objective,assistant,budget,event})=>({id,revision,status,action,objective,assistant,budget,event})),assistants:assistants.filter(row=>!row.archived).map(({id,revision,name})=>({id,revision,name}))});
+    try {
+      if (url.pathname === prefix + '/state' && req.method === 'GET') {
+        const [directory, rules, google] = await Promise.all([
+          runtime.gmailWatches.list(workspace), runtime.routines.list(), googleSync?.publicState(origin),
+        ]);
+        return send(200, {
+          ...directory, workspace, google,
+          profiles: directory.profiles.map(row => ({
+            ...row, pushServiceAccountEmail: runtime.config.gmailWatches?.find(profile => profile.id === row.id)?.pushServiceAccountEmail,
+          })),
+          rules: rules.filter(row => row.workspace === workspace && row.event?.source === 'webhook' && row.event.type === 'gmail-watch')
+            .map(({ id, revision, status, action, objective, assistant, budget, event }) => ({ id, revision, status, action, objective, assistant, budget, event })),
+        });
+      }
+      if (googleSync && req.method === 'POST' && url.pathname.startsWith(prefix + '/google/')) {
+        const path = url.pathname.slice((prefix + '/google/').length);
+        const result = await googleWatchAction(googleSync, runtime.routines, origin, workspace, 'gmail', path, await readBody(req));
+        return send(path === 'rules' ? 201 : 200, result);
+      }
+    } catch (error) {
+      if (error instanceof GoogleSyncError) return send(error.status, { error: error.message });
+      throw error;
     }
     if(url.pathname===prefix+'/rules'&&req.method==='POST'){
       const {value,input}=await rule(workspace,await readBody(req));

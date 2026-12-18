@@ -485,13 +485,10 @@ export const packageDocumentSchema = z.object({
 export type PackageDocument = z.output<typeof packageDocumentSchema>;
 export type PackageDefinition = PackageDocument["package"];
 export type PackageAgent = PackageDefinition["agents"][number];
-export type PackageRoom = NonNullable<PackageDefinition["rooms"]>[number];
-export type PackageRoutine = NonNullable<PackageDefinition["routines"]>[number];
+type PackageRoutine = NonNullable<PackageDefinition["routines"]>[number];
 export type PackagePlaybook = NonNullable<PackageDefinition["playbooks"]>[number];
-export type PackageSkill = NonNullable<PackageDefinition["skills"]>["entries"][number];
 export type PackagePreset = NonNullable<PackageDefinition["presets"]>[number];
 export type PackageConnection = NonNullable<PackageDefinition["connections"]>[number];
-export type PackageAvatar = NonNullable<PackageAgent["appearance"]["avatar"]>;
 export type PackageRoutineSchedule = PackageRoutine["schedule"];
 
 

@@ -2,6 +2,7 @@ import { defineConfig, type ProxyOptions } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { fileURLToPath, URL } from 'node:url';
+import { appPaths } from '../src/ui-routes';
 import { mermaidParserSource } from './mermaid-parser-source';
 
 const backend: ProxyOptions = {
@@ -39,7 +40,6 @@ export default defineConfig({
   },
   server: {
     port: 5173,
-    proxy: Object.fromEntries(['/project-mcp/', '/project-assistants/', '/daily-budget/', '/project-model/', '/memory-management/', '/mcp-connections/', '/remote/model-login/', '/assistant-teams/', '/browser-logins/', '/skills-catalog/', '/template-installs/', '/saved-pages/', '/channels/', '/organization-manager/', '/computer-work/', '/cloud-computers/', '/app-subscriptions/', '/gmail-watches/', '/calendar-watches/', '/teaching/', '/page-preview/', '/workbench/', '/workboard/']
-      .map(prefix => [prefix, backend])),
+    proxy: Object.fromEntries([...appPaths, '/page-preview'].map(path => [path + '/', backend])),
   },
 });

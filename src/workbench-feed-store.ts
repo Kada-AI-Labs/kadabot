@@ -7,10 +7,11 @@ import { URL } from 'node:url';
 import { parse, stringify } from 'yaml';
 import { z } from 'zod';
 import { usageDay } from './daily-budget.js';
+import { profileLimits, tones, type CompanionProfile } from './companion-profile.js';
 import { atomicJson, mapConcurrent, readJson, redactCredentials, SerialQueue } from './util.js';
 
 export type WorkbenchExecutionMode = 'direct' | 'confirm';
-export type WorkbenchPreferences = { executionMode: WorkbenchExecutionMode };
+export type WorkbenchPreferences = { executionMode: WorkbenchExecutionMode; profile?: CompanionProfile };
 export type WorkbenchFeedPostKind = 'brief' | 'routine' | 'delivery' | 'digest';
 export type WorkbenchFeedArtifact = { taskId: string; index: number; name: string; sha256?: string };
 export type WorkbenchFeedPost = {
@@ -39,7 +40,16 @@ const settingsUpdate = z.object({
   }).optional(),
   instructions: z.string().max(1000).refine(value => !value.includes('\0')).optional(),
 }).strict();
-const preferencesUpdate = z.object({ executionMode: z.enum(['direct', 'confirm']) }).strict();
+const nameField = z.string().trim().regex(/^[^\p{Cc}\p{Zl}\p{Zp}]*$/u);
+const preferencesUpdate = z.union([
+  z.object({ executionMode: z.enum(['direct', 'confirm']) }).strict(),
+  z.object({ profile: z.object({
+    name: nameField.min(1).max(profileLimits.name),
+    address: nameField.max(profileLimits.address),
+    tone: z.enum(tones),
+    notes: z.string().trim().max(profileLimits.notes).refine(value => !value.includes('\0')),
+  }).strict().nullable() }).strict(),
+]);
 type StoredSettings = WorkbenchFeedSettings & { workspace: string };
 
 function cleanFeedText(raw: string): string {
@@ -112,12 +122,16 @@ export class WorkbenchFeedStore {
   }
   async updatePreferences(workspace: string, input: unknown): Promise<WorkbenchPreferences> {
     const result = preferencesUpdate.safeParse(input);
-    if (!result.success) throw new WorkbenchFeedError(400, '请选择有效的执行模式。');
+    if (!result.success) throw new WorkbenchFeedError(400, '请检查助手资料或执行模式。');
     return this.changes.run(async () => {
       const preferences = await this.preferences();
-      preferences[workspace] = result.data;
+      const next = { ...preferences[workspace] ?? { executionMode: 'direct' } };
+      if ('executionMode' in result.data) next.executionMode = result.data.executionMode;
+      else if (result.data.profile === null) delete next.profile;
+      else next.profile = result.data.profile;
+      preferences[workspace] = next;
       await atomicJson(this.preferencesFile, preferences);
-      return result.data;
+      return next;
     });
   }
 

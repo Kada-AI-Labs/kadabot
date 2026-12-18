@@ -13,6 +13,14 @@ export function historyQuery(query: string, limit: number) {
   return terms;
 }
 
+export function historyExcerpt(value: string, from: number, limit: number) {
+  // Keep both boundaries between code points without exceeding the UTF-16 budget.
+  if (from && /[\uDC00-\uDFFF]/.test(value.charAt(from))) from++;
+  let end = from + limit;
+  if (/[\uDC00-\uDFFF]/.test(value.charAt(end))) end--;
+  return { text: value.slice(from, end), truncated: from > 0 || end < value.length };
+}
+
 export function historyMatch(message: HistoryMessage, terms: string[]) {
   const folded = message.text.toLowerCase();
   let first = folded.length, score = 0;
@@ -34,9 +42,9 @@ export function historyMatch(message: HistoryMessage, terms: string[]) {
       foldedAt = next; original += character.length;
     }
   }
-  const from = Math.max(0, original - 80), text = message.text.slice(from, from + 400);
+  const { text: snippet, truncated } = historyExcerpt(message.text, Math.max(0, original - 80), 400);
   const { text: _full, ...source } = message;
-  return { ...source, snippet: text, truncated: from > 0 || from + text.length < message.text.length, score };
+  return { ...source, snippet, truncated, score };
 }
 
 export function historyExtension(search: (query: string, limit: number) => Promise<unknown>, read: (taskId: string, entryId: number) => Promise<unknown>) {

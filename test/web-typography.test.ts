@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { kadaWebTheme } from '../src/web-theme.js';
-import { workbenchPage } from '../src/workbench-page.js';
-import { remotePage } from '../src/remote-page.js';
-import { chartPage } from '../src/chart-preview-page.js';
-import { nativeWorkflowEditorPage } from '../src/native-workflow-editor-page.js';
-import { nativeWorkflowSchedulesPage } from '../src/native-workflow-schedules-page.js';
+import { workbenchPage } from '../src/legacy-pages/workbench-page.js';
+import { remotePage } from '../src/legacy-pages/remote-page.js';
+import { chartPage } from '../src/legacy-pages/chart-preview-page.js';
+import { nativeWorkflowEditorPage } from '../src/legacy-pages/native-workflow-editor-page.js';
+import { nativeWorkflowSchedulesPage } from '../src/legacy-pages/native-workflow-schedules-page.js';
 import { createServer } from 'node:http';
 import { Script } from 'node:vm';
 import { join } from 'node:path';
@@ -19,13 +19,15 @@ test('every host page resolves its shared typography roles without page-specific
   const declarations = new Set([...kadaWebTheme.matchAll(/(--(?:font|line)-[\w-]+)\s*:/g)].map(match => match[1]));
   const sizes = new Set([...kadaWebTheme.matchAll(/--font-[\w-]+\s*:\s*(\d+)px/g)].map(match => Number(match[1])));
   assert.ok(sizes.has(12) && sizes.has(22) && sizes.has(26) && sizes.has(32));
-  for (const name of (await readdir(new URL('../src/', import.meta.url))).filter(name => name.endsWith('.ts'))) {
-    const source = await readFile(new URL('../src/' + name, import.meta.url), 'utf8');
-    for (const match of source.matchAll(/var\((--(?:font|line)-[\w-]+)\)/g)) {
-      assert.ok(declarations.has(match[1]!), name + ' references missing ' + match[1]);
+  for (const dir of ['../src/', '../src/legacy-pages/']) {
+    for (const name of (await readdir(new URL(dir, import.meta.url))).filter(name => name.endsWith('.ts'))) {
+      const source = await readFile(new URL(dir + name, import.meta.url), 'utf8');
+      for (const match of source.matchAll(/var\((--(?:font|line)-[\w-]+)\)/g)) {
+        assert.ok(declarations.has(match[1]!), name + ' references missing ' + match[1]);
+      }
+      assert.doesNotMatch(source, /(?<![\w-])font-size\s*:\s*[\d.]+(?:px|rem|em)/, name + ' has a local font size');
+      assert.doesNotMatch(source, /(?<![\w-])font-family\s*:\s*(?!var\()[^;}\n]+monospace/, name + ' has a local font stack');
     }
-    assert.doesNotMatch(source, /(?<![\w-])font-size\s*:\s*[\d.]+(?:px|rem|em)/, name + ' has a local font size');
-    assert.doesNotMatch(source, /(?<![\w-])font-family\s*:\s*(?!var\()[^;}\n]+monospace/, name + ' has a local font stack');
   }
   for (const document of [workbenchPage,remotePage,chartPage('nonce',{}),nativeWorkflowEditorPage('nonce'),nativeWorkflowSchedulesPage('nonce')]) {
     assert.ok(document.includes('--font-body:14px'), 'Host must include the typography source before using tokens');

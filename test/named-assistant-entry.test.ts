@@ -39,7 +39,10 @@ test('a local assistant settings link edits only its project and reuses the orig
     method, headers: { ...(token ? { Authorization: 'Bearer ' + token } : {}), ...(origin ? { Origin: origin } : {}),
       ...(body ? { 'Content-Type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}),
   });
-  assert.match(await (await fetch(url)).text(), /项目助手/);
+  const entry = await fetch(url);
+  assert.equal(entry.status, 200);
+  assert.match(entry.headers.get('content-type') ?? '', /^text\/html/);
+  assert.match(await (await fetch(base + '?legacy=1')).text(), /项目助手/);
   assert.equal((await call('state', 'GET')).status, 401);
   const payload = { ticket: target.hash.slice(1) };
   const { token } = await (await call('session', 'POST', payload)).json();

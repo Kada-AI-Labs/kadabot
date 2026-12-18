@@ -11,11 +11,13 @@ const planning = {
   dueDate: Type.Optional(Type.Union([Type.String({ pattern: '^\\d{4}-\\d{2}-\\d{2}$' }), Type.Null()])),
   dueAt: Type.Optional(Type.Union([Type.String({ minLength: 1, maxLength: 128 }), Type.Null()])),
   timeZone: Type.Optional(Type.String({ minLength: 1, maxLength: 128 })),
+};
+const assignment = {
   assignee: Type.Optional(Type.Union([Type.Object({ id, revision: Type.Integer({ minimum: 1 }) }, { additionalProperties: false }), Type.Null()])),
 };
 const detail = (item: WorkItem) => ({ ...item, overdue: workItemOverdue(item), objective: item.objective.slice(0, 8000), truncated: item.objective.length > 8000 });
 
-export function chatWorkItemsExtension<T extends WorkItemRun>(items: WorkItems<T>, workspace: string, project: string, chatId: string) {
+export function chatWorkItemsExtension<T extends WorkItemRun>(items: WorkItems<T>, workspace: string, project: string, chatId: string, namedAssistants: boolean) {
   const output = (value: unknown) => ({ output: [{ type: 'text' as const, text: JSON.stringify(value) }] });
   const request = (taskId: number) => ({ project, requestId: 'chat-' + chatId + '-tool-' + taskId });
   return defineExtension({ name: 'local_chat_work_items', tools: [
@@ -45,14 +47,14 @@ export function chatWorkItemsExtension<T extends WorkItemRun>(items: WorkItems<T
       },
     }),
     defineTool({
-      name: 'work_item_create', description: 'Save a project todo only when the user asks. This is ordinary conversation, without task_prepare or a Goal, and never starts work, schedules a reminder, or grants execution permission. Use the requested title and objective; status defaults to open, priority to normal. A deadline is dueDate (YYYY-MM-DD) or dueAt (ISO with explicit UTC offset), never both. Use the requested IANA timeZone; clarify ambiguity, using reminders_info for the current clock if needed. For a requested assignee, use the exact ID and revision from assistants_list. Claim saved only after success.',
-      parameters: Type.Object({ title, objective, status: Type.Optional(status), ...planning }, { additionalProperties: false }), replay: 'safe', executionMode: 'sequential',
+      name: 'work_item_create', description: 'Save a project todo only when the user asks. This is ordinary conversation, without task_prepare or a Goal, and never starts work, schedules a reminder, or grants execution permission. Use the requested title and objective; status defaults to open, priority to normal. A deadline is dueDate (YYYY-MM-DD) or dueAt (ISO with explicit UTC offset), never both. Use the requested IANA timeZone; clarify ambiguity, using reminders_info for the current clock if needed.' + (namedAssistants ? ' For a requested assignee, use the exact ID and revision from assistants_list.' : '') + ' Claim saved only after success.',
+      parameters: Type.Object({ title, objective, status: Type.Optional(status), ...planning, ...(namedAssistants ? assignment : {}) }, { additionalProperties: false }), replay: 'safe', executionMode: 'sequential',
       execute: async (args, api) => output(detail(await items.create({ ...args, workspace }, request(api.taskId)))),
     }),
     defineTool({
-      name: 'work_item_update', description: 'Edit a saved project todo only as requested. Use the exact ID/revision from list/read and at least one changed field. status is open/parked/done; archived hides a todo without deleting its history or cancelling runs. To restore it use archived=false, and status=open if requested. priority is low/normal/high/urgent. dueDate (YYYY-MM-DD) and dueAt (ISO with explicit UTC offset) are mutually exclusive: set the old kind to null when switching, or null to clear it. Preserve or explicitly change the IANA timeZone; clarify ambiguous dates. For a requested assignee use ID and revision from assistants_list, or null to clear. This never creates a reminder, executes work or proves delivery. A replay receipt is the original operation result; read again for current state.',
+      name: 'work_item_update', description: 'Edit a saved project todo only as requested. Use the exact ID/revision from list/read and at least one changed field. status is open/parked/done; archived hides a todo without deleting its history or cancelling runs. To restore it use archived=false, and status=open if requested. priority is low/normal/high/urgent. dueDate (YYYY-MM-DD) and dueAt (ISO with explicit UTC offset) are mutually exclusive: set the old kind to null when switching, or null to clear it. Preserve or explicitly change the IANA timeZone; clarify ambiguous dates.' + (namedAssistants ? ' For a requested assignee use ID and revision from assistants_list, or null to clear.' : '') + ' This never creates a reminder, executes work or proves delivery. A replay receipt is the original operation result; read again for current state.',
       parameters: Type.Object({ id, revision: Type.Integer({ minimum: 1 }), title: Type.Optional(title), objective: Type.Optional(objective),
-        status: Type.Optional(status), archived: Type.Optional(Type.Boolean()), ...planning }, { additionalProperties: false }), replay: 'safe', executionMode: 'sequential',
+        status: Type.Optional(status), archived: Type.Optional(Type.Boolean()), ...planning, ...(namedAssistants ? assignment : {}) }, { additionalProperties: false }), replay: 'safe', executionMode: 'sequential',
       execute: async ({ id, ...args }, api) => output(detail(await items.update(id, args, request(api.taskId)))),
     }),
   ] });

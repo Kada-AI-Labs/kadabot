@@ -51,7 +51,6 @@ type Resource=z.output<typeof resourceSchema>;
 type Recovery=z.output<typeof recoverySchema>;
 type Management=z.output<typeof managementSchema>;
 type ManagementWork=z.output<typeof managementWorkSchema>;
-export type CloudViewerInput=z.output<typeof cloudViewerInputSchema>;
 export type CloudViewerSharedOwner=z.output<typeof viewerSharedOwnerSchema>;
 export type CloudViewerOriginal=z.output<typeof viewerOriginalSchema>;
 export type CloudViewerTarget={workspace:string;provider:string;machineId:string;expectedName:string;resourceKey:string;profile:string;driver:string;bindingHash:string;credentialHash:string;client:CloudProvider;bridge:ComputerBridge};

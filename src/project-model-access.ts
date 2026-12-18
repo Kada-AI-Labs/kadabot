@@ -3,7 +3,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { modelRef, type ModelRef } from './config.js';
 import type { ProviderSettings } from './provider-settings.js';
 import { createLocalBrowserSessions } from './local-browser-sessions.js';
-import { projectModelPage } from './project-model-page.js';
+import { projectModelPage } from './legacy-pages/project-model-page.js';
 import { tryServeSpaShell } from './web-spa.js';
 
 const prefix = '/project-model';

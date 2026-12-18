@@ -1,13 +1,17 @@
 // @vitest-environment jsdom
 import { act, StrictMode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import ModelLoginPage from './ModelLoginPage';
 import { queueOpeningTicket } from '@/lib/api';
+import { toast } from '@/components/ui/sonner';
 
 vi.mock('@/components/settings/SettingsShell', () => ({ useUnsavedChanges: vi.fn() }));
+vi.mock('@/components/ui/sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 let root: Root;
 beforeEach(() => {
+  vi.clearAllMocks();
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
@@ -44,7 +48,7 @@ const calls = () => {
 async function render() {
   const requests = calls();
   queueOpeningTicket('modelLogin', 'one:ticket');
-  await act(async () => root.render(<StrictMode><ModelLoginPage /></StrictMode>));
+  await act(async () => root.render(<StrictMode><MemoryRouter><ModelLoginPage /></MemoryRouter></StrictMode>));
   return requests;
 }
 async function click(label: string) {
@@ -68,19 +72,55 @@ it('exchanges one ticket on mount, hides stubs and signs in directly without a f
   expect(document.querySelectorAll('.provider-card')).toHaveLength(1);
   await openCard();
   expect(document.querySelector('input[type=checkbox]')).toBeNull();
+  expect(document.body.textContent).not.toContain('保存后将覆盖原凭据');
   await fill('provider-key', secret);
   expect(document.body.innerHTML).not.toContain(secret);
   await click('保存并连接');
   expect(requests.find(r => r.action === 'api-key')?.body).toEqual({ provider: 'openai', apiKey: secret, replace: false });
   expect(document.body.innerHTML).not.toContain(secret);
-  expect(document.body.textContent).toContain('凭据已保存');
+  expect(document.body.textContent).toContain('凭据已保存，可前往「当前模型」切换使用。');
+  expect(toast.success).toHaveBeenCalledWith('凭据已保存，可前往「当前模型」切换使用。');
+  expect(document.querySelector('a[href="/project-model"]')?.textContent).toBe('前往当前模型');
   await openCard();
-  expect(document.querySelector('input[type=checkbox]')).toBeTruthy();
+  expect(document.body.textContent).toContain('本机已有 OpenAI 凭据，保存后将覆盖原凭据。');
+  expect(document.querySelector('input[type=checkbox]')).toBeNull();
+  const replace = document.querySelector<HTMLButtonElement>('button[form=provider-login]')!;
+  expect(replace.textContent).toBe('替换并保存');
+  expect(replace.disabled).toBe(true);
+  await fill('provider-key', secret + '-new');
+  expect(replace.disabled).toBe(false);
+  await click('替换并保存');
+  expect(requests.filter(r => r.action === 'api-key').at(-1)?.body)
+    .toEqual({ provider: 'openai', apiKey: secret + '-new', replace: true });
+  expect(document.body.innerHTML).not.toContain(secret);
 });
 it('renders the provider device code and a safe OAuth authorization link', async () => {
-  await render(); await openCard(); await click('OAuth'); await click('开始 OAuth 授权');
+  const requests = await render(); await openCard(); await click('OAuth'); await click('开始 OAuth 授权');
+  expect(requests.find(r => r.action === 'start')?.body).toEqual({ provider: 'openai', way: 'oauth', replace: false });
   expect(document.body.textContent).toContain('ABCD');
   expect(document.querySelector('.auth-url a')?.getAttribute('href')).toBe('https://example.com/');
+});
+it('makes the replacement explicit on the OAuth action and sends replace only for a connected provider', async () => {
+  const requests = await render();
+  await openCard();
+  await fill('provider-key', secret);
+  await click('保存并连接');
+  await openCard();
+  await click('OAuth');
+  await click('替换并开始 OAuth 授权');
+  expect(requests.find(r => r.action === 'start')?.body).toEqual({ provider: 'openai', way: 'oauth', replace: true });
+});
+it('keeps the login error in the drawer and notifies without returning the submitted secret', async () => {
+  await render();
+  await openCard();
+  await fill('provider-key', secret);
+  vi.stubGlobal('fetch', async () => Response.json({ error: '凭据无效' }, { status: 400 }));
+  await click('保存并连接');
+  expect(document.querySelector('[role=alert]')?.textContent).toBe('凭据无效');
+  expect(toast.error).toHaveBeenCalledWith('凭据无效');
+  expect(document.querySelector<HTMLInputElement>('#provider-key')?.value).toBe('');
+  expect(document.body.innerHTML).not.toContain(secret);
+  expect(document.querySelector('a[href="/project-model"]')).toBeNull();
 });
 it('localizes browser OAuth prompts and tucks manual callback input inside a collapsed plain-text fallback', async () => {
   const requests: { method: string; action: string; body: any }[] = [];
@@ -111,7 +151,7 @@ it('localizes browser OAuth prompts and tucks manual callback input inside a col
     return Response.json({});
   });
   queueOpeningTicket('modelLogin', 'one:ticket');
-  await act(async () => root.render(<StrictMode><ModelLoginPage /></StrictMode>));
+  await act(async () => root.render(<StrictMode><MemoryRouter><ModelLoginPage /></MemoryRouter></StrictMode>));
   await openCard();
   await click('OAuth');
   await click('开始 OAuth 授权');
@@ -132,6 +172,27 @@ it('localizes browser OAuth prompts and tucks manual callback input inside a col
     value: 'http://127.0.0.1:1455/auth/callback?code=ok',
   });
 });
+it('explains missing custom provider fields and focuses them before making requests', async () => {
+  const requests = await render();
+  await click('添加自定义接口');
+  const count = requests.length;
+  const invalid = async (action: string, id: string, error: string) => {
+    await click(action);
+    expect(document.querySelector('#custom-provider [role=alert]')?.textContent).toBe(error);
+    expect(document.activeElement?.id).toBe(id);
+    expect(requests).toHaveLength(count);
+  };
+  const urlError = '请填写有效的接口地址（需以 http:// 或 https:// 开头）。';
+  await invalid('保存并连接', 'custom-name', '请先填写接口名称。');
+  await invalid('获取模型列表', 'custom-url', urlError);
+  await fill('custom-name', '本地');
+  await fill('custom-url', 'file:///tmp');
+  await invalid('保存并连接', 'custom-url', urlError);
+  await fill('custom-url', 'https://');
+  await invalid('获取模型列表', 'custom-url', urlError);
+  await fill('custom-url', 'http://127.0.0.1:11434/v1');
+  await invalid('保存并连接', 'custom-models', '请至少输入或勾选一个模型 ID。');
+});
 it('discovers and selects models, edits without returning the key, and confirms delete', async () => {
   const requests = await render();
   await click('添加自定义接口');
@@ -139,10 +200,15 @@ it('discovers and selects models, edits without returning the key, and confirms 
   await fill('custom-url', 'https://api.example.com/v1');
   await fill('custom-key', secret);
   await click('获取模型列表');
+  expect(document.body.textContent).toContain('已获取 1 个模型，请勾选要启用的模型，或在上方手动输入。');
   await act(async () => document.querySelector<HTMLInputElement>('.model-choices input')!.click());
+  expect(document.body.textContent).not.toContain('已获取 1 个模型');
   expect(document.body.innerHTML).not.toContain(secret);
   await click('保存并连接');
   expect(requests.at(-1)?.body.models).toEqual([{ id: 'test-model', name: 'test-model' }]);
+  expect(document.body.textContent).toContain('已保存「中转 API」，可前往「当前模型」切换使用。');
+  expect(document.querySelector('a[href="/project-model"]')?.textContent).toBe('前往当前模型');
+  expect(toast.success).toHaveBeenCalledWith('已保存「中转 API」，可前往「当前模型」切换使用。');
   await click('编辑');
   expect((document.querySelector('#custom-key') as HTMLInputElement).value).toBe('');
   await fill('custom-models', 'one, two\none');
@@ -154,6 +220,7 @@ it('discovers and selects models, edits without returning the key, and confirms 
   expect(requests.at(-1)?.method).toBe('PUT');
   await click('确认删除');
   expect(requests.at(-1)?.method).toBe('DELETE');
+  expect(document.querySelector('a[href="/project-model"]')).toBeNull();
   expect(document.body.innerHTML).not.toContain(secret);
   expect(document.body.textContent).not.toContain('中转 API');
 });

@@ -1,14 +1,9 @@
-import { Check, ArrowRight } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Check } from 'lucide-react';
 import { useAppearance, accents, type ThemeMode } from '@/components/shell/ProductShell';
-import { KadaIcon } from '@/components/ui/kada-icon';
 import { Switch } from '@/components/ui/switch';
-import { canOpen } from '@/lib/api';
-import { hubLabel } from './directory';
-import { SettingsActionGrid, SettingsPageHeader, SettingsSection, useSettingsLinks } from './SettingsPrimitives';
+import { SettingsActionGrid, SettingsPageHeader, SettingsSection } from './SettingsPrimitives';
 
 const modes = [['light', '浅色'], ['dark', '深色'], ['auto', '跟随系统']] as const;
-const shortcuts = ['model', 'assistants', 'mcp', 'channels'] as const;
 function ThemePreview({ mode }: { mode: ThemeMode }) {
   return <span className="theme-preview" data-preview={mode} aria-hidden="true">
     {(mode === 'auto' ? ['light', 'dark'] : [mode]).map(tone => (
@@ -23,9 +18,8 @@ function ThemePreview({ mode }: { mode: ThemeMode }) {
   </span>;
 }
 
-export function AppearancePage({ connecting, notice }: { connecting: boolean; notice: string }) {
+export function AppearancePage({ notice }: { notice: string }) {
   const { mode, setMode, accent, setAccent, reduceMotion, setReduceMotion } = useAppearance();
-  const { linkTo, notice: shortcutNotice } = useSettingsLinks(connecting);
   return <div className="settings-page reading-page appearance-page" data-testid="settings-hub-view">
     <SettingsPageHeader title="外观" />
     <section className="settings-section">
@@ -59,14 +53,6 @@ export function AppearancePage({ connecting, notice }: { connecting: boolean; no
         <Switch id="preferences-motion" checked={reduceMotion} onCheckedChange={setReduceMotion} />
       </div>
     </SettingsSection>
-    <SettingsActionGrid title="常用工作区配置" columns={2}>
-      {shortcuts.map(key => <Link className="settings-action-card horizontal" key={key} {...linkTo(key)}
-        aria-disabled={connecting || !canOpen(key)}>
-        <span className="settings-icon-well"><KadaIcon name={key} size={18} /></span>
-        {hubLabel(key)}
-        <ArrowRight className="card-arrow" aria-hidden="true" />
-      </Link>)}
-    </SettingsActionGrid>
-    {(notice || shortcutNotice) && <p className="settings-access-notice" role="status">{shortcutNotice || notice}</p>}
+    {notice && <p className="settings-access-notice" role="status">{notice}</p>}
   </div>;
 }

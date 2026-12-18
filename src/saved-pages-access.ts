@@ -3,7 +3,7 @@ import type { IncomingMessage,ServerResponse } from 'node:http';
 import { createLocalBrowserSessions } from './local-browser-sessions.js';
 import { Workspace } from './workspace.js';
 import { SavedPageError,SavedPages,ownerPageActor } from './saved-pages.js';
-import { pagesDocument } from './saved-pages-page.js';
+import { pagesDocument } from './legacy-pages/saved-pages-page.js';
 import { savedPagePreview } from './saved-page-preview.js';
 import type { createPagePreviews } from './page-preview.js';
 import type { LocalRuntime } from './runtime.js';

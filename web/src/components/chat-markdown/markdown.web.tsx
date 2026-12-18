@@ -1,7 +1,7 @@
 // Ported from Rakazo e64d73292179c16b29e4282b4ce6255e6e05d8be (Apache-2.0). See third_party/Rakazo/CHAT-UI-SOURCES.json.
 import { lazy, Suspense } from "react";
 const HighlightedCode = lazy(() => import("./highlighted-code"));
-import type { CSSProperties, MouseEvent, ReactElement, ReactNode, RefObject } from "react";
+import type { CSSProperties, MouseEvent, ReactElement, ReactNode } from "react";
 import {
   Component,
   createContext,
@@ -9,7 +9,6 @@ import {
   memo,
   useCallback,
   useContext,
-  useEffect,
   useMemo,
   useRef,
   useState,
@@ -37,30 +36,22 @@ import {
   CopyTextFallback,
   useCopyText,
 } from "./ui";
-import { CheckIcon, CopyIcon, GlobeIcon, ImageIcon } from "./icons";
+import { CheckIcon, CopyIcon, GlobeIcon } from "./icons";
 import type { ChatMarkdownProps } from "./markdown";
 import {
   closeUnterminatedFence,
   inlineMarkdownImageSrc,
   isProseFence,
-  LinkFaviconsPausedContext,
-  linkFaviconOrigin,
+  isWebsiteLink,
   markdownLinkDisplayParts,
-  markdownLinkNeedsPrompt,
-  markdownLinkSite,
+  markdownLinkRequiresConfirmation,
   markdownMentionAdded,
   markdownMentionId,
   markdownPageId,
-  markRemoteImageLoaded,
-  plainTextLinkParts,
-  RemoteImagesContext,
-  remoteImageRenders,
   remoteMarkdownImage,
   sanitizeMarkdownUrl,
-  useLinkFavicon,
 } from "./markdown";
 import { useMarkdownCopy } from "./markdown-copy";
-import { useMarkdownLinkCopy, useMarkdownLinkTrust } from "./markdown-link-prompt";
 import { MarkdownTable, MarkdownTableSourceContext } from "./markdown-table";
 import { isMermaidFence, mermaidSvgImage } from "./mermaid";
 import { useMermaidSvg } from "./mermaid.web";
@@ -236,11 +227,10 @@ function pageOrigin() {
 function holdExternalLink(
   event: MouseEvent<HTMLAnchorElement>,
   request: (url: string) => void,
-  trustedSites: readonly string[],
 ) {
   if (event.button !== 0 && event.button !== 1) return;
   const destination = event.currentTarget.href;
-  if (!destination || !markdownLinkNeedsPrompt(destination, pageOrigin(), trustedSites)) return;
+  if (!destination || !markdownLinkRequiresConfirmation(destination, pageOrigin())) return;
   event.preventDefault();
   request(destination);
 }
@@ -262,9 +252,6 @@ function openExternalLink(url: string) {
 }
 
 function ExternalLinkAlert({ url, onDismiss }: { url: string; onDismiss: () => void }) {
-  const copy = useMarkdownLinkCopy();
-  const { trust } = useMarkdownLinkTrust();
-  const site = trust ? markdownLinkSite(url) : undefined;
   return (
     <AlertDialog
       open
@@ -274,33 +261,20 @@ function ExternalLinkAlert({ url, onDismiss }: { url: string; onDismiss: () => v
     >
       <AlertDialogContent className="sm:max-w-md">
         <AlertDialogHeader className="place-items-start text-left">
-          <AlertDialogTitle>{copy.title}</AlertDialogTitle>
+          <AlertDialogTitle>打开外部链接？</AlertDialogTitle>
           <AlertDialogDescription className="break-all text-left text-foreground">
             <ExternalLinkUrl url={url} />
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>{copy.cancel}</AlertDialogCancel>
-          {trust && site ? (
-            <AlertDialogAction
-              variant="outline"
-              className="h-auto min-h-8 shrink whitespace-normal break-all"
-              onClick={() => {
-                openExternalLink(url);
-                trust(url);
-                onDismiss();
-              }}
-            >
-              {copy.alwaysOpen(site)}
-            </AlertDialogAction>
-          ) : null}
+          <AlertDialogCancel>取消</AlertDialogCancel>
           <AlertDialogAction
             onClick={() => {
               openExternalLink(url);
               onDismiss();
             }}
           >
-            {copy.open}
+            打开
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -317,55 +291,16 @@ function useExternalLinkConfirm() {
   return { request, dialog };
 }
 
-/** Opens a link the way a chat link opens: through the prompt unless it is in-app or trusted. */
-export function useExternalLinkOpener(): { open: (url: string) => void; dialog: ReactNode } {
-  const { request, dialog } = useExternalLinkConfirm();
-  const { sites } = useMarkdownLinkTrust();
-  const open = useCallback(
-    (url: string) => {
-      if (markdownLinkNeedsPrompt(url, pageOrigin(), sites)) request(url);
-      else openExternalLink(url);
-    },
-    [request, sites],
-  );
-  return { open, dialog };
-}
-
-/** Sends clicks on links drawn inside an element, such as a chart's SVG, through the prompt. */
-export function useLinkPrompt(container: RefObject<HTMLElement | null>): ReactNode {
-  const { open, dialog } = useExternalLinkOpener();
-  useEffect(() => {
-    const element = container.current;
-    if (!element) return;
-    const hold = (event: globalThis.MouseEvent) => {
-      if (event.button !== 0 && event.button !== 1) return;
-      const anchor = event.target instanceof Element ? event.target.closest("a") : null;
-      const href = anchor && element.contains(anchor) ? anchor.getAttribute("href") : null;
-      if (!href) return;
-      event.preventDefault();
-      open(new URL(href, document.baseURI).href);
-    };
-    element.addEventListener("click", hold);
-    element.addEventListener("auxclick", hold);
-    return () => {
-      element.removeEventListener("click", hold);
-      element.removeEventListener("auxclick", hold);
-    };
-  }, [container, open]);
-  return dialog;
-}
-
 function ConfirmableAnchor({ href, ...props }: React.ComponentPropsWithoutRef<"a">) {
   const request = useContext(ConfirmLinkContext);
-  const { sites } = useMarkdownLinkTrust();
   return (
     <a
       {...props}
       href={href}
       target="_blank"
       rel="noreferrer noopener"
-      onClick={(event) => holdExternalLink(event, request, sites)}
-      onAuxClick={(event) => holdExternalLink(event, request, sites)}
+      onClick={(event) => holdExternalLink(event, request)}
+      onAuxClick={(event) => holdExternalLink(event, request)}
     />
   );
 }
@@ -381,14 +316,6 @@ type MarkdownHast = {
 
 function hastString(value: unknown): string | undefined {
   return typeof value === "string" && value ? value : undefined;
-}
-
-function linkHost(href: string): string {
-  try {
-    return new URL(href).host || href;
-  } catch {
-    return href;
-  }
 }
 
 function soleRemoteImage(node: MarkdownHast | undefined):
@@ -434,33 +361,6 @@ function hastHasImage(node: MarkdownHast | undefined): boolean {
   return (node?.children ?? []).some((child) => child.tagName === "img" || hastHasImage(child));
 }
 
-function LinkFavicon({ href }: { href: string }) {
-  const { icon, unusable } = useLinkFavicon(href);
-  return (
-    <span
-      aria-hidden="true"
-      className={icon ? "rk-chat-link-tile rk-chat-link-tile-icon" : "rk-chat-link-tile"}
-    >
-      {icon ? (
-        <img
-          src={icon}
-          alt=""
-          draggable={false}
-          onLoad={(event) => {
-            // A 1×1 image is a tracking pixel, not an icon.
-            const image = event.currentTarget;
-            if (image.naturalWidth <= 1 || image.naturalHeight <= 1) unusable();
-          }}
-          onError={unusable}
-        />
-      ) : (
-        <GlobeIcon />
-      )}
-    </span>
-  );
-}
-
-/** A link to a website, drawn with its site icon before the label. */
 function WebsiteLink({
   href,
   children,
@@ -473,7 +373,7 @@ function WebsiteLink({
       href={href}
       className={className ? `rk-chat-link ${className}` : "rk-chat-link"}
     >
-      <LinkFavicon href={href} />
+      <span aria-hidden="true" className="rk-chat-link-tile"><GlobeIcon /></span>
       {/* bdi: direction characters in a label cannot reorder the text around the link. */}
       <bdi className="rk-chat-link-label">{children}</bdi>
     </ConfirmableAnchor>
@@ -484,7 +384,6 @@ function MarkdownAnchor({
   node,
   ...props
 }: React.ComponentPropsWithoutRef<"a"> & { node?: MarkdownHast }) {
-  const loadRemote = useContext(RemoteImagesContext);
   const { renderMention, onOpenPage: openPage } = useContext(InlineChipsContext);
   const href = typeof props.href === "string" ? props.href : "";
   const pageId = markdownPageId(href);
@@ -504,14 +403,14 @@ function MarkdownAnchor({
     return chip ?? <span>{props.children}</span>;
   }
   const image = href ? soleRemoteImage(node) : undefined;
-  if (image && !remoteImageRenders(image.href, loadRemote, false)) {
+  if (image) {
     return <LinkedRemoteImage href={href} image={image} alt={image.alt} title={image.title} />;
   }
   // urlTransform blanks unsafe URLs. Keep their text without a link that opens the app again.
   const opens = Boolean(props.href);
   const text = hastText(node);
   const link =
-    opens && linkFaviconOrigin(href) && !hastHasImage(node) ? (
+    opens && isWebsiteLink(href) && !hastHasImage(node) ? (
       <WebsiteLink {...props} href={href}>
         {text === undefined ? props.children : linkLabel(text, href)}
       </WebsiteLink>
@@ -630,38 +529,6 @@ class PlainTextOnFailure extends Component<{ text: string; children: ReactNode }
       this.props.children
     );
   }
-}
-
-export function LinkifiedText({
-  children,
-  onOpenPage,
-}: {
-  children: string;
-  onOpenPage?: (pageId: string) => void;
-}) {
-  const { request, dialog } = useExternalLinkConfirm();
-  return (
-    <ConfirmLinkContext.Provider value={request}>
-      {plainTextLinkParts(children).map((part, index) =>
-        part.type === "text" ? (
-          part.value
-        ) : part.type === "page" ? (
-          <PageChip key={index} pageId={part.pageId} openPage={onOpenPage}>
-            {part.value}
-          </PageChip>
-        ) : linkFaviconOrigin(part.href) ? (
-          <WebsiteLink key={index} href={part.href} className="rk-chat-link-in-bubble">
-            {linkLabel(part.value, part.href)}
-          </WebsiteLink>
-        ) : (
-          <ConfirmableAnchor key={index} href={part.href} className="underline">
-            {part.value}
-          </ConfirmableAnchor>
-        ),
-      )}
-      {dialog}
-    </ConfirmLinkContext.Provider>
-  );
 }
 
 const remarkPlugins = [remarkGfm];
@@ -801,24 +668,22 @@ export const ChatMarkdown = memo(function ChatMarkdown({
         <div
           className={streaming ? "rk-chat-markdown rk-chat-markdown-streaming" : "rk-chat-markdown"}
         >
-          <LinkFaviconsPausedContext.Provider value={streaming}>
-            <PlainTextOnFailure text={children}>
-              {blocks ? (
-                blocks.map((block, index) => (
-                  <Fragment key={block.key}>
-                    {/* The line break react-markdown puts between blocks, so the DOM matches. */}
-                    {index > 0 ? "\n" : null}
-                    <MarkdownBlock
-                      source={block.source}
-                      streaming={streaming && index === blocks.length - 1}
-                    />
-                  </Fragment>
-                ))
-              ) : (
-                <MarkdownBlock source={children} streaming={streaming} />
-              )}
-            </PlainTextOnFailure>
-          </LinkFaviconsPausedContext.Provider>
+          <PlainTextOnFailure text={children}>
+            {blocks ? (
+              blocks.map((block, index) => (
+                <Fragment key={block.key}>
+                  {/* The line break react-markdown puts between blocks, so the DOM matches. */}
+                  {index > 0 ? "\n" : null}
+                  <MarkdownBlock
+                    source={block.source}
+                    streaming={streaming && index === blocks.length - 1}
+                  />
+                </Fragment>
+              ))
+            ) : (
+              <MarkdownBlock source={children} streaming={streaming} />
+            )}
+          </PlainTextOnFailure>
           {streaming ? <span aria-hidden="true" className="rk-chat-markdown-cursor" /> : null}
         </div>
       </InlineChipsContext.Provider>
@@ -826,13 +691,3 @@ export const ChatMarkdown = memo(function ChatMarkdown({
     </ConfirmLinkContext.Provider>
   );
 });
-
-export type { ChatMarkdownProps, LinkFavicons } from "./markdown";
-export {
-  LinkFaviconsContext,
-  RemoteImagesContext,
-  useLinkFavicon,
-} from "./markdown";
-export type { MarkdownCopy } from "./markdown-copy";
-export { defaultMarkdownCopy, MarkdownCopyProvider } from "./markdown-copy";
-export { MarkdownLinkPromptProvider } from "./markdown-link-prompt";

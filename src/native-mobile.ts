@@ -2,9 +2,12 @@ import { createHash,createHmac,createPrivateKey,createPublicKey,generateKeyPairS
 import type { IncomingMessage,Server,ServerResponse } from 'node:http';
 import { request as localRequest } from 'node:http';
 import { join } from 'node:path';
+import { hostname } from 'node:os';
+import { unlink } from 'node:fs/promises';
 import { WebSocketServer,WebSocket } from 'ws';
 import { z } from 'zod';
 import { atomicJson,readJson,SerialQueue } from './util.js';
+import { CredentialProtection,type ProtectedCredentialFile } from './credential-protection.js';
 import type { RemoteDevices } from './remote-devices.js';
 import type { NativeMobileConfig } from './config.js';
 import { computerId,decode,nativeHandshake,rawPublic,verifyDevice,type NativeFrames } from './ports/relay/channel.js';
@@ -26,10 +29,18 @@ const authority=(origin:string)=>new URL(origin).host;
 type Channel={frames?:NativeFrames;key:string;send:(value:unknown)=>void;close:()=>void;expiresAt:number;running:number;queue:SerialQueue};
 export class NativeMobile{
   private file:string;
+  private settingsFile:string;
+  private protection:CredentialProtection;
+  private hostConfig:NativeMobileConfig|undefined;
+  private config:NativeMobileConfig|undefined;
+  private localConfig?: NativeMobileConfig & { relayToken?: string };
+  private localRelayToken?: string;
   private changes=new SerialQueue();
   private channels=new Map<string,Channel>();
   private direct?:WebSocketServer;
   private relay?:WebSocket;
+  private relayAbort?:AbortController;
+  private pushIdentity?:{relayOrigin:string;computerId:string};
   private relayTimer?:ReturnType<typeof setTimeout>;
   private maintenance?:ReturnType<typeof setInterval>;
   private advertising?:{destroy():void};
@@ -37,7 +48,82 @@ export class NativeMobile{
   private refreshDiscovery?:()=>void;
   private closed=false;
   private relayProblem?:string;
-  constructor(dataDir:string,private config:NativeMobileConfig|undefined,private origin:string,private port:number,private devices:RemoteDevices){this.file=join(dataDir,'native-mobile.json');}
+  constructor(dataDir:string,config:NativeMobileConfig|undefined,private origin:string,private port:number,private devices:RemoteDevices){this.file=join(dataDir,'native-mobile.json');this.settingsFile=join(dataDir,'native-mobile-settings.json');this.protection=new CredentialProtection(dataDir,'kada/native-mobile/v1');this.hostConfig=config;this.config=config;}
+  private async loadSettings(){
+    const input=await readJson<ProtectedCredentialFile>(this.settingsFile).catch(error=>{if((error as NodeJS.ErrnoException).code!=='ENOENT')throw error;});
+    if(input===undefined){this.localConfig=undefined;this.localRelayToken=undefined;this.config=this.hostConfig;return;}
+    const raw=z.object({version:z.literal(1),config:z.object({name:z.string(),discovery:z.boolean().optional(),relayOrigin:z.string().optional(),pushRelayOrigin:z.string().optional()}).strict(),relayToken:z.string().optional()}).strict().parse(JSON.parse(await this.protection.open(input)));
+    this.localConfig=raw.config;this.localRelayToken=raw.config.relayOrigin?raw.relayToken:undefined;this.config=raw.config;
+  }
+  isEnabled(){return Boolean(this.config);}
+  pushSettings(){return this.pushIdentity;}
+  private relayToken(){
+    const source=this.hostConfig;
+    if(!this.config?.relayOrigin)return;
+    return this.localRelayToken??(source?.relayOrigin===this.config.relayOrigin&&source.relayTokenEnv?process.env[source.relayTokenEnv]:undefined);
+  }
+  private async startServices(){
+    if(!this.config||this.closed)return;
+    const state=await this.load();
+    if(this.closed)return;
+    if(this.config.pushRelayOrigin)this.pushIdentity={relayOrigin:this.config.pushRelayOrigin,computerId:this.descriptor(state).id};
+    this.maintenance ??= setInterval(()=>{for(const [id,channel]of this.channels)void this.allowed(channel.key).catch(()=>{channel.close();this.channels.delete(id);});this.refreshAcl();},20000);
+    this.maintenance.unref();
+    if(this.config.relayOrigin){this.relayAbort=new AbortController();void this.connectRelay(this.relayAbort.signal);}
+    if(this.config.discovery)await this.advertise();
+  }
+  private stopServices(){
+    this.pushIdentity=undefined;
+    this.relayAbort?.abort();this.relayAbort=undefined;
+    if(this.maintenance)clearInterval(this.maintenance);this.maintenance=undefined;
+    if(this.relayTimer)clearTimeout(this.relayTimer);this.relayTimer=undefined;
+    this.relay?.close();this.relay=undefined;
+    for(const channel of this.channels.values())channel.close();this.channels.clear();
+    for(const socket of this.direct?.clients??[])socket.terminate();
+    this.advertising?.destroy();this.advertising=undefined;this.refreshDiscovery=undefined;this.discovered.clear();this.relayProblem=undefined;
+  }
+  async configure(input:unknown){
+    const printable=z.union([z.literal(''),z.string().regex(/^[\x21-\x7e]{1,8192}$/)]);
+    const parsed=z.object({name:z.string().trim().min(1).max(100),discovery:z.boolean().optional(),relayOrigin:z.string().optional(),relayToken:printable.optional(),pushRelayOrigin:z.string().optional()}).strict().parse(input);
+    const originOnly=(value:string|undefined,kind:string,loopback=false)=>{if(value===undefined||value==='')return undefined;const u=URL.parse(value);if(!u||u.href!==u.origin+'/'||(u.protocol!=='https:'&&!((loopback)&&(u.protocol==='http:')&&['127.0.0.1','localhost','[::1]'].includes(u.hostname))))throw new NativeMobileError(400,`${kind} requires an origin.`);return u.origin;};
+    const relayOrigin=originOnly(parsed.relayOrigin,'relayOrigin',true),pushRelayOrigin=originOnly(parsed.pushRelayOrigin,'pushRelayOrigin');
+    await this.changes.run(async()=>{
+      if(this.closed)throw new NativeMobileError(503,'The native host is closing.');
+      if(parsed.relayToken&&!relayOrigin)throw new NativeMobileError(400,'请先填写中继地址。');
+      const relayToken=parsed.relayToken||(relayOrigin&&relayOrigin===this.config?.relayOrigin?this.localRelayToken:undefined);
+      if(relayToken&&[parsed.name,parsed.relayOrigin??'',parsed.pushRelayOrigin??''].some(v=>v===relayToken||relayToken.length>=8&&v.includes(relayToken)))throw new NativeMobileError(400,'Relay token belongs in relayToken.');
+      const config={name:parsed.name,...(parsed.discovery?{discovery:true}:{}),...(relayOrigin?{relayOrigin}:{}),...(pushRelayOrigin?{pushRelayOrigin}:{})};
+      try{await atomicJson(this.settingsFile,await this.protection.seal(JSON.stringify({version:1,config,...(relayToken?{relayToken}:{})})));}
+      catch{throw new NativeMobileError(500,'无法加密保存手机连接设置。');}
+      this.localConfig=config;this.localRelayToken=relayToken;this.config=config;this.stopServices();if(this.direct&&!this.closed)await this.startServices();
+    });
+    return this.publicState();
+  }
+  async disable(){
+    await this.changes.run(async()=>{
+      if(this.closed)throw new NativeMobileError(503,'The native host is closing.');
+      await unlink(this.settingsFile).catch(error=>{if((error as NodeJS.ErrnoException).code!=='ENOENT')throw error;});
+      this.localConfig=undefined;this.localRelayToken=undefined;this.config=this.hostConfig;this.stopServices();if(this.config&&this.direct&&!this.closed)await this.startServices();
+    });
+    return this.publicState();
+  }
+  async publicState(){
+    const status=await this.status();
+    const relayConnected='relayConnected' in status?Boolean(status.relayConnected):false;
+    const relayProblem='relayProblem' in status?status.relayProblem??null:null;
+    return {configured:Boolean(this.config),source:this.localConfig?'local':this.hostConfig?'config':null,hasHostConfig:!!this.hostConfig,name:this.config?.name??null,defaultName:hostname(),discovery:Boolean(this.config?.discovery),relayOrigin:this.config?.relayOrigin??null,hasRelayToken:Boolean(this.relayToken()),pushRelayOrigin:this.config?.pushRelayOrigin??null,origin:this.origin,id:status.id??null,relayConnected,relayProblem};
+  }
+  async revokeDevice(accountId:string,deviceId:string){
+    if(this.closed)throw new NativeMobileError(503,'The native host is closing.');
+    await this.changes.run(async()=>{
+      await this.devices.revoke(accountId,deviceId);
+      if(!this.config)return;
+      const state=await this.load();
+      state.offers=state.offers.filter(offer=>offer.accountId!==accountId||offer.deviceId!==deviceId);
+      for(const row of state.devices)if(row.accountId===accountId&&row.deviceId===deviceId){if(row.revokedAt===undefined){row.revokedAt=Date.now();row.revision++;}this.closeKey(row.key);}
+      await atomicJson(this.file,state);
+    });this.refreshAcl();
+  }
   private enabled(){if(!this.config)throw new NativeMobileError(503,'Configure nativeMobile before creating a native device offer.');return this.config;}
   private async load():Promise<State>{
     if(this.closed)throw new NativeMobileError(503,'The native host is closing; original identity records were retained.');
@@ -53,7 +139,10 @@ export class NativeMobile{
   async offer(input:unknown){
     this.enabled();const value=z.object({accountId:scopeId,deviceId:scopeId}).strict().parse(input);
     return this.changes.run(async()=>{
-      const state=await this.load();state.offers=state.offers.filter(offer=>offer.expiresAt>Date.now());if(state.offers.length>=64)throw new NativeMobileError(409,'Too many pending native pairing offers.');
+      this.enabled();
+      if(value.accountId==='channel')throw new NativeMobileError(400,'请使用非渠道账户名称。');
+      if((await this.devices.credentials()).some(row=>row.accountId===value.accountId&&row.deviceId===value.deviceId))throw new NativeMobileError(409,'该设备已配对，请更换设备名称或先移除原配对。');
+      const state=await this.load();state.offers=state.offers.filter(offer=>offer.expiresAt>Date.now()&&(offer.accountId!==value.accountId||offer.deviceId!==value.deviceId));if(state.offers.length>=64)throw new NativeMobileError(409,'Too many pending native pairing offers.');
       const code=randomBytes(32).toString('base64url'),id=randomUUID(),expiresAt=Date.now()+120000;
       state.offers.push({id,...value,hash:hash(code),expiresAt});await atomicJson(this.file,state);
       const host=this.descriptor(state),query=new URLSearchParams({v:'1',id:host.id,name:host.name,origin:host.origin,sk:host.signKey,bk:host.boxKey,offer:id,code,...(host.relay?{relay:host.relay}:{})});
@@ -63,6 +152,7 @@ export class NativeMobile{
   async pair(input:unknown){
     this.enabled();const value=z.object({offer:z.string().uuid(),code:z.string().regex(/^[A-Za-z0-9_-]{43}$/),deviceKey:publicKey,signature:z.string().regex(/^[A-Za-z0-9_-]{86}$/)}).strict().parse(input);
     return this.changes.run(async()=>{
+      this.enabled();
       const state=await this.load(),offer=state.offers.find(row=>row.id===value.offer&&row.hash===hash(value.code));
       if(!offer||offer.expiresAt<=Date.now()||offer.deviceKey&&offer.deviceKey!==value.deviceKey)throw new NativeMobileError(403,'The original native pairing offer expired or was used by another device.');
       const message=Buffer.from(JSON.stringify(['kada/mobile-pair/v1',value.offer,value.code,value.deviceKey]));if(!verifyDevice(value.deviceKey,message,value.signature))throw new NativeMobileError(403,'The device pairing signature is invalid.');
@@ -177,10 +267,11 @@ export class NativeMobile{
     return send(405,{error:'Method not allowed.'});
   }
   async attach(server:Server){
-    if(!this.config)return;await this.changes.run(()=>this.load());
+    await this.loadSettings().catch(()=>{console.warn('Could not load saved native mobile settings; using host config.');this.localConfig=undefined;this.localRelayToken=undefined;this.config=this.hostConfig;});
     this.direct=new WebSocketServer({noServer:true,maxPayload:1024*1024});
     server.on('upgrade',(req,socket,head)=>{
       const url=URL.parse(req.url??'/',this.origin);if(url?.pathname!=='/native/channel')return;
+      if(!this.config||this.closed){socket.destroy();return;}
       if(req.headers.host?.toLowerCase()!==authority(this.origin)||req.headers.origin&&req.headers.origin!==this.origin){socket.destroy();return;}
       this.direct!.handleUpgrade(req,socket,head,ws=>{
         const id=randomUUID();let channel:Channel|undefined;
@@ -189,9 +280,7 @@ export class NativeMobile{
         ws.on('close',()=>{clearTimeout(timeout);this.channels.delete(id);});ws.on('error',()=>ws.close());
       });
     });
-    this.maintenance=setInterval(()=>{for(const [id,channel]of this.channels)void this.allowed(channel.key).catch(()=>{channel.close();this.channels.delete(id);});this.refreshAcl();},20000);this.maintenance.unref();
-    if(this.config.relayOrigin)void this.connectRelay();
-    if(this.config.discovery)await this.advertise();
+    if(this.config)await this.startServices();
   }
   private async signed(method:string,path:string,body:Buffer){const state=await this.load(),identity=this.descriptor(state),ts=Date.now(),nonce=randomBytes(16).toString('base64url'),canonical=await sigCanonical(method,authority(this.config!.relayOrigin!),path,ts,nonce,body);return {identity,signature:'v=1,kid='+identity.signKey+',ts='+ts+',nonce='+nonce+',sig='+sign(null,Buffer.from(canonical),createPrivateKey(state.signing)).toString('base64url')};}
   private async publishAcl(){
@@ -201,29 +290,33 @@ export class NativeMobile{
       this.relay?.send(JSON.stringify({t:'acl',d:bytes.toString('base64url'),sig:sign(null,bytes,createPrivateKey(state.signing)).toString('base64url')}));
     });
   }
-  private async connectRelay(){
-    if(this.closed||!this.config?.relayOrigin)return;
+  private async connectRelay(signal:AbortSignal){
+    const origin=this.config?.relayOrigin;
+    if(signal.aborted||!origin)return;
+    const token=this.relayToken();
     try{
-      const origin=this.config.relayOrigin,identity=this.descriptor(await this.load()),body=Buffer.from(JSON.stringify({boxKey:identity.boxKey,name:identity.name,version:VERSION,platform:process.platform==='darwin'?'macos':process.platform==='win32'?'windows':'linux',device:null})),registration=await this.signed('POST','/v1/host/register',body);
-      const token=this.config.relayTokenEnv?process.env[this.config.relayTokenEnv]:undefined;
-      const response=await fetch(origin+'/v1/host/register',{method:'POST',headers:{'Content-Type':'application/json','Codync-Sig':registration.signature,...(token?{'Codync-Relay-Token':token}:{})},body:new Uint8Array(body),redirect:'error',signal:AbortSignal.timeout(20000)});await response.body?.cancel();if(!response.ok)throw new Error('Relay enrollment refused.');
+      const identity=this.descriptor(await this.load()),body=Buffer.from(JSON.stringify({boxKey:identity.boxKey,name:identity.name,version:VERSION,platform:process.platform==='darwin'?'macos':process.platform==='win32'?'windows':'linux',device:null})),registration=await this.signed('POST','/v1/host/register',body);
+      const response=await fetch(origin+'/v1/host/register',{method:'POST',headers:{'Content-Type':'application/json','Codync-Sig':registration.signature,...(token?{'Codync-Relay-Token':token}:{})},body:new Uint8Array(body),redirect:'error',signal:AbortSignal.any([signal,AbortSignal.timeout(20000)])});await response.body?.cancel();if(!response.ok)throw new Error('Relay enrollment refused.');
+      if(signal.aborted)return;
       const path='/v1/relay/host?v=1',signed=await this.signed('GET',path,Buffer.alloc(0)),url=new URL(path,origin);url.protocol=url.protocol==='https:'?'wss:':'ws:';
+      if(signal.aborted)return;
       const ws=new WebSocket(url,{headers:{'Codync-Sig':signed.signature}});this.relay=ws;
       let ping:ReturnType<typeof setInterval>|undefined;
-      ws.on('open',()=>{delete this.relayProblem;this.refreshAcl();ping=setInterval(()=>{if(ws.readyState===WebSocket.OPEN)ws.send('{"t":"ping"}');},30000);ping.unref();});
-      ws.on('message',raw=>{void(async()=>{const message=JSON.parse(raw.toString()) as Record<string,unknown>;
+      ws.on('open',()=>{if(this.relay!==ws){ws.close();return;}delete this.relayProblem;this.refreshAcl();ping=setInterval(()=>{if(ws.readyState===WebSocket.OPEN)ws.send('{"t":"ping"}');},30000);ping.unref();});
+      ws.on('message',raw=>{if(this.relay!==ws)return;void(async()=>{const message=JSON.parse(raw.toString()) as Record<string,unknown>;
         if(message.t==='acl.ok'){ws.send(JSON.stringify({t:'ready'}));return;}
         if(message.t==='open'){const id=String(message.link),key=String(message.dk);if(message.pair===true){ws.send(JSON.stringify({t:'close',link:id,code:4001,reason:'Pair through the original owner offer first.'}));return;}await this.allowed(key);this.connection('relay:'+id,key,value=>{if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({t:'data',link:id,m:value}));},()=>{if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({t:'close',link:id,code:4001,reason:'revoked'}));});return;}
         if(message.t==='close'){this.channels.delete('relay:'+String(message.link));return;}
         if(message.t==='data'){const channel=this.channels.get('relay:'+String(message.link));if(!channel)return;await channel.queue.run(()=>this.receive(channel,message.m));}
       })().catch(()=>ws.close(4002,'invalid relay frame'));});
-      ws.on('close',()=>{if(ping)clearInterval(ping);this.relay=undefined;for(const [id,channel]of this.channels)if(id.startsWith('relay:')){channel.close();this.channels.delete(id);}if(!this.closed)this.relayTimer=setTimeout(()=>void this.connectRelay(),5000);});
-      ws.on('error',()=>{this.relayProblem='The relay connection is unavailable.';ws.close();});
-    }catch{this.relayProblem='The configured relay could not be enrolled or reached.';if(!this.closed)this.relayTimer=setTimeout(()=>void this.connectRelay(),10000);}
+      ws.on('close',()=>{if(ping)clearInterval(ping);if(this.relay!==ws)return;this.relay=undefined;for(const [id,channel]of this.channels)if(id.startsWith('relay:')){channel.close();this.channels.delete(id);}if(!signal.aborted){this.relayTimer=setTimeout(()=>void this.connectRelay(signal),5000);this.relayTimer.unref();}});
+      ws.on('error',()=>{if(this.relay!==ws)return;this.relayProblem='The relay connection is unavailable.';ws.close();});
+    }catch{if(signal.aborted)return;this.relayProblem='The configured relay could not be enrolled or reached.';this.relayTimer=setTimeout(()=>void this.connectRelay(signal),10000);this.relayTimer.unref();}
   }
   private async advertise(){
     const settings=this.enabled(),identity=this.descriptor(await this.load()),url=new URL(this.origin);
     const {Bonjour}=await import('bonjour-service'),bonjour=new Bonjour();
+    if(this.closed){bonjour.destroy();return;}
     if(!url.hostname.endsWith('.ts.net')&&!/^100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(url.hostname))bonjour.publish({name:'Kada '+identity.id,type:'kada',port:Number(url.port)||(url.protocol==='https:'?443:80),txt:{id:identity.id,urls:Buffer.byteLength(this.origin)<=240?this.origin:'',name:settings.name}});
     const observe=(service:{name?:string;txt?:Record<string,unknown>})=>{
       const txt=service.txt??{},id=String(txt.id??''),name=String(txt.name??service.name??''),origins=String(txt.urls??'').split(',').flatMap(value=>{const url=URL.parse(value);return url?.protocol==='https:'&&url.href===url.origin+'/'?[url.origin]:[];});
@@ -233,5 +326,5 @@ export class NativeMobile{
     this.refreshDiscovery=()=>{const live=new Set<string>();for(const service of browser.services){observe(service);live.add(String(service.txt?.id??''));}for(const id of this.discovered.keys())if(!live.has(id))this.discovered.delete(id);};
     this.advertising=bonjour;
   }
-  async close(){this.closed=true;if(this.maintenance)clearInterval(this.maintenance);if(this.relayTimer)clearTimeout(this.relayTimer);this.relay?.close();for(const channel of this.channels.values())channel.close();this.channels.clear();for(const socket of this.direct?.clients??[])socket.terminate();this.direct?.close();this.advertising?.destroy();await this.changes.run(async()=>{});}
+  async close(){this.closed=true;this.stopServices();this.direct?.close();await this.changes.run(async()=>{});}
 }

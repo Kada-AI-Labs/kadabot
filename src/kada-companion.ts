@@ -388,7 +388,6 @@ export const kadaCompanionStyle = String.raw`
   }
 
   @media (max-width: 680px) {
-    .toolbar.has-companion .assistant-select select { max-width: 96px; font-size:var(--font-caption);line-height:var(--line-caption); padding-inline: 6px 18px; }
     .kada-header-companion { top: max(4px, env(safe-area-inset-top)); }
     .kada-avatar-ring { width: 40px; height: 40px; }
     .kada-companion-pill { max-width: 124px; font-size:var(--font-caption);line-height:var(--line-caption); padding: 1px 7px; }
@@ -426,21 +425,6 @@ export const kadaCompanionScript = String.raw`
       if (!avatar || !['image/png', 'image/jpeg', 'image/webp'].includes(avatar.mime)) return '';
       if (typeof avatar.data !== 'string' || avatar.data.length > 87384 || !/^[A-Za-z0-9+/]+={0,2}$/.test(avatar.data)) return '';
       return 'data:' + avatar.mime + ';base64,' + avatar.data;
-    }
-    function resolveCompanionRole() {
-      const roles = directory?.assistants || [];
-      if (current?.assistant) {
-        return roles.find(item => item.id === current.assistant.id && item.revision === current.assistant.revision)
-          || roles.find(item => item.id === current.assistant.id)
-          || current.assistant;
-      }
-      if (!selected && selectedAssistant) {
-        const [id, rev] = selectedAssistant.split('@');
-        return roles.find(item => item.id === id && String(item.revision) === rev)
-          || roles.find(item => item.id === id)
-          || null;
-      }
-      return null;
     }
     function renderCompanionVisual(container, role, state) {
       const photo = companionCustomAvatarUrl(role);
@@ -496,7 +480,7 @@ export const kadaCompanionScript = String.raw`
       }
     }
     function computeCompanionSnapshot() {
-      const role = resolveCompanionRole();
+      const role = current?.assistant ?? null;
       const name = role?.name || 'Kada';
       if (!token) {
         return { state: connectionError ? 'error' : 'sleep', label: connectionError ? '连接已失效' : '未连接', role: null, name: 'Kada' };

@@ -9,7 +9,7 @@ import { ApprovalError } from "./approvals.js";
 import type { RemoteComputer } from "./config.js";
 import type { RemoteDevices, SharedApproval } from "./remote-devices.js";
 import { TaskConflictError, type LocalRuntime } from "./runtime.js";
-import { remotePage, remoteScript } from "./remote-page.js";
+import { remotePage, remoteScript } from "./legacy-pages/remote-page.js";
 import { remoteManifest, remoteWorker } from "./remote-worker.js";
 import { RemotePush, RemotePushError, type PushEvent, type PushScope, type PushSender } from "./remote-push.js";
 import { taskGroup, taskView } from "./task-view.js";
@@ -26,17 +26,17 @@ import {AssistantError,assistantProject} from './assistants.js';
 import type {ProjectAssistantSettings} from './project-assistants-access.js';
 import { nativeAssistantReceiptSchema,pairedAssistantSettingsInput } from './native-assistant-receipts.js';
 import { nativeTeamReceiptSchema,nativeTeamSettingsInput,nativeTeamSettingsState,publicNativeTeam,saveNativeTeamSettings } from './native-team-settings.js';
-import {sharedProjectAssistantsPage} from './project-assistants-page.js';
+import {sharedProjectAssistantsPage} from './legacy-pages/project-assistants-page.js';
 import { OrganizationError, type Organizations } from './organizations.js';
 import { VoiceCallError } from './voice-calls.js';
 import { VoiceSettingsError } from './voice-settings.js';
 import { nativeProjectSettingsState,pairedProjectInput,projectSettingsReceipt } from './native-project-settings.js';
 import { workflowEditorActionSchema,workflowEditorScope,workflowEditorDirectory,originalWorkflowDefinition,type WorkflowEditorGrant } from './native-workflow-editors.js';
-import { nativeWorkflowEditorPage } from './native-workflow-editor-page.js';
+import { nativeWorkflowEditorPage } from './legacy-pages/native-workflow-editor-page.js';
 import { workflowRunnerActionSchema,workflowRunnerMutationSchema,workflowRunReceipt,workflowRunRequest,performWorkflowRun } from './native-workflow-runners.js';
 import { nativeWorkflowAlerts } from './native-workflow-alerts.js';
 import { workflowScheduleActionSchema,workflowScheduleAction,nativeScheduleReceipt } from './native-workflow-schedules.js';
-import { nativeWorkflowSchedulesPage } from './native-workflow-schedules-page.js';
+import { nativeWorkflowSchedulesPage } from './legacy-pages/native-workflow-schedules-page.js';
 import { nativeConnectionActionSchema,nativeConnectionContext,nativeConnectionRequest,nativeConnectionScope,type NativeConnectionGrant } from './native-connections.js';
 import { McpAuthError } from './mcp-oauth.js';
 import { McpProposalError } from './mcp-tools.js';
@@ -47,12 +47,12 @@ import { CloudComputerError } from './cloud-computers.js';
 import type { TemplateLibrary } from './template-library.js';
 import type { TemplateInstallRequests } from './template-install-requests.js';
 import type { NativeMobile } from './native-mobile.js';
-import { templateInstallDocument } from './template-install-page.js';
-import { organizationDocument } from './organization-page.js';
+import { templateInstallDocument } from './legacy-pages/template-install-page.js';
+import { organizationDocument } from './legacy-pages/organization-page.js';
 import { ShareError } from './ports/openmaus-share/folder-disk.js';
 import { NativePush,NativePushError } from './native-push.js';
-import { SavedPages,SavedPageError,type PageActor } from './saved-pages.js';
-import { pagesDocument } from './saved-pages-page.js';
+import { SavedPages,SavedPageError } from './saved-pages.js';
+import { pagesDocument } from './legacy-pages/saved-pages-page.js';
 import { savedPagePreview,type PageAccess } from './saved-page-preview.js';
 import { createPagePreviews } from './page-preview.js';
 import { documentContext, documentTypes } from "./document-input.js";
@@ -116,6 +116,7 @@ export interface RemoteOptions {
   templateRequests?: TemplateInstallRequests;
   nativeClients?: Pick<NativeMobile,'bindClient'|'replaceClient'>;
   nativePush?:{relayOrigin:string;computerId:string};
+  nativePushSettings?:()=>{relayOrigin:string;computerId:string}|undefined;
   pages?:SavedPages;
   cloudDesktops?:SharedCloudDesktops;
   cloudManagement?:SharedCloudManagement;
@@ -423,7 +424,20 @@ export function createRemoteHandler(runtime: LocalRuntime, options: RemoteOption
     (await pairedDevices()).map(device => ({
       pairingId: pairingIdFor(device), accountId: device.accountId, deviceId: device.deviceId,
     })), pushEvents, options.pushSender) : undefined;
-  const nativePush=options.nativePush?new NativePush(options.directory,options.nativePush.relayOrigin,options.nativePush.computerId,async()=>(await pairedDevices()).map(device=>({pairingId:pairingIdFor(device),accountId:device.accountId,deviceId:device.deviceId})),pushEvents):undefined;
+  let activePush: { relayOrigin: string; computerId: string; service: NativePush } | undefined;
+  function currentNativePush() {
+    const settings = options.nativePushSettings ? options.nativePushSettings() : options.nativePush;
+    if (!settings) { activePush = undefined; return; }
+    const { relayOrigin, computerId } = settings;
+    if (activePush?.relayOrigin === relayOrigin && activePush.computerId === computerId) return activePush.service;
+    // Existing host registrations belong only to the relay specified in the host config.
+    const directory = relayOrigin === options.nativePush?.relayOrigin ? options.directory
+      : join(options.directory, 'push-relays', createHash('sha256').update(relayOrigin).digest('hex'));
+    const service = new NativePush(directory, relayOrigin, computerId, async () => (await pairedDevices()).map(device =>
+      ({ pairingId: pairingIdFor(device), accountId: device.accountId, deviceId: device.deviceId })), pushEvents);
+    activePush = { relayOrigin, computerId, service };
+    return service;
+  }
 
   async function exclusive<T>(path: string, action: () => Promise<T>) {
     const entry = queues.get(path) ?? { queue: new SerialQueue(), references: 0 };
@@ -1238,7 +1252,7 @@ export function createRemoteHandler(runtime: LocalRuntime, options: RemoteOption
           if(action==='receipts'){
             const query=projectSettingsReceipt.safeParse(input);if(!query.success)throw new HttpError(400,'Provide the original setting kind, request and complete unchanged input.');
             const value=query.data,body=pairedProjectInput(pairingId,project,value.body,value.kind);
-            const recorded=value.kind==='model'?await runtime.providers.projectModelSettingsReceipt(project,body,runtime.config.model):await runtime.mcp.projectToolSettingsReceipt(project,body);
+            const recorded=value.kind==='model'?await runtime.providers.projectModelSettingsReceipt(project,body):await runtime.mcp.projectToolSettingsReceipt(project,body);
             return {projectId,kind:value.kind,requestId:value.requestId,result:recorded??null};
           }
           const kind=action as 'model'|'mcp-tools',body=pairedProjectInput(pairingId,project,input,kind);
@@ -1677,6 +1691,7 @@ export function createRemoteHandler(runtime: LocalRuntime, options: RemoteOption
         send(response, 200, receipt);
       }
       else if(route==='/remote/api/native-push'){
+        const nativePush=currentNativePush();
         if(!nativePush)throw new HttpError(503,'Native push relay is not configured on this host.');
         const pairing={...scope,pairingId};
         if(method==='GET')send(response,200,await nativePush.status(pairing));
@@ -1801,5 +1816,5 @@ export function createRemoteHandler(runtime: LocalRuntime, options: RemoteOption
     }
     return true;
   }
-  return Object.assign(handleRemote, { pollPush: () => Promise.all([push?.poll(),nativePush?.poll()]).then(()=>{}) });
+  return Object.assign(handleRemote, { pollPush: () => Promise.all([push?.poll(),currentNativePush()?.poll()]).then(()=>{}) });
 }

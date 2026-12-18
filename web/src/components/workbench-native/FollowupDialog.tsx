@@ -1,35 +1,47 @@
 import { useEffect, useRef, useState } from 'react';
+import { followUpBudget } from '../../../../src/follow-up-defaults';
 import { Button } from '@/components/ui/button';
+import { toast } from '@/components/ui/sonner';
 import { ApiError, message } from '@/lib/api';
 import { request, routinePath } from './api';
 import type { FollowUpRule, TaskBudget } from './types';
-import { AsyncButton, NativeDialog, when } from './shared';
+import { AsyncButton, NativeDialog } from './shared';
+import { nextScheduleTime } from './schedule-display';
 
+export interface SchedulePreset {
+  objective: string;
+  kind: 'daily' | 'weekly';
+  time: string;
+  weekday?: number;
+}
 export interface ScheduleTarget {
   threadId: string;
   title: string;
   rule?: FollowUpRule;
+  preset?: SchedulePreset;
 }
 type Values = {
   objective: string;
   schedule: { kind: 'daily' | 'weekly'; time: string; timeZone: string; weekday?: number };
   budget: TaskBudget;
 };
-function valuesFor(rule?: FollowUpRule): Values {
+function valuesFor(rule?: FollowUpRule, preset?: SchedulePreset): Values {
+  const kind = rule ? (rule.schedule.kind === 'weekly' ? 'weekly' : 'daily') : (preset?.kind ?? 'daily');
+  const weekday = rule
+    ? (rule.schedule.kind === 'weekly' && typeof rule.schedule.weekday === 'number' ? rule.schedule.weekday : undefined)
+    : (kind === 'weekly' ? (preset?.weekday ?? 1) : undefined);
   return {
-    objective: rule?.objective ?? '继续更新当前会话的报告，核对最新来源并交付。',
+    objective: rule?.objective ?? preset?.objective ?? '继续更新当前会话的报告，核对最新来源并交付。',
     schedule: {
-      kind: rule?.schedule.kind === 'weekly' ? 'weekly' : 'daily',
-      time: typeof rule?.schedule.time === 'string' ? rule.schedule.time : '09:00',
+      kind,
+      time: typeof rule?.schedule.time === 'string' ? rule.schedule.time : (preset?.time ?? '09:00'),
       timeZone:
         typeof rule?.schedule.timeZone === 'string'
           ? rule.schedule.timeZone
           : Intl.DateTimeFormat().resolvedOptions().timeZone,
-      ...(rule?.schedule.kind === 'weekly' && typeof rule.schedule.weekday === 'number'
-        ? { weekday: rule.schedule.weekday }
-        : {}),
+      ...(weekday !== undefined ? { weekday } : {}),
     },
-    budget: rule?.budget ?? { maxEstimatedCostUsd: 1, maxDurationMs: 120000 },
+    budget: rule?.budget ?? { ...followUpBudget },
   };
 }
 function matches(rule: FollowUpRule, values: Values) {
@@ -44,6 +56,47 @@ function matches(rule: FollowUpRule, values: Values) {
     rule.budget.maxTotalTokens === values.budget.maxTotalTokens
   );
 }
+function SchedulePreview({ threadId, schedule }: { threadId: string; schedule: Values['schedule'] }) {
+  const [preview, setPreview] = useState<{ nextRunAt: string } | { error: string }>();
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    setPreview(undefined);
+    const timer = setTimeout(async () => {
+      try {
+        const result = await request<{ nextRunAt: string }>(
+          routinePath(threadId) + '/preview',
+          { schedule },
+          controller.signal,
+        );
+        if (!controller.signal.aborted) setPreview(result);
+      } catch (error) {
+        if (!controller.signal.aborted) setPreview({ error: message(error) });
+      }
+    }, 250);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [threadId, schedule, attempt]);
+
+  if (preview && 'error' in preview) {
+    return (
+      <div className="flex items-center gap-2">
+        <p role="alert" className="text-xs text-destructive">{preview.error}</p>
+        <Button variant="ghost" size="xs" onClick={() => setAttempt(value => value + 1)}>
+          重新计算
+        </Button>
+      </div>
+    );
+  }
+  return (
+    <p role="status" className="text-xs text-muted-foreground">
+      {preview ? '下次运行 · ' + nextScheduleTime(preview.nextRunAt, schedule.timeZone) : '正在计算下次运行时间…'}
+    </p>
+  );
+}
+
 export function FollowupDialog({
   target,
   onClose,
@@ -53,12 +106,11 @@ export function FollowupDialog({
   onClose: () => void;
   onSaved: () => Promise<void>;
 }) {
-  const [values, setValues] = useState(() => valuesFor(target.rule)),
+  const [values, setValues] = useState(() => valuesFor(target.rule, target.preset)),
     [current, setCurrent] = useState(target.rule),
     [latest, setLatest] = useState<FollowUpRule>(),
     [error, setError] = useState('');
-  const [preview, setPreview] = useState<{ fingerprint: string; nextRunAt?: string }>(),
-    [pending, setPending] = useState(false),
+  const [pending, setPending] = useState(false),
     [busy, setBusy] = useState(false);
   const command = useRef<{
     path: string;
@@ -67,7 +119,6 @@ export function FollowupDialog({
     values: Values;
     expectedStatus?: 'paused' | 'scheduled';
   }>(undefined);
-  const fingerprint = JSON.stringify(values.schedule);
   useEffect(() => {
     if (!target.rule) return;
     const controller = new AbortController();
@@ -88,6 +139,13 @@ export function FollowupDialog({
   const close = (open: boolean) => {
     if (!open && !busy && !pending) onClose();
   };
+  async function finish(expectedStatus?: 'paused' | 'scheduled') {
+    command.current = undefined;
+    setPending(false);
+    toast.success(expectedStatus === 'paused' ? '日程已暂停' : expectedStatus === 'scheduled' ? '日程已恢复' : '日程已保存');
+    await onSaved();
+    onClose();
+  }
   async function reconcile() {
     const saved = command.current;
     if (!saved) return;
@@ -98,11 +156,7 @@ export function FollowupDialog({
       matches(rule, saved.values) &&
       (!saved.expectedStatus || rule.status === saved.expectedStatus)
     ) {
-      setPending(false);
-      command.current = undefined;
-      await onSaved();
-      onClose();
-      return;
+      return finish(saved.expectedStatus);
     }
     if (rule) setLatest(rule);
     setError(
@@ -118,10 +172,7 @@ export function FollowupDialog({
     setError('');
     try {
       await request<FollowUpRule>(saved.path, saved.body);
-      command.current = undefined;
-      setPending(false);
-      await onSaved();
-      onClose();
+      await finish(saved.expectedStatus);
     } catch (error) {
       setError(message(error));
       if (error instanceof ApiError && error.status < 500) {
@@ -167,6 +218,9 @@ export function FollowupDialog({
     await submitExisting();
   }
   const supported = !current || current.canEdit;
+  const canPreview = !busy && !pending && supported && Boolean(values.schedule.timeZone.trim());
+  const canSave = canPreview && Boolean(values.objective.trim()) &&
+    values.budget.maxEstimatedCostUsd > 0 && values.budget.maxDurationMs > 0;
   return (
     <NativeDialog
       open
@@ -248,6 +302,7 @@ export function FollowupDialog({
             }
           />
         </label>
+        {canPreview && <SchedulePreview threadId={target.threadId} schedule={values.schedule} />}
         <div className="grid grid-cols-2 gap-3">
           <label className="native-field">
             每次费用上限（USD）
@@ -296,24 +351,7 @@ export function FollowupDialog({
             }
           />
         </label>
-        <AsyncButton
-          variant="outline"
-          action={async () => {
-            const result = await request<{ nextRunAt: string }>(
-              routinePath(target.threadId) + '/preview',
-              { schedule: values.schedule },
-            );
-            setPreview({ fingerprint, nextRunAt: result.nextRunAt });
-          }}
-        >
-          预览下次运行
-        </AsyncButton>
       </fieldset>
-      {preview?.fingerprint === fingerprint && (
-        <p role="status" className="text-xs text-muted-foreground">
-          下次运行 · {when(preview.nextRunAt)}
-        </p>
-      )}
       {!supported && (
         <p className="text-xs text-muted-foreground">此日程的触发设置请在原入口处理。</p>
       )}
@@ -356,20 +394,7 @@ export function FollowupDialog({
         <Button variant="outline" disabled={busy || pending} onClick={onClose}>
           取消
         </Button>
-        <AsyncButton
-          className="native-primary"
-          disabled={
-            busy ||
-            pending ||
-            !supported ||
-            !values.objective.trim() ||
-            !values.schedule.timeZone ||
-            values.budget.maxEstimatedCostUsd <= 0 ||
-            values.budget.maxDurationMs <= 0 ||
-            preview?.fingerprint !== fingerprint
-          }
-          action={save}
-        >
+        <AsyncButton className="native-primary" disabled={!canSave} action={save}>
           保存日程
         </AsyncButton>
       </footer>

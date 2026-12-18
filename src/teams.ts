@@ -123,11 +123,15 @@ function decision(activity: Activity, id: string): Decision | undefined {
 export async function runTeams(config: Config, signal: AbortSignal, options: {
   fetchTeams?: typeof fetch;
   log?: (line: string) => void;
+  settings?: TeamsConfig;
+  clientSecret?: string;
+  pairingToken?: string;
+  onConnected?: () => void;
 } = {}) {
-  const settings = config.teams;
+  const settings = options.settings ?? config.teams;
   if (!settings) throw new Error("Configure teams before starting the Teams connector.");
-  const secret = process.env[settings.clientSecretEnv]?.trim() ?? "";
-  const pairingToken = process.env[settings.pairingTokenEnv]?.trim() ?? "";
+  const secret = options.clientSecret?.trim() ?? process.env[settings.clientSecretEnv]?.trim() ?? "";
+  const pairingToken = options.pairingToken?.trim() ?? process.env[settings.pairingTokenEnv]?.trim() ?? "";
   if (!secret || !/^[A-Za-z0-9_-]{43}$/.test(pairingToken)) throw new Error("Provide the configured Teams App secret and Kada pairing token.");
   const fetchTeams = options.fetchTeams ?? fetch;
   const log = options.log ?? console.warn;
@@ -265,6 +269,7 @@ export async function runTeams(config: Config, signal: AbortSignal, options: {
 
     try {
       await socket.start();
+      options.onConnected?.();
       while (!signal.aborted) {
         let delay = 500;
         try {

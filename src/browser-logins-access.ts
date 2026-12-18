@@ -4,7 +4,7 @@ import { BrowserLoginError,browserLoginTargetSchema } from './browser-logins.js'
 import type { LocalRuntime } from './runtime.js';
 import { createLocalBrowserSessions } from './local-browser-sessions.js';
 import { Workspace } from './workspace.js';
-import { browserLoginsDocument } from './browser-logins-page.js';
+import { browserLoginsDocument } from './legacy-pages/browser-logins-page.js';
 import { tryServeSpaShell } from './web-spa.js';
 
 // Original OpenMaus owner login forms/cards mapped to existing local project tickets and protected storage.

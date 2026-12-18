@@ -4,14 +4,12 @@
 // The fsync (F_FULLFSYNC on macOS, ~4 ms) is what `durable: false` drops: a crash still never tears the file, only a power
 // loss can leave it empty.
 import { randomUUID } from "node:crypto";
+import { rename } from "node:fs/promises";
+import { setTimeout as delay } from "node:timers/promises";
 import {
   closeSync,
-  constants,
-  fstatSync,
   fsyncSync,
-  lstatSync,
   openSync,
-  readFileSync,
   renameSync,
   unlinkSync,
   writeFileSync,
@@ -30,6 +28,26 @@ export type AtomicWriteOptions = {
 const RENAME_RETRY_DELAYS_MS = [5, 10, 20, 40, 80];
 const RETRYABLE_RENAME_CODES = new Set(["EPERM", "EACCES", "EBUSY"]);
 
+function retryDelay(error: unknown, attempt: number): number {
+  const code = (error as NodeJS.ErrnoException).code;
+  const ms = RENAME_RETRY_DELAYS_MS[attempt];
+  if (!code || !RETRYABLE_RENAME_CODES.has(code) || ms === undefined) throw error;
+  return ms;
+}
+
+// The asynchronous path lets readers in this process close their handles between attempts.
+export async function renameWithRetryAsync(tmp: string, path: string): Promise<void> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await rename(tmp, path);
+      return;
+    } catch (error) {
+      if (process.platform !== 'win32') throw error;
+      await delay(retryDelay(error, attempt));
+    }
+  }
+}
+
 function sleepSync(ms: number): void {
   // Node has no synchronous sleep: Atomics.wait on a shared buffer blocks without spinning the CPU.
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
@@ -45,9 +63,7 @@ export function renameWithRetry(
       rename(tmp, path);
       return;
     } catch (e) {
-      const code = (e as { code?: string }).code;
-      if (!code || !RETRYABLE_RENAME_CODES.has(code) || attempt >= RENAME_RETRY_DELAYS_MS.length) throw e;
-      sleepSync(RENAME_RETRY_DELAYS_MS[attempt]!);
+      sleepSync(retryDelay(e, attempt));
     }
   }
 }

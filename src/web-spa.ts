@@ -1,3 +1,4 @@
+import { appPaths } from './ui-routes.js';
 import { hash } from 'node:crypto';
 import type { BigIntStats } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
@@ -8,7 +9,7 @@ import { promisify } from 'node:util';
 import { brotliCompress, constants, gzip } from 'node:zlib';
 
 const webDirectory = fileURLToPath(new URL('../dist/web/', import.meta.url));
-const routes = new Set(['/project-mcp', '/project-assistants', '/daily-budget', '/project-model', '/memory-management', '/mcp-connections', '/remote/model-login', '/assistant-teams', '/browser-logins', '/skills-catalog', '/template-installs', '/saved-pages', '/channels', '/organization-manager', '/computer-work', '/cloud-computers', '/app-subscriptions', '/gmail-watches', '/calendar-watches', '/teaching', '/workbench', '/workboard']);
+const routes = new Set<string>(appPaths);
 const mime: Record<string, string> = {
   js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8',
   svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg',
@@ -84,12 +85,13 @@ function preferredEncoding(header: string | undefined): Encoding | undefined {
   if (!header) return;
   const weights = new Map<string, number>();
   for (const token of header.split(',')) {
-    const match = /^\s*(br|gzip|\*)\s*(?:;\s*q\s*=\s*(0(?:\.\d{0,3})?|1(?:\.0{0,3})?))?\s*$/i.exec(token);
+    const match = /^\s*(br|gzip|identity|\*)\s*(?:;\s*q\s*=\s*(0(?:\.\d{0,3})?|1(?:\.0{0,3})?))?\s*$/i.exec(token);
     if (match) weights.set(match[1]!.toLowerCase(), Number(match[2] ?? 1));
   }
   const fallback = weights.get('*') ?? 0;
   const br = weights.get('br') ?? fallback;
   const gzip = weights.get('gzip') ?? fallback;
+  if ((weights.get('identity') ?? 0) > Math.max(br, gzip)) return;
   if (br > 0 && br >= gzip) return 'br';
   if (gzip > 0) return 'gzip';
 }
@@ -131,8 +133,9 @@ export async function serveWebAsset(req: IncomingMessage, res: ServerResponse, u
   if (!type) return reject(res, 404);
   try {
     const key = directory + '\0' + path;
+    const immutable = hashedAsset.test(path);
     let entry = cache.get(key);
-    if (entry && hashedAsset.test(path)) {
+    if (entry && immutable) {
       touch(key, entry);
     } else {
       const root = await realpath(join(directory, 'assets'));
@@ -143,18 +146,24 @@ export async function serveWebAsset(req: IncomingMessage, res: ServerResponse, u
       if (!info.isFile()) return reject(res, 404);
       entry = await readCached(key, file, info);
     }
-    const encoding = entry.raw.length >= 1024 && ['js', 'css', 'svg'].includes(extension)
-      ? preferredEncoding(req.headers['accept-encoding']) : undefined;
-    const bytes = encoding ? await compressed(key, entry, encoding) : entry.raw;
     const etag = entry.etag;
     const unchanged = req.headers['if-none-match']?.split(',').some(value => {
       const tag = value.trim();
       return tag === '*' || tag === etag || tag === etag.slice(2);
     });
-    res.writeHead(unchanged ? 304 : 200, { ...securityHeaders, 'Content-Type': type, 'Content-Length': bytes.length,
-      'Cache-Control': 'public, max-age=31536000, immutable', Vary: 'Accept-Encoding', ETag: etag,
+    const headers = { ...securityHeaders, 'Content-Type': type, Vary: 'Accept-Encoding', ETag: etag,
+      'Cache-Control': immutable ? 'public, max-age=31536000, immutable' : 'no-cache' };
+    if (unchanged) {
+      res.writeHead(304, headers);
+      res.end();
+      return true;
+    }
+    const encoding = entry.raw.length >= 1024 && ['js', 'css', 'svg'].includes(extension)
+      ? preferredEncoding(req.headers['accept-encoding']) : undefined;
+    const bytes = encoding ? await compressed(key, entry, encoding) : entry.raw;
+    res.writeHead(200, { ...headers, 'Content-Length': bytes.length,
       ...(encoding && { 'Content-Encoding': encoding }) });
-    res.end(unchanged || req.method === 'HEAD' ? undefined : bytes);
+    res.end(req.method === 'HEAD' ? undefined : bytes);
     return true;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT' || (error as NodeJS.ErrnoException).code === 'ENOTDIR') return reject(res, 404);

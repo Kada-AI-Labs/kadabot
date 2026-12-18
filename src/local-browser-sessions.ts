@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 
 const ticketLifetime = 2 * 60_000;
-const sessionLifetime = 8 * 60 * 60_000;
+export const sessionLifetime = 8 * 60 * 60_000;
 type Grant = { scope: string; expiresAt: number; kind: 'ticket' | 'session' };
 
 export function createLocalBrowserSessions() {

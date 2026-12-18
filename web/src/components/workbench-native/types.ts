@@ -101,6 +101,7 @@ export interface FollowUpRule {
   revision: number;
   status: 'scheduled' | 'paused' | 'completed' | 'cancelled';
   objective: string;
+  displayTitle?: string;
   workspace: string;
   reportTo: string;
   schedule: RoutineSchedule;
@@ -122,6 +123,7 @@ export interface FollowUpRule {
   }[];
 }
 export interface ThreadDetail {
+  streamTools?: { base: ActivityItem[]; updates: ReadonlyMap<ActivityItem, ActivityItem> };
   streamPrefix?: { messages: ThreadMessage[]; activity: ActivityItem[] };
   streamRunning?: boolean;
   id: string;
@@ -179,7 +181,7 @@ export interface DirectoryPayload {
   workspace: string;
   project: string;
   threads: ThreadSummary[];
-  preferences: { executionMode: ExecutionMode };
+  preferences: { executionMode: ExecutionMode; profile?: import('../../../../src/companion-profile').CompanionProfile };
   feedUnread: number;
   inbox: { taskId?: string; readAt?: number }[];
   brief: DailyBrief;
@@ -187,7 +189,6 @@ export interface DirectoryPayload {
   models: (ModelRef & { name: string; configured?: boolean; thinkingLevels?: string[] })[];
   voiceCallAvailable: boolean;
   voiceNoteAvailable: boolean;
-  assistants: { id: string; revision: number; name: string; description?: string }[];
 }
 export interface OverviewPayload {
   pending: ThreadSummary[];

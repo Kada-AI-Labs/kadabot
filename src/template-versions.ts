@@ -364,7 +364,7 @@ export class TemplateVersions {
         ...(released && patch.schedule ? { releasedSchedule: clone(released.schedule) as unknown as Record<string, unknown> } : {}) });
     }
   }
-  private async upgradeConnections(context:Awaited<ReturnType<TemplateVersions['context']>>,pkg:PackageDefinition,draft:Draft,target:Target){
+  private async upgradeConnections(pkg:PackageDefinition,draft:Draft,target:Target){
     const forced=this.force(draft.before,target);
     for(const selected of target.connections??[]){
       const item='connection:'+selected.key,stamp=draft.before.connections?.[item],released=pkg.connections?.find(row=>row.key===selected.key);
@@ -553,7 +553,7 @@ export class TemplateVersions {
       if (Object.keys(patch).length) steps.push({ kind: 'role', item, id: role.id, revision: current.revision, before: values, patch, released: { ...values, ...patch } });
     }
     const draft: Draft = { direction: 'upgrade', before, next, steps, kept, revision: state.revision };
-    await this.upgradeConnections(context,pkg,draft,target);
+    await this.upgradeConnections(pkg,draft,target);
     await this.upgradeEntities(context, pkg, draft, target);
     await this.workflowReferences(context,draft,target);
     await this.planComponents(context,pkg,draft,target);

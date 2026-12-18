@@ -1,20 +1,20 @@
 import { readFileSync } from "node:fs";
-import { access, mkdir, readdir, stat } from "node:fs/promises";
+import { access } from "node:fs/promises";
 import { basename, join, resolve, isAbsolute } from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { BACKGROUND_CONTEXT as ctx } from "@earendil-works/chord/context";
-import { Harness, LiveDoc, UserEntry, AssistantEntry, UsageDoc, ROOT_CONVERSATION_ID, configure, createRegistry, createSession, defineExtension, watchEvents, type Conversation, type ConversationRecord, type Cursor, type EntryId, type EntryRecord, type Extension, type GenerationHooks, type HookApi, type JsonObject, type SubmissionId, type SubmissionRecord, type TaskId, type ToolExecutionApi, type Tx } from "@earendil-works/pi-durable";
+import { Harness, LiveDoc, UserEntry, AssistantEntry, UsageDoc, ROOT_CONVERSATION_ID, configure, createRegistry, createSession, defineExtension, watchEvents, type ConversationRecord, type Cursor, type EntryId, type Extension, type GenerationHooks, type HookApi, type JsonObject, type SubmissionId, type SubmissionRecord, type TaskId, type ToolExecutionApi, type Tx } from "@earendil-works/pi-durable";
 import { estimateContextTokens } from "@earendil-works/pi-ai/utils/estimate";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
 import { createToolSearchExtension } from "@earendil-works/pi-durable/tool-search";
-import { getSupportedThinkingLevels, type Models, type ModelThinkingLevel } from "@earendil-works/pi-ai";
+import { getSupportedThinkingLevels, type ModelThinkingLevel } from "@earendil-works/pi-ai";
 import { browserProfilePattern, modelRef, thinkingLevel as parseThinkingLevel, type Config, type ModelRef } from "./config.js";
 import { ReadEvidence, TextFileError, Workspace, workspaceExtension } from "./workspace.js";
 import { answerDelegation,readDelegationAnswerReceipt, delegationExtension, DelegationInputError, dispatchChildInputs, firstChildQuestion, interruptChildTools, listDelegations, markChildStopped, pendingDelegation, restoreChildStops, stopObsoleteDelegations } from "./delegation.js";
 import { atomicJson, errorText, readJson, redactCredentials, SerialQueue } from "./util.js";
 import { modelCostKnown, validateModel, validateThinkingLevel } from "./models.js";
-import { acceptanceChecks, checkArtifacts, failedCheckFeedback, type AcceptanceCheck, type MechanicalReport } from "./checks.js";
+import { acceptanceChecks, checkArtifacts, failedCheckFeedback, type MechanicalReport } from "./checks.js";
 import { GoalDoc, Reviews, changeGoal, goalExtension, plain, readGoal, remoteProgressKind, remoteProgressLabel, reviewExtension, type GoalChange, type GoalState } from "./goal.js";
 import { localEnvironment, localExecution, taskCompaction } from "./execution.js";
 import { taskUsage } from "./budget.js";
@@ -26,24 +26,24 @@ import { synthesizeProactiveFeedBriefing } from './workbench-feed-briefing.js';
 import { workbenchOverview } from './workbench-overview.js';
 import { canSchedule } from './workbench-routines.js';
 import { Teaching } from "./teaching.js";
-import { ToolResults,toolResultsExtension,toolResultReader } from './tool-results.js';
+import { ToolResults,toolResultsExtension } from './tool-results.js';
 import { needsWeb, WebUse, webExtension } from "./web.js";
-import { assistantBrowserOwner, roomBrowserOwner, type ComputerBridge,type BrowserPin } from "./computer.js";
+import { projectWebTools } from './mcp-web.js';
+import { assistantBrowserOwner, roomBrowserOwner, type BrowserPin } from "./computer.js";
 import { briefDigest, budgetValues, preparationExtension, type Confirmation, type TaskBudget } from "./preparation.js";
 import { MemoryMutationError, MemoryUseDoc, memorySelectionId,memorySeedFiles, type MemoryChange, type MemoryCreate, type MemoryReference } from "./user-memory.js";
-import { createMemberMemory,memberMemoryKey,memberMemoryTools } from './member-memory.js';
+import { createMemberMemory,memberMemoryKey } from './member-memory.js';
 import { hashFiles, verificationExtension } from "./verification.js";
 import { MethodStore, learningExtension, learningInstructions, learningReminder, settleLearning } from "./learning.js";
 import { pinSkills, runSkillScript, skillInstructions, skillReads, SkillStore, settleSkills, type SkillSelection, type SkillState } from "./skills.js";
-import { LocalDiscovery, localContextInstructions, type DiscoveryOptions, type LocalContext } from "./discovery.js";
-import { conversationAnswer, conversationInstructions } from "./conversation.js";
+import { LocalDiscovery, localContextInstructions } from "./discovery.js";
+import { conversationAnswer, conversationInstructions, personalReplyGuidance } from "./conversation.js";
 import { remoteFilePolicy,remoteFileTools } from './remote-policy.js';
 import { ModelProposalError, ProviderSettings, type ModelProposalDecision } from "./provider-settings.js";
-import { McpProposalError, McpTools, type McpConnectionProposalInput, type McpPin, type McpProposalDecision, type ProjectMcpTool } from "./mcp-tools.js";
-import { gmailAttachmentTool, gmailMutations, ProjectGmail, projectGmailExtension, projectGmailFiles, projectGmailWrites, type GmailMutation, type RoutineGmailMatch } from './project-gmail.js';
-import { calendarFreeBusyTool,calendarOptionsTool, calendarMutations, ProjectCalendars, projectCalendarExtension, projectCalendarWrites, type CalendarMutation,type RoutineCalendarMatch } from './project-calendars.js';
-import { LocalRoutines, type LocalRoutineOptions, type RoutineInput, type RoutineOccurrence, type RoutineRoomRun, type RoutineRoomTarget, type RoutineWorkflowTarget,type EventIdentity,type RoutinePreviousRun } from "./routines.js";
-import type { RoutineHttpNetwork } from './routine-http.js';
+import { McpProposalError, McpTools, type McpConnectionProposalInput, type McpProposalDecision, type ProjectMcpTool } from "./mcp-tools.js";
+import { gmailAttachmentTool, gmailMutations, ProjectGmail, projectGmailExtension, projectGmailFiles, projectGmailWrites, type RoutineGmailMatch } from './project-gmail.js';
+import { calendarFreeBusyTool,calendarOptionsTool, calendarMutations, ProjectCalendars, projectCalendarExtension, projectCalendarWrites, type RoutineCalendarMatch } from './project-calendars.js';
+import { LocalRoutines, type RoutineInput, type RoutineOccurrence, type RoutineRoomRun, type RoutineRoomTarget, type RoutineWorkflowTarget,type EventIdentity,type RoutinePreviousRun } from "./routines.js";
 import { WorkItems, type WorkItemLink } from "./work-items.js";
 import { NotificationStore, taskNotifications } from "./notifications.js";
 import { artifactList,retainArtifacts } from "./artifacts.js";
@@ -51,16 +51,16 @@ import { chartArtifactExtension } from './chart-preview.js';
 import { pageArtifactExtension } from './page-preview.js';
 import { BrowserLogins,browserLoginTargetSchema,type BrowserLoginBinding,type BrowserLoginTarget } from './browser-logins.js';
 import { AppEventSubscriptions } from './app-event-subscriptions.js';
-import { RemoteComputerWork,RemoteComputerError,type RemoteComputerJob,type RemoteComputerPeer,type RemoteComputerRouteInfo } from './remote-computer-work.js';
+import { RemoteComputerWork,RemoteComputerError,type RemoteComputerJob } from './remote-computer-work.js';
 import { chatComputersExtension } from './chat-computers.js';
 import { chatPagesExtension } from './chat-pages.js';
-import { SavedPageError,ownerPageActor,type SavedPages } from './saved-pages.js';
+import { SavedPageError,ownerPageActor } from './saved-pages.js';
 import { beginVoiceCall,endVoiceCall,mintRealtimeVoice,recordVoiceLines,readVoiceCall,currentVoiceCall,voiceCallId,voiceCallTools,voiceToolClaim,voiceToolDone,voiceTarget,type VoiceTarget,type VoiceCall,VoiceCallError } from './voice-calls.js';
 import { taskHandoff, taskHandoffSummary } from "./task-view.js";
 import { claudeProject, memoryProject } from './memory-sources.js';
 import { imageInput, inputImageExtension, type InputImage } from './input-images.js';
 import { ApprovalDoc, approvalExtension, approvalViews, approvalReport, decideApproval, requestApproval, requestMemberApproval, stopObsoleteApprovals, ApprovalError,
-  type Approval, type ApprovalMember, type MemberApprovalHooks } from './approvals.js';
+  type ApprovalMember, type MemberApprovalHooks } from './approvals.js';
 import type { GithubIssue, GithubPullRequest } from './github-routine-events.js';
 import type { RoutineFilesChange } from './routine-files.js';
 import type { McpWatchChange } from './mcp-tools.js';
@@ -76,12 +76,12 @@ import { CalendarWatches } from './calendar-watches.js';
 import type { FalMediaJob } from './ports/rakazo-fal-media-provider.js';
 import { workflowObjectInput } from './workflow-context.js';
 import { MemberApplications, memberAppKey,readOnlyAppPin,type MemberAppPin } from './member-apps.js';
-import { historyExtension, historyInstructions, historyMatch, historyQuery, type HistoryMessage } from './history.js';
+import { historyExcerpt, historyExtension, historyInstructions, historyMatch, historyQuery, type HistoryMessage } from './history.js';
 import { HistoryRecallDoc,automaticHistoryExtension,recallDisclosure,recallMatch,recallTerms,type HistoryRecallSnapshot } from './history-recall.js';
 import { projectCatalogExtension, projectCatalogSections, projectTasksExtension, type ProjectCatalogSection } from './project-tasks.js';
 import { chatWorkItemsExtension } from './chat-work-items.js';
 import { Questions, QuestionError, currentQuestion, questionExtension, questionHistory, recordQuestionAnswer } from './questions.js';
-import { ApplicationCredentials, CredentialError, type CredentialNetwork } from './application-credentials.js';
+import { ApplicationCredentials, CredentialError } from './application-credentials.js';
 import { credentialTools, credentialExecution } from './credential-tools.js';
 import { Assistants, AssistantError, assistantCollaboratorRef, assistantProject, assistantRef,
   type AssistantRef, type AssistantPin, type AssistantCollaboratorRef, type AssistantCollaboratorPin,assistantDirectoryScope,type AssistantDirectoryScope } from './assistants.js';
@@ -99,283 +99,54 @@ import { RoomError, advanceRoomQueue, answerRoomBrowser, createRoomBrowsers, int
   readRoomTurn,readWorkflowNativeRuns,readRoomTurnOperation,readRoomTurnFiles,type RoomTurnOperation, roomTurnBudgetExceeded, settleRoomRoutineBudgets, pendingRoomReports, acknowledgeRoomReport, authorizeRoomApplication, roomApplicationApproval,roomWorkflowApprovals,decideRoomWorkflow,
   roomBrowserQuestions,roomQuestions,answerRoomQuestion,requestRoomTurnStop,settleRoomTurnStops, roomMessageInput, roomTranscript, sendRoomMessage,readRoomMessageReceipt,roomHasPendingWork,roomImageInFlight,authorizeRoomMemory, type RoomBrowserRequest, type RoomBrowserScope } from './assistant-rooms.js';
 import { VoiceNoteError, VoiceNotes, qwenVoiceTranscriber, readVoiceClip, saveVoiceReply, siliconFlowVoiceSynthesizer, siliconFlowVoiceTranscriber,
-  transcriptionText, validateVoiceClip, verifyVoiceReply, voiceNoteKey, type VoiceSynthesizer, type VoiceTranscriber } from './voice-notes.js';
+  transcriptionText, validateVoiceClip, verifyVoiceReply, voiceNoteKey } from './voice-notes.js';
 import { VoiceSettings } from './voice-settings.js';
 import { ThreadReports, selectThreadModel, threadReportRequestPrefix,threadReportKey, threadTaskId, threadTitle, threadTools,workQueueStateVersion,workQueueOrderVersion,workQueuePage,workQueueActions,unstartedWork,currentThreadWork,
   type ReceivedThreadReport, type TaskThread, type ThreadInvocation, type ThreadOrigin, type ThreadReport,type ThreadQuestion,type ContinuingWorkRequest,type WorkQueueQuery,type WorkQueueAction,type WorkQueueMutation } from './task-threads.js';
 import { ThreadPosts, postInformation, threadPostExtension, threadPostWakeId, threadPostWakePrefix,
   type ThreadPost, type ThreadPostRequest } from './thread-posts.js';
 import { TurnWorkspaceSnapshot, WorkspaceSnapshots, WorkspaceSnapshotError, containsWorkspacePath } from './workspace-snapshots.js';
+import {
+  TaskConflictError,
+  type Active,
+  type BrowserHold,
+  type ComputerRuntime,
+  type Control,
+  type RemoteTaskControl,
+  type RemoteTaskScope,
+  type RuntimeOptions,
+  type SourceApprovalView,
+  type TaskMeta,
+  type TaskReader,
+} from './runtime/types.js';
+import {
+  browserRoomWorkId,
+  browserRoomWorkInput,
+  browserSignInCompleted,
+  browserSignInDeclined,
+  browserSignInRequest,
+  catalogStorageVersion,
+  isRoom,
+  memoryOwner,
+  optionalHostTool,
+  publicTaskMeta,
+  relatedThread,
+  roomEditFingerprint,
+  roomMemberRefs,
+  roomSummary,
+  sameTeamWorkspace,
+  stagedOptionalTools,
+  teamCreationFingerprint,
+  teamSettingsFields,
+  transcriptMessages,
+  userOwnedInput,
+  workItemAnswerVersion,
+} from './runtime/helpers.js';
+import { TaskMetadataStore } from './runtime/metadata-cache.js';
+import { TranscriptReader } from './runtime/transcript-reader.js';
 
-export type Control = "active" | "paused" | "cancelled" | "budget_limited";
-export type RemoteTaskControl = "pause" | "continue" | "cancel";
-type SourceApprovalView=Awaited<ReturnType<typeof approvalViews>>[number]&{source?:{taskId:string;name:string}};
-type RemoteTaskScope = { workspace: string } | 'shared-work-item' | 'shared-thread';
-export class TaskConflictError extends Error { readonly status = 409; }
-function workItemAnswerVersion(meta: TaskMeta, goal?: GoalState): string | null {
-  if (!meta.workItem || meta.remotePolicy || meta.control !== "active" || goal?.phase !== "waiting_user" || !goal.question) return null;
-  return createHash("sha256").update(JSON.stringify([meta.id, goal.revision, goal.epoch, goal.question, goal.reason])).digest("hex");
-}
-export interface TaskMeta {
-  id: string;
-  assistant?: AssistantPin;
-  collaborators?: AssistantCollaboratorPin[];
-  assistantDirectory?:AssistantDirectoryScope;
-  assistantDirectoryRevision?:number;
-  assistantDirectoryDeadline?:number;
-  assistantDirectoryChange?:{requestId:string;fingerprint:string;digest:string;replacedScope?:string[]};
-  assistantDirectoryReceipts?:Record<string,{fingerprint:string;result:{taskId:string;scope:AssistantDirectoryScope;revision:number;digest:string;count:number;confirmationRequired:boolean}}>;
-  jsxPageDelivery?:true;
-  assistantConsultationApplications?:true;
-  assistantConsultationQuestions?:true;
-  collaborationProject?: string;
-  room?: AssistantCollaboratorPin[];
-  roomQuestions?:true;
-  roomRevision?: number;
-  roomEditReceipts?:Record<string,{fingerprint:string;result:ReturnType<typeof roomSummary>}>;
-  roomCreationReceipt?:{requestId:string;fingerprint:string;result:ReturnType<typeof roomSummary>};
-  chartDelivery?: true;
-  pageDelivery?:true;
-  objective: string;
-  workspace: string;
-  model: ModelRef;
-  thinkingLevel?: ModelThinkingLevel;
-  subagentModel?: ModelRef;
-  createdAt: number;
-  deadlineAt: number;
-  maxSubagents: number;
-  control: Control;
-  remotePaused?: true;
-  remoteControlRevision?: string;
-  schemaVersion?: 2 | 3;
-  /** Stored per task: absence preserves the historical checkpoint requirement. */
-  planPolicy?: "advisory";
-  preparation?: boolean;
-  /** Absent on historical/explicit tasks. A chat creates GoalDoc only on task_prepare. */
-  entrypoint?: "chat";
-  directExecution?: true;
-  chatReminders?: true | 'managed';
-  chatRoutines?: true|'workflows';
-  chatRoutineEvents?:true;
-  chatRoutineContinuity?:true;
-  chatRoutineWatch?:true|'calendar'|'files'|'mcp';
-  chatTeams?: true|'projects';
-  chatTeamEdits?:true;
-  chatTeamQuestions?:true;
-  toolResultPaging?:true;
-  chatTeamStops?:true;
-  chatTeamApprovals?:true;
-  chatTeamWorkflows?:true|'routes'|'approvals'|'context';
-  chatWorkflowPatterns?:true;
-  chatWorkflowNodes?:true;
-  chatWorkflowNodeConfig?:true;
-  chatWorkflowTriggers?:true;
-  chatWorkflowImages?:true;
-  chatWorkflowVideo?:true;
-  chatComputers?:true;
-  chatPages?:true;
-  chatWorkItems?: { project: string };
-  chatAssistants?: { project: string };
-  chatConsultations?:true|'threads';
-  chatConsultationContext?:true;
-  chatConsultationQuestions?:true;
-  consultationContext?:{applications?:true;apps?:MemberAppPin};
-  consultationThreads?:true;
-  chatAssistantThreads?:true|'standing';
-  workThreadContinuations?:true;
-  chatThreadQuestions?:true;
-  chatThreadApprovals?:true;
-  chatThreadProjects?:true;
-  consultation?:true;
-  chatSkills?: { project: string };
-  modelProposals?: true;
-  mcpProposals?: true;
-  historyRecall?: true;
-  automaticHistory?: { project:string };
-  projectTaskCatalog?: true;
-  chatGmail?: string;
-  gmailWrite?: { fingerprint: string; tools: GmailMutation[] };
-  gmailFiles?: string;
-  chatCalendar?: string;
-  calendarWrite?: { fingerprint: string; tools: CalendarMutation[] };
-  calendarAvailability?: string;
-  projectCatalog?: true;
-  threadTools?: true;
-  thread?: TaskThread;
-  threadEditReceipts?: Record<string, { fingerprint: string; result: TaskThread }>;
-  snapshotBeforeTurn?: true;
-  structuredQuestions?: true;
-  credentialProject?: string;
-  /** Cumulative conversation limits after an explicit refill; configured grants stay unchanged. */
-  chatBudget?: { costLimit: number; tokenLimit: number | null };
-  learning?: boolean;
-  /** Absent on v0.6 and older tasks: retain their tool/prompt semantics on recovery. */
-  resourcePolicy?: "pi-skills";
-  /** Only new tasks opt in; old tasks never acquire personal context during recovery. */
-  discovery?: boolean;
-  /** New tasks only: existing discovery tasks retain their original metadata-only context. */
-  userMemory?: true;
-  memoryTracking?: true;
-  acceptance?: AcceptanceCheck[];
-  maxTotalTokens?: number;
-  maxEstimatedCostUsd?: number;
-  maxDurationMs?: number;
-  creationHash?: string;
-  skillSelection?: SkillSelection[];
-  skillPins?:SkillState;
-  skillPolicy?:'catalogue';
-  initializationError?:string;
-  remotePolicy?:'workspace';
-  initialImages?: InputImage[];
-  mcpPins?: McpPin[];
-  mcpDiscovery?: 'deferred';
-  optionalToolDiscovery?: true;
-  routineOccurrenceId?: string;
-  routineIssue?: GithubIssue;
-  routinePullRequest?: GithubPullRequest;
-  routineGmail?: RoutineGmailMatch;
-  routineCalendar?:RoutineCalendarMatch;
-  routineFiles?:RoutineFilesChange;
-  routineToolWatch?:McpWatchChange;
-  routineWebhook?:EventIdentity['webhook'];
-  routinePreviousRun?:RoutinePreviousRun;
-  browserDriver?: string;
-  browserProfile?: string;
-  browserSession?: string;
-  routineNotifyOnChange?: true;
-  workItem?: WorkItemLink;
-  review?: boolean;
-  maxReworks?: number;
-  maxStalls?: number;
-}
-const optionalHostToolNames = new Set([
-  'user_remember', 'user_memory_search', 'project_tasks', 'history_search', 'history_read', 'save_chart',
-  'request_credential', 'credential_request', 'credentials_list',
-]);
-
-function optionalHostTool(name: string) {
-  return optionalHostToolNames.has(name) || name.startsWith('project_gmail_') || name.startsWith('project_calendar_');
-}
-
-function stagedOptionalTools(extensions: Extension[]) {
-  return extensions.flatMap(extension => extension.tools ?? []).filter(tool => optionalHostTool(tool.name));
-}
-
-function publicTaskMeta({ threadEditReceipts: _receipts, roomEditReceipts:_roomEdits,roomCreationReceipt:_roomCreation, assistantDirectoryChange:_directoryChange,assistantDirectoryReceipts:_directoryReceipts,room: _room, roomQuestions:_roomQuestionCapability, roomRevision: _roomRevision, chatGmail: _chatGmail, gmailWrite: _gmailWrite, gmailFiles: _gmailFiles,
-  browserDriver: _browserDriver, browserSession: _browserSession,
-  routineGmail: _routineGmail,routineCalendar:_routineCalendar,routineToolWatch:_routineToolWatch,routineWebhook:_routineWebhook,routinePreviousRun:_routinePreviousRun, chatCalendar: _chatCalendar, calendarWrite: _calendarWrite, calendarAvailability: _calendarAvailability, ...meta }: TaskMeta) { return meta; }
-
-function roomSummary(meta: TaskMeta & { room: AssistantCollaboratorPin[] }) {
-  return { id: meta.id, title: meta.objective, workspace: meta.workspace, control: meta.control, createdAt: meta.createdAt, revision: meta.roomRevision ?? 1,
-    members: meta.room.map(({ id, revision, name, model, workspace,memoryScope,tools }) => ({ id, revision, name, model, ...(workspace ? { workspace } : {}),...(tools.some(tool=>(memberMemoryTools as readonly string[]).includes(tool))?{memory:{scope:memoryScope??'shared',tools:tools.filter(tool=>(memberMemoryTools as readonly string[]).includes(tool))}}:{}) })) };
-}
-export const browserRoomWorkId=(workspace:string,requestId:string)=>'browser-'+createHash('sha256').update(JSON.stringify([workspace,requestId])).digest('hex');
-function browserRoomWorkInput(workspace:string,id:string,raw:Record<string,unknown>){
-  const {requestId,revision,memberId,message,workflow:ref,input,files,scope}=raw;
-  if(Object.keys(raw).some(key=>!['requestId','revision','memberId','message','workflow','input','files','scope','budget'].includes(key))||typeof requestId!=='string'||!/^[A-Za-z0-9_-]{1,100}$/.test(requestId)||!Number.isSafeInteger(revision)||Number(revision)<1||!raw.budget||typeof raw.budget!=='object')throw new RoomError(400,'Provide the original work request, budget and current team revision.');
-  const selected=ref as {id:string;revision:number}|undefined;
-  if(selected!==undefined&&(!selected||Object.keys(selected).some(key=>!['id','revision'].includes(key))||typeof selected.id!=='string'||!Number.isSafeInteger(selected.revision)||selected.revision<1))throw new RoomError(400,'Choose the saved workflow ID and revision.');
-  const structured=input===undefined?undefined:workflowObjectInput(input),budget=budgetValues(raw.budget as TaskBudget),turnId=browserRoomWorkId(workspace,requestId),normalized=roomMessageInput({memberId,message,requestId:turnId,roomRevision:revision,files}),refs=scope===undefined?undefined:roomMemberRefs(scope);
-  const fingerprint=createHash('sha256').update(JSON.stringify([id,normalized,budget,selected,structured,refs])).digest('hex');
-  return {revision,selected,structured,budget,turnId,normalized,refs,fingerprint};
-}
-
-function isRoom(meta: TaskMeta): meta is TaskMeta & { room: AssistantCollaboratorPin[] } { return meta.room !== undefined; }
-
-function sameTeamWorkspace(team: { workspace: string; members: { workspace?: string }[] }, workspace: string) {
-  return team.workspace === workspace && team.members.every(member => member.workspace === undefined || member.workspace === workspace);
-}
-function memoryOwner(meta: TaskMeta) { return meta.assistant?.memoryScope === 'isolated' ? meta.assistant.id : undefined; }
-
-function roomMemberRefs(input: unknown) {
-  if (!Array.isArray(input) || input.length < 2 || input.length > 8) throw new RoomError(400, 'Choose two to eight room members.');
-  const refs = input.map(assistantCollaboratorRef);
-  if (new Set(refs.map(ref => ref.id)).size !== refs.length) throw new RoomError(400, 'Choose distinct room members.');
-  return refs;
-}
-function teamSettingsFields(raw:Record<string,unknown>,update=false){
-  if(Object.keys(raw).some(key=>!['requestId','title','members',...(update?['revision']:[])].includes(key))||typeof raw.requestId!=='string'||!/^[A-Za-z0-9_-]{1,100}$/.test(raw.requestId))throw new RoomError(400,'Provide the original team settings request, title and exact same-project members.');
-  const members=roomMemberRefs(raw.members).map(ref=>{if(ref.workspace!==undefined)throw new RoomError(400,'Team settings members use the original same project.');return {id:ref.id,revision:ref.revision};});
-  if(update&&(typeof raw.revision!=='number'||!Number.isSafeInteger(raw.revision)||raw.revision<1))throw new RoomError(400,'Provide the original team definition revision.');
-  return {requestId:raw.requestId,title:threadTitle(raw.title),members,revision:update?raw.revision as number:undefined};
-}
-const teamCreationFingerprint=(workspace:string,title:string,members:AssistantRef[])=>createHash('sha256').update(JSON.stringify(['native-team-settings-create/v1',workspace,title,members])).digest('hex');
-const roomEditFingerprint=(id:string,revision:number,name:string|undefined,refs:AssistantCollaboratorRef[]|undefined,preserve=false)=>createHash('sha256').update(JSON.stringify([id,revision,name,refs,...(preserve?['preserve-member-access']:[])])).digest('hex');
-
-function transcriptMessages(entry: EntryRecord) {
-  if (!UserEntry.is(entry) && !AssistantEntry.is(entry)) return [];
-  return (entry.model ?? []).flatMap(message => {
-    if (message.role !== 'user' && message.role !== 'assistant') return [];
-    const text = message.role === 'user' ? typeof message.content === 'string' ? message.content
-      : message.content.filter(block => block.type === 'text').map(block => block.text).join('\n') : conversationAnswer(message);
-    return text ? [{ sequence: Number(entry.id), role: message.role, text, timestamp: message.timestamp }] : [];
-  });
-}
-
-function relatedThread(source: TaskMeta, target: TaskMeta): boolean {
-  if (target.id === source.id || target.remotePolicy || target.routineOccurrenceId || target.workItem || target.workspace !== source.workspace) return false;
-  if (target.thread?.sourceTaskId === source.id) return true;
-  const role = source.assistant;
-  return !!role && target.assistant?.id === role.id && target.assistant.project === role.project;
-}
-
-interface Active {
-  // Replaced when Pi publishes a change to the root transcript.
-  historyVersion?: object;
-  // A commit or close replaces this marker, including during a directory read.
-  directoryRead?: { answered?: boolean };
-  harness: Harness;
-  storage: Awaited<ReturnType<typeof openNodeSqliteStorage>>;
-  root: Conversation;
-  meta: TaskMeta;
-  workspace: Workspace;
-  enabled: boolean;
-  retiring?: true;
-  roomBrowsers?: ReturnType<typeof createRoomBrowsers>;
-  installMemberApps(members: readonly AssistantCollaboratorPin[]): Promise<void>;
-  memberApprovals: MemberApprovalHooks;
-  reviewExtensions: Extension[];
-  executionExtensions: Extension[];
-  childAdmission: SerialQueue;
-  preparationExtensions: Extension[];
-  chatExtensions: Extension[];
-  consultation?:Extension;
-  methods?: MethodStore;
-  skills?: SkillStore;
-  localContext?: LocalContext;
-  /** Disposable cache derived from Pi entries; rebuilt from storage after reopening. */
-  compactionCounts: Map<Conversation["id"], { last?: EntryId; count: number }>;
-}
-type TaskReader = Pick<Active, 'storage' | 'meta'> & {
-  harness: Pick<Harness, 'commit' | 'snapshot'>;
-  root: Pick<Conversation, 'id'>;
-};
-
-async function catalogStorageVersion(path: string) {
-  const version = async (file: string) => {
-    try {
-      const { dev, ino, size, mtimeNs, ctimeNs } = await stat(file,{bigint:true});
-      return [dev,ino,size,mtimeNs,ctimeNs].join(':');
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-    }
-  };
-  const [database,wal] = await Promise.all([version(path),version(path+'-wal')]);
-  return database === undefined ? undefined : database + '/' + (wal ?? '');
-}
-export type ComputerRuntime = Pick<ComputerBridge, 'forTask' | 'release'> &
-  Partial<Pick<ComputerBridge, 'status' | 'takeover' | 'returnControl' | 'browserKey' | 'browserSession' | 'savedLoginOrigin' | 'fillSavedLogin' | 'scopeWorkspace' | 'ownsControl' | 'registerControlViewer'|'humanDesktop'>>;
-export interface RuntimeOptions { models: Models; extensions?: Extension[]; computer?: ComputerRuntime; browserProfiles?: ReadonlyMap<string, ComputerRuntime>;pages?:SavedPages;
-  nativeRoutineAdmission?:(origin:NonNullable<RoutineInput['originNative']>,workspace:string,revision:number,messageId?:string)=>Promise<void>;
-  remoteComputerRequest?:(peer:RemoteComputerPeer,path:string,body:unknown,signal:AbortSignal)=>Promise<Response|undefined>;
-  remoteComputerRouteInfo?:(peer:RemoteComputerPeer)=>Promise<RemoteComputerRouteInfo|undefined>;
-  discovery?: DiscoveryOptions; routineClock?: Pick<LocalRoutineOptions, "now" | "setTimer">; routineHttp?: RoutineHttpNetwork; credentialNetwork?: CredentialNetwork; voiceTranscriber?: VoiceTranscriber; voiceSynthesizer?: VoiceSynthesizer; /** Compatibility fixtures only; never changes persisted tasks. */ legacyResources?: boolean }
-type BrowserHold = { taskId: string; questionId: string; scope?: { kind: 'assistant'; workId: string; conversationId: number } |
-  { kind: 'room'; turnId: string; stage: number; conversationId: number } };
-function userOwnedInput(text:string){if(!text.startsWith('SYSTEM SHARE SOURCE DATA '))return text;const end=text.indexOf('\n');if(end<0)return '';try{const value=JSON.parse(text.slice('SYSTEM SHARE SOURCE DATA '.length,end)) as {pasted?:string[]};let own=text.slice(end+1);for(const part of value.pasted??[])own=own.split(part).join('[external shared source omitted]');return own;}catch{return '';}}
-const browserSignInRequest = (questionId: string) => 'browser-sign-in-' + questionId;
-const browserSignInCompleted = 'The user finished the requested browser step. Acquire a new lease and observe the browser before continuing.';
-const browserSignInDeclined = 'The user declined the requested browser step. Continue only if there is another authorized path.';
+export { browserRoomWorkId, TaskConflictError };
+export type { ComputerRuntime, Control, RemoteTaskControl, RuntimeOptions, TaskMeta };
 
 /** Each top-level task owns a Pi session. The host, rather than the model, decides completion. */
 export class LocalRuntime {
@@ -400,11 +171,8 @@ export class LocalRuntime {
   private readonly memberApps: MemberApplications;
   private inbox: NotificationStore;
   private active = new Map<string, Active>();
-  private readonly metaCache = new Map<string, { version: string; meta: TaskMeta }>();
-  private readonly historyCache = new Map<string, {
-    version: object; routine: boolean; messages: HistoryMessage[]; weight: number;
-  }>();
-  private historyWeight = 0;
+  private readonly metaStore: TaskMetadataStore;
+  private readonly transcripts: TranscriptReader;
   private catalogHandoffs = new Map<string, {
     version: string; result: Awaited<ReturnType<LocalRuntime['readTaskHandoff']>>;
   }>();
@@ -429,6 +197,8 @@ export class LocalRuntime {
   private memoryEnabledOverride?: boolean;
   private readonly voiceSettings: VoiceSettings;
   constructor(readonly config: Config, private options: RuntimeOptions) {
+    this.metaStore = new TaskMetadataStore(config.dataDir);
+    this.transcripts = new TranscriptReader(this.active, this.metaStore);
     this.voiceSettings = new VoiceSettings(config);
     try {
       const setting = JSON.parse(readFileSync(join(config.dataDir, "memory-enabled.json"), "utf8"));
@@ -640,11 +410,8 @@ export class LocalRuntime {
     }, 150);
     this.timer.unref();
   }
-  private directory(id: string): string {
-    if (!/^[a-f0-9-]{36}$/.test(id)) throw new Error("Invalid task ID");
-    return join(this.config.dataDir, "tasks", id);
-  }
-  private metaFile(id: string): string { return join(this.directory(id), "task.json"); }
+  private directory(id: string): string { return this.metaStore.directory(id); }
+  private metaFile(id: string): string { return this.metaStore.metaFile(id); }
   private async briefRows(project: string, after: number) {
     const rows: BriefRow[] = [];
     const unavailable: string[] = [];
@@ -926,77 +693,32 @@ export class LocalRuntime {
       return result;
     });
   }
-  private async writeMeta(id: string, meta: TaskMeta) {
-    await atomicJson(this.metaFile(id), meta);
-    this.metaCache.delete(id);
-  }
-  private async metadataSnapshot(id: string): Promise<Readonly<TaskMeta>> {
-    // Replacing tasks/<id>/task.json need not touch the top-level tasks directory.
-    // Check the file itself so another runtime's writes and in-place edits are visible.
-    const file = this.metaFile(id);
-    const info = await stat(file, { bigint: true });
-    const version = [info.dev, info.ino, info.size, info.mtimeNs, info.ctimeNs].join(':');
-    const cached = this.metaCache.get(id);
-    if (cached?.version === version) {
-      this.metaCache.delete(id);
-      this.metaCache.set(id, cached);
-      return cached.meta;
-    }
-    const meta = await readJson<TaskMeta>(file);
-    this.metaCache.delete(id);
-    if (this.metaCache.size >= 1024) {
-      this.metaCache.delete(this.metaCache.keys().next().value!);
-    }
-    this.metaCache.set(id, { version, meta });
-    return meta;
-  }
-  async metadata(id: string): Promise<TaskMeta> {
-    return structuredClone(await this.metadataSnapshot(id));
-  }
+  private writeMeta(id: string, meta: TaskMeta) { return this.metaStore.write(id, meta); }
+  metadata(id: string): Promise<TaskMeta> { return this.metaStore.read(id); }
   async lastUserActivity(workspace: string): Promise<number | undefined> {
     return this.changes.run(async () => {
       const project = await memoryProject(workspace);
       if (!project) throw new Error("The activity workspace must be an existing project directory.");
+      const projects = new Map<string, string | undefined>([[workspace, project]]);
       let latest: number | undefined;
       for (const meta of await this.metadataList()) {
-        if (meta.remotePolicy || await memoryProject(meta.workspace) !== project) continue;
+        if (meta.remotePolicy) continue;
+        if (!projects.has(meta.workspace)) projects.set(meta.workspace, await memoryProject(meta.workspace));
+        if (projects.get(meta.workspace) !== project) continue;
         if (!meta.routineOccurrenceId) latest = Math.max(latest ?? 0, meta.createdAt);
         const active = await this.open(meta, false), goal = await this.goalState(active);
         if (goal?.lastUserAt !== undefined) latest = Math.max(latest ?? 0, goal.lastUserAt);
         if (goal?.confirmation) latest = Math.max(latest ?? 0, goal.confirmation.at);
         for (const event of goal?.events ?? []) if (event.type === "user_input") latest = Math.max(latest ?? 0, event.at);
         if (goal && meta.entrypoint !== "chat") continue;
-        let cursor: Cursor | undefined;
-        do {
-          const page = await active.storage.scanSubmissions({ conversationId: active.root.id, order: "descending" }, 200, cursor, ctx);
-          for (const record of page.items) if (record.requestId?.startsWith("user:") && record.entry !== undefined) {
-            const entry = await active.harness.commit(tx => tx.entry(record.entry!), ctx);
-            for (const message of entry?.model ?? []) if (message.role === "user") latest = Math.max(latest ?? 0, message.timestamp);
-          }
-          cursor = page.next;
-        } while (cursor);
+        const timestamp = await this.transcripts.lastUserInput(active);
+        if (timestamp !== null) latest = Math.max(latest ?? 0, timestamp);
       }
       return latest;
     });
   }
-  private async taskIds() {
-    const directory = join(this.config.dataDir, "tasks");
-    const names = await readdir(directory).catch(async error => {
-      if (error.code !== 'ENOENT') throw error;
-      await mkdir(directory, { recursive: true, mode: 0o700 });
-      return readdir(directory);
-    });
-    return names.filter(n => /^[a-f0-9-]{36}$/.test(n));
-  }
-  private async directoryMetadata(id: string) {
-    try {
-      const meta = await this.metadataSnapshot(id);
-      if (meta.id === id) return meta;
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-      this.metaCache.delete(id);
-    }
-  }
+  private taskIds() { return this.metaStore.taskIds(); }
+  private directoryMetadata(id: string) { return this.metaStore.directoryMetadata(id); }
   async browserLoginTasks(workspace: string) {
     const values = await Promise.all((await this.taskIds()).map(id => this.directoryMetadata(id)));
     return values.filter((meta): meta is Readonly<TaskMeta> => !!meta && meta.workspace === workspace &&
@@ -1005,14 +727,8 @@ export class LocalRuntime {
       .map(meta => ({ id: meta.id, title: meta.thread?.title ?? meta.objective,
         kind: meta.room ? 'room' as const : 'task' as const, control: meta.control }));
   }
-  private async existingMetadata(id: string) {
-    try { return await this.metadata(id); }
-    catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
-  }
-  private async metadataList(includeRooms = false): Promise<TaskMeta[]> {
-    const values = await Promise.all((await this.taskIds()).map(id => this.existingMetadata(id)));
-    return values.filter((meta): meta is TaskMeta => meta !== undefined && (includeRooms || !meta.room)).sort((a, b) => b.createdAt - a.createdAt);
-  }
+  private existingMetadata(id: string) { return this.metaStore.existingMetadata(id); }
+  private metadataList(includeRooms = false): Promise<TaskMeta[]> { return this.metaStore.list(includeRooms); }
   async list(filter = 'all', workspace?: string) {
     if (!['all','running','pending','delivered','archived'].includes(filter)) throw new Error('Task filter must be all, running, pending, delivered or archived.');
     const result = [];
@@ -1058,7 +774,7 @@ export class LocalRuntime {
     const candidates = [];
     const inScope = (meta: TaskMeta) => meta.workspace === workspace && !meta.remotePolicy && !meta.room &&
       (inbox || !meta.thread?.archivedAt && !meta.consultation);
-    const batchSize = names.every(id => this.metaCache.has(id) && this.active.get(id)?.directoryRead?.answered)
+    const batchSize = names.every(id => this.metaStore.has(id) && this.active.get(id)?.directoryRead?.answered)
       ? 256 : 16;
     for (let start = 0; start < names.length; start += batchSize) {
       // Read only a small batch under the writer queue. Tasks that need Pi get
@@ -1162,7 +878,7 @@ export class LocalRuntime {
   async artifacts(id:string) { return artifactList(await this.status(id)); }
   private async modelProposalScope(id: string) {
     const meta = await this.metadata(id);
-    const project = !meta.remotePolicy && meta.modelProposals ? meta.chatAssistants?.project : undefined;
+    const project = !meta.remotePolicy && meta.modelProposals ? meta.chatAssistants?.project ?? meta.chatWorkItems?.project : undefined;
     if (!project || await memoryProject(meta.workspace) !== project) throw new ModelProposalError(404, 'No project model proposals in this conversation.');
     return meta.workspace;
   }
@@ -1182,7 +898,7 @@ export class LocalRuntime {
   }
   private async mcpProposalScope(id: string) {
     const meta = await this.metadata(id);
-    const project = !meta.remotePolicy && meta.mcpProposals ? meta.chatAssistants?.project : undefined;
+    const project = !meta.remotePolicy && meta.mcpProposals ? meta.chatAssistants?.project ?? meta.chatWorkItems?.project : undefined;
     if (!project || await memoryProject(meta.workspace) !== project) throw new McpProposalError(404, 'No MCP proposals in this conversation.');
     return meta.workspace;
   }
@@ -1287,40 +1003,50 @@ export class LocalRuntime {
     await this.restoreBrowserHold();
     const metadata=await this.metadataList(true);
     for(const meta of metadata) if(meta.control==='budget_limited' && meta.routineOccurrenceId) await this.routines.settleBudget(meta.routineOccurrenceId);
-    for (const meta of metadata) {
-      if (meta.thread?.archivedAt) continue;
-      if (meta.control === "active") {
-        try {await this.open(meta,true);}
-        catch(error) {meta.control='paused';meta.initializationError=errorText(error);await this.writeMeta(meta.id, meta);}
-      }
-      else if (meta.control === "cancelled") await this.cancel(meta.id);
-      else if (meta.collaborators && (meta.control === 'paused' || meta.control === 'budget_limited')) {
-        const active = await this.open(meta, false);
-        try { await this.haltCollaborativeTask(active, meta.control); }
-        finally { await this.closeTask(meta.id); }
-      }
+    for (const { id } of metadata) {
+      // A recovered child can report to its parent before the next task finishes opening.
+      await this.changes.run(async () => {
+        if (this.closing) return;
+        const meta = await this.existingMetadata(id);
+        if (!meta || meta.id !== id || meta.thread?.archivedAt) return;
+        if (meta.control === 'cancelled') return this.cancelTask(meta);
+        if (meta.control === 'active') {
+          try { await this.open(meta, true); }
+          catch (error) {
+            meta.control = 'paused';
+            meta.initializationError = errorText(error);
+            await this.writeMeta(meta.id, meta);
+          }
+        } else if (meta.collaborators && (meta.control === 'paused' || meta.control === 'budget_limited')) {
+          const active = await this.open(meta, false);
+          try { await this.haltCollaborativeTask(active, meta.control); }
+          finally { await this.closeTask(meta.id); }
+        }
+      });
     }
     await this.changes.run(async () => {
-      for (const meta of metadata) if ((meta.thread?.reportBack || isRoom(meta)) && !meta.initializationError) {
+      for (const item of metadata) if (item.thread?.reportBack || isRoom(item)) {
         try {
+          const meta = await this.existingMetadata(item.id);
+          if (!meta || meta.id !== item.id || meta.initializationError || !(meta.thread?.reportBack || isRoom(meta))) continue;
           const active = await this.open(meta, false);
           if (isRoom(meta)) await this.queueRoomReports(active);
           else await this.queueThreadReport(active);
         }
-        catch (error) { console.error(`Independent work report ${meta.id}: ${errorText(error)}`); }
+        catch (error) { console.error(`Independent work report ${item.id}: ${errorText(error)}`); }
       }
     });
     await this.routines.recover();
     this.appEventMaintenanceReady = true;
   }
   private async pinAssistant(workspace: string, ref: AssistantRef, fallback: ModelRef | undefined, directory: string): Promise<AssistantPin> {
-    const { id, revision, project, name, description, instructions, tools, model, memoryScope, skills, browserProfile, thinkingLevel } = await this.assistants.select(workspace, ref);
+    const { id, revision, project, name, description, instructions, tools, toolPolicy, model, memoryScope, skills, browserProfile, thinkingLevel } = await this.assistants.select(workspace, ref);
     const selectedModel = validateModel(this.options.models, model ?? fallback);
     validateThinkingLevel(this.options.models, selectedModel, thinkingLevel);
     const skillPins = await pinSkills(await Workspace.open(workspace, { create: false }),
       join(directory, 'assistant-skills', id), await SkillStore.existing(this.config.dataDir), skills, await this.discoveredSkills(workspace));
     return { id, revision, project, name, description, instructions, tools, model: selectedModel,
-      ...(memoryScope ? { memoryScope } : {}), ...(skills === undefined ? {} : { skills }), ...(browserProfile ? { browserProfile } : {}),
+      ...(toolPolicy ? { toolPolicy } : {}), ...(memoryScope ? { memoryScope } : {}), ...(skills === undefined ? {} : { skills }), ...(browserProfile ? { browserProfile } : {}),
       ...(thinkingLevel ? { thinkingLevel } : {}), skillPins };
   }
 
@@ -1410,6 +1136,7 @@ export class LocalRuntime {
             recentDeliveries: overview.delivered.slice(0, 10).map(item => ({ title: item.title, summary: item.summary ?? undefined })),
             openWorkItems: openItems.map(item => ({ title: item.title, priority: item.priority, due: item.dueAt ?? item.dueDate ?? undefined })),
             webEnabled: this.config.web === true, now,
+            projectSearch: async () => projectWebTools(this.mcp, workspace, await this.mcp.pins(workspace)),
           });
         } catch { /* Optional model/context lookup must not prevent the local digest. */ }
         for (const post of aiPosts) {
@@ -1452,6 +1179,7 @@ export class LocalRuntime {
   }
 
   async create(objective: string, workspace?: string, acceptance: unknown = [], options: {
+    origin?: 'workbench';
     prepare?: boolean; chat?: boolean; directExecution?: boolean; id?: string; budget?: TaskBudget; skills?: SkillSelection[]; thinkingLevel?: ModelThinkingLevel; modelSelection?: ModelRef;consultation?:true;consultationApplications?:true;
     assistant?: AssistantRef; collaborators?: AssistantCollaboratorRef[]; assistantDirectory?:AssistantDirectoryScope; room?: AssistantCollaboratorRef[];
     routineOccurrenceId?: string; routineIssue?: GithubIssue; routinePullRequest?: GithubPullRequest; routineGmail?: RoutineGmailMatch;routineCalendar?:RoutineCalendarMatch;routineFiles?:RoutineFilesChange;routineToolWatch?:McpWatchChange;routineWebhook?:EventIdentity['webhook'];routinePreviousRun?:RoutinePreviousRun;
@@ -1629,6 +1357,8 @@ export class LocalRuntime {
         }}
       }
       const directExecution = options.chat && options.directExecution && !options.remote && !room && !options.consultation;
+      // Store the capabilities once so resumed tasks retain their original tools.
+      const collaboration = workItemProject && (options.origin !== 'workbench' || !!assistant);
       const meta: TaskMeta = { id, objective, workspace: files.root, model, creationHash,
         ...(thread ? { thread: { ...thread, revision: 1 } } : {}),
         ...(collaborators ? { collaborators } : {}),
@@ -1639,7 +1369,9 @@ export class LocalRuntime {
         ...(room?{roomQuestions:true as const}:{}),
         ...(this.config.workspaceSnapshots && localChat ? { snapshotBeforeTurn: true as const } : {}),
         ...(role ? { assistant: { id: role.id, revision: role.revision, project: role.project, name: role.name, description: role.description,
-          instructions: role.instructions, tools: options.consultation?consultationTools:[...role.tools], model: { ...model }, ...(role.memoryScope ? { memoryScope: role.memoryScope } : {}),
+          instructions: role.instructions, tools: options.consultation?consultationTools:[...role.tools], model: { ...model },
+          ...(!options.consultation && role.toolPolicy ? { toolPolicy: role.toolPolicy } : {}),
+          ...(role.memoryScope ? { memoryScope: role.memoryScope } : {}),
           ...(role.skills === undefined ? {} : { skills: structuredClone(role.skills) }), ...(role.browserProfile ? { browserProfile: role.browserProfile } : {}),
           ...(role.thinkingLevel ? { thinkingLevel: role.thinkingLevel } : {}),
           ...(selectedSkills ? { skillPins: selectedSkills } : {}) } } : {}),
@@ -1678,20 +1410,32 @@ export class LocalRuntime {
         ...(!room && !options.consultation && !directExecution && (options.prepare || options.chat) ? { preparation: true } : {}),
         ...(options.chat ? { entrypoint: "chat" as const } : {}),
         ...(directExecution ? { directExecution: true as const } : {}),
-        ...(options.chat && localChat ? { chatReminders: 'managed' as const, chatRoutines: 'workflows' as const,chatRoutineEvents:true as const,chatRoutineContinuity:true as const,chatRoutineWatch:'mcp' as const, chatTeams: 'projects' as const,chatTeamEdits:true as const,chatTeamQuestions:true as const,chatTeamStops:true as const,chatTeamApprovals:true as const,chatTeamWorkflows:'context' as const,chatWorkflowPatterns:true as const,chatWorkflowNodes:true as const,chatWorkflowNodeConfig:true as const,chatWorkflowTriggers:true as const,...(this.config.workflowImages||this.config.workflowFal?.imageModel?{chatWorkflowImages:true as const}:{}),...(this.config.workflowFal?.videoModel?{chatWorkflowVideo:true as const}:{}),chatComputers:true as const } : {}),
-        ...(workItemProject ? { chatWorkItems: { project: workItemProject } } : {}),
+        ...(workItemProject ? {
+          chatWorkItems: { project: workItemProject }, chatSkills: { project: workItemProject },
+          modelProposals: true as const, mcpProposals: true as const, projectCatalog: true as const,
+          threadTools: true as const, chatThreadQuestions: true as const, chatThreadApprovals: true as const,
+          chatReminders: 'managed' as const, chatRoutines: collaboration ? 'workflows' as const : true as const,
+          chatRoutineEvents: true as const, chatRoutineContinuity: true as const, chatRoutineWatch: 'mcp' as const,
+          chatComputers: true as const,
+        } : {}),
+        ...(collaboration ? {
+          chatAssistants: { project: workItemProject }, chatAssistantThreads: 'standing' as const, chatThreadProjects: true as const,
+          chatConsultations: 'threads' as const, chatConsultationContext: true as const, chatConsultationQuestions: true as const,
+          chatTeams: 'projects' as const, chatTeamEdits: true as const, chatTeamQuestions: true as const,
+          chatTeamStops: true as const, chatTeamApprovals: true as const, chatTeamWorkflows: 'context' as const,
+          chatWorkflowPatterns: true as const, chatWorkflowNodes: true as const, chatWorkflowNodeConfig: true as const,
+          chatWorkflowTriggers: true as const,
+          ...(this.config.workflowImages || this.config.workflowFal?.imageModel ? { chatWorkflowImages: true as const } : {}),
+          ...(this.config.workflowFal?.videoModel ? { chatWorkflowVideo: true as const } : {}),
+        } : {}),
         ...(options.chat && gmail ? { chatGmail:gmail.fingerprint } : {}),
         ...(gmail && gmailTools.length ? { gmailWrite:{fingerprint:gmail.fingerprint,tools:gmailTools} } : {}),
         ...(fileSource && attachmentPin ? { gmailFiles:fileSource.fingerprint } : {}),
         ...(options.chat && calendar ? { chatCalendar:calendar.fingerprint } : {}),
         ...(calendar && calendarTools.length ? { calendarWrite:{fingerprint:calendar.fingerprint,tools:calendarTools} } : {}),
         ...(calendar && calendarAvailable ? {calendarAvailability:calendar.fingerprint} : {}),
-        ...(workItemProject ? { chatAssistants: { project: workItemProject }, modelProposals: true as const, mcpProposals: true as const } : {}),
-        ...(workItemProject?{chatConsultations:'threads' as const,chatConsultationContext:true as const,chatConsultationQuestions:true as const,chatAssistantThreads:'standing' as const,chatThreadQuestions:true as const,chatThreadApprovals:true as const,chatThreadProjects:true as const}:{}),
-        ...(workItemProject ? { chatSkills: { project: workItemProject } } : {}),
-        ...(workItemProject ? { projectCatalog: true as const, threadTools: true as const } : {}),
         ...(localChat ? { historyRecall: true as const, projectTaskCatalog: true as const, chartDelivery: true as const,pageDelivery:true as const,jsxPageDelivery:true as const,...(this.options.pages?{chatPages:true as const}:{}) } : {}),
-        ...(localChat&&credentialProject&&!options.routineOccurrenceId&&thread?.openedBy!=='assistant'&&(!role||role.tools.includes('history_search'))?{automaticHistory:{project:credentialProject}}:{}),
+        ...(localChat&&credentialProject&&!options.routineOccurrenceId&&thread?.openedBy!=='assistant'&&(!role||role.toolPolicy==='auto'||role.tools.includes('history_search'))?{automaticHistory:{project:credentialProject}}:{}),
         ...(!room&&(!options.consultation||thread?.reportQuestions) ? { structuredQuestions: true as const } : {}),
         ...(credentialProject ? { credentialProject } : {}),
         ...((options.prepare || options.chat) && this.config.learning && localChat ? { learning: true } : {}),
@@ -2854,32 +2598,50 @@ export class LocalRuntime {
   async sharedThreadMessages(id: string, before?: EntryId, includeActivity = false) {
     return this.changes.run(async () => {
       const active = await this.open(await this.metadata(id), false);
-      const limit = 30, messages: ReturnType<typeof transcriptMessages> = [];
-      const activity: ({ id: string; kind: 'thinking'; text: string } | { id: string; kind: 'tool'; name: string; text: string })[] = [];
-      let cursor: Cursor | undefined;
-      do {
-        const page = await active.root.entries({ order: 'descending', maxEntryId: before }, 100, cursor, ctx);
-        for (const entry of page.items) {
-          if (entry.id === before) continue;
-          const readable = transcriptMessages(entry);
-          if (readable.length && messages.length >= limit) {
-            return { before: messages.at(-1)!.sequence, messages: messages.reverse(), activity: activity.reverse() };
-          }
-          messages.push(...readable.map(message => ({ ...message, text: redactCredentials(message.text) })));
-          if (includeActivity && activity.length < 60 && AssistantEntry.is(entry)) for (const [messageIndex, message] of [...(entry.model ?? []).entries()].reverse()) {
-            if (message.role !== 'assistant') continue;
-            for (const [blockIndex, block] of [...message.content.entries()].reverse()) {
-              if (activity.length >= 60) break;
-              const activityId = `${entry.id}:${messageIndex}:${blockIndex}`;
-              if (block.type === 'thinking' && block.thinking.trim()) activity.push({ id: activityId, kind: 'thinking', text: redactCredentials(block.thinking).slice(0, 16000) });
-              if (block.type === 'toolCall') activity.push({ id: activityId, kind: 'tool', name: block.name, text: redactCredentials(JSON.stringify(block.arguments, null, 2)).slice(0, 16000) });
-            }
+      return this.threadPage(active, before, includeActivity);
+    });
+  }
+
+  async workbenchThread(id: string, workspace: string) {
+    return this.changes.run(async () => {
+      const meta = await this.metadata(id);
+      if (meta.workspace !== workspace || meta.remotePolicy || meta.room) return;
+      const active = await this.open(meta, false);
+      // Pi may settle while the page is read. Never publish a terminal status ahead of its reply.
+      const status = await this.collectSummary(active, meta);
+      const history = await this.threadPage(active, undefined, true);
+      const questions = await questionHistory(active.harness, active.root.id);
+      const approvals = await this.sourceApprovals(meta, status.approvals);
+      return { status, history, questions, approvals };
+    });
+  }
+
+  private async threadPage(active: Active, before: EntryId | undefined, includeActivity: boolean) {
+    const limit = 30, messages: ReturnType<typeof transcriptMessages> = [];
+    const activity: ({ id: string; kind: 'thinking'; text: string } | { id: string; kind: 'tool'; name: string; text: string })[] = [];
+    let cursor: Cursor | undefined;
+    do {
+      const page = await active.root.entries({ order: 'descending', maxEntryId: before }, 100, cursor, ctx);
+      for (const entry of page.items) {
+        if (entry.id === before) continue;
+        const readable = transcriptMessages(entry);
+        if (readable.length && messages.length >= limit) {
+          return { before: messages.at(-1)!.sequence, messages: messages.reverse(), activity: activity.reverse() };
+        }
+        messages.push(...readable.map(message => ({ ...message, text: redactCredentials(message.text) })));
+        if (includeActivity && activity.length < 60 && AssistantEntry.is(entry)) for (const [messageIndex, message] of [...(entry.model ?? []).entries()].reverse()) {
+          if (message.role !== 'assistant') continue;
+          for (const [blockIndex, block] of [...message.content.entries()].reverse()) {
+            if (activity.length >= 60) break;
+            const activityId = `${entry.id}:${messageIndex}:${blockIndex}`;
+            if (block.type === 'thinking' && block.thinking.trim()) activity.push({ id: activityId, kind: 'thinking', text: redactCredentials(block.thinking).slice(0, 16000) });
+            if (block.type === 'toolCall') activity.push({ id: activityId, kind: 'tool', name: block.name, text: redactCredentials(JSON.stringify(block.arguments, null, 2)).slice(0, 16000) });
           }
         }
-        cursor = page.next;
-      } while (cursor);
-      return { before: null, messages: messages.reverse(), activity: activity.reverse() };
-    });
+      }
+      cursor = page.next;
+    } while (cursor);
+    return { before: null, messages: messages.reverse(), activity: activity.reverse() };
   }
   async watchThreadEvents(id: string) {
     return this.changes.run(async () => {
@@ -3179,125 +2941,31 @@ export class LocalRuntime {
     return result;
   }
 
-  private dropHistory(id: string) {
-    const cached = this.historyCache.get(id);
-    if (!cached) return;
-    this.historyWeight -= cached.weight;
-    this.historyCache.delete(id);
-  }
-
-  private async *historyMessages(meta: TaskMeta, context = ctx, target?: number): AsyncGenerator<HistoryMessage> {
-    const active = this.active.get(meta.id);
-    // Only the live Pi session can invalidate a projection reliably. Offline
-    // archives and direct lookups still read from the original storage.
-    if (!active || target !== undefined) {
-      yield* this.scanHistory(meta, context, target);
-      return;
-    }
-    const routine = Boolean(meta.routineOccurrenceId);
-    if (!active.historyVersion) {
-      active.historyVersion = {};
-      active.harness.subscribeCommits(({ changes }) => {
-        if (changes.some(change => (change.type === 'entry' || change.type === 'submission') &&
-            change.value.conversationId === active.root.id)) {
-          active.historyVersion = {};
-          this.dropHistory(meta.id);
-        }
-      });
-      active.harness.subscribeClose(() => {
-        active.historyVersion = undefined;
-        this.dropHistory(meta.id);
-      });
-    }
-    const version = active.historyVersion;
-    const cached = this.historyCache.get(meta.id);
-    if (cached && cached.version === version && cached.routine === routine) {
-      this.historyCache.delete(meta.id);
-      this.historyCache.set(meta.id, cached);
-      for (const row of cached.messages) {
-        context.abortSignal?.throwIfAborted();
-        yield row;
-      }
-      return;
-    }
-    const limit = 8 * 1024 * 1024;
-    let weight = 128;
-    const messages: HistoryMessage[] = [];
-    for await (const row of this.scanHistory(meta, context)) {
-      weight += row.text.length + 64;
-      if (weight <= limit) messages.push(row);
-      else if (messages.length) messages.length = 0;
-      yield row;
-    }
-    context.abortSignal?.throwIfAborted();
-    if (active.historyVersion !== version || weight > limit || this.active.get(meta.id) !== active) return;
-    this.dropHistory(meta.id);
-    while (this.historyCache.size >= 256 || this.historyWeight + weight > limit)
-      this.dropHistory(this.historyCache.keys().next().value!);
-    this.historyCache.set(meta.id, { version, routine, messages, weight });
-    this.historyWeight += weight;
-  }
-
-  private async *scanHistory(meta: TaskMeta, context = ctx, target?: number): AsyncGenerator<HistoryMessage> {
-    const existing = this.active.get(meta.id)?.storage, path = join(this.directory(meta.id), 'session.sqlite');
-    if (!existing) await access(path);
-    const storage = existing ?? await openNodeSqliteStorage(path), seen = new Set<number>();
-    try {
-      if (!await storage.conversation(ROOT_CONVERSATION_ID, context)) throw new Error('Historical Pi conversation is missing.');
-      let cursor: Cursor | undefined;
-      do {
-        context.abortSignal?.throwIfAborted();
-        const page = await storage.scanSubmissions({ conversationId: ROOT_CONVERSATION_ID, order: 'descending' }, 200, cursor, context);
-        const ids: EntryId[] = [];
-        for (const submission of page.items) {
-          if (submission.type !== 'input' || !(submission.requestId?.startsWith('user:') || submission.requestId === 'initial' && !meta.routineOccurrenceId)) continue;
-          for (const id of [submission.entry, submission.status === 'done' ? submission.answer : undefined]) {
-            if (id === undefined || (target !== undefined && id !== target) || seen.has(id)) continue;
-            seen.add(id);
-            ids.push(id);
-          }
-        }
-        // Read dense ranges through Pi's conversation-aware storage API. Visit only
-        // admitted IDs, in submission order. Sparse tool-heavy histories use point reads.
-        for (let start = 0; start < ids.length; start += 64) {
-          context.abortSignal?.throwIfAborted();
-          const batch = ids.slice(start, start + 64);
-          const minEntryId = Math.min(...batch) as EntryId;
-          const maxEntryId = Math.max(...batch) as EntryId;
-          const span = maxEntryId - minEntryId + 1;
-          const range = batch.length >= 4 && span <= batch.length * 2
-            ? await storage.scanEntries({ conversationId: ROOT_CONVERSATION_ID, minEntryId, maxEntryId }, span, undefined, context)
-            : undefined;
-          const entries = range && !range.next ? new Map(range.items.map(row => [row.id, row])) : undefined;
-          for (const id of batch) {
-            const entry = entries ? entries.get(id) : (await storage.entry(ROOT_CONVERSATION_ID, id, context))?.entry;
-            if (!entry) continue;
-            for (const { role, text, timestamp } of transcriptMessages(entry))
-              yield { taskId: meta.id, entryId: id, role, timestamp, text };
-          }
-        }
-        cursor = page.next;
-      } while (cursor);
-    } finally { if (!existing) await storage.close(ctx); }
-  }
   async searchHistory(callerId: string, query: string, limit = 8) {
     const terms = historyQuery(query, limit);
     return this.changes.run(()=>this.matchedHistory(callerId,limit,message=>historyMatch(message,terms)));
   }
-  private async matchedHistory(callerId:string,limit:number,match:(message:HistoryMessage)=>ReturnType<typeof historyMatch>,context=ctx) {
-      const { project, owner, workspace } = await this.historyProject(callerId), hits: NonNullable<ReturnType<typeof historyMatch>>[] = [];
-      const projects = new Map<string, string | undefined>([[workspace, project]]);
-      for (const meta of await this.metadataList()) {
-        context.abortSignal?.throwIfAborted();
-        if (meta.id === callerId || meta.remotePolicy || memoryOwner(meta) !== owner) continue;
-        if (!projects.has(meta.workspace)) projects.set(meta.workspace, await memoryProject(meta.workspace));
-        if (projects.get(meta.workspace) !== project) continue;
-        for await (const message of this.historyMessages(meta,context)) {
-          const hit = match(message);
-          if (hit) { hits.push(hit); hits.sort((a, b) => b.score - a.score || b.timestamp - a.timestamp || a.taskId.localeCompare(b.taskId) || b.entryId - a.entryId); hits.length = Math.min(hits.length, limit); }
-        }
-      }
-      return hits.map(({ score: _score, ...hit }) => hit);
+  private async matchedHistory(callerId: string, limit: number, match: (message: HistoryMessage) => ReturnType<typeof historyMatch>, context = ctx) {
+    const { project, owner, workspace } = await this.historyProject(callerId);
+    const projects = new Map<string, string | undefined>([[workspace, project]]);
+    type Hit = NonNullable<ReturnType<typeof historyMatch>>;
+    const hits: Hit[] = [];
+    const rank = (a: Hit, b: Hit) => b.score - a.score || b.timestamp - a.timestamp ||
+      a.taskId.localeCompare(b.taskId) || b.entryId - a.entryId;
+    const consider = (message: HistoryMessage) => {
+      const hit = match(message);
+      if (!hit || (hits.length === limit && rank(hit, hits[limit - 1]!) >= 0)) return;
+      hits.push(hit);
+      hits.sort(rank);
+      if (hits.length > limit) hits.pop();
+    };
+    for (const meta of await this.metadataList()) {
+      context.abortSignal?.throwIfAborted();
+      if (meta.id === callerId || meta.remotePolicy || memoryOwner(meta) !== owner) continue;
+      if (!projects.has(meta.workspace)) projects.set(meta.workspace, await memoryProject(meta.workspace));
+      if (projects.get(meta.workspace) === project) await this.transcripts.visit(meta, consider, context);
+    }
+    return hits.map(({ score: _score, ...hit }) => hit);
   }
 
   private async automaticHistory(meta:TaskMeta,api:HookApi,context:typeof ctx,text:string):Promise<HistoryRecallSnapshot|undefined> {
@@ -3347,8 +3015,8 @@ export class LocalRuntime {
       });
       if (meta?.id === taskId && !isRoom(meta) && !meta.remotePolicy && memoryOwner(meta) === owner &&
           (meta.workspace === workspace || await memoryProject(meta.workspace) === project)) {
-        for await (const message of this.historyMessages(meta, ctx, entryId))
-          return { ...message, text: message.text.slice(0, 8000), truncated: message.text.length > 8000 };
+        const message = await this.transcripts.original(meta, entryId);
+        if (message) return { ...message, ...historyExcerpt(message.text, 0, 8000) };
       }
       throw new Error('History message not found.');
     });
@@ -3448,6 +3116,14 @@ export class LocalRuntime {
           tokenLimit: meta.chatBudget?.tokenLimit ?? meta.maxTotalTokens ?? null,
           costLimit: meta.chatBudget?.costLimit ?? meta.maxEstimatedCostUsd ?? 1 };
       } });
+      // A saved model credential may only be reused for its own provider.
+      const web = !remote && this.config.web !== false
+        ? webExtension(workspace, {
+            models: meta.model.provider === 'deepseek' ? this.options.models : undefined,
+            mcp: !meta.assistant && !meta.room && !meta.consultation && meta.mcpPins?.length
+              ? projectWebTools(this.mcp, meta.workspace, meta.mcpPins) : undefined,
+          })
+        : undefined;
       const chatExtensions: Extension[] = [
         ...(conversation ? [conversation] : []),
         documents,
@@ -3474,7 +3150,8 @@ export class LocalRuntime {
         ...(!remote&&meta.chatConsultations?[chatConsultationsExtension({start:(input,caller)=>this.consultAssistant(meta.id,input,caller),result:(id,caller)=>this.consultationResult(meta.id,id,caller)},meta.chatConsultations==='threads',meta.chatConsultationContext===true)]:[]),
         ...(!remote && meta.chatRoutines ? [chatRoutinesExtension(this.routines, meta.workspace, meta.id,
           input => this.assertThreadInput(this.active.get(meta.id)!.meta, input), this.options.routineClock?.now,
-          async () => (await this.listRooms()).filter(room => room.workspace === meta.workspace), meta.chatRoutines === 'workflows',meta.chatTeamWorkflows==='context',
+          meta.chatTeams ? async () => (await this.listRooms()).filter(room => room.workspace === meta.workspace) : undefined,
+          meta.chatRoutines === 'workflows', meta.chatTeamWorkflows === 'context',
           meta.chatRoutineEvents?rule=>{const grant=this.config.githubWebhooks?.find(entry=>entry.routineId===rule.id),webhooks=this.config.eventWebhooks?.filter(entry=>entry.routineId===rule.id)??[];return {
             ...(rule.message?{messageSource:{native:true,taskId:rule.message.taskId,keyword:rule.message.keyword}}:{ownerApi:{method:'POST',path:'/v1/routines/'+encodeURIComponent(rule.id)+'/events',requiresOwnerAuthentication:true}}),
             githubWebhook:{configured:!!grant,credentialsAvailable:!!grant&&!!process.env[grant.secretEnv]},
@@ -3558,7 +3235,7 @@ export class LocalRuntime {
         },typeof meta.chatTeamWorkflows==='string',meta.chatTeamWorkflows==='approvals'||meta.chatTeamWorkflows==='context',meta.chatTeamWorkflows==='context',meta.chatWorkflowPatterns===true,meta.chatWorkflowNodes===true,meta.chatWorkflowNodeConfig===true,meta.chatWorkflowTriggers===true,meta.chatWorkflowImages===true&&!!(this.config.workflowImages||this.config.workflowFal?.imageModel),meta.chatWorkflowVideo===true&&!!this.config.workflowFal?.videoModel)]:[]),
         ...(credentialManagement ? [credentialManagement] : []),
         ...(questions ? [questions] : []),
-        ...(!remote && meta.chatWorkItems ? [chatWorkItemsExtension(this.workItems, meta.workspace, meta.chatWorkItems.project, meta.id)] : []),
+        ...(!remote && meta.chatWorkItems ? [chatWorkItemsExtension(this.workItems, meta.workspace, meta.chatWorkItems.project, meta.id, !!meta.chatAssistants)] : []),
         ...(!remote && meta.chatGmail ? [projectGmailExtension(this.gmail, meta.workspace, meta.chatGmail)] : []),
         ...(!remote && meta.chatCalendar ? [projectCalendarExtension(this.calendars,meta.workspace,meta.chatCalendar,!!meta.calendarAvailability)] : []),
         ...(!remote && meta.chatAssistants ? [chatAssistantsExtension(this.assistants, meta.workspace, meta.chatAssistants.project, meta.id, async () => {
@@ -3592,7 +3269,7 @@ export class LocalRuntime {
         },!!meta.chatAssistantThreads,meta.chatThreadProjects===true)] : []),
         ...(memoryUse ? [memoryUse] : []),
         ...(imagePolicy ? [imagePolicy] : []),
-        ...(policy ? [policy] : []), ...(rolePolicy ? [rolePolicy] : []),...(resultPages?[resultPages]:[]),...(!remote && this.config.web !== false ? [webExtension(workspace)] : [])];
+        ...(policy ? [policy] : []), ...(rolePolicy ? [rolePolicy] : []),...(resultPages?[resultPages]:[]), ...(web ? [web] : [])];
       const verification = verificationExtension(workspace, nativeSkills);
       const methods = meta.learning && !nativeSkills ? await (this.methodStore ??= MethodStore.open(this.config.dataDir)) : undefined;
       const skills = meta.learning && nativeSkills ? await (this.skillStore ??= SkillStore.open(this.config.dataDir)) : undefined;
@@ -3659,7 +3336,7 @@ export class LocalRuntime {
         ...(credentialManagement ? [credentialManagement] : []), ...(credentialRequests ? [credentialRequests] : []),
         ...(meta.preparation && !remote ? [verification] : []),
         ...(learning ? [learning] : []),
-        ...(!remote && meta.schemaVersion === 3 && this.config.web !== false ? [webExtension(workspace)] : []), ...extra];
+        ...(web && meta.schemaVersion === 3 ? [web] : []), ...extra];
       if (meta.directExecution && !remote) {
         for (const extension of [taskExecution, ...(chartDelivery ? [chartDelivery] : []), ...(pageDelivery ? [pageDelivery] : []),
           ...(approvals ? [approvals] : []), ...(credentialRequests ? [credentialRequests] : []), ...extra]) {
@@ -3955,6 +3632,25 @@ export class LocalRuntime {
       return { tracked: true, current: state.current, references: state.references, updatedAt: state.updatedAt };
     });
   }
+  private isPersonalChat(meta: TaskMeta) {
+    // Existing workbench chats carry the same project capabilities as new ones.
+    return meta.entrypoint === 'chat' && !!meta.chatWorkItems && !meta.chatTeams &&
+      !meta.remotePolicy && !meta.assistant && !meta.room && !meta.consultation;
+  }
+
+  private async chatInstructions(active: Active) {
+    const { meta, localContext } = active;
+    const local = !meta.remotePolicy;
+    const base = conversationInstructions(meta.workspace, local ? meta.chatReminders ?? false : false,
+      local && !!meta.historyRecall, local && !!meta.chatWorkItems, local && !!meta.chatTeams,
+      local && !!meta.chatConsultations, meta.directExecution === true)
+      + (meta.assistant?.tools.includes('read') ? skillInstructions(meta.skillPins, false, false) : '')
+      + (this.isMemoryEnabled() && localContext ? localContextInstructions(localContext, { skills: meta.skillPolicy !== 'catalogue' }) : '');
+    if (!this.isPersonalChat(meta)) return base;
+    const { profile } = await this.feed.getPreferences(meta.workspace);
+    return base + '\n' + personalReplyGuidance(profile);
+  }
+
   private async configureStage(active: Active): Promise<void> {
     if (active.meta.room) return;
     if(active.consultation){await active.root.configure({extensions:[active.consultation],tools:active.consultation.tools??[],modelTools:null,instructions:consultationInstructions(active.meta.assistant!.instructions,active.meta.assistant!.tools.includes('read')?active.meta.skillPins:undefined,active.meta.consultationContext?.applications===true,active.meta.thread?.reportQuestions===true)},ctx);return;}
@@ -3964,7 +3660,7 @@ export class LocalRuntime {
       await active.root.configure({ extensions: active.chatExtensions,
         ...(active.meta.assistant ? { tools: assistantTools(active.chatExtensions.flatMap(extension => extension.tools ?? []), active.meta.assistant) } : {}),
         ...(active.meta.optionalToolDiscovery ? {modelTools:{add:stagedOptionalTools(active.chatExtensions)}} : {}),
-        instructions: conversationInstructions(active.meta.workspace, !active.meta.remotePolicy ? active.meta.chatReminders ?? false : false, !active.meta.remotePolicy && active.meta.historyRecall === true, !active.meta.remotePolicy && !!active.meta.chatWorkItems, !active.meta.remotePolicy && !!active.meta.chatTeams, !active.meta.remotePolicy && !!active.meta.chatConsultations, active.meta.directExecution === true) + (active.meta.assistant?.tools.includes('read') ? skillInstructions(active.meta.skillPins, false, false) : '') + (this.isMemoryEnabled() && active.localContext ? localContextInstructions(active.localContext,{skills:active.meta.skillPolicy!=='catalogue'}) : "") }, ctx);
+        instructions: await this.chatInstructions(active) }, ctx);
       return;
     }
     const preparing = !!active.meta.preparation && !state?.confirmation;
@@ -5034,9 +4730,16 @@ export class LocalRuntime {
       }
     }return result;
   }
-  async approvals(id:string):Promise<SourceApprovalView[]> {
-    return this.changes.run(async()=>{const meta=await this.metadata(id);if(meta.remotePolicy)return [];const active=await this.open(meta,false);
-      return [...await approvalViews(active.harness),...await this.teamApprovalViews(meta),...await this.threadApprovalViews(meta)];});
+  private async sourceApprovals(meta: TaskMeta, own: SourceApprovalView[]): Promise<SourceApprovalView[]> {
+    return [...own, ...await this.teamApprovalViews(meta), ...await this.threadApprovalViews(meta)];
+  }
+  async approvals(id: string): Promise<SourceApprovalView[]> {
+    return this.changes.run(async () => {
+      const meta = await this.metadata(id);
+      if (meta.remotePolicy) return [];
+      const active = await this.open(meta, false);
+      return this.sourceApprovals(meta, await approvalViews(active.harness));
+    });
   }
   async decideApproval(id: string, approvalId: string, decision: 'allow' | 'deny', digest: string) {
     return this.changes.run(async () => {
@@ -5382,7 +5085,7 @@ export class LocalRuntime {
     }}));
   }
   async browserLoginTargets(id:string){
-    const rows=await this.changes.run(async()=>{const meta=await this.metadata(id);if(meta.remotePolicy||meta.consultation)throw new QuestionError(404,'Local browser login host not found.');const active=await this.open(meta,false),targets:BrowserLoginTarget[]=[],verification=new Set<string>(),add=(target:BrowserLoginTarget,kind:'login'|'verification')=>{targets.push(target);if(kind==='verification')verification.add(JSON.stringify(target));};
+    const rows=await this.changes.run(async()=>{const meta=await this.metadata(id);if(meta.remotePolicy||meta.consultation)throw new QuestionError(404,'Local browser login host not found.');if(!meta.room&&!meta.browserDriver&&!meta.collaborators?.length)return [];const active=await this.open(meta,false),targets:BrowserLoginTarget[]=[],verification=new Set<string>(),add=(target:BrowserLoginTarget,kind:'login'|'verification')=>{targets.push(target);if(kind==='verification')verification.add(JSON.stringify(target));};
       if(meta.room){for(const {question} of await roomBrowserQuestions(active.root,ctx))add({kind:'room',turnId:question.turnId,questionId:question.id},question.browserSignIn);}
       else{if(meta.browserDriver){const latest=await this.latestInput(active),question=await currentQuestion(active.harness,active.root.id,latest?.id,await this.goalState(active));if(question?.browserSignIn)add({kind:'root',questionId:question.id},question.browserSignIn);}
         if(meta.collaborators?.length){const peers=await active.harness.snapshot(AssistantPeers,ctx);for(const work of Object.values(peers?.work??{}))if(work.root===active.root.id&&!work.result&&!work.stop)for(const question of Object.values(work.questions??{}))if(question.browserSignIn&&!question.answer)add({kind:'assistant',workId:work.id,questionId:question.id},question.browserSignIn);}}
@@ -5655,6 +5358,9 @@ export class LocalRuntime {
         } else if (Date.now() >= meta.deadlineAt) {
           if(meta.consultation)await this.limit(active,'The original consultation time budget expired.');
           throw new Error("Task time budget has expired; resume with a fresh budget first");
+        }
+        if (this.isPersonalChat(meta)) {
+          await active.root.configure({ instructions: await this.chatInstructions(active) }, ctx);
         }
         if (questions?.current) {
           await active.harness.commit(async tx => {
@@ -5940,6 +5646,6 @@ export class LocalRuntime {
     await this.mcp.close();
     await this.changes.run(async () => { await Promise.all([...this.active.keys()].map(id => this.closeTask(id))); });
     this.toolResults.clear();
-    this.metaCache.clear();
+    this.metaStore.clear();
   }
 }

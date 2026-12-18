@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState, type RefObject } from 'react';
+import { PersonaEditor, toneLabels } from './PersonaEditor';
 import { Prose } from './Prose';
 import { ArrowLeft, ArrowUpRight, CalendarClock, CheckCircle2, ChevronRight, ExternalLink, FileText, Fingerprint, Globe, List, Pencil, ShieldCheck, X } from 'lucide-react';
 import { KadaIcon } from '@/components/ui/kada-icon';
@@ -8,14 +9,17 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { StreamStatus } from '@/lib/chat-stream';
 import { message } from '@/lib/api';
 import { fileIdentity, previewFile, request, routines, threadPath } from './api';
+import { scheduleSummary, scheduleTitle } from './schedule-display';
 import type { DirectoryPayload, FilePreview, FollowUpRule, PreviewTarget, ReportPayload, ThreadDetail, ThreadSummary } from './types';
 import { statusLabels } from './types';
-import { AsyncButton, CompanionAvatar, CopyButton, ErrorState, FileIcon, Fold, LoadingState, resolveCompanionMood, useMedia, when } from './shared';
+import { animateCompanionFlight, AsyncButton, CompanionAvatar, CopyButton, ErrorState, FileIcon, Fold, LoadingState, resolveCompanionMood, useMedia, when } from './shared';
 
 const approvalStatusLabels: Record<string, string> = { pending: '待批准', allowed: '已批准', denied: '已拒绝', dispatching: '执行中', completed: '已完成', uncertain: '结果待核对', expired: '已过期', stale: '已失效' };
 
 type InspectorProps = {
   open: boolean;
+  avatarRef?: RefObject<HTMLButtonElement | null>;
+  consumeFlightRect?: () => DOMRect | null;
   onClose: () => void;
   task?: ThreadDetail;
   directory?: DirectoryPayload;
@@ -26,37 +30,45 @@ type InspectorProps = {
   onReport: (report: ReportPayload, target: PreviewTarget) => void;
   onSchedule: (rule?: FollowUpRule) => void;
   onOpenThread: (id: string) => void;
-  onSettings: (key: 'assistants' | 'memory') => Promise<void>;
+  onSettings: (key: 'model' | 'memory') => Promise<void>;
   tab?: string;
   onTabChange: (tab: string) => void;
   onFollowups: () => void;
   name?: string;
+  onProfileSaved: (value: DirectoryPayload['preferences']) => void;
 };
 
-export function InspectorDrawer({ open, onClose, task, directory, streamStatus, scheduleRevision, target, onPreview, onReport, onSchedule, onOpenThread, onSettings, tab = 'activity', onTabChange, onFollowups, name = 'Kada' }: InspectorProps) {
+// The narrow-screen dialog can mount its portal after the drawer's own layout effect.
+function InspectorAvatar({ name = 'Kada', task, avatarRef, consumeFlightRect }: Pick<
+  InspectorProps, 'name' | 'task' | 'avatarRef' | 'consumeFlightRect'
+>) {
+  useLayoutEffect(() => {
+    const flight = animateCompanionFlight(avatarRef?.current, consumeFlightRect?.(), 360);
+    return () => flight?.cancel();
+  }, [avatarRef, consumeFlightRect]);
+  return <CompanionAvatar name={name} state={resolveCompanionMood({ task })} interactive avatarRef={avatarRef} />;
+}
+
+export function InspectorDrawer({ open, avatarRef, consumeFlightRect, onClose, task, directory, streamStatus, scheduleRevision, target, onPreview, onReport, onSchedule, onOpenThread, onSettings, onProfileSaved, tab = 'activity', onTabChange, onFollowups, name = 'Kada' }: InspectorProps) {
+  const [editing, setEditing] = useState(false);
+  const profile = directory?.preferences.profile;
+  const editable = !!directory && !task?.assistant;
   const docked = useMedia('(min-width: 1280px)');
-  const [preview, setPreview] = useState<FilePreview>(), [error, setError] = useState('');
   useEffect(() => {
-    if (!open || !target) return;
-    const controller = new AbortController();
-    setPreview(undefined); setError('');
-    void previewFile(target.threadId, target.file, controller.signal).then(value => {
-      if (!controller.signal.aborted) setPreview(value);
-    }).catch(error => { if (!controller.signal.aborted) setError(message(error)); });
-    return () => controller.abort();
-  }, [open, target]);
+    if (!open || !editable) setEditing(false);
+  }, [open, editable]);
   const primaryTab = tab === 'approvals' || tab === 'profile' ? tab : 'activity';
   const previewing = tab === 'preview' && target;
   const pending = task?.approvals.some(item => item.status === 'pending' && !item.decision);
   const connectionLabel = task?.archived ? '已归档' : streamStatus === 'reconnecting' ? '重新连接中'
     : pending ? '等待你批准' : task ? statusLabels[task.status] ?? task.status : '新会话';
-  const companionMood = resolveCompanionMood({ task });
   const content = <div className="native-inspector flex h-full min-h-0 flex-col" data-testid="inspector-drawer">
     <header className="native-profile-header">
       <Button variant="ghost" size="icon" className="native-profile-close" aria-label="关闭检查器" onClick={onClose}><X /></Button>
       <div className="native-profile-portrait">
-        <CompanionAvatar name={name} state={companionMood} interactive />
-        <AsyncButton variant="secondary" size="icon" className="native-profile-edit" aria-label="助手设置" action={() => onSettings('assistants')}><Pencil /></AsyncButton>
+        <InspectorAvatar name={name} task={task} avatarRef={avatarRef} consumeFlightRect={consumeFlightRect} />
+        {editable && <Button variant="ghost" size="icon" className="native-profile-edit" aria-label="编辑人设"
+          onClick={() => { onTabChange('profile'); setEditing(true); }}><Pencil /></Button>}
       </div>
       <h2>{name}</h2>
       <p className="native-profile-connection" data-connected={Boolean(task && streamStatus === 'healthy' && !task.archived)} role="status">
@@ -72,7 +84,7 @@ export function InspectorDrawer({ open, onClose, task, directory, streamStatus, 
       <TabsContent value="activity" className="min-h-0 flex-1 overflow-y-auto">
         {previewing || tab === 'sources' ? <>
           <div className="native-inspector-detail-heading"><Button variant="ghost" size="icon-sm" aria-label="返回任务与记录" onClick={() => onTabChange('activity')}><ArrowLeft /></Button><h3>{previewing ? '交付预览' : '文件与来源'}</h3></div>
-          {previewing ? <InspectorPreview preview={preview} error={error} target={previewing} onReport={onReport} /> : <>
+          {previewing ? <InspectorPreview key={JSON.stringify([previewing.threadId, previewing.file.index, fileIdentity(previewing.file)])} target={previewing} onReport={onReport} /> : <>
             {task?.files.map(file => <Button key={(file.deliveryId ?? '') + ':' + file.index} variant="ghost" className="native-profile-row" disabled={file.state !== 'verified'} onClick={() => { onPreview({ threadId: task.id, file }); onTabChange('preview'); }}>
               <span className="native-profile-row-icon"><FileIcon name={file.name} /></span><span className="native-profile-row-copy"><strong>{file.name.split(/[\\/]/).at(-1)}</strong><span>{file.state === 'verified' ? '已核验' : file.state === 'changed' ? '已变化' : '不可用'}</span></span><ChevronRight className="size-3.5" />
             </Button>)}
@@ -100,17 +112,24 @@ export function InspectorDrawer({ open, onClose, task, directory, streamStatus, 
         {!task?.approvals.length && <p className="native-profile-empty">当前会话还没有批准记录。需要批准的操作会继续在聊天中确认。</p>}
       </TabsContent>
       <TabsContent value="profile" className="min-h-0 flex-1 overflow-y-auto">
-        <section className="native-profile-identity"><h3>{name}</h3><AsyncButton variant="secondary" action={() => onSettings('assistants')}><Pencil />助手设置</AsyncButton></section>
+        {editable && <div className="native-personal-summary">
+          <strong>{name}</strong>
+          <Button variant="ghost" onClick={() => setEditing(true)}><Pencil />编辑</Button>
+        </div>}
         <div className="native-personal-entries">
-          <AsyncButton variant="ghost" className="native-personal-entry" data-kind="persona" action={() => onSettings('assistants')}>
-            <strong>人设</strong><span>助手说明与行为偏好</span><small>管理助手 <ArrowUpRight /></small>
-          </AsyncButton>
+          {editable && <Button variant="ghost" className="native-personal-entry" data-kind="persona" onClick={() => setEditing(true)}>
+            <strong>人设</strong><span>{toneLabels[profile?.tone ?? 'natural']} · 说话风格</span><small>个性偏好 <Pencil /></small>
+          </Button>}
           <AsyncButton variant="ghost" className="native-personal-entry" data-kind="memory" action={() => onSettings('memory')}>
-            <strong>记忆</strong><span>按需查看与管理</span><small>当前工作区 <ArrowUpRight /></small>
+            <strong>记忆</strong><span>长期记忆</span><small>管理记忆 <ArrowUpRight /></small>
           </AsyncButton>
         </div>
+        <AsyncButton variant="ghost" className="native-profile-row native-model-link" action={() => onSettings('model')}>
+          <KadaIcon name="model" size={18} monochrome />模型与用量<ChevronRight className="ml-auto" />
+        </AsyncButton>
       </TabsContent>
     </Tabs>
+    {editing && editable && <PersonaEditor profile={profile} onSaved={onProfileSaved} onClose={() => setEditing(false)} />}
   </div>;
   if (!open) return null;
   if (docked) return <aside className="native-inspector-dock h-full shrink-0 border-l bg-background">{content}</aside>;
@@ -121,12 +140,14 @@ export function InspectorDrawer({ open, onClose, task, directory, streamStatus, 
 
 function InspectorActivity({ directory, task, revision, onOpenThread, onFollowups, onSchedule, onFiles }: Pick<InspectorProps, 'directory' | 'task' | 'onOpenThread' | 'onFollowups' | 'onSchedule'> & { revision: number; onFiles: () => void }) {
   const [rules, setRules] = useState<FollowUpRule[]>(), [error, setError] = useState('');
+  const scheduleKey = task?.followUp?.routines.map(row => [row.id, row.revision, row.status, row.nextRunAt].join(':')).join('|');
   useEffect(() => {
     const controller = new AbortController();
     setError('');
+    setRules(undefined);
     void routines(controller.signal).then(value => { if (!controller.signal.aborted) setRules(value.routines); }).catch(error => { if (!controller.signal.aborted) setError(message(error)); });
     return () => controller.abort();
-  }, [revision]);
+  }, [revision, scheduleKey, task?.id]);
   const scheduled = rules?.filter(rule => rule.status === 'scheduled' || rule.status === 'paused') ?? [];
   const today = new Date(), yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1);
   const groups: { title: string; rows: ThreadSummary[] }[] = [
@@ -140,7 +161,7 @@ function InspectorActivity({ directory, task, revision, onOpenThread, onFollowup
     <Fold label={<span className="flex-1 text-left">{rules ? scheduled.length + ' 项预定任务' : '预定任务'}</span>} defaultOpen className="native-profile-group">
       <p className="native-profile-note mb-3">当前工作区</p>
       {error ? <ErrorState error={error} /> : !rules ? <LoadingState /> : scheduled.length ? scheduled.slice(0, 3).map(rule => <Button key={rule.id} variant="ghost" className="native-profile-row" onClick={() => onOpenThread(rule.sourceId ?? rule.reportTo)}>
-        <span className="native-profile-row-icon"><CalendarClock /></span><span className="native-profile-row-copy"><strong>{rule.objective}</strong><span>{rule.status === 'paused' ? '已暂停' : when(rule.nextRunAt)}</span><span>{rule.schedule.kind === 'weekly' ? '每周' : rule.schedule.kind === 'daily' ? '每日' : '按日程'}</span></span>
+        <span className="native-profile-row-icon"><CalendarClock /></span><span className="native-profile-row-copy"><strong>{scheduleTitle(rule)}</strong><span>{scheduleSummary(rule)}</span></span>
       </Button>) : <p className="native-profile-note py-3">还没有预定任务。</p>}
       <div className="native-profile-group-actions"><Button variant="ghost" onClick={onFollowups}>查看所有预定任务</Button>{task?.followUp && <Button variant="ghost" onClick={() => onSchedule()}>设置定时</Button>}</div>
     </Fold>
@@ -156,7 +177,15 @@ function InspectorActivity({ directory, task, revision, onOpenThread, onFollowup
   </>;
 }
 
-function InspectorPreview({ preview, error, target, onReport }: { preview?: FilePreview; error: string; target: PreviewTarget; onReport: InspectorProps['onReport'] }) {
+function InspectorPreview({ target, onReport }: { target: PreviewTarget; onReport: InspectorProps['onReport'] }) {
+  const [preview, setPreview] = useState<FilePreview>(), [error, setError] = useState('');
+  useEffect(() => {
+    const controller = new AbortController();
+    void previewFile(target.threadId, target.file, controller.signal).then(value => {
+      if (!controller.signal.aborted) setPreview(value);
+    }).catch(error => { if (!controller.signal.aborted) setError(message(error)); });
+    return () => controller.abort();
+  }, [target]);
   if (error) return <ErrorState error={error} />;
   if (!preview) return <LoadingState />;
   return <>

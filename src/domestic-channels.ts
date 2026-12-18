@@ -40,7 +40,7 @@ function mediaUrl(value: string, channel: DomesticChannel) {
 }
 
 async function openDomesticAdapter(channel: DomesticChannel, settings: DomesticChannelConfig, secret: string, signal: AbortSignal,
-  log: (line: string) => void): Promise<DomesticAdapter> {
+  log: (line: string) => void, domain?: 'feishu' | 'lark'): Promise<DomesticAdapter> {
   const name = names[channel];
   const routes=domesticRoutes(settings);
   function destination(routeId?:string){const selected=routeId===undefined&&routes.length===1?routes[0]:routes.find(route=>route.id===routeId);if(!selected)throw new TransportError(name,400);return {recipient:selected.settings.group?.chatId??selected.settings.userId,group:!!selected.settings.group,scoped:selected.id!=='private'};}
@@ -60,9 +60,9 @@ async function openDomesticAdapter(channel: DomesticChannel, settings: DomesticC
       ? { data: response.data, headers: response.headers } : response.data);
     // Axios types retain the raw response even after the SDK's unwrapping interceptor.
     const httpInstance = http as unknown as NonNullable<ConstructorParameters<typeof lark.WSClient>[0]['httpInstance']>;
-    const client = new lark.Client({ appId: settings.appId, appSecret: secret, logger, httpInstance });
+    const client = new lark.Client({ appId: settings.appId, appSecret: secret, logger, httpInstance, domain: domain === 'lark' ? lark.Domain.Lark : lark.Domain.Feishu });
     let failed = () => {};
-    const socket = new lark.WSClient({ appId: settings.appId, appSecret: secret, logger, httpInstance,
+    const socket = new lark.WSClient({ appId: settings.appId, appSecret: secret, logger, httpInstance, domain: domain === 'lark' ? lark.Domain.Lark : lark.Domain.Feishu,
       handshakeTimeoutMs: 15_000, onError: () => failed() });
     async function post(type: string, content: object, sendId: string,routeId?:string) {
       const {recipient,group,scoped}=destination(routeId);
@@ -181,7 +181,7 @@ async function openDomesticAdapter(channel: DomesticChannel, settings: DomesticC
         if (message) void receive(message).catch(() => fail());
       });
       client.on('error', error => { if (error instanceof WSAuthFailureError || error instanceof WSReconnectExhaustedError) fail(); });
-      client.connect();
+      await client.connect();
     },
     stop() { client.disconnect(); },
     async text(text, sendId,routeId) {
@@ -247,22 +247,28 @@ export function createDomesticAdapterMux(adapter:DomesticAdapter,routeIds:readon
 export async function runDomesticChannel(config: Config, channel: DomesticChannel, signal: AbortSignal, options: {
   log?: (line: string) => void;
   openAdapter?: typeof openDomesticAdapter;
+  settings?: DomesticChannelConfig;
+  secret?: string;
+  pairingToken?: string;
+  domain?: 'feishu' | 'lark';
+  onConnected?: () => void;
 } = {}) {
-  const settings = config[channel];
+  const settings = options.settings ?? config[channel];
   if (!settings) throw new Error('Configure ' + channel + ' before starting its connector.');
-  const secret=process.env[settings.secretEnv]?.trim(),routes=domesticRoutes(settings),log=options.log??console.warn;
+  const secret=options.secret?.trim() ?? process.env[settings.secretEnv]?.trim(),routes=domesticRoutes(settings),log=options.log??console.warn;
   if(!secret)throw new Error('Provide the configured platform secret environment variable.');
-  const prepared=routes.map(route=>{const pairingToken=process.env[route.settings.pairingTokenEnv]?.trim();if(!pairingToken||!/^[A-Za-z0-9_-]{43}$/.test(pairingToken))throw new Error('Provide every configured group/private Kada pairing token environment variable.');return {...route,pairingToken};});
+  const prepared=routes.map(route=>{const pairingToken=options.pairingToken?.trim() ?? process.env[route.settings.pairingTokenEnv]?.trim();if(!pairingToken||!/^[A-Za-z0-9_-]{43}$/.test(pairingToken))throw new Error('Provide every configured group/private Kada pairing token environment variable.');return {...route,pairingToken};});
   const controller=new AbortController(),activeSignal=AbortSignal.any([signal,controller.signal]);
-  const adapter=await (options.openAdapter??openDomesticAdapter)(channel,settings,secret,activeSignal,log),mux=createDomesticAdapterMux(adapter,routes.map(route=>route.id),activeSignal,names[channel]);
-  const runs=prepared.map(route=>runDomesticRoute(config,channel,route.settings,activeSignal,mux.route(route.id),log,secret,route.pairingToken).catch(error=>{
+  const adapter=await (options.openAdapter??openDomesticAdapter)(channel,settings,secret,activeSignal,log,options.domain),mux=createDomesticAdapterMux(adapter,routes.map(route=>route.id),activeSignal,names[channel]);
+  let connected = false; const markConnected = () => { if (!connected) { connected = true; options.onConnected?.(); } };
+  const runs=prepared.map(route=>runDomesticRoute(config,channel,route.settings,activeSignal,mux.route(route.id),log,secret,route.pairingToken,markConnected).catch(error=>{
     mux.unavailable(route.id);if(!activeSignal.aborted)log(names[channel]+' route '+hash(route.id).slice(0,12)+' stopped; original pending state retained.');throw error;
   }));
-  try{const results=await Promise.allSettled(runs);if(!signal.aborted&&results.some(row=>row.status==='rejected'))throw new TransportError(names[channel]);}
+  try{ const results=await Promise.allSettled(runs);if(!signal.aborted&&results.some(row=>row.status==='rejected'))throw new TransportError(names[channel]);}
   finally{controller.abort();mux.dispose();adapter.stop();}
 }
 
-async function runDomesticRoute(config:Config,channel:DomesticChannel,settings:DomesticChannelConfig,signal:AbortSignal,adapter:DomesticAdapter,log:(line:string)=>void,secret:string,pairingToken:string) {
+async function runDomesticRoute(config:Config,channel:DomesticChannel,settings:DomesticChannelConfig,signal:AbortSignal,adapter:DomesticAdapter,log:(line:string)=>void,secret:string,pairingToken:string,onConnected?:()=>void) {
   const name: ChannelName = names[channel];
   const assistantChatTaskId=settings.group?.assistantChatTaskId??settings.assistantChatTaskId;
   // Existing unpinned private/group state names stay stable; new private pins retain a separate original scope.
@@ -294,6 +300,7 @@ async function runDomesticRoute(config:Config,channel:DomesticChannel,settings:D
         if (signal.aborted || state.handled[message.id] || state.inbox[message.id]) return;
         state.inbox[message.id] = message; await relay.save();
       }), () => { failure = true; }));
+      onConnected?.();
       while (!signal.aborted) {
         if (failure) throw new TransportError(name);
         await turns.run(async () => {

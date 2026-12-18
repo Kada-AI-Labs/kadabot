@@ -51,7 +51,7 @@ export function preparationExtension(workspace: Workspace, defaults: TaskBudget|
     defineTool({
       name: "list_files", description: "List existing workspace materials, without modifying anything.",
       parameters: Type.Object({ path: Type.Optional(Type.String()) }), replay: "safe",
-      execute: async (args, _api, ctx) => ({ output: [{ type: "text", text: (await workspace.list(args.path)).join("\n") }] }),
+      execute: async args => ({ output: [{ type: "text", text: (await workspace.list(args.path)).join("\n") }] }),
     }),
     defineTool({
       name: "task_prepare", description: (options.startGoal ? "Start a Goal only for substantive work the user actually requested: concrete deliverables, project/file changes or sustained execution. Never use for greetings, questions, advice, background/memory discussion or closing remarks; answer those directly. " : "") + "Save a concise task brief for the user. Ask only material unanswered questions; otherwise propose deliverables, scope, standards and total budget. For an existing project test or supplied independent checker, put its exact command and unchanged input paths plus expected output paths in criterion.verification (check only). Inputs must already exist; confirmation pins their original bytes. Do not list editable source as immutable input. New self-tests remain ordinary checks and are not independent proof. Only the host can accept user confirmation. Ends this planning run.",

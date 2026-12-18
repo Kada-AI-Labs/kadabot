@@ -11,11 +11,18 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { routes } from '@/lib/api';
 import { openWorkbenchSession } from '@/lib/workbench';
 import { AppearancePage } from './AppearancePage';
+import { WorkspaceReconnect } from '@/components/WorkspaceReconnect';
 import './settings-surface.css';
 import './preferences.css';
 
 type Guard = { dirty: boolean; busy: boolean };
-const Context = createContext<{ compact: boolean; setGuard: (guard: Guard) => void; setProject: (project: string) => void; allowLeave: (discard?: boolean) => boolean } | null>(null);
+const Context = createContext<{
+  compact: boolean;
+  setGuard: (guard: Guard) => void;
+  setProject: (project: string) => void;
+  allowLeave: (discard?: boolean) => boolean;
+  confirmLeave: (action: () => void, discard?: boolean) => void;
+} | null>(null);
 export function useSettings() {
   const context = useContext(Context);
   if (!context) throw new Error('Settings pages require SettingsShell.');
@@ -40,7 +47,8 @@ export function SettingsShell() {
   const directory = useRef<HTMLElement>(null);
   const scroller = useRef<HTMLElement>(null);
   const home = location.pathname === '/workbench';
-  const requested = home ? new URLSearchParams(location.search).get('panel') : null;
+  const panel = home ? new URLSearchParams(location.search).get('panel') : null;
+  const requested = settingsPanels.find(item => item.key === panel)?.key;
   const [connecting, setConnecting] = useState(home);
   const [notice, setNotice] = useState('');
   const [compact, setCompact] = useState(() => matchMedia('(max-width: 900px)').matches);
@@ -59,11 +67,10 @@ export function SettingsShell() {
     void openWorkbenchSession().then(() => {
       if (!live) return;
       setNotice('');
-      if (requested && Object.hasOwn(routes, requested)) {
-        const key = requested as keyof typeof routes;
-        const reason = settingsAccessNotice(key);
+      if (requested && requested !== 'appearance') {
+        const reason = settingsAccessNotice(requested);
         if (reason) setNotice(reason);
-        else navigate(settingsPath(key), { replace: true });
+        else navigate(settingsPath(requested), { replace: true });
       }
     }).catch(() => { if (live) setNotice('连接工作区后可管理项目设置。'); })
       .finally(() => { if (live) setConnecting(false); });
@@ -71,10 +78,15 @@ export function SettingsShell() {
   }, [home, requested, navigate]);
   const [project, setProject] = useState('');
   const [guard, setGuard] = useState<Guard>({ dirty: false, busy: false });
+  const [pendingLeave, setPendingLeave] = useState<{ action: () => void; discard: boolean }>();
   const guardRef = useRef(guard);
   guardRef.current = guard;
-  const blocker = useBlocker(({ currentLocation, nextLocation }) => currentLocation.pathname !== nextLocation.pathname && (guard.dirty || guard.busy));
-  useEffect(() => { if (guard.busy && blocker.state === 'blocked') blocker.reset(); }, [blocker, guard.busy]);
+  const blocker = useBlocker(({ currentLocation, nextLocation }) =>
+    currentLocation.pathname !== nextLocation.pathname && (guardRef.current.dirty || guardRef.current.busy));
+  useEffect(() => {
+    if (guard.busy || blocker.state === 'blocked') setPendingLeave(undefined);
+    if (guard.busy && blocker.state === 'blocked') blocker.reset();
+  }, [blocker, guard.busy]);
   useEffect(() => {
     const handler = (event: BeforeUnloadEvent) => { if (guardRef.current.dirty || guardRef.current.busy) { event.preventDefault(); event.returnValue = ''; } };
     window.addEventListener('beforeunload', handler); return () => window.removeEventListener('beforeunload', handler);
@@ -82,7 +94,7 @@ export function SettingsShell() {
   const active = Object.entries(routes).find(([, route]) => route.path === location.pathname);
   const activePanel = (active?.[0] ?? 'appearance') as Panel['key'];
   const activeHub = hubOf(activePanel);
-  const title = directoryOnly ? '设置' : settingsPanels.find(panel => panel.key === activePanel)?.label ?? '设置';
+  const title = directoryOnly ? '设置' : settingsPanels.find(panel => panel.key === activePanel)?.label ?? active?.[1]?.title ?? '设置';
   useEffect(() => {
     document.title = title + ' · Kada';
     scroller.current?.scrollTo(0, 0);
@@ -106,6 +118,7 @@ export function SettingsShell() {
     }
   }, [activePanel, compact, location.pathname, location.state, title, directoryOnly]);
   useEffect(() => {
+    let focusFrame: number | undefined;
     const search = (event: KeyboardEvent) => {
       if (event.isComposing || event.defaultPrevented ||
           document.querySelector('[role="dialog"],[role="alertdialog"]')) return;
@@ -116,22 +129,42 @@ export function SettingsShell() {
           return;
         }
         setCollapsed(false);
-        requestAnimationFrame(() => {
+        if (focusFrame !== undefined) cancelAnimationFrame(focusFrame);
+        focusFrame = requestAnimationFrame(() => {
+          focusFrame = undefined;
           input.current?.focus();
           input.current?.select();
         });
       }
     };
     window.addEventListener('keydown', search);
-    return () => window.removeEventListener('keydown', search);
-  }, [compact, directoryOnly, navigate]);
+    return () => {
+      window.removeEventListener('keydown', search);
+      if (focusFrame !== undefined) cancelAnimationFrame(focusFrame);
+    };
+  }, [compact, directoryOnly, navigate, location.key]);
   const allowLeave = (discard = false) => {
     if (guard.busy || guard.dirty && !window.confirm('要放弃更改并离开吗？')) return false;
     if (discard) { guardRef.current = { dirty: false, busy: false }; setGuard(guardRef.current); }
     return true;
   };
-  const context = useMemo(() => ({ compact, setGuard, setProject, allowLeave }), [compact, guard]);
-  const assistantDetail = activePanel === 'assistants' && location.state?.assistantDetail;
+  const confirmLeave = (action: () => void, discard = false) => {
+    if (guardRef.current.busy) return;
+    if (guardRef.current.dirty) setPendingLeave({ action, discard });
+    else action();
+  };
+  function discardChanges() {
+    if (guardRef.current.busy) return;
+    if (blocker.state === 'blocked') return blocker.proceed();
+    if (!pendingLeave) return;
+    setPendingLeave(undefined);
+    if (pendingLeave.discard) {
+      guardRef.current = { dirty: false, busy: false };
+      setGuard(guardRef.current);
+    }
+    pendingLeave.action();
+  }
+  const context = useMemo(() => ({ compact, setGuard, setProject, allowLeave, confirmLeave }), [compact, guard]);
   const term = query.trim().toLowerCase();
   const groups = searchSettings(query);
   useEffect(() => {
@@ -217,20 +250,36 @@ export function SettingsShell() {
     <div className="settings-main">
       {collapsed && toggle}
       {compact && !directoryOnly && <header className="topbar">
-        {assistantDetail
-          ? <Button variant="ghost" className="preferences-back" disabled={guard.busy} onClick={() => navigate(-1)}><ChevronLeft />我的助手</Button>
-          : <Link to={settingsHome} className="preferences-back"><ChevronLeft />设置</Link>}
+        <Link to={settingsHome} className="preferences-back"><ChevronLeft />设置</Link>
         <span className="topbar-spacer" />
         {utilities}
       </header>}
       <main className="page-scroll" ref={scroller} aria-label={title} tabIndex={-1}>
         <div className="route-view" key={location.pathname}>
           <Suspense fallback={<div className="settings-page" role="status">正在打开…</div>}>
-            {home ? <AppearancePage connecting={connecting} notice={compact ? notice : ''} /> : <Outlet context={activePanel} />}
+            {home ? <>
+              <AppearancePage notice={compact ? notice : ''} />
+              {notice && !connecting && !sessionStorage.getItem('kada.workbench') && <WorkspaceReconnect />}
+            </> : <Outlet context={activePanel} />}
           </Suspense>
         </div>
       </main>
     </div>
-    <AlertDialog open={blocker.state === 'blocked' && !guard.busy} onOpenChange={open => { if (!open && blocker.state === 'blocked') blocker.reset(); }}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>要放弃更改吗？</AlertDialogTitle><AlertDialogDescription>离开此页后，未保存的更改将丢失。</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel variant="ghost">继续编辑</AlertDialogCancel><AlertDialogAction variant="destructive" onClick={() => { if (blocker.state === 'blocked') blocker.proceed(); }}>放弃更改</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
+    <AlertDialog open={!guard.busy && (blocker.state === 'blocked' || !!pendingLeave)} onOpenChange={open => {
+      if (open) return;
+      setPendingLeave(undefined);
+      if (blocker.state === 'blocked') blocker.reset();
+    }}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>要放弃更改吗？</AlertDialogTitle>
+          <AlertDialogDescription>离开此页后，未保存的更改将丢失。</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel variant="ghost">继续编辑</AlertDialogCancel>
+          <AlertDialogAction variant="destructive" onClick={discardChanges}>放弃更改</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   </div></Context.Provider>;
 }

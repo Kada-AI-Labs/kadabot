@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { api, message, useRouteState } from '@/lib/api';
 import { Input } from '@/components/ui/input';
+import { toast } from '@/components/ui/sonner';
 import { Check, ChevronDown, Globe2 } from 'lucide-react';
 import { PageLoad, SegmentedControl, SettingsSection, SettingRow, SettingsPageHeader, SettingsSlideDrawer, UnsavedFooterBar } from '@/components/settings/SettingsPrimitives';
 import { useUnsavedChanges } from '@/components/settings/SettingsShell';
@@ -63,9 +64,12 @@ export function DailyBudgetPage() {
   const [editingZone, setEditingZone] = useState(false);
   const [custom, setCustom] = useState(false);
   const amount = useRef<HTMLInputElement>(null);
+  const parsedLimit = Number(draft?.limit);
+  const invalidLimit = Boolean(draft?.autoPause &&
+    (!draft.limit.trim() || !Number.isFinite(parsedLimit) || parsedLimit < 0.000001));
   const dirty = Boolean(data && draft && (draft.zone !== data.timeZone ||
     draft.autoPause !== (data.limitUsd !== null) ||
-    (draft.autoPause && Number(draft.limit) !== data.limitUsd)));
+    (draft.autoPause && parsedLimit !== data.limitUsd)));
   useUnsavedChanges(dirty, busy);
   function patch(value: Partial<Draft>) { if (draft) setDraft({ ...draft, ...value }); setStatus(''); }
   function focusAmount() {
@@ -73,26 +77,30 @@ export function DailyBudgetPage() {
     amount.current?.select();
   }
   async function save() {
-    if (!draft || !dirty || busy) return;
+    if (!draft || !dirty || busy || invalidLimit) return;
     try { new Intl.DateTimeFormat('en', { timeZone: draft.zone }); }
-    catch { setStatus('请使用有效的 IANA 时区，例如 Asia/Shanghai。'); return; }
+    catch {
+      const text = '请使用有效的 IANA 时区，例如 Asia/Shanghai。';
+      setStatus(text); toast.error(text); return;
+    }
     setBusy(true); setStatus('');
     try {
-      const saved = await api<Budget>('dailyBudget', 'save', 'POST', { limitUsd: draft.autoPause ? Number(draft.limit) : null, timeZone: draft.zone });
-      const remembered = saved.limitUsd ?? (Number(draft.limit) || data?.limitUsd);
+      const saved = await api<Budget>('dailyBudget', 'save', 'POST', { limitUsd: draft.autoPause ? parsedLimit : null, timeZone: draft.zone });
+      const remembered = saved.limitUsd ?? (parsedLimit || data?.limitUsd);
       if (remembered && Number.isFinite(remembered) && remembered >= 0.000001) {
         sessionStorage.setItem(lastLimitKey, String(remembered));
       }
       setData(saved); setDraft(undefined); setCustom(false); setStatus('预算已保存');
-    } catch (error) { setStatus(message(error)); }
+      toast.success('每日预算已保存');
+    } catch (error) { setStatus(message(error)); toast.error(message(error)); }
     finally { setBusy(false); }
   }
   const selected = !draft?.autoPause ? 'unlimited' : custom || !presets.includes(draft.limit) ? 'custom' : draft.limit;
-  const limit = !draft?.autoPause ? null : Number(draft.limit) >= .000001 ? Number(draft.limit) : data?.limitUsd;
+  const limit = !draft?.autoPause ? null : invalidLimit ? data?.limitUsd : parsedLimit;
 
   return <div className="settings-page reading-page budget-page"><SettingsPageHeader title="模型与用量" />
     {!data || !draft ? <PageLoad error={error} /> :
-    <><form id="budget-form" onSubmit={event => { event.preventDefault(); void save(); }}>
+    <><form id="budget-form" noValidate onSubmit={event => { event.preventDefault(); void save(); }}>
       <SettingsSection title="今日用量与预算" description="费用由 Pi 估算，实际金额以供应商账单为准。">
         <BudgetSummary budget={data} limit={limit} />
       </SettingsSection>
@@ -108,10 +116,15 @@ export function DailyBudgetPage() {
           {selected === 'custom' && <div className="cap-entry">
             <label htmlFor="budget-limit">每日上限</label>
             <div className="currency-input"><span id="budget-currency">USD</span>
-              <Input ref={amount} id="budget-limit" aria-describedby="budget-currency" type="number" inputMode="decimal" min="0.000001" step="any"
+              <Input ref={amount} id="budget-limit" aria-invalid={invalidLimit}
+                aria-describedby={invalidLimit ? 'budget-currency budget-limit-hint' : 'budget-currency'}
+                type="number" inputMode="decimal" min="0.000001" step="any"
                 disabled={busy} required placeholder="金额" value={draft.limit}
                 onChange={event => { setCustom(true); patch({ limit: event.target.value }); }} />
             </div>
+            {invalidLimit && <small className="error w-full text-right" id="budget-limit-hint" role="alert">
+              请输入大于 0 的美元金额（最低 0.000001）。
+            </small>}
           </div>}
           <p className="caption">{!draft.autoPause && data.limitUsd !== null
             ? '保存后取消限额，任务不再因超支暂停。'
@@ -124,7 +137,7 @@ export function DailyBudgetPage() {
           </button>
         </SettingRow>
       </SettingsSection>
-      <UnsavedFooterBar dirty={dirty} busy={busy} status={status} form="budget-form"
+      <UnsavedFooterBar dirty={dirty} busy={busy} disabled={invalidLimit} status={status} form="budget-form"
         onDiscard={() => { setDraft(undefined); setCustom(false); setStatus(''); }} />
     </form>
     {editingZone && <ZonePicker budget={data} value={draft.zone} onClose={() => setEditingZone(false)}

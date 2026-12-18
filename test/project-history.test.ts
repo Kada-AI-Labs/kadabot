@@ -8,6 +8,31 @@ import { UserEntry, AssistantEntry, Harness, createRegistry } from '@earendil-wo
 import { openNodeSqliteStorage } from '@earendil-works/pi-durable/storage/sqlite/node';
 import { LocalRuntime } from '../src/runtime.js';
 import { hasTool, scriptedFixture, until } from './helpers.js';
+import { historyMatch } from '../src/history.js';
+
+test('history excerpts keep complete Unicode code points on both edges', () => {
+  for (const text of ['🙂' + 'a'.repeat(79) + '预算', '预算' + 'a'.repeat(397) + '🙂end']) {
+    const hit = historyMatch({ taskId: 'one', entryId: 1, timestamp: 1, role: 'user', text }, ['预算'])!;
+    assert.ok(hit.snippet.length <= 400 && hit.truncated);
+    assert.match(hit.snippet, /预算/);
+    assert.equal(Buffer.from(hit.snippet).toString('utf8'), hit.snippet);
+  }
+});
+
+test('an original history lookup does not cut a supplementary character in half', async t => {
+  const text = 'KADA_UNICODE'.padEnd(7999, 'a') + '🙂tail';
+  const f = await scriptedFixture(() => fauxAssistantMessage(text));
+  t.after(() => f.close());
+  const source = await f.runtime.create('Previous notes', f.workspace, [], { chat: true });
+  await until(() => f.runtime.status(source.id), row => row.status === 'answered');
+  const caller = await f.runtime.create('Check previous notes', f.workspace, [], { chat: true });
+  await until(() => f.runtime.status(caller.id), row => row.status === 'answered');
+  const [hit] = await f.runtime.searchHistory(caller.id, 'KADA_UNICODE');
+  const original = await f.runtime.readHistory(caller.id, source.id, hit!.entryId);
+  assert.equal(original.text.length, 7999);
+  assert.equal(original.text, text.slice(0, 7999));
+  assert.equal(original.truncated, true);
+});
 
 test('project history finds original user and assistant text, excludes other projects and internal inputs, and reads by identity', async t => {
   const f = await scriptedFixture(() => fauxAssistantMessage('原始答复：预算是 120 元，编号 HISTORY_42。'));

@@ -7,8 +7,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { SegmentedControl, SettingsPageHeader } from '@/components/settings/SettingsPrimitives';
 import { message } from '@/lib/api';
 import { request, routinePath, routines } from './api';
+import { scheduleSummary, scheduleTitle } from './schedule-display';
 import type { DirectoryPayload, FollowUpRule } from './types';
-import type { ScheduleTarget } from './FollowupDialog';
+import type { SchedulePreset, ScheduleTarget } from './FollowupDialog';
 import { CollectionStart } from './CollectionStart';
 import {
   AsyncButton,
@@ -20,7 +21,6 @@ import {
   when,
 } from './shared';
 
-const routineStatusLabels = { scheduled: '进行中', paused: '已暂停', completed: '已结束', cancelled: '已取消' } satisfies Record<FollowUpRule['status'], string>;
 
 export function FollowupsView({
   directory,
@@ -40,7 +40,8 @@ export function FollowupsView({
     [detail, setDetail] = useState<FollowUpRule>(),
     [detailError, setDetailError] = useState('');
   const [creating, setCreating] = useState(false),
-    [source, setSource] = useState('');
+    [source, setSource] = useState(''),
+    [pendingPreset, setPendingPreset] = useState<SchedulePreset>();
   const searchInput = useRef<HTMLInputElement>(null);
   const selectedRow = useRef<HTMLButtonElement | null>(null);
   const detailHeading = useRef<HTMLHeadingElement>(null);
@@ -76,43 +77,58 @@ export function FollowupsView({
       (tab === 'all' ||
         (tab === 'ended' && !['scheduled', 'paused'].includes(rule.status)) ||
         rule.status === tab) &&
-      (rule.objective + rule.sourceTitle).toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()),
+      [scheduleTitle(rule), rule.objective, rule.sourceTitle].join(' ').toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()),
   );
   const clearFilters = () => { setSearch(''); setTab('all'); searchInput.current?.focus(); };
+  async function startCreate(preset?: SchedulePreset) {
+    if (!sources.length) { onNew(); return; }
+    if (sources.length === 1) {
+      const only = sources[0]!;
+      try {
+        const task = await request<{ followUp: unknown; title: string }>(`/threads/${only.id}`);
+        if (task.followUp) {
+          onSchedule({ threadId: only.id, title: task.title, preset });
+          return;
+        }
+      } catch { /* fall through to chooser */ }
+    }
+    setPendingPreset(preset);
+    setSource(sources[0]?.id ?? '');
+    setCreating(true);
+  }
+  const hasRoutines = data.routines.length > 0;
   return (
     <div
       className="native-view native-followups-view"
       data-testid="followups-view"
     >
-      <SettingsPageHeader title="跟进" action={
-        <span title={!sources.length ? '先开始一个来源会话' : undefined}>
-          <Button className="native-primary" disabled={!sources.length} title={!sources.length ? '先开始一个来源会话' : undefined} onClick={() => setCreating(true)}>
-            <Plus />新建跟进
-          </Button>
-        </span>
-      } />
-      <div className="native-collection-tools">
-        {data.routines.length > 0 && <ListSearchInput query={search} setQuery={setSearch} inputRef={searchInput} label="搜索跟进" placeholder="搜索跟进…" />}
+      <SettingsPageHeader title="跟进" action={hasRoutines ? (
+        <Button className="native-primary" onClick={() => void startCreate()}>
+          <Plus />{sources.length ? '新建跟进' : '开始会话'}
+        </Button>
+      ) : undefined} />
+      {hasRoutines && <div className="native-collection-tools">
+        <ListSearchInput query={search} setQuery={setSearch} inputRef={searchInput} label="搜索跟进" placeholder="搜索跟进…" />
         <SegmentedControl value={tab} onChange={setTab} label="跟进状态" options={[
           { value: 'all', label: '全部' },
           { value: 'scheduled', label: '进行中' },
           { value: 'paused', label: '已暂停' },
           { value: 'ended', label: '已结束' },
         ]} />
-      </div>
-      {!data.routines.length ? <CollectionStart icon="followups" title="还没有跟进日程"
-        description={sources.length ? '选择来源会话，安排定时跟进。' : '先开始一个会话，再安排定时跟进。'}
-        readiness={<span className="native-source-readiness" data-enabled={sources.length > 0}>
-          <span className="native-status-dot" aria-hidden="true" />已有 {sources.length} 个来源会话
-        </span>}
+      </div>}
+      {!hasRoutines ? <CollectionStart icon="followups" title="还没有定时跟进"
+        description={sources.length ? '选好时间，Kada 会在原会话里跟进。' : '开始会话后，就能安排下次跟进。'}
         action={sources.length
-          ? <Button className="native-primary" onClick={() => setCreating(true)}><Plus />新建跟进</Button>
+          ? <Button className="native-primary" onClick={() => void startCreate()}><Plus />新建跟进</Button>
           : <Button className="native-primary" onClick={onNew}><Plus />开始会话</Button>}
-        heading="定时跟进示例" cards={[
-          { icon: 'templates', title: '每周项目周报', description: '周五汇总进度与风险' },
-          { icon: 'inbox', title: '每日重点摘要', description: '晨间梳理待办变化' },
-          { icon: 'calendarWatches', title: '里程碑提醒', description: '核对临期交付缺口' },
-        ]} /> : <div className="native-followups-grid">
+        heading="快速套用模板" cards={sources.length ? [
+          { icon: 'templates', title: '每周项目周报', description: '每周五 17:00 汇总本周进展、风险与下周重点',
+            onClick: () => void startCreate({ objective: '汇总当前项目本周进展、关键风险与下周优先事项，生成简洁周报。', kind: 'weekly', time: '17:00', weekday: 5 }) },
+          { icon: 'inbox', title: '每日重点摘要', description: '每天 09:00 梳理待办变化与今日优先项',
+            onClick: () => void startCreate({ objective: '核对当前项目最新变化与待办状态，列出今日最重要的三项推进重点。', kind: 'daily', time: '09:00' }) },
+          { icon: 'calendarWatches', title: '里程碑提醒', description: '每周一 09:00 核对临期节点与交付缺口',
+            onClick: () => void startCreate({ objective: '检查当前项目的临期里程碑与未完成交付物，标注阻塞项与建议动作。', kind: 'weekly', time: '09:00', weekday: 1 }) },
+        ] : []} /> : <div className="native-followups-grid">
         <nav aria-label="跟进日程">
           {filtered.length ? (
             filtered.map((rule) => (
@@ -123,10 +139,10 @@ export function FollowupsView({
                 aria-current={selected?.id === rule.id ? 'true' : undefined}
                 onClick={event => { selectedRow.current = event.currentTarget; setSelected(rule); }}
               >
-                <strong className="line-clamp-2 text-sm font-medium">{rule.objective}</strong>
+                <strong className="line-clamp-2 text-sm font-medium">{scheduleTitle(rule)}</strong>
                 <span className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
                   <Clock className="size-3" />
-                  {when(rule.nextRunAt)}
+                  {scheduleSummary(rule)}
                 </span>
                 <span className="mt-1 block truncate text-xs text-muted-foreground">
                   {rule.sourceTitle}
@@ -149,9 +165,9 @@ export function FollowupsView({
                 selectedRow.current.focus({ preventScroll: true });
                 selectedRow.current.scrollIntoView({ block: 'center' });
               }}><ArrowLeft />返回跟进列表</Button>
-              <h2 ref={detailHeading} tabIndex={-1} className="scroll-mt-5 text-lg font-medium outline-none">{detail.objective}</h2>
+              <h2 ref={detailHeading} tabIndex={-1} className="scroll-mt-5 text-lg font-medium outline-none">{scheduleTitle(detail)}</h2>
               <p className="mt-3 text-xs text-muted-foreground">
-                下次运行 · {when(detail.nextRunAt)} · {routineStatusLabels[detail.status]}
+                {scheduleSummary(detail)}
               </p>
               <p className="mt-2 text-xs text-muted-foreground">
                 每次上限 ${detail.budget.maxEstimatedCostUsd} ·{' '}
@@ -163,7 +179,7 @@ export function FollowupsView({
                   onClick={() =>
                     onSchedule({
                       threadId: selected!.sourceId ?? detail.reportTo,
-                      title: selected!.sourceTitle ?? detail.objective,
+                      title: selected!.sourceTitle ?? scheduleTitle(detail),
                       rule: detail,
                     })
                   }
@@ -221,7 +237,8 @@ export function FollowupsView({
               );
               if (!task.followUp) throw new Error('请选择支持定时的本机会话。');
               setCreating(false);
-              onSchedule({ threadId: source, title: task.title });
+              onSchedule({ threadId: source, title: task.title, preset: pendingPreset });
+              setPendingPreset(undefined);
             }}
           >
             下一步

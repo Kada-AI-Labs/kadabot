@@ -5,7 +5,7 @@ import type { TemplateInstallRequests } from './template-install-requests.js';
 import type { TemplateVersions } from './template-versions.js';
 import type { TemplateLibrary } from './template-library.js';
 import type { LocalRuntime } from './runtime.js';
-import { templateInstallDocument } from './template-install-page.js';
+import { templateInstallDocument } from './legacy-pages/template-install-page.js';
 import { ShareError } from './ports/openmaus-share/folder-disk.js';
 import { Workspace } from './workspace.js';
 import type { RemoteTemplateCatalog } from './remote-template-catalog.js';

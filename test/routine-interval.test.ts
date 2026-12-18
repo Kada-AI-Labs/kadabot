@@ -49,6 +49,71 @@ test("invalid interval times, bounds, weekdays and incomplete window zones are r
   for (const schedule of invalid) assert.throws(() => normalizeRoutineSchedule(schedule));
 });
 
+test("editing an interval at the just-settled instant cannot dispatch the same slot twice", async t => {
+  const dataDir = await mkdtemp(join(tmpdir(), "kada-slot-"));
+  const clock = fakeRoutineClock(anchor);
+  const calls: RoutineOccurrence[] = [];
+  const routines = new LocalRoutines({ dataDir, ...clock, execute: async occurrence => {
+    calls.push(occurrence);
+    return { status: "notified" };
+  } });
+  t.after(async () => {
+    await routines.close();
+    await rm(dataDir, { recursive: true, force: true, maxRetries: 3 });
+  });
+  const rule = await routines.create({ id: 'exact-slot', objective: 'First', action: 'notify', schedule: interval });
+  await until(() => routines.history(rule.id), rows => rows.some(row => row.status === 'notified'));
+  const next = anchor + interval.everyMinutes * minute;
+  const updated = await routines.update(rule.id, { ...rule, objective: 'Revised' });
+  assert.equal(updated.nextRunAt, new Date(next).toISOString());
+  await until(async () => clock.waitingAt(next), Boolean);
+  clock.advanceTo(next);
+  await until(() => routines.history(rule.id), rows => rows.some(row => row.scheduledAt === new Date(next).toISOString()));
+  assert.deepEqual(calls.map(row => row.objective), ['First', 'Revised']);
+});
+
+test("successive edits during one claimed tick keep the next scheduled interval", async t => {
+  const dataDir = await mkdtemp(join(tmpdir(), "kada-claimed-slot-"));
+  const clock = fakeRoutineClock(anchor);
+  const started = Promise.withResolvers<void>(), finish = Promise.withResolvers<void>();
+  const calls: string[] = [];
+  const routines = new LocalRoutines({ dataDir, ...clock, execute: async occurrence => {
+    calls.push(occurrence.objective);
+    started.resolve();
+    await finish.promise;
+    return { status: 'notified' };
+  } });
+  t.after(async () => {
+    finish.resolve();
+    await routines.close();
+    await rm(dataDir, { recursive: true, force: true, maxRetries: 3 });
+  });
+  const rule = await routines.create({ id: 'in-progress', objective: 'A', action: 'notify', schedule: interval });
+  await started.promise;
+  const next = anchor + interval.everyMinutes * minute;
+  for (const objective of ['B', 'C']) {
+    const edited = await routines.update(rule.id, { ...rule, objective });
+    assert.equal(edited.nextRunAt, new Date(next).toISOString());
+  }
+  finish.resolve();
+  await until(async () => clock.waitingAt(next), Boolean);
+  clock.advanceTo(next);
+  await until(async () => calls, values => values.length >= 2);
+  assert.deepEqual(calls, ['A', 'C']);
+});
+
+test("interval calendar jumps preserve offsets, seconds and the original tick phase", () => {
+  const schedule = normalizeRoutineSchedule({
+    kind: 'interval', anchorAt: '2026-02-23T09:01:43.250Z', everyMinutes: 7,
+    timeZone: 'America/New_York', weekdays: [1], window: { start: '09:00', end: '09:50' },
+  });
+  const next = Date.parse('2026-03-09T13:06:43.250Z');
+  const last = Date.parse('2026-03-02T14:44:43.250Z');
+  const boundary = Date.parse('2026-03-06T06:30:00Z');
+  assert.equal(nextRoutineTime(schedule, boundary), next);
+  assert.equal(latestRoutineTime(schedule, boundary), last);
+});
+
 test("a bounded interval uses the existing Pi missed-slot policy across restart", async (t) => {
   const dataDir = await mkdtemp(join(tmpdir(), "kada-interval-"));
   t.after(() => rm(dataDir, { recursive: true, force: true, maxRetries: 3 }));

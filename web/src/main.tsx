@@ -2,7 +2,7 @@ import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, RouterProvider, useLoaderData, type LoaderFunctionArgs } from 'react-router-dom';
 import { isSettingsRoute, ProductShell } from '@/components/shell/ProductShell';
 import '@/lib/workbench';
-import '@/lib/api';
+import { routes, type RouteKey } from '@/lib/api';
 import { KitLabelsProvider } from '@/components/ui/kit-labels';
 import { Toaster } from '@/components/ui/sonner';
 import '@/styles/index.css';
@@ -25,6 +25,26 @@ function WorkspaceLayout() {
   return <Component />;
 }
 
+const settingsPages = {
+  mcp: async () => ({ Component: (await import('@/pages/ProjectMcpPage')).ProjectMcpPage }),
+  dailyBudget: async () => ({ Component: (await import('@/pages/DailyBudgetPage')).DailyBudgetPage }),
+  model: async () => ({ Component: (await import('@/pages/ProjectModelPage')).default }),
+  skills: async () => ({ Component: (await import('@/pages/SkillsCatalogPage')).default }),
+  memory: async () => ({ Component: (await import('@/pages/MemoryManagementPage')).default }),
+  connections: async () => ({ Component: (await import('@/pages/McpConnectionsPage')).default }),
+  modelLogin: async () => ({ Component: (await import('@/pages/ModelLoginPage')).default }),
+  logins: async () => ({ Component: (await import('@/pages/BrowserLoginsPage')).default }),
+  templates: async () => ({ Component: (await import('@/pages/TemplateInstallPage')).default }),
+  pages: async () => ({ Component: (await import('@/pages/SavedPagesPage')).default }),
+  channels: async () => ({ Component: (await import('@/pages/ChannelsHubPage')).default }),
+  computers: async () => ({ Component: (await import('@/pages/ComputerWorkPage')).default }),
+  cloudComputers: async () => ({ Component: (await import('@/pages/CloudComputersPage')).default }),
+  subscriptions: async () => ({ Component: (await import('@/pages/AppSubscriptionsPage')).default }),
+  gmailWatches: async () => ({ Component: (await import('@/pages/GmailWatchesPage')).default }),
+  calendarWatches: async () => ({ Component: (await import('@/pages/CalendarWatchesPage')).default }),
+  teaching: async () => ({ Component: (await import('@/pages/TeachingPage')).default }),
+} satisfies Record<RouteKey, () => Promise<{ Component: React.ComponentType }>>;
+
 const router = createBrowserRouter([{
   Component: ProductShell,
   children: [{
@@ -38,26 +58,7 @@ const router = createBrowserRouter([{
     shouldRevalidate: ({ currentUrl, nextUrl }) => isSettingsRoute(currentUrl) !== isSettingsRoute(nextUrl),
     children: [
       { path: '/workbench', element: null },
-      { path: '/project-mcp', lazy: async () => ({ Component: (await import('@/pages/ProjectMcpPage')).ProjectMcpPage }) },
-      { path: '/project-assistants', lazy: async () => ({ Component: (await import('@/pages/ProjectAssistantsPage')).ProjectAssistantsPage }) },
-      { path: '/daily-budget', lazy: async () => ({ Component: (await import('@/pages/DailyBudgetPage')).DailyBudgetPage }) },
-      { path: '/project-model', lazy: async () => ({ Component: (await import('@/pages/ProjectModelPage')).default }) },
-      { path: '/memory-management', lazy: async () => ({ Component: (await import('@/pages/MemoryManagementPage')).default }) },
-      { path: '/mcp-connections', lazy: async () => ({ Component: (await import('@/pages/McpConnectionsPage')).default }) },
-      { path: '/remote/model-login', lazy: async () => ({ Component: (await import('@/pages/ModelLoginPage')).default }) },
-      { path: '/assistant-teams', lazy: async () => ({ Component: (await import('@/pages/AssistantTeamsPage')).default }) },
-      { path: '/browser-logins', lazy: async () => ({ Component: (await import('@/pages/BrowserLoginsPage')).default }) },
-      { path: '/skills-catalog', lazy: async () => ({ Component: (await import('@/pages/SkillsCatalogPage')).default }) },
-      { path: '/template-installs', lazy: async () => ({ Component: (await import('@/pages/TemplateInstallPage')).default }) },
-      { path: '/saved-pages', lazy: async () => ({ Component: (await import('@/pages/SavedPagesPage')).default }) },
-      { path: '/channels', lazy: async () => ({ Component: (await import('@/pages/ChannelsHubPage')).default }) },
-      { path: '/organization-manager', lazy: async () => ({ Component: (await import('@/pages/OrganizationPage')).default }) },
-      { path: '/computer-work', lazy: async () => ({ Component: (await import('@/pages/ComputerWorkPage')).default }) },
-      { path: '/cloud-computers', lazy: async () => ({ Component: (await import('@/pages/CloudComputersPage')).default }) },
-      { path: '/app-subscriptions', lazy: async () => ({ Component: (await import('@/pages/AppSubscriptionsPage')).default }) },
-      { path: '/gmail-watches', lazy: async () => ({ Component: (await import('@/pages/GmailWatchesPage')).default }) },
-      { path: '/calendar-watches', lazy: async () => ({ Component: (await import('@/pages/CalendarWatchesPage')).default }) },
-      { path: '/teaching', lazy: async () => ({ Component: (await import('@/pages/TeachingPage')).default }) },
+      ...(Object.keys(settingsPages) as RouteKey[]).map(key => ({ path: routes[key].path, lazy: settingsPages[key] })),
     ],
   }],
 }]);

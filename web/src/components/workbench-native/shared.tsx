@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import {
   Check,
   CircleAlert,
@@ -53,16 +53,44 @@ export function resolveCompanionMood({
   return 'idle';
 }
 
+export function animateCompanionFlight(
+  element: HTMLElement | null | undefined,
+  from: DOMRect | null | undefined,
+  duration: number,
+) {
+  if (!from || !element || typeof element.animate !== 'function' ||
+      matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      document.documentElement.hasAttribute('data-reduce-motion')) return;
+
+  const to = element.getBoundingClientRect();
+  const dx = from.left + from.width / 2 - (to.left + to.width / 2);
+  const dy = from.top + from.height / 2 - (to.top + to.height / 2);
+  const scale = to.width > 0 ? from.width / to.width : 1;
+  return element.animate(
+    [
+      { transform: `translate(${dx}px, ${dy}px) scale(${scale})` },
+      { transform: 'translate(0px, 0px) scale(1)' },
+    ],
+    { duration, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+  );
+}
+
 export function CompanionAvatar({
   name,
   state = 'idle',
   interactive = false,
   className = '',
+  onClick,
+  avatarRef,
+  tabIndex,
 }: {
   name: string;
   state?: CompanionMood;
   interactive?: boolean;
   className?: string;
+  onClick?: () => void;
+  avatarRef?: Ref<HTMLButtonElement | HTMLSpanElement>;
+  tabIndex?: number;
 }) {
   const reducedMotion = useMedia('(prefers-reduced-motion: reduce)');
   const [poked, setPoked] = useState(false);
@@ -72,11 +100,13 @@ export function CompanionAvatar({
   const videoRef = useRef<HTMLVideoElement>(null);
   const pokeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const moodTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const pokeFrame = useRef<number>(undefined);
 
   useEffect(
     () => () => {
       clearTimeout(pokeTimer.current);
       clearTimeout(moodTimer.current);
+      if (pokeFrame.current !== undefined) cancelAnimationFrame(pokeFrame.current);
     },
     [],
   );
@@ -103,7 +133,8 @@ export function CompanionAvatar({
     clearTimeout(moodTimer.current);
     setPokeHappy(true);
     setPoked(false);
-    requestAnimationFrame(() => setPoked(true));
+    if (pokeFrame.current !== undefined) cancelAnimationFrame(pokeFrame.current);
+    pokeFrame.current = requestAnimationFrame(() => setPoked(true));
     pokeTimer.current = setTimeout(() => setPoked(false), 620);
     moodTimer.current = setTimeout(() => setPokeHappy(false), 3600);
   };
@@ -137,14 +168,19 @@ export function CompanionAvatar({
   if (interactive) {
     return (
       <button
+        ref={avatarRef as Ref<HTMLButtonElement>}
         type="button"
         className={`native-companion-avatar native-companion-trigger ${className}`.trim()}
         data-companion-state={effectiveState}
         data-video-ready={videoReady ? 'true' : 'false'}
         data-poked={poked ? 'true' : undefined}
-        aria-label={`${name}（点击互动）`}
-        title="点击与 Kada 互动"
-        onClick={poke}
+        aria-label={onClick ? '打开 ' + name + ' 的资料' : `${name}（点击互动）`}
+        title={onClick ? '查看助手资料' : '点击与 ' + name + ' 互动'}
+        tabIndex={tabIndex}
+        onClick={() => {
+          poke();
+          onClick?.();
+        }}
       >
         {media}
       </button>
@@ -153,11 +189,13 @@ export function CompanionAvatar({
 
   return (
     <span
+      ref={avatarRef as Ref<HTMLSpanElement>}
       className={`native-companion-avatar ${className}`.trim()}
       data-companion-state={effectiveState}
       data-video-ready={videoReady ? 'true' : 'false'}
       role="img"
       aria-label={name}
+      tabIndex={tabIndex}
     >
       {media}
     </span>
@@ -185,6 +223,7 @@ export function CopyButton({
       data-copied={copied}
       className={`native-icon ${className}`}
       onClick={() => {
+        if (!navigator.clipboard?.writeText) { toast.error('当前浏览器不支持自动复制，请手动复制。'); return; }
         void navigator.clipboard
           .writeText(text)
           .then(() => {

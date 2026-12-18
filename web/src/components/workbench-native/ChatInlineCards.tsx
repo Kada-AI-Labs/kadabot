@@ -28,9 +28,11 @@ import {
 } from '@/components/ui/alert-dialog';
 import { parseUserMessage, toolLabels } from '@/lib/chat-transcript';
 import { request, threadPath } from './api';
+import { scheduleSummary, scheduleTitle } from './schedule-display';
 import type {
   ApprovalItem,
   DeliveryFile,
+  FollowUpRule,
   PreviewTarget,
   QueueItem,
   TaskBudget,
@@ -174,6 +176,29 @@ export function ActiveQuestionCard({
     </section>
   );
 }
+export function ScheduleReceipts({ task, onSchedule, onFollowups }: {
+  task: ThreadDetail;
+  onSchedule: (rule: FollowUpRule) => void;
+  onFollowups: () => void;
+}) {
+  const saved = task.followUp?.routines.filter(rule => rule.reportTo === task.id &&
+    (rule.status === 'scheduled' || rule.status === 'paused')) ?? [];
+  if (!saved.length || task.archived) return null;
+  return <section aria-label="本会话的预定任务" className="native-schedules">
+    {saved.map(rule => (
+      <Button key={rule.id} variant="ghost" className="native-schedule-receipt"
+        onClick={() => rule.canEdit ? onSchedule(rule) : onFollowups()}>
+        <Clock aria-hidden="true" />
+        <span>
+          <strong>{scheduleTitle(rule)}</strong>
+          <small>{scheduleSummary(rule)}</small>
+        </span>
+        <ChevronRight aria-hidden="true" />
+      </Button>
+    ))}
+  </section>;
+}
+
 export function ApprovalCard({
   approval,
   task,

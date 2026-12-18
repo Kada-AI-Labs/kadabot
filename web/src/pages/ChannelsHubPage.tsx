@@ -1,36 +1,29 @@
 // Configuration guidance and allowlisted metadata from src/channels-hub-page/access.ts.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ChevronRight, Globe, MessagesSquare, Mic, ShieldCheck, Smartphone } from 'lucide-react';
+import { ChevronRight, Smartphone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { brandIcon } from '../../../src/brand-icons';
 import { BrandDefinitions } from '@/components/settings/ProviderMark';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { GuidedEmptyCanvas, PageLoad, SettingsActionGrid, SettingsBentoRow, SettingsGuideCard, SettingsGuideGrid, SettingsEmptyState, SettingsPageHeader, SettingsSection } from '@/components/settings/SettingsPrimitives';
-import { SetupDrawer } from '@/components/settings/SetupInstructions';
+import { GuidedEmptyCanvas, PageLoad, SettingsActionGrid, SettingsEmptyState, SettingsPageHeader, SettingsSection } from '@/components/settings/SettingsPrimitives';
 import { SettingsFilterSelect } from '@/components/settings/SettingsFilterSelect';
-import { useProject } from '@/components/settings/SettingsShell';
+import { useProject, useSettings } from '@/components/settings/SettingsShell';
 import { useRouteState } from '@/lib/api';
 import { VoiceConnectionDrawer, voiceServices, type VoiceConnections, type VoiceKind } from './VoiceConnectionDrawer';
+import { ChannelConnectionDrawer, type ChannelKey } from './ChannelConnectionDrawer';
+import { GoogleAccountsSection, type GoogleState, type Rule } from '@/components/settings/WatchPage';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { toast } from '@/components/ui/sonner';
+import { api, message } from '@/lib/api';
+import { NativeMobileDrawer, RemoteWebDrawer, type NativeMobileState, type RemoteWebState } from './MobileAccessDrawers';
 
-type Channel = { name: string; configured: boolean; configKey: string; envVars: string[]; groupCount?: number; privateChatCount?: number };
+type Channel = { name: string; configured: boolean; configKey: string; envVars: string[]; groupCount?: number; privateChatCount?: number; source: 'config' | 'local' | null; enabled: boolean; status: string; detail?: string; fields: Record<string, unknown>; secrets: Record<string, boolean>; canEnable: boolean; hasSecret?: boolean; hasBotToken?: boolean; hasAppToken?: boolean; hasClientSecret?: boolean };
 type State = VoiceConnections & { workspace: string; workspaceName: string; feishu: Channel; dingtalk: Channel; wecom: Channel; telegram: Channel; discord: Channel; slack: Channel; teams: Channel;
-  remoteWeb: { configured: boolean; origin: string | null; pushEnabled: boolean }; nativeMobile: { configured: boolean; name: string | null };
-  devices: { accountId: string; deviceId: string; hasAssistantChat: boolean }[] };
+  remoteWeb: RemoteWebState; nativeMobile: NativeMobileState; googleProblem?: string; imProblem?: string;
+  devices: { accountId: string; deviceId: string; hasAssistantChat: boolean; isImChannel?: boolean }[]; google?: GoogleState; googleRules?: Rule[] };
 const domestic = ['feishu', 'dingtalk', 'wecom'] as const;
 const international = ['telegram', 'discord', 'slack', 'teams'] as const;
-const officeFields = 'appId、userId、secretEnv、pairingTokenEnv，可选 groups 和 privateChats。';
-const botFields = 'userId、botTokenEnv、pairingTokenEnv。';
-const guidance = {
-  feishu: ['准备飞书企业应用凭证', '在飞书开放平台为企业应用开启机器人能力。', officeFields],
-  dingtalk: ['准备钉钉应用凭证', '在钉钉开放平台创建企业应用并添加机器人。', officeFields],
-  wecom: ['准备企业微信应用凭证', '在企业管理后台确认应用身份和可见范围。', officeFields],
-  telegram: ['创建 Telegram 机器人', '通过 BotFather 获取机器人令牌，并确认自己的账号。', botFields],
-  discord: ['准备 Discord 机器人', '将机器人邀请到目标服务器，允许它接收和回复消息。', botFields],
-  slack: ['准备 Slack 应用', '将应用安装到工作区，取得应用和机器人的访问凭据。', 'userId、appTokenEnv、botTokenEnv、pairingTokenEnv。'],
-  teams: ['准备 Teams 应用', '确认应用所属的组织、登录账号和应用凭据。', 'clientId、tenantId、userId、clientSecretEnv、pairingTokenEnv。'],
-} as const;
-type ChannelKey = typeof domestic[number] | typeof international[number];
 const capabilities: Record<ChannelKey, string> = {
   feishu: '群聊机器人与私信', dingtalk: '工作群与专属会话', wecom: '企业群聊与私信',
   telegram: '机器人消息', discord: '服务器频道与私信', slack: '工作区频道与私信', teams: '团队消息与会话',
@@ -42,76 +35,59 @@ function ChannelMark({ mark }: { mark: string }) {
 
 const mobileKeys = ['remoteWeb', 'nativeMobile'] as const;
 type EntryKey = ChannelKey | typeof mobileKeys[number];
-type Entry = {
-  name: string; mark: string; caption: string; description: string; configured: boolean;
-  configKey?: string; fields: string; envVars?: string[]; details?: string;
-  steps: readonly (readonly [string, string])[];
-};
-
-function channelEntry(key: EntryKey, data: State): Entry {
-  switch (key) {
-    case 'remoteWeb': return {
-      name: '手机网页版', mark: 'remote', caption: '远程访问工作台', configured: data.remoteWeb.configured,
-      description: '用手机浏览器查看任务进度，随时接着对话。',
-      steps: [
-        ['准备访问地址', '为这台电脑上的 Kada 准备一个手机可安全访问的网址。'],
-        ['开启手机访问', '按下方参考填写网址，按需开启消息推送，再重启 Kada。'],
-        ['配对手机', '用手机打开网址，按提示确认设备身份。'],
-      ],
-      configKey: 'remoteOrigin', fields: '使用 HTTPS 来源地址，可选 remotePush。',
-      details: data.remoteWeb.configured ? [data.remoteWeb.origin, data.remoteWeb.pushEnabled ? '推送已开启' : '推送未开启'].filter(Boolean).join(' · ') : undefined,
-    };
-    case 'nativeMobile': return {
-      name: '手机 App', mark: 'phone', caption: '接收消息与通知', configured: data.nativeMobile.configured,
-      description: '将手机与这台电脑配对，出门也能收到助手的消息。',
-      steps: [
-        ['为电脑命名', '取一个在手机上容易辨认的名称。'],
-        ['选择连接方式', '按下方参考开启附近发现，或设置远程中继，再重启 Kada。'],
-        ['从手机发起配对', '在 App 中选择这台电脑，核对设备信息后确认。'],
-      ],
-      configKey: 'nativeMobile.name', fields: '可选 discovery、relayOrigin、relayTokenEnv、pushRelayOrigin。中继密钥存入 relayTokenEnv 指向的本机环境变量。',
-      details: data.nativeMobile.name ?? undefined,
-    };
-    default: {
-      const channel = data[key];
-      const [first, detail, fields] = guidance[key];
-      return {
-        ...channel, mark: key, caption: capabilities[key], fields,
-        description: `在 ${channel.name} 里给助手发消息，随时查看任务进度和结果。`,
-        steps: [
-          [first, detail],
-          ['在本机添加渠道', '按下方参考填写应用和账号信息，将访问凭据单独保存在本机。'],
-          ['完成配对', `重启 Kada，在 ${channel.name} 中向机器人发送私信，按提示完成配对。`],
-        ],
-        details: channel.configured && channel.groupCount !== undefined
-          ? `${channel.groupCount} 个群聊 · ${channel.privateChatCount ?? 0} 个专属会话` : undefined,
-      };
-    }
-  }
-}
-
-function ChannelStatus({ configured }: { configured: boolean }) {
-  return <span className="binding-state" data-state={configured ? 'ready' : 'idle'}>
-    {configured ? '已连接' : '未连接'}
+const imKeys: readonly ChannelKey[] = [...domestic, ...international];
+function isImChannel(key: EntryKey | undefined): key is ChannelKey { return key !== undefined && (imKeys as readonly string[]).includes(key); }
+function ChannelStatus({ status, configured }: { status: string; configured: boolean }) {
+  const label = !configured ? '未连接' : ({ config: '配置文件管理', connected: '已连接', connecting: '连接中…', error: '连接异常', off: '已停用' } as Record<string, string>)[status] ?? '未连接';
+  return <span className="binding-state" data-state={!configured ? 'idle' : status === 'connected' ? 'ready' : status === 'error' ? 'error' : status === 'connecting' ? 'warn' : 'idle'}>
+    {label}
   </span>;
+}
+function DeviceRow({ device, reload }: { device: State['devices'][number]; reload: () => Promise<unknown> }) {
+  const [confirming, setConfirming] = useState(false), [busy, setBusy] = useState(false);
+  async function revoke() { setBusy(true); try { await api('channels', 'devices/revoke', 'POST', { accountId: device.accountId, deviceId: device.deviceId }); toast.success('已移除设备配对'); await reload(); } catch (error) { toast.error(message(error)); } finally { setBusy(false); setConfirming(false); } }
+  return <><div className="setting-row"><span className="settings-icon-well"><Smartphone aria-hidden="true" /></span><div className="row-copy"><strong>{device.deviceId}</strong><p>账户：{device.accountId}</p></div><small className="binding-state" data-state={device.isImChannel || device.hasAssistantChat ? 'ready' : 'idle'}>{device.isImChannel ? 'IM 渠道' : device.hasAssistantChat ? '已关联助手' : '手机或网页'}</small>{!device.isImChannel && <Button variant="ghost" size="sm" disabled={busy} onClick={() => setConfirming(true)}>移除配对</Button>}</div><AlertDialog open={confirming} onOpenChange={setConfirming}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>移除设备配对？</AlertDialogTitle><AlertDialogDescription>这会撤销 {device.deviceId} 的设备访问。</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel disabled={busy}>取消</AlertDialogCancel><AlertDialogAction variant="destructive" disabled={busy} onClick={event => { event.preventDefault(); void revoke(); }}>确认移除</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog></>;
 }
 export default function ChannelsHubPage() {
   const { data, error, reload } = useRouteState<State>('channels');
   const [query, setQuery] = useSearchParams();
   const requestedTab = query.get('tab');
-  const tab = requestedTab === 'mobile' || requestedTab === 'devices' ? requestedTab : 'im';
-  const setTab = (value: string) => { const next = new URLSearchParams(query); next.set('tab', value); setQuery(next, { replace: true }); };
+  const tab = requestedTab === 'google' || requestedTab === 'mobile' || requestedTab === 'devices' ? requestedTab : 'im';
+  const { confirmLeave } = useSettings();
+  const setTab = (value: string) => {
+    if (tab === value) return;
+    const change = () => { const next = new URLSearchParams(query); next.set('tab', value); setQuery(next, { replace: true }); };
+    if (tab === 'google') confirmLeave(change, true);
+    else change();
+  };
   const [filter, setFilter] = useState('all');
   const [selected, setSelected] = useState<EntryKey>();
   const [voice, setVoice] = useState<VoiceKind>();
-  const channel = selected && data && channelEntry(selected, data);
+  const [refreshError, setRefreshError] = useState('');
+  const pollChannels = tab === 'im' && !!data && imKeys.some(key => data[key].source === 'local' && data[key].enabled);
+  const pollMobile = tab === 'mobile' && !!data?.nativeMobile.relayOrigin;
+  useEffect(() => {
+    setRefreshError('');
+    if (!pollChannels && !pollMobile) return;
+    let active = true;
+    let timer: number;
+    async function poll() {
+      try { await reload(); if (active) setRefreshError(''); }
+      catch (error) { if (active) setRefreshError(message(error)); }
+      if (active) timer = window.setTimeout(poll, 4000);
+    }
+    timer = window.setTimeout(poll, 4000);
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [pollChannels, pollMobile, reload]);
+  const channel = selected && data && !data.imProblem && isImChannel(selected) ? data[selected] : undefined;
+  const retry = <Button variant="outline" onClick={() => void reload().then(() => setRefreshError('')).catch(error => setRefreshError(message(error)))}>重试加载</Button>;
   function card(key: EntryKey, state: State) {
-    const entry = channelEntry(key, state);
+    const entry = isImChannel(key) ? { name: state[key].name, mark: key, caption: capabilities[key], configured: state[key].configured, configKey: key } : key === 'remoteWeb' ? { name: '手机网页版', mark: 'remote', caption: '远程网页工作台 · 点击管理', configured: state.remoteWeb.configured } : { name: '手机 App', mark: 'phone', caption: state.nativeMobile.name ? state.nativeMobile.name + ' · 点击管理' : '接收消息与通知 · 点击配置', configured: state.nativeMobile.configured };
     return <button key={key} type="button" className="settings-action-card horizontal channel-card"
-      aria-haspopup="dialog" aria-expanded={selected === key} data-channel={entry.configKey ?? key} onClick={() => setSelected(key)}>
+      aria-haspopup="dialog" aria-expanded={selected === key} data-channel={key} onClick={() => setSelected(key)}>
       <ChannelMark mark={entry.mark} />
       <span className="row-copy"><strong>{entry.name}</strong><small>{entry.caption}</small></span>
-      <ChannelStatus configured={entry.configured} />
+      {isImChannel(key) ? <ChannelStatus status={state[key].source === 'config' ? 'config' : state[key].status} configured={state[key].configured} /> : <span className="binding-state" data-state={entry.configured ? 'ready' : 'idle'}>{key === 'remoteWeb' ? entry.configured ? '远程已启用' : '仅本机可用' : entry.configured ? '已启用' : '未启用'}</span>}
       <ChevronRight className="card-arrow" aria-hidden="true" />
     </button>;
   }
@@ -136,14 +112,16 @@ export default function ChannelsHubPage() {
     </button>;
   }
   useProject(data?.workspace);
-  const matches = (channel: Channel) => filter === 'all' || String(channel.configured) === filter;
+  const matches = (channel: Channel) => filter === 'all' || String(channel.status === 'connected') === filter;
   return <div className="settings-page reading-page channels-page">
     <BrandDefinitions />
     <SettingsPageHeader title="消息渠道与设备" />
+    {refreshError && <p className="error" role="alert">{refreshError}</p>}
     {!data ? <PageLoad error={error} /> : <Tabs className="bento-tabs" value={tab} onValueChange={value => setTab(String(value))}>
     <div className="channel-toolbar">
       <TabsList className="settings-hub-nav" aria-label="消息渠道与设备">
         <TabsTrigger value="im">即时通讯 <span className="count-badge">{domestic.length + international.length}</span></TabsTrigger>
+        <TabsTrigger value="google">邮箱与日历 {data.google?.connected && <span className="status-dot" aria-label="已连接" />}</TabsTrigger>
         <TabsTrigger value="mobile">手机与语音</TabsTrigger>
         <TabsTrigger value="devices">已配对设备 <span className="count-badge">{data.devices.length}</span></TabsTrigger>
       </TabsList>
@@ -151,6 +129,7 @@ export default function ChannelsHubPage() {
         options={[{ value: 'all', label: '全部渠道' }, { value: 'true', label: '已连接' }, { value: 'false', label: '未连接' }]} />}
     </div>
     <TabsContent value="im" className="channel-groups">
+      {data.imProblem ? <GuidedEmptyCanvas icon="channels" title="无法读取即时通讯设置" description={data.imProblem} action={retry} /> : <>
       {[{ title: '国内办公渠道', keys: domestic }, { title: '国际即时通讯', keys: international }].map(group => {
         const visible = group.keys.filter(key => matches(data[key]));
         return visible.length > 0 && <SettingsActionGrid title={group.title} columns={2} key={group.title}>
@@ -159,44 +138,27 @@ export default function ChannelsHubPage() {
       })}
       {![...domestic, ...international].some(key => matches(data[key])) && <SettingsEmptyState icon="channels"
         title="没有匹配的渠道" action={<Button variant="ghost" onClick={() => setFilter('all')}>显示全部渠道</Button>} />}
+      </>}
+    </TabsContent>
+    <TabsContent value="google" className="google-sync-content">
+      {data.google ? <GoogleAccountsSection google={data.google} rules={data.googleRules ?? []} reload={reload} routeKey="channels" />
+        : <GuidedEmptyCanvas icon="channels" title="Google 同步服务暂不可用" description={data.googleProblem || '当前无法读取 Google 同步服务，请刷新重试。'} action={retry} />}
     </TabsContent>
     <TabsContent value="mobile">
-      <SettingsBentoRow label="手机远程与实时语音">
-        <div className="bento-card mobile-channels">
-          {mobileKeys.map(key => card(key, data))}
-          {voiceCard('realtimeVoice', data)}
-          {voiceCard('voiceNotes', data)}
-        </div>
-        <SettingsGuideGrid title="设置手机与语音">
-      <SettingsGuideCard icon={<Globe />} title="手机网页版" description="用手机浏览器配对" />
-      <SettingsGuideCard icon={<Smartphone />} title="手机 App" description="在附近或远程连接"
-        action={<Button variant="outline" onClick={() => setTab('devices')}>查看配对设备</Button>} />
-      <SettingsGuideCard icon={<Mic />} title="通话与转写" description="可单独开启语音转写" />
-    </SettingsGuideGrid>
-      </SettingsBentoRow>
+      <div className="bento-card mobile-channels">
+        {mobileKeys.map(key => card(key, data))}
+        {voiceCard('realtimeVoice', data)}
+        {voiceCard('voiceNotes', data)}
+      </div>
     </TabsContent>
-    <TabsContent value="devices">{data.devices.length ? <SettingsSection title="已配对设备">{data.devices.map(device => <div className="setting-row" key={device.accountId + ':' + device.deviceId}><span className="settings-icon-well"><Smartphone aria-hidden="true" /></span><div className="row-copy"><strong>{device.deviceId}</strong><p>账户：{device.accountId}</p></div><small className="binding-state" data-state={device.hasAssistantChat ? 'ready' : 'idle'}>{device.hasAssistantChat ? '已关联助手' : '尚未关联助手'}</small></div>)}</SettingsSection>
+    <TabsContent value="devices">{data.devices.length ? <SettingsSection title="已配对设备">{data.devices.map(device => <DeviceRow key={device.accountId + ':' + device.deviceId} device={device} reload={reload} />)}</SettingsSection>
       : <GuidedEmptyCanvas icon="channels" title="尚未配对设备" description="配对后可查看关联的助手"
-        action={<Button onClick={() => setTab('mobile')}>查看手机连接方式</Button>}>
-        <SettingsGuideGrid title="配对步骤">
-      <SettingsGuideCard icon={<Smartphone />} title="选择连接方式" description="从手机网页或 App 发起" />
-      <SettingsGuideCard icon={<ShieldCheck />} title="核对设备身份" description="核对账号和设备编号" />
-      <SettingsGuideCard icon={<MessagesSquare />} title="关联助手" description="查看设备对应的助手会话" />
-    </SettingsGuideGrid>
-      </GuidedEmptyCanvas>}
+        action={<Button onClick={() => setTab('mobile')}>查看手机连接方式</Button>} />}
     </TabsContent>
   </Tabs>}
     {voice && data && <VoiceConnectionDrawer kind={voice} connections={data} close={() => setVoice(undefined)} reload={reload} />}
-    {channel && <SetupDrawer open onOpenChange={open => { if (!open) setSelected(undefined); }}
-      title={<><ChannelMark mark={channel.mark} />{channel.name}</>}
-      status={<ChannelStatus configured={channel.configured} />}
-      description={channel.description} steps={channel.steps} referenceLabel="配置文件字段（高级）">
-      {channel.configKey && <p>在{tab === 'mobile' ? '本机配置文件' : <code>harness.config.json</code>}中设置 <code>{channel.configKey}</code>。</p>}
-      <p>{channel.fields}</p>
-      {channel.envVars && channel.envVars.length > 0 && <div>本机环境变量
-        <ul>{channel.envVars.map(name => <li key={name}><code>{name}</code></li>)}</ul>
-      </div>}
-      {channel.details && <p>{channel.details}</p>}
-    </SetupDrawer>}
+    {channel && isImChannel(selected) && data && <ChannelConnectionDrawer kind={selected} current={data[selected]} close={() => setSelected(undefined)} reload={reload} />}
+    {selected === 'nativeMobile' && data && <NativeMobileDrawer current={data.nativeMobile} close={() => setSelected(undefined)} reload={reload} />}
+    {selected === 'remoteWeb' && data && <RemoteWebDrawer current={data.remoteWeb} close={() => setSelected(undefined)} reload={reload} />}
   </div>;
 }

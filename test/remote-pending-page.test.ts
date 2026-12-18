@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHash, webcrypto } from "node:crypto";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
-import { remoteScript } from "../src/remote-page.js";
+import { remoteScript } from "../src/legacy-pages/remote-page.js";
 
 type Handler = (event: { preventDefault(): void }) => Promise<void> | void;
 class Element {

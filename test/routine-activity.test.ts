@@ -11,6 +11,7 @@ import { createClient } from '../src/client.js';
 import { createServer } from 'node:net';
 import { changeGoal } from '../src/goal.js';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import { UserEntry } from '@earendil-works/pi-durable';
 import { fakeRoutineClock, scriptedFixture, until } from './helpers.js';
 
 const start = Date.parse('2026-11-25T00:00:00Z');
@@ -210,6 +211,34 @@ test('pausing after task admission preserves its cooldown even before the timer 
     assert.equal(result?.activity?.status, 'cooldown');
     assert.equal(calls.length, 1);
   } finally { await routines.close(); }
+});
+
+test('activity ignores passive writes and keeps the latest submitted user timestamp after edits and restart', async t => {
+  const fixture = await scriptedFixture(() => fauxAssistantMessage('Ready.'));
+  let runtime = fixture.runtime;
+  t.after(async () => { await runtime.close(); await fixture.close(); });
+  const task = await runtime.create('Start a chat', fixture.workspace, [], { chat: true });
+  await until(() => runtime.status(task.id), row => row.status === 'answered');
+  const active = runtime['active'].get(task.id)!;
+  const activity = () => runtime.lastUserActivity(fixture.workspace);
+  const append = (offset: number, type: 'write' | 'input') => active.harness.commit(async tx => {
+    const entry = await tx.appendEntry(active.root.id, {
+      kind: UserEntry.kind, model: [{ role: 'user', content: 'A note', timestamp: task.createdAt + offset }],
+    });
+    const record = { conversationId: active.root.id, requestId: 'user:note-' + offset, entry: entry.id };
+    if (type === 'write') await tx.createSubmission({ ...record, type, status: 'done' });
+    else await tx.createSubmission({ ...record, type, status: 'unanswered', reason: 'model_error' });
+  }, BACKGROUND_CONTEXT);
+  assert.equal(await activity(), task.createdAt);
+  await append(500, 'write');
+  assert.equal(await activity(), task.createdAt);
+  await append(200, 'input');
+  assert.equal(await activity(), task.createdAt + 200);
+  await append(100, 'input');
+  assert.equal(await activity(), task.createdAt + 200);
+  await runtime.close();
+  runtime = new LocalRuntime(fixture.settings, { models: fixture.models });
+  assert.equal(await activity(), task.createdAt + 200);
 });
 
 test('project activity comes from local user requests and persisted Pi follow-ups, never automated task creation', async t => {

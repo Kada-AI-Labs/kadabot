@@ -726,6 +726,23 @@ export class McpTools {
       .sort((a, b) => a.id.localeCompare(b.id));
   }
 
+  async availableTools(workspace?: string): Promise<Array<{ name: string; label: string; connectionId: string; description?: string }>> {
+    const [connections, pins] = await Promise.all([this.read(), this.pins(workspace)]);
+    return pins.flatMap(pin => {
+      const connection = connections.find(item => item.definition.id === pin.id && item.revision === pin.revision);
+      const discovered = pin.discovery ?? connection?.test?.tools;
+      return pin.tools.map(label => {
+        const found = discovered?.find(candidate => candidate.name === label);
+        return {
+          name: toolName(pin.id, label),
+          label,
+          connectionId: pin.id,
+          ...(found?.description ? { description: found.description } : {}),
+        };
+      });
+    });
+  }
+
   async tools(pins?: McpPin[], approval?: (pin: McpPin, name: string, args: Record<string, unknown>, api: ToolExecutionApi, context: Context) => Promise<ToolExecutionResult>, deferred = false) {
     const connections = await this.read();
     const selected = pins ?? connections.filter(connection => connection.enabled).map(pinOf);

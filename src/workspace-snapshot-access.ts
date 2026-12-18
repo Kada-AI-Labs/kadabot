@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createLocalBrowserSessions } from './local-browser-sessions.js';
 import type { LocalRuntime } from './runtime.js';
-import { workspaceSnapshotPage } from './workspace-snapshot-page.js';
+import { workspaceSnapshotPage } from './legacy-pages/workspace-snapshot-page.js';
 
 const prefix = '/workspace-snapshots';
 

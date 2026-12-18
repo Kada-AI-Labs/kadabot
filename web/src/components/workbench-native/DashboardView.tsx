@@ -58,9 +58,9 @@ export function DashboardView({ onOpen, onNew, onPreview, onBoard }: {
     <div className="native-view native-dashboard-view" data-testid="dashboard-view">
       <SettingsPageHeader title="工作面板" action={<>
         <Button variant="ghost" onClick={onBoard}><KadaIcon name="tasks" size={16} monochrome />任务看板</Button>
-        <Button className="native-primary" onClick={onNew}><Plus />新会话</Button>
+        {active && <Button className="native-primary" onClick={onNew}><Plus />新会话</Button>}
       </>} />
-      <section className="native-metrics" aria-label="任务概况">
+      {active && <section className="native-metrics" aria-label="任务概况">
         {metrics.map(({ label, value, Icon, action }) => (
           <Button key={label} variant="ghost" className="native-metric" onClick={action}>
             <span><Icon aria-hidden="true" />{label}</span>
@@ -68,15 +68,10 @@ export function DashboardView({ onOpen, onNew, onPreview, onBoard }: {
             <ChevronRight aria-hidden="true" />
           </Button>
         ))}
-      </section>
+      </section>}
       {!active ? (
         <CollectionStart icon="dashboard" title="还没有工作记录" description="在这里查看会话进展和交付成果。"
-          action={<Button className="native-primary" onClick={onNew}><Plus />开始会话</Button>}
-          heading="从哪里开始" cards={[
-            { icon: 'new', title: '讨论目标', description: '梳理问题和下一步', onClick: onNew },
-            { icon: 'tasks', title: '查看任务看板', description: '安排优先级和截止时间', onClick: onBoard },
-            { icon: 'library', title: '准备交付材料', description: '从报告或清单开始', onClick: onNew },
-          ]} />
+          action={<Button className="native-primary" onClick={onNew}><Plus />开始会话</Button>} />
       ) : <>
         <div className="native-overview-lists native-content-pairs">
           {list('待我处理', data.pending, pending)}

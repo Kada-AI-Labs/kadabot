@@ -5,6 +5,7 @@ import { ArrowRight, Check } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { ListSearchInput } from '@/components/ui/list-search-input';
+import { toast } from '@/components/ui/sonner';
 
 import {
   PageLoad, SettingsEmptyState, SettingsPageHeader,
@@ -73,21 +74,36 @@ export default function ProjectModelPage() {
   async function perform(action: 'check' | 'save' | 'reset', target = selection) {
     if (busy || action !== 'reset' && !target) return;
     setPending(action); setStatus('');
-    if (action === 'check') setChecking(key(target));
+    const needsCheck = action === 'check' || (action === 'save' && selected?.check?.status !== 'available');
+    if (needsCheck && target) {
+      setChecking(key(target));
+      if (action === 'save') setStatus('正在验证连接…');
+    }
     try {
       const started = performance.now();
-      const checked = action === 'check' ? await api<ModelCheck>('model', 'check', 'POST', target) : undefined;
+      const checked = needsCheck && target ? await api<ModelCheck>('model', 'check', 'POST', target) : undefined;
       const elapsed = Math.round(performance.now() - started);
-      if (checked) setTiming({ model: key(target), ms: elapsed });
+      if (checked && target) setTiming({ model: key(target), ms: elapsed });
+      if (checked && checked.status !== 'available') {
+        setData(await api<State>('model', 'state'));
+        throw new Error(checked.message || '连接检查失败');
+      }
       if (action !== 'check') await api('model', 'model', action === 'reset' ? 'DELETE' : 'POST', action === 'reset' ? undefined : selection);
       const next = await api<State>('model', 'state'); setData(next);
       if (action === 'reset') setSelection(next.selected);
-      if (checked && checked.status !== 'available') throw new Error(checked.message || '连接检查失败');
       if (action === 'check') {
         // The current model reports success in place, including the elapsed time.
         setStatus(key(target) === key(next.selected) ? '' : `检查通过 · ${elapsed} ms`);
-      } else setStatus(action === 'reset' ? '已恢复默认模型' : '模型已保存');
-    } catch (error) { setStatus(message(error)); }
+      } else {
+        const done = action === 'reset' ? '已恢复默认模型' : checked ? `模型已保存 · ${elapsed} ms` : '模型已保存';
+        setStatus(done);
+        toast.success(done);
+      }
+    } catch (error) {
+      const text = message(error);
+      setStatus(text);
+      toast.error(text);
+    }
     finally { setPending(null); setChecking(''); }
   }
   const connected = current?.check?.status === 'available';
@@ -131,13 +147,12 @@ export default function ProjectModelPage() {
       {budget ? <BudgetSummary budget={budget} /> : <p className="caption">本机各项目共用每日预算。</p>}
     </SettingsSection>
     {notice && <p className="settings-access-notice" role="status">{notice}</p>}
-    {dirty && selection && <SettingsSection title="已选模型">
+    {dirty && selection && !selected?.configured && <SettingsSection title="需要接入供应商">
       <div className="setting-row current-model">
         <ProviderMark provider={selection.provider} />
-        <div className="row-copy"><strong>{selected?.name || selection.modelId}</strong><small>{providerNames.get(selection.provider)}</small></div>
-        <div className="action-row">{selected?.configured ? checkButton(selection) : accounts}</div>
+        <div className="row-copy"><strong>{selected?.name || selection.modelId}</strong><small>{providerNames.get(selection.provider)} · 尚未配置账号或密钥</small></div>
+        <div className="action-row">{accounts}</div>
       </div>
-      {selected?.configured && selected.check?.status !== 'available' && <p className="caption section-note">检查连接通过后才能保存。</p>}
     </SettingsSection>}
     {showCatalog && <SettingsSection title="可用模型">
       {(showSearch || showProvider || availableCount > 0) && <div className="list-toolbar">
@@ -159,7 +174,8 @@ export default function ProjectModelPage() {
       }}>清除筛选</Button>} />}
     </SettingsSection>}
     <UnsavedFooterBar dirty={dirty} busy={pending === 'save'} status={status} onSave={() => void perform('save')}
-      onDiscard={() => { setSelection(data.selected); setStatus(''); }} disabled={busy || selected?.check?.status !== 'available'} label="保存模型" />
+      onDiscard={() => { setSelection(data.selected); setStatus(''); }} disabled={busy || !selected?.configured}
+      label={selected?.check?.status === 'available' ? '保存模型' : '验证并保存'} />
     </>}
   </div>;
 }

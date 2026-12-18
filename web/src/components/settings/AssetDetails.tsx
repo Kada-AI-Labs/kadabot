@@ -7,7 +7,7 @@ import { useUnsavedChanges } from './SettingsShell';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import './asset-editors.css';
 
-type Props = { kind: 'templates' | 'pages' | 'organizations' | 'computers' | 'cloudComputers'; module: AssetEditorModule; state: unknown; selected: string; controller: RefObject<AssetController | undefined>; refresh: () => Promise<unknown>; onSelected: (id: string) => void; onMode: (editing: boolean) => void; onBusy: (busy: boolean) => void; onPrimary: (primary: boolean) => void; report: (text: string, error?: boolean) => void };
+type Props = { kind: 'templates' | 'pages' | 'computers' | 'cloudComputers'; module: AssetEditorModule; state: unknown; selected: string; controller: RefObject<AssetController | undefined>; refresh: () => Promise<unknown>; onSelected: (id: string) => void; onMode: (editing: boolean) => void; onBusy: (busy: boolean) => void; onPrimary: (primary: boolean) => void; report: (text: string, error?: boolean) => void };
 /** React owns lists, authorization, navigation and dialogs; each mature editor owns this DOM only. */
 export function AssetDetails(props: Props) {
   const host = useRef<HTMLDivElement>(null), current = useRef(props);
@@ -51,8 +51,8 @@ export function AssetDetails(props: Props) {
     return () => { alive = false; observer.disconnect(); lifetime.abort(); instance.destroy(); root.removeEventListener('input', editedInput); root.removeEventListener('change', editedInput); confirmRef.current?.resolve(false); props.controller.current = undefined; };
   }, [props.kind, props.module, props.controller]);
   useEffect(() => { props.controller.current?.update(props.state); }, [props.state, props.controller]);
-  return <><div className="asset-host" data-asset={props.kind}><div className={`settings-content ${props.kind === 'pages' ? 'pages-content' : props.kind === 'templates' ? 'template-settings' : props.kind === 'computers' ? 'computer-content' : props.kind === 'cloudComputers' ? 'cloud-content' : 'org-page'}`} ref={host} /></div>
-    {copies.filter(value => value.target.isConnected).map((value, index) => createPortal(<CopyActionButton text={value.text} copyLabel={props.kind === 'organizations' ? '复制邀请' : props.kind === 'computers' || props.kind === 'cloudComputers' ? '复制记录' : '复制分享链接'} />, value.target, String(index)))}
+  return <><div className="asset-host" data-asset={props.kind}><div className={`settings-content ${props.kind === 'pages' ? 'pages-content' : props.kind === 'templates' ? 'template-settings' : props.kind === 'computers' ? 'computer-content' : 'cloud-content'}`} ref={host} /></div>
+    {copies.filter(value => value.target.isConnected).map((value, index) => createPortal(<CopyActionButton text={value.text} copyLabel={props.kind === 'computers' || props.kind === 'cloudComputers' ? '复制记录' : '复制分享链接'} />, value.target, String(index)))}
     <AlertDialog open={Boolean(confirmation)} onOpenChange={open => { if (!open) { confirmation?.resolve(false); setConfirmation(undefined); } }}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{confirmation?.title}</AlertDialogTitle><AlertDialogDescription>{confirmation?.description}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel variant="ghost">取消</AlertDialogCancel><AlertDialogAction variant={confirmation?.variant} onClick={() => { confirmation?.resolve(true); setConfirmation(undefined); }}>确认</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
   </>;
 }

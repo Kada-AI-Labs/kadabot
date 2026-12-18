@@ -5,6 +5,7 @@ import { createServer } from 'node:net';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai';
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { createClient } from '../src/client.js';
 import { serve } from '../src/server.js';
 import { hasTool, scriptedFixture, until } from './helpers.js';
@@ -12,6 +13,47 @@ import { hasTool, scriptedFixture, until } from './helpers.js';
 const source = '<!doctype html><meta charset="utf-8"><h1>报价摘要</h1><p>¥1,250</p>';
 const call = (name: string, args: Record<string, unknown>) =>
   fauxAssistantMessage(fauxToolCall(name, args), { stopReason: 'toolUse' });
+
+test('a workbench reply settling during pagination cannot return answered without the finished message', async t => {
+  const release = Promise.withResolvers<void>();
+  const fixture = await scriptedFixture(async () => {
+    await release.promise;
+    return fauxAssistantMessage('This is the final reply.');
+  });
+  await fixture.runtime.close();
+  const socket = createServer();
+  await new Promise<void>(resolve => socket.listen(0, '127.0.0.1', resolve));
+  const port = (socket.address() as { port: number }).port;
+  await new Promise<void>(resolve => socket.close(() => resolve()));
+  const config = { ...fixture.settings, port };
+  const daemon = await serve(config, { models: fixture.models });
+  t.after(async () => { release.resolve(); await daemon.close(); await fixture.close(); });
+  const client = createClient(config);
+  const { url } = await client.request<{ url: string }>('/v1/workbench/link', 'POST', { workspace: fixture.workspace });
+  const { origin, hash } = new URL(url);
+  const auth = await fetch(origin + '/workbench/session', { method: 'POST', headers: { origin, 'content-type': 'application/json' },
+    body: JSON.stringify({ ticket: hash.slice(1) }) });
+  assert.equal(auth.status, 200);
+  const { token } = await auth.json();
+  const { id } = await daemon.runtime.create('Read my note', fixture.workspace, [], { chat: true });
+  const { root, storage } = daemon.runtime['active'].get(id)!;
+  const read = root.entries.bind(root);
+  t.mock.method(root, 'entries', async (...args: Parameters<typeof read>) => {
+    const page = await read(...args);
+    release.resolve();
+    await until(() => storage.submissionByRequest(root.id, 'initial', BACKGROUND_CONTEXT), input => input?.status === 'done');
+    return page;
+  }, { times: 1 });
+  const view = async () => {
+    const response = await fetch(origin + '/workbench/threads/' + id, { headers: { authorization: 'Bearer ' + token } });
+    assert.equal(response.status, 200);
+    const snapshot = await response.json();
+    if (snapshot.status === 'answered') assert.equal(snapshot.messages.at(-1)?.text, 'This is the final reply.');
+    return snapshot;
+  };
+  await view();
+  assert.equal((await view()).status, 'answered');
+});
 
 test('the scoped workbench reconnects to a real Pi conversation and opens its original verified delivery', async t => {
   const fixture = await scriptedFixture(context => {

@@ -10,7 +10,6 @@ export interface RoutineCronSchedule {
 }
 
 const MAX_EXPRESSION_LENGTH = 256;
-const MAX_PREVIEW_RUNS = 1000;
 
 function cronCalculator(value: unknown): { schedule: RoutineCronSchedule; cron: Cron } {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Choose a valid cron schedule");
@@ -78,13 +77,4 @@ export function normalizeCronSchedule(value: unknown, after = Date.now()): Routi
   const { schedule, cron } = cronCalculator(value);
   if (!futureRuns(cron, after, 1).length) throw new Error("This cron expression has no future runs. Choose dates that exist.");
   return schedule;
-}
-
-/** Strictly-future instants, shared by the scheduler, cards and calendar.
- * Croner's DST policy is intentional: missing clock times advance through
- * the gap, and repeated clock times use their first occurrence only. */
-export function nextCronRuns(schedule: RoutineCronSchedule, after: number, count: number): number[] {
-  if (!Number.isInteger(count) || count < 1 || count > MAX_PREVIEW_RUNS) throw new Error("Choose between 1 and 1000 cron preview runs");
-  const { cron } = cronCalculator(schedule);
-  return futureRuns(cron, after, count);
 }

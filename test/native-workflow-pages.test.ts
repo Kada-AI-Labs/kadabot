@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { setImmediate } from 'node:timers/promises';
 import { runInNewContext } from 'node:vm';
 import test from 'node:test';
-import { nativeWorkflowEditorPage } from '../src/native-workflow-editor-page.js';
-import { nativeWorkflowSchedulesPage } from '../src/native-workflow-schedules-page.js';
+import { nativeWorkflowEditorPage } from '../src/legacy-pages/native-workflow-editor-page.js';
+import { nativeWorkflowSchedulesPage } from '../src/legacy-pages/native-workflow-schedules-page.js';
 
 const definition = { id: 'original-flow', title: 'Original workflow', revision: 1, roomRevision: 1, maxVisits: 8,
   steps: [{ memberId: 'original-member', title: 'Read', instructions: 'Read original input.' }],

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
-import { teachingPage } from '../src/teaching-page.js';
+import { teachingPage } from '../src/legacy-pages/teaching-page.js';
 
 test('teaching restores the active frame on entry and observes after successful, unknown and failed input', async () => {
   const markup = teachingPage('test-teaching');

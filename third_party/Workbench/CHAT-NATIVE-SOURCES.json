@@ -175,7 +175,7 @@
   ],
   "kada": {
     "license": "MIT",
-    "source": "web/src/components/workbench/workbench-surface.js",
+    "source": "src/legacy-pages/workbench-page.ts",
     "adaptations": "Original API/receipt, queue versions, routine revision checks and 16kHz mono WAV protocol; no legacy renderer is imported into WorkbenchPage."
   }
 }

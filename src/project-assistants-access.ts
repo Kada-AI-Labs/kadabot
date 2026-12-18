@@ -5,7 +5,7 @@ import { pickerModels } from './provider-settings.js';
 import type { ModelRef } from './config.js';
 import { AssistantError, assistantProject, type Assistants } from './assistants.js';
 import { createLocalBrowserSessions } from './local-browser-sessions.js';
-import { projectAssistantsPage } from './project-assistants-page.js';
+import { projectAssistantsPage } from './legacy-pages/project-assistants-page.js';
 import type { SkillCatalogEntry } from './skills.js';
 import { tryServeSpaShell } from './web-spa.js';
 
@@ -19,21 +19,25 @@ function settingsInput(project:string,input:Record<string,unknown>,namespace:'br
 export function createProjectAssistantsAccess(assistants: Assistants, models: Models, origin: string,
   readBody: (request: IncomingMessage) => Promise<Record<string, unknown>>,
   skills: (workspace: string) => Promise<SkillCatalogEntry[]>,
-  browserProfiles: (workspace:string) => { name: string; connected: boolean }[], defaultModel: (workspace: string) => Promise<ModelRef | undefined>) {
+  browserProfiles: (workspace:string) => { name: string; connected: boolean }[],
+  defaultModel: (workspace: string) => Promise<ModelRef | undefined>,
+  mcpTools: (workspace: string) => Promise<Array<{ name: string; label: string; connectionId: string; description?: string }>> = async () => []) {
   const host = new URL(origin).host, sessions = createLocalBrowserSessions();
   const settings = {
     async state(project:string) {
       const selections = Promise.all([assistants.list(project, project), defaultModel(project)]);
-      const [[roles, selected], catalog, availableSkills] = await Promise.all([
+      const [[roles, selected], catalog, availableSkills, availableMcpTools] = await Promise.all([
         selections,
         pickerModels(models, {
           configuredOnly: true,
           include: selections.then(([roles, selected]) => [selected, ...roles.map(role => role.model)]),
         }),
         skills(project),
+        mcpTools(project),
       ]);
       return { project, windows: process.platform === 'win32', roles, models: catalog,
-        defaultModel: selected ?? null, skills: availableSkills, browserProfiles: browserProfiles(project) };
+        defaultModel: selected ?? null, skills: availableSkills, browserProfiles: browserProfiles(project),
+        mcpTools: availableMcpTools };
     },
     async role(project:string,id:string) {
       if(await assistantProject(project)!==project)throw new AssistantError(409,'The original assistant project changed.');

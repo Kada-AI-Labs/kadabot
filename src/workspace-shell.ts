@@ -43,8 +43,8 @@ export const workspaceIcons = String.raw`
   <symbol id="i-settings" viewBox="0 0 24 24"><path d="m9 3 1-1h4l1 3 3 1 3 3-1 3 1 3-3 3-3 1-1 3h-4l-1-3-3-1-3-3 1-3-1-3 3-3z"/><circle cx="12" cy="12" r="3"/></symbol>
 </svg>`;
 
-export function workspaceNavigation(page: 'workbench' | 'workboard' | 'teams' | 'settings') {
-  const requiresWorkbench = page === 'workbench' ? '' : ' hidden';
+export function workspaceNavigation(page: 'workboard' | 'teams' | 'settings') {
+  const requiresWorkbench = ' hidden';
   const boardState = page === 'workboard' ? ' aria-current="page"' : requiresWorkbench;
   return `<nav class="workspace-nav" id="navigation" aria-label="工作台">
     <button type="button" id="new" class="nav-button"${requiresWorkbench}>${workspaceIcon('new')}新对话</button>
@@ -52,9 +52,7 @@ export function workspaceNavigation(page: 'workbench' | 'workboard' | 'teams' | 
     <button type="button" id="inbox" class="nav-button"${requiresWorkbench}>${workspaceIcon('inbox')}收件箱 <small id="count"></small></button>
     ${page === 'workboard' ? `<a id="return-workbench" class="nav-button" href="/workbench" hidden>${workspaceIcon('back')}返回工作台</a>` : ''}
     ${page === 'settings' ? `<button type="button" id="preferences" class="nav-button" hidden>${workspaceIcon('settings')}偏好设置</button>` : ''}
-    ${page === 'workbench' ? `<button type="button" id="followups" class="nav-button">${workspaceIcon('calendar')}跟进</button>` : ''}
-    ${page === 'settings' ? '' : `<button type="button" id="workboard" class="nav-button"${page==='workbench'?'':boardState}>${workspaceIcon('board')}我的任务</button>`}
-    ${page === 'workbench' ? `<button type="button" id="assistant-settings" class="nav-button">${workspaceIcon('chat')}我的助手</button>` : ''}
+    ${page === 'settings' ? '' : `<button type="button" id="workboard" class="nav-button"${boardState}>${workspaceIcon('board')}我的任务</button>`}
     ${page === 'teams' ? `<span class="nav-button" aria-current="page">${workspaceIcon('team-members')}项目团队</span>` : ''}
   </nav>`;
 }
@@ -153,29 +151,20 @@ function workspacePopover(menu) {
 }
 `;
 
-export function workspaceSidebar(board = false, extraNavigation = '') {
+export function workspaceSidebar(extraNavigation = '') {
   return `${kadaBrandSymbol}<aside class="workspace-sidebar" id="sidebar" aria-label="工作台导航">
     <div class="workspace-brand">${kadaBrandMark}<span>Kada</span><button type="button" id="sidebar-close" class="workspace-icon-button" aria-label="关闭侧栏">${workspaceIcon('close')}</button></div>
-    ${workspaceNavigation(board ? 'workboard' : 'workbench')}
+    ${workspaceNavigation('workboard')}
     ${extraNavigation}
-    <section class="workspace-project" id="workspace-project"${board ? ' hidden' : ''} aria-label="工作区">
+    <section class="workspace-project" id="workspace-project" hidden aria-label="工作区">
       <p class="workspace-project-caption">项目</p>
       <p class="workspace-project-name">${workspaceIcon('folder')}<span id="sidebar-project">本机项目</span></p>
       <nav class="workspace-threads" id="threads" aria-label="最近会话"></nav>
     </section>
-    ${board ? `<button type="button" id="sidebar-settings" class="workspace-icon-button workspace-settings" aria-label="项目设置" hidden>${workspaceIcon('sliders')}</button>` : `<button type="button" id="sidebar-settings" class="workspace-icon-button workspace-settings" aria-label="项目设置" popovertarget="settings-popover">${workspaceIcon('settings')}</button>`}
+    <button type="button" id="sidebar-settings" class="workspace-icon-button workspace-settings" aria-label="项目设置" hidden>${workspaceIcon('sliders')}</button>
   </aside>
   <button type="button" id="sidebar-dismiss" class="workspace-sidebar-dismiss" aria-label="关闭侧栏并返回内容" hidden></button>
   <template id="thread-icon">${workspaceIcon('folder')}</template>`;
-}
-
-export function workspaceMobileNavigation(board = false) {
-  return `<nav class="workspace-mobile-nav" id="mobile-navigation" aria-label="常用页面"${board ? '' : ' hidden'}>
-    <button type="button" data-mobile-view="new">${workspaceIcon('chat')}<span>对话</span></button>
-    <button type="button" data-mobile-view="dashboard">${workspaceIcon('pane')}<span>面板</span></button>
-    <button type="button" data-mobile-view="tasks"${board ? ' aria-current="page"' : ''}>${workspaceIcon('board')}<span>任务</span></button>
-    <button type="button" data-mobile-view="followups"${board ? ' hidden' : ''}>${workspaceIcon('calendar')}<span>跟进</span></button>
-  </nav>`;
 }
 
 export const workspaceShellStyle = String.raw`

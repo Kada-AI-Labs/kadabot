@@ -1,9 +1,10 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { ArrowRight, Box, Check, ChevronDown, Plus, ReceiptText, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, Plus } from 'lucide-react';
 import { AssetDetails } from '@/components/settings/AssetDetails';
 import { cloudEditor, cloudRoute, connectionDefaults, services, type CloudConnection, type CloudState, type Service } from '@/components/settings/cloud-services';
 import { ProviderDefinitions, ProviderMark } from '@/components/settings/ProviderMark';
-import { PageLoad, SettingRow, SettingsBentoRow, SettingsGuideCard, SettingsGuideGrid, SettingsPageHeader, SettingsSection, SettingsSlideDrawer } from '@/components/settings/SettingsPrimitives';
+import { ExternalKeyLink, PageLoad, SettingRow, SettingsPageHeader, SettingsSection, SettingsSlideDrawer } from '@/components/settings/SettingsPrimitives';
+import { providerKeyLink } from '@/components/settings/provider-key-links';
 import { useProject } from '@/components/settings/SettingsShell';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
@@ -104,6 +105,7 @@ export default function CloudComputersPage() {
     </Button>
   </section>;
 
+  const keyLink = draft && providerKeyLink(draft.provider);
   return <div className="settings-page reading-page cloud-page" data-configured={ready}>
     <ProviderDefinitions />
     <SettingsPageHeader title="云电脑" action={providers.length > 0 &&
@@ -128,14 +130,7 @@ export default function CloudComputersPage() {
             </div>
           </article>;
         })}
-      </SettingsSection> : hasHistory ? hero : <SettingsBentoRow label="创建云电脑前">
-        {hero}
-        <SettingsGuideGrid title="配置与费用">
-          <SettingsGuideCard icon={<Box />} title="运行环境" description="独立沙箱或远程桌面" />
-          <SettingsGuideCard icon={<ShieldCheck />} title="安全隔离" description="沙箱与本机环境隔离" />
-          <SettingsGuideCard icon={<ReceiptText />} title="费用可控" description="按时长计费，用完即停" />
-        </SettingsGuideGrid>
-      </SettingsBentoRow>}
+      </SettingsSection> : hero}
       {(ready || Boolean(hasHistory)) && <>
         {status.text && <p role="status" className={status.error ? 'error automation-status' : 'caption automation-status'}>{status.text}</p>}
         <AssetDetails key={editorVersion} kind={cloudRoute} module={cloudEditor} state={data} selected="" controller={controller} refresh={reload}
@@ -156,7 +151,7 @@ export default function CloudComputersPage() {
           <Input id="cloud-name" value={draft.name} required maxLength={80} readOnly={!!draft.existing} disabled={busy}
             onChange={event => setDraft({ ...draft, name: event.target.value })} />
         </SettingRow>
-        <SettingRow label="API 密钥" htmlFor="cloud-key">
+        <SettingRow label="API 密钥" htmlFor="cloud-key" labelAction={keyLink && <ExternalKeyLink href={keyLink.url} label={keyLink.label} />}>
           <InputRevealLabelsProvider show="显示密钥" hide="隐藏密钥">
             <Input id="cloud-key" type="password" name="apiKey" required autoComplete="off" spellCheck={false} autoCapitalize="none"
               placeholder={services[draft.provider].placeholder} disabled={busy}

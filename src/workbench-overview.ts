@@ -31,5 +31,3 @@ export async function workbenchOverview(runtime: LocalRuntime, workspace: string
   for (const column of board.columns) for (const item of column.items) counts[item.status]++;
   return { pending, running, delivered, upcoming, counts };
 }
-
-export type WorkbenchOverview = Awaited<ReturnType<typeof workbenchOverview>>;

@@ -1,4 +1,4 @@
-import { Check, Copy, Terminal } from 'lucide-react';
+import { Check, Copy, ExternalLink } from 'lucide-react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { KadaIcon } from '@/components/ui/kada-icon';
 import { hubLabel, hubOf, hubSubPanels, settingsAccessNotice, settingsPath, type Panel } from './directory';
@@ -9,7 +9,8 @@ import { PageEmptyState } from '@/components/ui/empty';
 import { Spinner } from '@/components/ui/spinner';
 import { toast } from '@/components/ui/sonner';
 import { cn } from '@/lib/utils';
-import { canOpen, message } from '@/lib/api';
+import { message } from '@/lib/api';
+import { connectionRequired, WorkspaceReconnect } from '@/components/WorkspaceReconnect';
 
 export function SettingsPageHeader({ title, description, action }: { title: string; description?: string; action?: ReactNode }) {
   // Only SettingsShell supplies a panel. Workbench headers share the presentation.
@@ -58,9 +59,7 @@ export function SettingsHubNav({ hub, current }: { hub: Panel['key']; current: P
     <nav ref={nav} className="settings-hub-nav" aria-label={hubLabel(hub)}>
       {panels.map(({ key, label }) => key === current
         ? <span key={key} aria-current="page">{label}</span>
-        : <Link key={key} {...linkTo(key)}>{label}
-          {key === 'connections' && !canOpen(key) && <Terminal aria-label="需从终端打开" />}
-        </Link>)}
+        : <Link key={key} {...linkTo(key)}>{label}</Link>)}
     </nav>
     {notice && <p className="settings-access-notice" role="status">{notice}</p>}
   </div>;
@@ -147,28 +146,13 @@ export function SettingsGuideCard({ icon, title, description, action, badge }: {
   </article>;
 }
 
-export function SettingsStatusGrid({ label, columns = 3, children }: {
-  label: string; columns?: 3 | 4; children: ReactNode;
-}) {
-  return <dl className="settings-status-grid" data-columns={columns} aria-label={label}>{children}</dl>;
-}
 
-export function SettingsMetricCard({ label, children, description }: {
-  label: string; children: ReactNode; description?: string;
-}) {
-  return <div className="settings-metric">
-    <dt>{label}</dt>
-    <dd>{children}</dd>
-    {description && <dd className="caption">{description}</dd>}
-  </div>;
-}
-
-export function GuidedEmptyCanvas({ icon, title, description, action, badge, children }: {
-  icon: Panel['key']; title: string; description: string; action: ReactNode; badge?: ReactNode; children?: ReactNode;
+export function GuidedEmptyCanvas({ icon, title, description, action, badge, children, mark }: {
+  icon: Panel['key']; title: string; description: string; action: ReactNode; badge?: ReactNode; children?: ReactNode; mark?: ReactNode;
 }) {
   const heading = useId();
   const hero = <section className={children ? 'bento-card hero-instrument connection-hero' : 'settings-guided-empty'} aria-labelledby={heading}>
-    <span className="settings-icon-well" aria-hidden="true"><KadaIcon name={icon} size={24} /></span>
+    {mark ? <div className="settings-guided-mark" aria-hidden="true">{mark}</div> : <span className="settings-icon-well" aria-hidden="true"><KadaIcon name={icon} size={24} /></span>}
     <h2 className="bento-title" id={heading}>{title}</h2>
     <p className="caption">{description}</p>
     {badge}
@@ -187,8 +171,11 @@ export function SettingsSection({ title, children, description, className, id, a
     </section>
   );
 }
-export function SettingRow({ label, description, children, htmlFor, className }: { label: ReactNode; description?: ReactNode; children: ReactNode; htmlFor?: string; className?: string }) {
-  return <div className={cn('setting-row', className)}><div className="row-copy"><label htmlFor={htmlFor}>{label}</label>{description && <p>{description}</p>}</div><div className="row-control">{children}</div></div>;
+export function SettingRow({ label, description, children, htmlFor, className, labelAction }: { label: ReactNode; description?: ReactNode; children: ReactNode; htmlFor?: string; className?: string; labelAction?: ReactNode }) {
+  return <div className={cn('setting-row', className)}><div className="row-copy">{labelAction ? <div className="setting-label-line"><label htmlFor={htmlFor}>{label}</label>{labelAction}</div> : <label htmlFor={htmlFor}>{label}</label>}{description && <p>{description}</p>}</div><div className="row-control">{children}</div></div>;
+}
+export function ExternalKeyLink({ href, label }: { href: string; label: string }) {
+  return <a className="key-console-link" href={href} target="_blank" rel="noopener noreferrer">{label}<ExternalLink size={13} aria-hidden="true" /></a>;
 }
 export function SettingsEmptyState({ title, description, action, icon }: { title: string; description?: string; action?: ReactNode; icon: Panel['key'] }) {
   return <PageEmptyState className="settings-empty" icon={<KadaIcon name={icon} size={20} />} title={title} action={action}>{description}</PageEmptyState>;
@@ -212,12 +199,14 @@ export function CopyActionButton({ text, copyLabel = '复制命令', ...props }:
   const [copied, setCopied] = useState(false);
   const timeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timeout.current), []);
-  return <Button {...props} variant={props.variant ?? 'outline'} className={cn('copy-action', props.className)} aria-live="polite" data-copied={copied} onClick={() => {
+  return <Button type="button" {...props} variant={props.variant ?? 'outline'} className={cn('copy-action', props.className)} aria-live="polite" data-copied={copied} onClick={() => {
+    if (!navigator.clipboard?.writeText) { toast.error('当前浏览器不支持自动复制，请手动复制。'); return; }
     void navigator.clipboard.writeText(text).then(() => {
       clearTimeout(timeout.current); setCopied(true); timeout.current = setTimeout(() => setCopied(false), 1800);
     }).catch(error => toast.error(message(error)));
   }}>{copied ? <Check /> : <Copy />}{copied ? '已复制' : copyLabel}</Button>;
 }
 export function PageLoad({ error }: { error: string }) {
+  if (connectionRequired(error)) return <WorkspaceReconnect />;
   return error ? <div className="load-status error" role="alert">{error}</div> : <div className="load-status" role="status"><Spinner />正在读取设置…</div>;
 }

@@ -1,6 +1,6 @@
 import { kadaButtonStyle } from './web-theme.js';
-import { lightWorkspaceStyle } from './light-workspace-style.js';
-import { productThemeStyle, productRailStyle } from './product-ui-style.js';
+import { lightWorkspaceStyle } from './legacy-pages/light-workspace-style.js';
+import { productThemeStyle, productRailStyle } from './legacy-pages/product-ui-style.js';
 import { workspaceFeedbackStyle } from './workspace-feedback.js';
 import { brandIconScript } from './brand-icons.js';
 

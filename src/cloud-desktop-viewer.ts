@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { CloudComputers,CloudComputerError,cloudViewerInputSchema,type CloudViewerTarget,type CloudViewerOriginal,type CloudViewerSharedOwner } from './cloud-computers.js';
 import { createLocalBrowserSessions } from './local-browser-sessions.js';
 import { RfbClientFilter } from './ports/boat-rfb-filter.js';
-import { cloudDesktopDocument } from './cloud-desktop-page.js';
+import { cloudDesktopDocument } from './legacy-pages/cloud-desktop-page.js';
 import { Workspace } from './workspace.js';
 import { SerialQueue } from './util.js';
 import { CloudViewerRelayPeer,type ViewerPeer } from './ports/cloud-viewer-relay.js';

@@ -4,7 +4,7 @@ import type { LocalRuntime } from './runtime.js';
 import { RoomError } from './assistant-rooms.js';
 import { Workspace } from './workspace.js';
 import { createLocalBrowserSessions } from './local-browser-sessions.js';
-import { assistantTeamsPage } from './assistant-teams-page.js';
+import { assistantTeamsPage } from './legacy-pages/assistant-teams-page.js';
 import { tryServeSpaShell } from './web-spa.js';
 import { controlTeamRoutine,saveTeamRoutine,teamRoutine,teamRoutines,teamRoutineSources,teamRoutineRequestId } from './team-routines.js';
 

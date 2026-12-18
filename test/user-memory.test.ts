@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, readFile, realpath, rm, stat, symlink, unlink, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, readdir, realpath, rm, stat, symlink, unlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -115,6 +115,20 @@ test('organization validates citations, scope and tentative Agent memories; chan
   } finally { await f.close(); }
 });
 
+test('replaying an organizer write cannot report a stale source as saved', async () => {
+  const f = await fixture();
+  try {
+    const quote = 'Reply in Chinese.';
+    await f.put('USER.md', quote);
+    const [source] = (await f.discovery.memoryView()).facts;
+    const input = fact(source!.evidence[0]!.sourceId, quote, { text: 'Prefer Chinese replies.' });
+    await remember(f, [input]);
+    await f.put('USER.md', 'Reply in English.');
+    await assert.rejects(remember(f, [input]), { status: 409 });
+    assert.deepEqual((await f.discovery.memoryView()).facts.map(item => item.text), ['Reply in English.']);
+  } finally { await f.close(); }
+});
+
 test('explicit corrections supersede old context durably and replay does not duplicate remembered facts', async () => {
   const f = await fixture();
   try {
@@ -130,6 +144,28 @@ test('explicit corrections supersede old context durably and replay does not dup
     assert(value.sources.some(s => s.kind === 'user' && s.path === 'pi-task:task-1' && s.text === quote));
     const summary = (await reopened.context(true)).memory!.summary;
     assert(summary.includes(quote)); assert(!summary.includes('需要详细解释'));
+  } finally { await f.close(); }
+});
+
+test('concurrent organizer corrections have one winner and stale edits point to that replacement', async () => {
+  const f = await fixture();
+  try {
+    await f.put('USER.md', 'Use weekly reports.');
+    const [old] = (await f.discovery.memoryView()).facts;
+    assert(old);
+    const other = { ...f, discovery: new LocalDiscovery(f.data, { home: f.home }) };
+    const choices = ['Use monthly reports.', 'Use daily reports.'] as const;
+    const save = (store: typeof f, text: string) => remember(store, [fact('user', text, { supersedes: [old.id] })], [text], text);
+    const results = await Promise.allSettled([save(f, choices[0]), save(other, choices[1])]);
+    assert.equal(results.filter(item => item.status === 'fulfilled').length, 1);
+    const conflict = results.find(item => item.status === 'rejected');
+    assert.equal(conflict?.reason.status, 409);
+    const winner = choices[results.findIndex(item => item.status === 'fulfilled')]!;
+    await save(f, winner);
+    const current = (await other.discovery.memoryView()).facts;
+    assert.deepEqual(current.map(item => item.text), [winner]);
+    await assert.rejects(f.discovery.memory.change(f.home, old.id,
+      { action: 'forget', requestId: 'old-id', expectedRevision: old.revision }), { status: 409, current: current[0] });
   } finally { await f.close(); }
 });
 
@@ -166,6 +202,20 @@ test('separate memory writers preserve concurrent updates and repeated calls wit
     const organized = (await f.read()).facts.filter(x => x.origin === 'organized' && x.state === 'active');
     assert.equal(organized.length, 3);
     for (const text of [first, second, third]) assert(organized.some(x => x.text === text), text);
+  } finally { await f.close(); }
+});
+
+test('a rejected batch leaves no new user quotes in the snapshot archive', async () => {
+  const f = await fixture();
+  try {
+    const saved = 'Keep weekly summaries.', rejected = 'Use short answers.';
+    await remember(f, [fact('user', saved)], [saved]);
+    const snapshots = () => readdir(join(f.discovery.directory, 'memory-snapshots'), { recursive: true });
+    const before = await snapshots();
+    assert(before.some(name => name.endsWith('.md')));
+    await assert.rejects(remember(f, [fact('user', rejected), fact('user', 'Unquoted text.')], [rejected], 'invalid-batch'), /actual current user/);
+    assert.deepEqual(await snapshots(), before);
+    assert.deepEqual((await f.discovery.memoryView()).facts.map(item => item.text), [saved]);
   } finally { await f.close(); }
 });
 

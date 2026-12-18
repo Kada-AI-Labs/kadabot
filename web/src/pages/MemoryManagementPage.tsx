@@ -1,6 +1,6 @@
 // Kada memory contracts retained; presentation references are recorded in third_party/Workbench/MEMORY-SETTINGS-SOURCES.json.
 import { useEffect, useState } from 'react';
-import { Check, ChevronRight, ClipboardCheck, FileText, Folder, Globe, MessageSquare, Monitor, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Check, ChevronRight, FileText, Folder, Globe, Monitor, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { KadaIcon } from '@/components/ui/kada-icon';
 import { Popover } from '@base-ui/react/popover';
@@ -14,7 +14,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { toast } from '@/components/ui/sonner';
-import { PageLoad, SettingRow, SettingsBentoRow, SettingsEmptyState, SettingsGuideCard, SettingsGuideGrid, SettingsPageHeader } from '@/components/settings/SettingsPrimitives';
+import { PageLoad, SettingRow, SettingsEmptyState, SettingsPageHeader } from '@/components/settings/SettingsPrimitives';
 import { useProject, useUnsavedChanges } from '@/components/settings/SettingsShell';
 import { api, message, useRouteState } from '@/lib/api';
 import './memory-management.css';
@@ -47,7 +47,7 @@ function ExternalDocuments({ documents }: { documents: Document[] }) {
     if (!selected) return;
     const controller = new AbortController();
     void api<{ text: string }>('memory', 'preview?id=' + encodeURIComponent(selected.id), 'GET', undefined, controller.signal)
-      .then(result => setBody(result.text || '暂无可预览的文字。'))
+      .then(result => { if (!controller.signal.aborted) setBody(result.text || '暂无可预览的文字。'); })
       .catch(error => { if (!controller.signal.aborted) setBody(message(error)); });
     return () => controller.abort();
   }, [selected]);
@@ -132,12 +132,6 @@ export default function MemoryManagementPage() {
     </Collapsible>;
   }
 
-  const rules = <SettingsGuideGrid title="记忆规则" layout={enabled ? 'grid' : 'bento'}>
-    <SettingsGuideCard icon={<MessageSquare />} title="偏好与项目约定" description="在对话中告诉助手" />
-    <SettingsGuideCard icon={<ClipboardCheck />} title="保存前确认" description="可逐条决定是否保留" />
-    <SettingsGuideCard icon={<Globe />} title="记忆范围"
-      description={enabled ? '每条记忆标明项目或全局范围' : '按项目或全局生效'} />
-  </SettingsGuideGrid>;
   return <div className="settings-page reading-page memory-page" aria-busy={busy}>
     <SettingsPageHeader title="长期记忆" action={enabled && <div className="memory-header-actions">
       <Button data-primary="true" disabled={busy || editing} onClick={add}><Plus />添加记忆</Button>
@@ -156,19 +150,18 @@ export default function MemoryManagementPage() {
 
     {!data ? <PageLoad error={error} /> : <>
       {!enabled ? (
-        <SettingsBentoRow label="启用长期记忆">
-          <section className="bento-card hero-instrument connection-hero setup-instructions">
-            <span className="settings-icon-well" aria-hidden="true"><KadaIcon name="memory" size={24} /></span>
-            <h2 className="bento-title">开启长期记忆</h2>
-            <p className="caption">让助手在新对话中记住你的偏好和项目约定。开启后会读取本机已有的助手指引和记忆。</p>
+        <section className="settings-guided-empty" aria-label="启用长期记忆">
+          <span className="settings-icon-well" aria-hidden="true"><KadaIcon name="memory" size={24} /></span>
+          <h2 className="bento-title">开启长期记忆</h2>
+          <p className="caption">让助手在新对话中记住你的偏好和项目约定。开启后会读取本机已有的助手指引和记忆。</p>
+          <div className="settings-guided-actions">
             <Button type="button" data-primary="true" disabled={busy} onClick={() => void toggleMemory(true)}>
               {busy && <Spinner />}开启长期记忆
             </Button>
-          </section>
-          {rules}
-        </SettingsBentoRow>
+          </div>
+        </section>
       ) : <Tabs value={tab === 'external' && !documents.length ? 'saved' : tab} onValueChange={value => { setTab(String(value)); setStatus(''); }} className="settings-section-card memory-tabs">
-        <TabsList variant="line" className="assistant-tabs memory-tab-list">
+        <TabsList variant="line" className="settings-tabs memory-tab-list">
           <TabsTrigger value="saved" disabled={busy || editing}>已保存<span className="memory-tab-count">{facts.length}</span></TabsTrigger>
           <TabsTrigger value="pending" disabled={!enabled || busy || editing}>待确认{pending.length > 0 && <span className="memory-tab-count">{pending.length}</span>}</TabsTrigger>
           {documents.length > 0 && <TabsTrigger value="external" disabled={busy || editing}>外部指引</TabsTrigger>}
@@ -179,15 +172,15 @@ export default function MemoryManagementPage() {
             <Choice label="筛选记忆范围" options={scopeFilters} value={scope} change={setScope} disabled={busy || editing} />
             <Choice label="筛选记忆类型" options={filters} value={filter} change={setFilter} disabled={busy || editing} />
           </div>}
-          {!visible.length ? <SettingsEmptyState icon="memory" title={narrowed ? '没有匹配的记忆' : '还没有保存的记忆'} description={narrowed ? undefined : '添加一条偏好或项目约定，例如「周报先写结论，再列出待办」。'}
-            action={narrowed ? <Button variant="ghost" onClick={resetFilters}>清除筛选</Button> : <Button variant="outline" disabled={busy} onClick={add}><Plus />添加记忆</Button>} />
+          {!visible.length ? <SettingsEmptyState icon="memory" title={narrowed ? '没有匹配的记忆' : '还没有保存的记忆'} description={narrowed ? undefined : '助手可以记住你的偏好或项目约定，例如「周报先写结论，再列出待办」。'}
+            action={narrowed ? <Button variant="ghost" onClick={resetFilters}>清除筛选</Button> : undefined} />
             : <section className="memory-list" aria-label="已保存记忆">
               {visible.map(fact => <article className="memory-entry" key={fact.id} data-editing={editor?.id === fact.id}>
                 {editor?.id === fact.id ? <form className="memory-inline-editor" onSubmit={event => { event.preventDefault(); void perform(() => api('memory', 'change', 'POST', { id: editor.id, action: 'correct', text: editor.text, expectedRevision: editor.revision, requestId: editor.requestId }), '记忆已纠正').then(ok => { if (ok) setEditor(undefined); }); }}>
                   <label htmlFor="memory-edit">纠正这条记忆</label>{metadata(fact)}
                   <Textarea id="memory-edit" autoFocus required maxLength={640} value={editor.text} disabled={busy} onChange={event => setEditor({ ...editor, text: event.target.value, requestId: crypto.randomUUID() })} />
                   {sources(fact)}
-                  <div className="memory-editor-actions"><Button variant="ghost" disabled={busy} onClick={() => setEditor(undefined)}>取消</Button><Button type="submit" data-primary="true" disabled={busy || !editor.text.trim()}>{busy && <Spinner />}{busy ? '保存中…' : '保存修改'}</Button></div>
+                  <div className="memory-editor-actions"><Button type="button" variant="ghost" disabled={busy} onClick={() => setEditor(undefined)}>取消</Button><Button type="submit" data-primary="true" disabled={busy || !editor.text.trim()}>{busy && <Spinner />}{busy ? '保存中…' : '保存修改'}</Button></div>
                 </form> : <div className="memory-row">
                   <div className="memory-copy"><p className="memory-text">{fact.text}</p>{metadata(fact)}{sources(fact)}</div>
                   <div className="memory-entry-actions"><Button variant="ghost" size="icon-sm" disabled={busy || editing} aria-label="纠正这条记忆" title="纠正" onClick={() => setEditor({ id: fact.id, revision: fact.revision, text: fact.text, requestId: crypto.randomUUID() })}><Pencil /></Button><Button variant="destructive" size="icon-sm" disabled={busy || editing} className="memory-forget" aria-label="遗忘这条记忆" title="遗忘" onClick={() => setForget({ fact, requestId: crypto.randomUUID() })}><Trash2 /></Button></div>

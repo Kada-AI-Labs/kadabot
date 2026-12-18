@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { basename } from 'node:path';
 import { createLocalBrowserSessions } from './local-browser-sessions.js';
-import { memoryManagementPage } from './memory-management-page.js';
+import { memoryManagementPage } from './legacy-pages/memory-management-page.js';
 import { tryServeSpaShell } from './web-spa.js';
 import type { LocalRuntime } from './runtime.js';
 import { isMemoryCreate, MemoryMutationError } from './user-memory.js';

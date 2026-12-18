@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { workboardPage } from './workboard-page.js';
+import { workboardPage } from './legacy-pages/workboard-page.js';
 import { tryServeSpaShell } from './web-spa.js';
 import { WorkItemError, type WorkItemRun, type WorkItems } from './work-items.js';
 import { createLocalBrowserSessions } from './local-browser-sessions.js';

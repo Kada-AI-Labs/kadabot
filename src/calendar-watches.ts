@@ -1,7 +1,7 @@
 import { createHash,createHmac,randomUUID,timingSafeEqual } from 'node:crypto';
 import { join } from 'node:path';
 import { z } from 'zod';
-import { CalendarWatchError,GoogleCalendarWatchProvider,calendarWatchProfilesSchema,calendarSyncToken,calendarChangeSchema,type CalendarWatchProfile,type CalendarChange } from './ports/google-calendar-watch.js';
+import { CalendarWatchError,GoogleCalendarWatchProvider,calendarWatchProfilesSchema,calendarSyncToken,calendarChangeSchema,type CalendarWatchProfile } from './ports/google-calendar-watch.js';
 import type { LocalRoutines,Routine } from './routines.js';
 import { atomicJson,readJson,SerialQueue,redactCredentials } from './util.js';
 import { stableJson } from './routine-fingerprint.js';

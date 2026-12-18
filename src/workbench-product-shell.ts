@@ -1,5 +1,6 @@
 import { kadaBrandMark, kadaBrandSymbol } from './kada-brand.js';
 import { workspaceIcon, workspaceIcons } from './workspace-shell.js';
+import { settingsDirectory, type SettingsRoute } from './ui-routes.js';
 import { brandIcons } from './brand-icons.js';
 
 // Adapted from Amuse AppShell at a71da98873f0 (Apache-2.0); see third_party/Amuse/FRONTEND-SOURCES.json.
@@ -9,38 +10,34 @@ const navigation = (id: string, name: string, icon: string, extra = '') =>
 const railLink = (id: string, href: string, name: string, icon: string, extra = '') =>
   `<a class="product-nav-button" id="${id}" href="${href}" aria-label="${name}" title="${name}" ${extra}>${workspaceIcon(icon)}<span class="product-nav-label">${name}</span></a>`;
 
-export type SettingsPanelKey = 'assistants' | 'memory' | 'teams' | 'model' | 'modelLogin' | 'dailyBudget'
-  | 'mcp' | 'skills' | 'logins' | 'templates' | 'pages' | 'channels' | 'computers' | 'organizations'
-  | 'subscriptions' | 'gmailWatches' | 'calendarWatches' | 'teaching';
+const panelDetails: Partial<Record<SettingsRoute, [icon: string, description: string]>> = {
+  model: ['sliders', '选择默认模型并检查连接'],
+  modelLogin: ['product-key', '管理模型账号和密钥'],
+  dailyBudget: ['clock', '管理每日费用上限'],
+  memory: ['product-memory', '查看与整理长期记忆'],
+  connections: ['globe', '添加和管理 MCP 服务'],
+  mcp: ['sliders', '选择当前项目可用的工具'],
+  skills: ['product-skills', '查看和管理 Pi 技能'],
+  logins: ['verified', '管理网页登录资料与填充审批'],
+  channels: ['product-channels', '管理消息渠道与设备连接'],
+  gmailWatches: ['product-mail', '管理邮箱通知和事件任务'],
+  calendarWatches: ['calendar', '管理日历变化通知'],
+  cloudComputers: ['pane', '管理云电脑和连接'],
+};
 
-export const settingsPanelGroups = [
-  { title: '助手与工作', panels: [
-    { key: 'assistants', label: '我的助手', icon: 'chat', description: '管理助手的角色、模型与工具范围', keywords: 'assistant 角色 外观' },
-    { key: 'memory', label: '长期记忆', icon: 'product-memory', description: '查看与整理项目的长期记忆', keywords: 'memory 记住' },
-    { key: 'teams', label: '团队', icon: 'product-team', description: '安排团队成员、流程与协作任务', keywords: 'team 协作 工作流' },
-    { key: 'model', label: '模型', icon: 'sliders', description: '选择项目默认模型并检查连接', keywords: 'model provider 供应商' },
-    { key: 'modelLogin', label: '模型账号登录', icon: 'product-key', description: '连接模型服务使用的账号', keywords: 'oauth 认证 授权' },
-    { key: 'dailyBudget', label: '每日预算', icon: 'clock', description: '管理每日模型费用上限与自动暂停', keywords: 'budget 费用 成本 限额' },
-  ] },
-  { title: '应用与资料', panels: [
-    { key: 'mcp', label: '应用与工具', icon: 'globe', description: '连接应用并设置项目可用工具', keywords: 'mcp app 工具范围 连接' },
-    { key: 'skills', label: '技能目录', icon: 'product-skills', description: '查看本机技能与使用说明', keywords: 'skill skills 方法' },
-    { key: 'logins', label: '网页登录资料', icon: 'verified', description: '管理登录资料与逐次填充审批', keywords: 'browser password Bitwarden 密码' },
-    { key: 'templates', label: '模板与方法', icon: 'file', description: '安装模板并管理版本与更新', keywords: 'template 安装 方法' },
-    { key: 'pages', label: '保存的页面', icon: 'product-pages', description: '管理页面版本、共享与小应用数据', keywords: 'page html 小应用' },
-  ] },
-  { title: '设备与连接', panels: [
-    { key: 'channels', label: '消息渠道与设备', icon: 'product-channels', description: '管理消息渠道与设备连接', keywords: 'channel 手机 配对' },
-    { key: 'computers', label: '电脑与云电脑', icon: 'pane', description: '向已绑定电脑派工并查看结果', keywords: 'computer cloud 远程 派工' },
-    { key: 'organizations', label: '组织与权限', icon: 'product-shield', description: '管理组织、部门与资源访问权限', keywords: 'organization 授权 成员' },
-    { key: 'subscriptions', label: '应用事件', icon: 'bell', description: '将已连接应用的事件交给任务处理', keywords: 'subscription 订阅 事件' },
-    { key: 'gmailWatches', label: 'Gmail 邮箱事件', icon: 'product-mail', description: '管理已配置邮箱的通知与事件任务', keywords: 'gmail email watch 邮件' },
-    { key: 'calendarWatches', label: '日历推送', icon: 'calendar', description: '管理已配置日历的变化通知', keywords: 'calendar watch 日程' },
-    { key: 'teaching', label: '示范教助手', icon: 'eye', description: '示范操作并整理为可复用的方法', keywords: 'teach teaching 演示' },
-  ] },
-] satisfies { title: string; panels: { key: SettingsPanelKey; label: string; icon: string; description: string; keywords: string }[] }[];
+// The standalone HTML pages show each destination directly. Appearance belongs to React.
+export const settingsPanelGroups = settingsDirectory.flatMap(group => {
+  const panels = group.panels.flatMap(hub => (hub.subPanels ?? [hub]).flatMap(panel => {
+    if (panel.key === 'appearance') return [];
+    const details = panelDetails[panel.key];
+    if (!details) return [];
+    const [icon, description] = details;
+    return [{ ...panel, key: panel.key, icon, description }];
+  }));
+  return panels.length ? [{ title: group.title, panels }] : [];
+});
 
-function settingsDirectoryMarkup(options: { panel?: SettingsPanelKey; overview?: boolean } = {}) {
+function settingsDirectoryMarkup(options: { panel?: SettingsRoute; overview?: boolean } = {}) {
   return settingsPanelGroups.map(group => `<section data-settings-group><h3>${group.title}</h3>${group.panels.map(item => {
     const attributes = `class="settings-nav-item" data-settings-panel="${item.key}" data-settings-keywords="${item.key} ${item.keywords} ${item.description}"`;
     const content = `${workspaceIcon(item.icon)}<span>${item.label}</span>`;
@@ -55,9 +52,6 @@ const productRailSymbols = String.raw`
   <symbol id="i-product-idea" viewBox="0 0 24 24"><path d="M9 18h6m-5 3h4M8 14a6 6 0 1 1 8 0c-1 1-1 2-1 2H9s0-1-1-2Z"/></symbol>
   <symbol id="i-product-tasks" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="m8 12 3 3 5-6"/></symbol>
   <symbol id="i-product-library" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/><path d="m17.5 3 4 7h-8ZM6.5 14 10 17.5 6.5 21 3 17.5Z"/></symbol>
-  <symbol id="i-product-team" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 21v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m2 4a5 5 0 0 1 3 4v2"/></symbol>
-  <symbol id="i-product-pages" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></symbol>
-  <symbol id="i-product-shield" viewBox="0 0 24 24"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6Z"/><path d="m8 12 3 3 5-6"/></symbol>
   <symbol id="i-product-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="5"/><path d="m12 11 8-8m-3 3 3 3m-6 0 3 3"/></symbol>
   <symbol id="i-product-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
   <symbol id="i-product-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
@@ -69,7 +63,7 @@ const productRailSymbols = String.raw`
 export const workboardProductRailMarkup = String.raw`
 ${productRailSymbols}
 <nav class="product-rail" aria-label="Kada 导航">
-  <button type="button" class="product-profile" id="rail-assistants" data-rail-link="/workbench?view=settings&amp;panel=assistants" aria-label="我的助手" title="我的助手">${kadaBrandMark}</button>
+  <button type="button" class="product-profile" id="rail-profile" data-rail-link="/workbench?view=new" aria-label="新对话" title="新对话">${kadaBrandMark}</button>
   <div class="product-rail-main">
     ${navigation('rail-chat', '聊天', 'chat', 'data-rail-link="/workbench"')}
     ${navigation('rail-inbox', '动态', 'product-feed', 'data-rail-link="/workbench?view=inbox"')}
@@ -84,13 +78,12 @@ ${productRailSymbols}
   </div>
 </nav>`;
 
-export function settingsProductRailMarkup(options: { includeBaseIcons?: boolean; includeBrandSymbol?: boolean; active?: 'settings' | 'assistants'; panel?: SettingsPanelKey } = {}) {
+export function settingsProductRailMarkup(options: { includeBaseIcons?: boolean; includeBrandSymbol?: boolean; panel?: SettingsRoute } = {}) {
   const baseIcons = options.includeBaseIcons !== false ? workspaceIcons : '';
   const brandSymbol = options.includeBrandSymbol !== false ? kadaBrandSymbol : '';
-  const active = options.active ?? 'settings';
   return `${brandSymbol}${baseIcons}${productRailSymbols}${brandIcons}
 <nav class="product-rail" aria-label="Kada 导航">
-  <a class="product-profile" id="rail-assistants" href="/workbench?view=settings&amp;panel=assistants" aria-label="我的助手" title="我的助手"${active === 'assistants' ? ' aria-current="page"' : ''}>${kadaBrandMark}</a>
+  <a class="product-profile" id="rail-profile" href="/workbench?view=new" aria-label="新对话" title="新对话">${kadaBrandMark}</a>
   <div class="product-rail-main">
     ${railLink('rail-chat', '/workbench', '聊天', 'chat')}
     ${railLink('rail-inbox', '/workbench?view=inbox', '动态', 'product-feed')}
@@ -101,7 +94,7 @@ export function settingsProductRailMarkup(options: { includeBaseIcons?: boolean;
   </div>
   <div class="product-rail-bottom">
     ${railLink('rail-dashboard', '/workbench?view=dashboard', '工作面板', 'pane')}
-    ${railLink('rail-settings', '/workbench?view=settings', '设置', 'settings', active === 'settings' ? 'aria-current="page"' : '')}
+    ${railLink('rail-settings', '/workbench?view=settings', '设置', 'settings', 'aria-current="page"')}
   </div>
 </nav>
 <aside class="settings-nav-sidebar" id="settings-nav-sidebar" aria-label="设置分组">
@@ -124,7 +117,7 @@ ${kadaBrandSymbol}
 ${brandIcons}
 ${productRailSymbols}
 <nav class="product-rail" aria-label="Kada 导航">
-  <button type="button" class="product-profile" id="assistant-settings" aria-label="我的助手" title="我的助手">${kadaBrandMark}</button>
+  <button type="button" class="product-profile" id="new-chat-profile" aria-label="聊天" title="聊天">${kadaBrandMark}</button>
   <div class="product-rail-main">
     ${navigation('product-chat', '聊天', 'chat')}
     ${navigation('inbox', '动态', 'product-feed')}<span id="count" class="sr-only"></span>
@@ -165,11 +158,11 @@ export const productSettingsMarkup = String.raw`
     <p class="settings-nav-empty" id="product-settings-empty" role="status" hidden>没有匹配的设置项。</p>
   </aside>
   <div class="product-settings-home">
-    <header class="product-page-heading"><div><h2 id="product-settings-title">设置</h2><p>助手、应用和这台电脑的设置。</p></div></header>
+    <header class="product-page-heading"><div><h2 id="product-settings-title">设置</h2><p>模型、记忆、应用与连接。</p></div></header>
     <section class="product-settings-summary" aria-labelledby="product-settings-project">
       <div class="product-settings-identity">${workspaceIcon('folder')}<div><p>当前工作区</p><h3 id="product-settings-project">本机项目</h3></div></div>
       <p class="product-settings-boundary">Kada 在本机衔接任务与文件；模型调用和已连接服务按各自配置访问外部资源。</p>
-      <div class="product-settings-shortcuts" role="group" aria-label="常用设置"><button type="button" class="primary" data-link="assistants">我的助手</button><button type="button" data-link="model">模型设置</button><button type="button" data-link="dailyBudget">每日预算</button><button type="button" data-link="mcp">应用与工具</button></div>
+      <div class="product-settings-shortcuts" role="group" aria-label="常用设置"><button type="button" class="primary" data-link="model">模型设置</button><button type="button" data-link="memory">长期记忆</button></div>
     </section>
     <div class="product-setting-groups">
       ${settingsPanelGroups.map(group => `<section data-settings-group><h3>${group.title}</h3><div class="product-setting-card">${group.panels.map(item =>

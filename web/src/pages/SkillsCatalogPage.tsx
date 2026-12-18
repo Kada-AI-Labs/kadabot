@@ -1,60 +1,132 @@
-// Adapted from src/skills-catalog-page.ts; original Apache-2.0 provenance: BATCH3-SOURCES.json.
-import { useRef, useState } from 'react';
-import { SkillCategoryIcon } from '@/components/settings/SkillCategoryIcon';
-import { ChevronDown, FolderOpen, ToggleRight, UserRound } from 'lucide-react';
+// Uses Kada's project-scoped SkillStore and Pi loader. No separate browser registry.
+import { useRef, useState, type FormEvent } from 'react';
+import { ChevronRight, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { ListSearchInput } from '@/components/ui/list-search-input';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { toast } from '@/components/ui/sonner';
-import { GuidedEmptyCanvas, PageLoad, SettingsDestination, SettingsGuideCard, SettingsGuideGrid, SettingsPageHeader } from '@/components/settings/SettingsPrimitives';
+import { PageLoad, SettingsEmptyState, SettingsPageHeader, SettingsSlideDrawer } from '@/components/settings/SettingsPrimitives';
 import { SettingsFilterSelect } from '@/components/settings/SettingsFilterSelect';
 import { useProject, useUnsavedChanges } from '@/components/settings/SettingsShell';
 import { api, message, useRouteState } from '@/lib/api';
+import './skills.css';
 
-type SkillCatalogEntry = { name: string; description: string; source: 'project' | 'user' | 'bundled' | 'managed'; currentVersion?: string; versions: string[]; enabled: boolean; issue?: string; shadowed?: SkillCatalogEntry['source'][] };
-type State = { workspace: string; workspaceName: string; catalog: SkillCatalogEntry[] };
-const sources = { project: '项目技能', user: '个人技能', bundled: '随附技能', managed: '已保存技能' };
+const sources = { project: '当前项目', user: '个人', bundled: '内置', managed: '已导入' };
+type Skill = {
+  name: string; description: string; source: keyof typeof sources; enabled: boolean;
+  currentVersion?: string; issue?: string; shadowed?: (keyof typeof sources)[];
+};
+type Catalog = { workspace: string; workspaceName: string; catalog: Skill[] };
+type Preview = { name: string; version: string; files: number; bytes: number };
+const filters = [{ value: 'all', label: '全部来源' },
+  ...Object.entries(sources).map(([value, label]) => ({ value, label }))];
+function issueLabel(issue: string) {
+  if (issue.includes('originating Agent')) return '已在来源应用中停用';
+  if (issue.includes('model invocation')) return '此技能不允许模型自动调用';
+  return '文件已变化、不可读或超出大小限制';
+}
+
 export default function SkillsCatalogPage() {
-  const { data, setData, error } = useRouteState<State>('skills');
-  const [query, setQuery] = useState(''), [filter, setFilter] = useState('all'), [source, setSource] = useState('');
-  const [expanded, setExpanded] = useState(''), [busy, setBusy] = useState(''), [status, setStatus] = useState('');
-  const search = useRef<HTMLInputElement>(null);
-  useProject(data?.workspace); useUnsavedChanges(false, Boolean(busy));
-  const usable = data?.catalog.filter(skill => !skill.issue) ?? [];
-  const visible = usable
-    .filter(skill => (filter === 'all' || (filter === 'enabled' ? skill.enabled : !skill.enabled)) && (!source || source === skill.source))
-    .filter(skill => [skill.name, skill.description, sources[skill.source]].join('\n').toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
-  async function toggle(skill: SkillCatalogEntry) {
-    if (busy) return;
-    setBusy(skill.name);
-    try {
-      const result = await api<Pick<State, 'catalog'>>('skills', 'toggle', 'POST', { name: skill.name, enabled: !skill.enabled });
-      setData(current => current && { ...current, catalog: result.catalog });
-      const text = `${skill.enabled ? '已停用' : '已启用'} ${skill.name}。`; setStatus(text); toast.success(text);
-    } catch (error) { setStatus(message(error)); toast.error(message(error)); }
-    finally { setBusy(''); }
+  const { data, setData, error } = useRouteState<Catalog>('skills');
+  const [query, setQuery] = useState(''), [source, setSource] = useState('all');
+  const [busy, setBusy] = useState(false), [problem, setProblem] = useState('');
+  const [adding, setAdding] = useState(false), [path, setPath] = useState('');
+  const [preview, setPreview] = useState<Preview>();
+  const input = useRef<HTMLInputElement>(null);
+  const pending = useRef(false);
+  useProject(data?.workspace);
+  useUnsavedChanges(adding && Boolean(path.trim()), busy);
+  const term = query.trim().toLowerCase();
+  const enabledCount = data?.catalog.filter(item => item.enabled).length ?? 0;
+  const rows = data?.catalog.filter(skill => (source === 'all' || source === skill.source)
+    && [skill.name, skill.description].some(text => text.toLowerCase().includes(term))) ?? [];
+  const replace = (catalog: Skill[]) => setData(current => current && { ...current, catalog });
+  function close() {
+    setAdding(false); setPath(''); setPreview(undefined); setProblem('');
   }
-  return <div className="settings-page reading-page skills-page"><SettingsPageHeader title="技能目录" />
-    {!data ? <PageLoad error={error} /> : !usable.length ? (
-      <GuidedEmptyCanvas icon="skills" title="暂无技能" description="加载后可查看来源和版本"
-        action={<SettingsDestination panel="teaching">示范教助手</SettingsDestination>}>
-        <SettingsGuideGrid title="技能来源与范围">
-          <SettingsGuideCard icon={<FolderOpen />} title="项目技能" description="可将审阅过的示范保存为技能" />
-          <SettingsGuideCard icon={<UserRound />} title="个人与随附技能" description="同名技能可在详情中核对版本" />
-          <SettingsGuideCard icon={<ToggleRight />} title="选择启用范围" description="按项目启用或停用技能" />
-        </SettingsGuideGrid>
-      </GuidedEmptyCanvas>
-    ) : <Tabs className="settings-section-card" value={filter} onValueChange={value => setFilter(String(value))}><TabsList variant="line" className="assistant-tabs" aria-label="筛选状态">{[['all', '全部', usable.length], ['enabled', '已启用', usable.filter(skill => skill.enabled).length], ['disabled', '未启用', usable.filter(skill => !skill.enabled).length]].map(([key, label, count]) => <TabsTrigger key={key} value={key}>{label}<span className="count-badge">{count}</span></TabsTrigger>)}</TabsList>
-      <div className="list-toolbar"><ListSearchInput inputRef={search} query={query} setQuery={setQuery} disabled={Boolean(busy)} label="搜索技能名称或说明" placeholder="搜索技能…" /><SettingsFilterSelect label="筛选技能来源" value={source} onChange={setSource} disabled={Boolean(busy)} options={[{ value: '', label: '全部来源' }, ...Object.entries(sources).map(([value, label]) => ({ value, label }))]} /></div>
-      {['all', 'enabled', 'disabled'].map(key => <TabsContent value={key} key={key}>{visible.map(skill => <article className="skill-entry" data-skill-name={skill.name} key={skill.name}><div className="skill-row"><SkillCategoryIcon name={skill.name} description={skill.description} /><Button variant="ghost" className="skill-open" aria-expanded={expanded === skill.name} aria-controls={`skill-${skill.name}`} onClick={() => setExpanded(expanded === skill.name ? '' : skill.name)}><span><strong>{skill.name}</strong><small>{skill.description}</small></span><span className="binding-state" data-state={skill.enabled ? 'ready' : 'idle'}>{skill.enabled ? '已启用' : '已停用'}</span><ChevronDown /></Button><Switch aria-label={`启用技能 ${skill.name}`} checked={skill.enabled} disabled={Boolean(busy)} onCheckedChange={() => void toggle(skill)} /></div>
-        {expanded === skill.name && <div id={`skill-${skill.name}`} className="asset-disclosure"><p>{skill.description}</p><p className="caption">来源：{sources[skill.source]} · {skill.enabled ? '已在当前项目启用' : '已停用'}</p><details><summary>版本与来源详情</summary><p className="caption">当前版本 <code>{skill.currentVersion || '—'}</code></p>{skill.versions.map(version => <p key={version}><code>{version}</code></p>)}{skill.shadowed?.length && <p className="caption">同名来源：{skill.shadowed.map(value => sources[value]).join('、')}</p>}</details></div>}
-      </article>)}{!visible.length && <GuidedEmptyCanvas icon="skills" title="没有匹配的技能"
-        description="换个关键词或清除筛选"
-        action={<Button variant="outline" disabled={Boolean(busy)} onClick={() => {
-          setQuery(''); setFilter('all'); setSource(''); search.current?.focus();
-        }}>清除筛选</Button>} />}</TabsContent>)}
-      <p className="caption section-note" role="status">{status || (query || source || filter !== 'all' ? `显示 ${visible.length} / ${usable.length} 项技能` : '')}</p>
-    </Tabs>}
+  async function change(work: () => Promise<void>) {
+    if (pending.current) return;
+    pending.current = true; setBusy(true); setProblem('');
+    try { await work(); }
+    catch (error) { setProblem(message(error)); }
+    finally { pending.current = false; setBusy(false); }
+  }
+  function toggle(skill: Skill, enabled: boolean) {
+    void change(async () => {
+      const result = await api<Pick<Catalog, 'catalog'>>('skills', 'toggle', 'POST', { name: skill.name, enabled });
+      replace(result.catalog);
+      toast.success((enabled ? '已启用 ' : '已停用 ') + skill.name);
+    });
+  }
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (!path.trim()) { setProblem('请输入工作区内的技能文件夹路径。'); input.current?.focus(); return; }
+    void change(async () => {
+      if (!preview) {
+        setPreview(await api<Preview>('skills', 'preview', 'POST', { path: path.trim() }));
+        return;
+      }
+      try {
+        const result = await api<Pick<Catalog, 'catalog'>>('skills', 'import', 'POST', { path: path.trim(), version: preview.version });
+        replace(result.catalog); setQuery(''); setSource('all'); close();
+        toast.success('已导入 ' + preview.name);
+      } catch (error) { setPreview(undefined); throw error; }
+    });
+  }
+  return <div className="settings-page reading-page skills-page">
+    <SettingsPageHeader title="技能" action={data && <Button disabled={busy} onClick={() => { setProblem(''); setAdding(true); }}>
+      <Plus />导入技能
+    </Button>} />
+    {!data ? <PageLoad error={error} /> : <>
+      {data.catalog.length > 0 && <div className="list-toolbar">
+        <ListSearchInput query={query} setQuery={setQuery} label="搜索技能" placeholder="搜索名称或说明…" />
+        <SettingsFilterSelect value={source} onChange={setSource} label="按来源筛选" options={filters} />
+      </div>}
+      {!adding && problem && <p role="alert" className="error">{problem}</p>}
+      {rows.length ? <>
+        <div className="skills-summary"><span>当前项目 · {data.workspaceName}</span>
+          <span>已启用 {enabledCount} / {data.catalog.length}</span></div>
+        <ul className="skills-list" aria-label="技能列表">
+          {rows.map(skill => <li key={skill.name}>
+            <details>
+              <summary>
+                <ChevronRight aria-hidden="true" size={15} />
+                <span><strong>{skill.name}</strong><small>{skill.issue ? issueLabel(skill.issue) : skill.description}</small></span>
+                <span className="skill-origin">{sources[skill.source]}</span>
+              </summary>
+              <div className="skill-meta">
+                {skill.issue && <p>{skill.description}</p>}
+                <span>来源 · {sources[skill.source]}</span>
+                {skill.currentVersion && <span>版本 · {skill.currentVersion.slice(0, 10)}</span>}
+                {!!skill.shadowed?.length && <p>同名技能仅使用当前来源。</p>}
+              </div>
+            </details>
+            <Switch aria-label={skill.name} checked={skill.enabled} disabled={busy || !!skill.issue}
+              onCheckedChange={value => toggle(skill, value)} />
+          </li>)}
+        </ul>
+        <p className="caption section-note">更改对新任务生效，正在进行的任务保留原版本。{enabledCount > 16 && '每个任务默认最多加载 16 项技能。'}</p>
+      </> : data.catalog.length ? <SettingsEmptyState icon="skills" title="没有匹配的技能"
+        action={<Button variant="ghost" onClick={() => { setQuery(''); setSource('all'); }}>清除筛选</Button>} />
+        : <SettingsEmptyState icon="skills" title="暂无技能" description="导入技能文件夹，或将技能放入项目的 .pi/skills 目录。" />}
+      <SettingsSlideDrawer open={adding} onOpenChange={open => { if (!open && !pending.current) close(); }} title="导入技能"
+         footer={<div className="ml-auto flex items-center gap-2"><Button variant="ghost" disabled={busy} onClick={close}>取消</Button>
+           <Button type="submit" form="skill-import" disabled={busy}>{busy ? '处理中…' : preview ? '确认导入' : '检查技能'}</Button></div>}>
+        <form id="skill-import" onSubmit={submit}>
+          <label className="form-field">技能文件夹
+            <Input data-drawer-focus ref={input} placeholder="例如 imports/weekly-report" disabled={busy} value={path}
+              onChange={e => { setPath(e.target.value); setPreview(undefined); setProblem(''); }} />
+          </label>
+          <p className="caption section-note">相对于 {data.workspace} 的路径。文件夹内需包含 SKILL.md。</p>
+          {preview && <div className="skill-review" role="status">
+            <strong>{preview.name}</strong>
+            <p>{preview.files} 个文件 · {Math.ceil(preview.bytes / 1024)} KB · 版本 {preview.version.slice(0, 10)}</p>
+            <p>导入到本机后，其他工作区也能使用。请先确认来源可靠，尤其是其中的脚本。</p>
+          </div>}
+          {problem && <p role="alert" className="error section-note">{problem}</p>}
+        </form>
+      </SettingsSlideDrawer>
+    </>}
   </div>;
 }

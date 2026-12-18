@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
-import { budgetSummaryScript } from '../src/daily-budget-page.js';
-import { workspaceSnapshotPage } from '../src/workspace-snapshot-page.js';
+import { budgetSummaryScript } from '../src/legacy-pages/daily-budget-page.js';
+import { workspaceSnapshotPage } from '../src/legacy-pages/workspace-snapshot-page.js';
 
 test('budget summaries distinguish no limit, exhausted allowance and incomplete pricing', () => {
   const { budgetSummary } = runInNewContext(budgetSummaryScript + '\n({budgetSummary})');

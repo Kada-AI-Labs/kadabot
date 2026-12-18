@@ -3,7 +3,7 @@ import test from 'node:test';
 import { brandIcon, brandIcons } from '../src/brand-icons.js';
 import { providerBrandIcons, resolveProviderBrand } from '../src/provider-brand-icons.js';
 import { cloudModels } from '../src/models.js';
-import { templateInstallDocument } from '../src/template-install-page.js';
+import { templateInstallDocument } from '../src/legacy-pages/template-install-page.js';
 
 test('shared templates retain inline brand symbols without the owner sidebar', () => {
   const page = templateInstallDocument(false, 'fixture-nonce');

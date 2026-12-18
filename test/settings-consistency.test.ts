@@ -3,38 +3,42 @@ import { readdir, readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { settingsFrameStyle } from '../src/settings-frame.js';
 import { masterDetailSurface, resourceListSurface, settingsEmptyCard, settingsFormGroup, settingsLinkRow, settingsPageHeader, settingsSwitchRow } from '../src/settings-components.js';
-import { projectMcpPage } from '../src/project-mcp-page.js';
-import { skillsCatalogPage } from '../src/skills-catalog-page.js';
-import { assistantTeamsPage } from '../src/assistant-teams-page.js';
-import { browserLoginsDocument } from '../src/browser-logins-page.js';
-import { savedPagesPage } from '../src/saved-pages-page.js';
-import { templateInstallDocument } from '../src/template-install-page.js';
-import { mcpConnectionsPage } from '../src/mcp-connections-page.js';
-import { teachingPage } from '../src/teaching-page.js';
-import { projectAssistantsPage } from '../src/project-assistants-page.js';
-import { computerWorkDocument } from '../src/computer-work-page.js';
-import { organizationDocument } from '../src/organization-page.js';
-import { projectModelPage } from '../src/project-model-page.js';
-import { modelLoginPage } from '../src/model-login-page.js';
-import { dailyBudgetPage } from '../src/daily-budget-page.js';
-import { memoryManagementPage } from '../src/memory-management-page.js';
-import { channelsHubPage } from '../src/channels-hub-page.js';
-import { gmailWatchDocument } from '../src/gmail-watch-page.js';
-import { calendarWatchDocument } from '../src/calendar-watch-page.js';
-import { subscriptionDocument } from '../src/subscription-page.js';
+import { skillsCatalogPage } from '../src/legacy-pages/skills-catalog-page.js';
+import { projectMcpPage } from '../src/legacy-pages/project-mcp-page.js';
+import { assistantTeamsPage } from '../src/legacy-pages/assistant-teams-page.js';
+import { browserLoginsDocument } from '../src/legacy-pages/browser-logins-page.js';
+import { savedPagesPage } from '../src/legacy-pages/saved-pages-page.js';
+import { templateInstallDocument } from '../src/legacy-pages/template-install-page.js';
+import { mcpConnectionsPage } from '../src/legacy-pages/mcp-connections-page.js';
+import { teachingPage } from '../src/legacy-pages/teaching-page.js';
+import { projectAssistantsPage } from '../src/legacy-pages/project-assistants-page.js';
+import { computerWorkDocument } from '../src/legacy-pages/computer-work-page.js';
+import { organizationDocument } from '../src/legacy-pages/organization-page.js';
+import { projectModelPage } from '../src/legacy-pages/project-model-page.js';
+import { modelLoginPage } from '../src/legacy-pages/model-login-page.js';
+import { dailyBudgetPage } from '../src/legacy-pages/daily-budget-page.js';
+import { memoryManagementPage } from '../src/legacy-pages/memory-management-page.js';
+import { channelsHubPage } from '../src/legacy-pages/channels-hub-page.js';
+import { gmailWatchDocument } from '../src/legacy-pages/gmail-watch-page.js';
+import { calendarWatchDocument } from '../src/legacy-pages/calendar-watch-page.js';
+import { subscriptionDocument } from '../src/legacy-pages/subscription-page.js';
 
 const sourceDirectory = new URL('../src/', import.meta.url);
-const pageAndStyleNames = (await readdir(sourceDirectory)).filter(name => /-(?:page|style)\.ts$/.test(name));
+const legacyPagesDirectory = new URL('../src/legacy-pages/', import.meta.url);
+const pageAndStyleNames = (await readdir(legacyPagesDirectory)).filter(name => /-(?:page|style)\.ts$/.test(name));
 const accessPageNames = ['cloud-computers-access.ts', 'voice-call-access.ts'];
 const documentAndStyleNames = [...pageAndStyleNames, ...accessPageNames];
 const sourceFiles = await Promise.all([
-  ...documentAndStyleNames,
-  'workspace-settings.ts', 'settings-frame.ts', 'settings-components.ts', 'web-theme.ts', 'web-typography.ts',
-].map(async name => ({ name, source: await readFile(new URL(name, sourceDirectory), 'utf8') })));
+  ...pageAndStyleNames.map(async name => ({ name, source: await readFile(new URL(name, legacyPagesDirectory), 'utf8') })),
+  ...[
+    ...accessPageNames,
+    'workspace-settings.ts', 'settings-frame.ts', 'settings-components.ts', 'web-theme.ts', 'web-typography.ts',
+  ].map(async name => ({ name, source: await readFile(new URL(name, sourceDirectory), 'utf8') })),
+]);
 const sources = new Map(sourceFiles.map(file => [file.name, file.source]));
 const exemplars = [
-  { name: 'project-mcp-page.ts', html: projectMcpPage, builders: ['settingsFormGroup', 'settingsSwitchRow', 'settingsLinkRow'] },
   { name: 'skills-catalog-page.ts', html: skillsCatalogPage, builders: ['resourceListSurface'] },
+  { name: 'project-mcp-page.ts', html: projectMcpPage, builders: ['settingsFormGroup', 'settingsSwitchRow', 'settingsLinkRow'] },
   { name: 'assistant-teams-page.ts', html: assistantTeamsPage, builders: ['masterDetailSurface', 'settingsEmptyCard'] },
 ];
 const batchOne = [
@@ -99,11 +103,11 @@ const direction02Pages = [
   { name:'每日预算', files:['daily-budget-page.ts'] },
   { name:'消息渠道与设备', files:['channels-hub-page.ts'] },
   { name:'长期记忆', files:['memory-management-page.ts'] },
+  { name:'技能', files:['skills-catalog-page.ts'] },
   { name:'Gmail 邮箱事件', files:['gmail-watch-page.ts'] },
   { name:'日历推送', files:['calendar-watch-page.ts'] },
   { name:'应用事件', files:['subscription-page.ts'] },
   { name:'电脑与云电脑', files:['cloud-computers-access.ts','voice-call-access.ts'] },
-  { name:'技能目录', files:['skills-catalog-page.ts'] },
   { name:'MCP 连接', files:['mcp-connections-page.ts'] },
   { name:'网页登录资料', files:['browser-logins-page.ts'] },
   { name:'我的助手', files:['project-assistants-page.ts'] },
@@ -122,7 +126,7 @@ function includedStyles(name: string, files = new Set<string>(), bundles = new S
   assert.ok(source !== undefined, 'Missing source for ' + name);
   files.add(name);
   const interpolations = new Set([...localCss({ name, source }).matchAll(/\$\{\s*([\w$]+)\s*\}/g)].map(match => match[1]));
-  for (const match of source.matchAll(/import\s*\{([^}]+)\}\s*from\s*['"]\.\/([^'"]+)\.js['"]/g)) {
+  for (const match of source.matchAll(/import\s*\{([^}]+)\}\s*from\s*['"]\.\.?\/(?:legacy-pages\/)?([^/'"]+)\.js['"]/g)) {
     const [, bindings = '', module = ''] = match;
     const dependency = module + '.ts';
     if (!sources.has(dependency)) continue;
@@ -176,7 +180,7 @@ test('exemplars and batch one assemble shared HTML components without dashboard 
   for (const page of migratedPages) {
     const source = sources.get(page.name);
     assert.ok(source !== undefined);
-    const imported = /import\s*\{([^}]+)\}\s*from\s*['"]\.\/settings-components\.js['"]/.exec(source)?.[1];
+    const imported = /import\s*\{([^}]+)\}\s*from\s*['"]\.\.?\/settings-components\.js['"]/.exec(source)?.[1];
     assert.ok(imported, page.name + ' must import settings-components');
     for (const builder of ['settingsPageHeader', ...page.builders]) {
       assert.match(imported, new RegExp('\\b' + builder + '\\b'), page.name + ' must import ' + builder);
@@ -190,10 +194,6 @@ test('exemplars and batch one assemble shared HTML components without dashboard 
   assert.match(projectMcpPage, /<section class="settings-group" id="app-bindings"/);
   assert.doesNotMatch(projectMcpPage, /class="scope-nav"|id="(?:scope-link|bindings-link)"/);
   assert.match(projectMcpPage, /id="mcp-overview" class="settings-form-stack" hidden>/);
-  assert.match(skillsCatalogPage, /<section class="settings-resource-list"/);
-  assert.equal([...skillsCatalogPage.matchAll(/class="settings-resource-toolbar"/g)].length, 1);
-  assert.match(skillsCatalogPage, /id="status-filter"/);
-  assert.match(skillsCatalogPage, /id="skills-issues"[^>]*hidden/);
   assert.match(assistantTeamsPage, /class="settings-master-detail" id="team-master-detail" data-empty="true"/);
   for (const id of ['intro', 'member-panel', 'current-members', 'topology-links', 'work-tab', 'flow-tab', 'editor', 'workflow-editor']) {
     assert.equal([...assistantTeamsPage.matchAll(new RegExp('id="' + id + '"', 'g'))].length, 1, 'Team markup must retain ' + id);
@@ -230,7 +230,7 @@ test('batch two settings forms use shared builders and preserve their page and a
   for (const page of batchTwo) {
     const source = sources.get(page.name);
     assert.ok(source !== undefined);
-    const imported = /import\s*\{([^}]+)\}\s*from\s*['"]\.\/settings-components\.js['"]/.exec(source)?.[1];
+    const imported = /import\s*\{([^}]+)\}\s*from\s*['"]\.\.?\/settings-components\.js['"]/.exec(source)?.[1];
     assert.ok(imported, page.name + ' must import settings-components');
     for (const builder of ['settingsPageHeader', ...page.builders]) {
       assert.match(imported, new RegExp('\\b' + builder + '\\b'), page.name + ' must import ' + builder);
@@ -280,10 +280,11 @@ test('batch two keeps clean save states quiet and pending memory hints condition
   assert.match(voice, /src="\/voice-call\/script\.js"/);
 });
 
-test('Direction 02 covers all 20 Settings entries and keeps page CSS on semantic color and typography tokens', () => {
-  assert.equal(direction02Pages.length,20);
+test('Direction 02 covers the remaining settings entries and keeps page CSS on semantic color and typography tokens', () => {
+  assert.equal(direction02Pages.length, 20);
   const names = direction02Pages.flatMap(page => page.files);
-  assert.equal(new Set(names).size,21);
+  assert.equal(new Set(names).size, 21);
+  assert.match(skillsCatalogPage, /id="skills-panel"/);
   assert.deepEqual(new Set(names),new Set([...migratedPages,...batchTwo].map(page => page.name)));
   for (const name of [...names,'saved-pages-style.ts','settings-frame.ts','workspace-settings.ts','product-ui-style.ts']) {
     const source = sources.get(name);
@@ -393,23 +394,6 @@ test('exemplar labels and toolbars use human copy without engineering jargon', (
   }
   assert.match(assistantTeamsPage, /id="total-work-count"><\/strong><span>项任务<\/span>/);
   assert.match(assistantTeamsPage, /id="member-picker-hint" class="muted">选择 2–8 位成员。<\/p>/);
-  assert.match(skillsCatalogPage, /启停当前项目可用的技能。/);
-});
-
-test('skills put status tabs and search in the primary toolbar while retaining source IDs off the primary surface', () => {
-  const toolbarStart = skillsCatalogPage.indexOf('<div class="settings-resource-toolbar">');
-  const panelStart = skillsCatalogPage.indexOf('<div id="skills-panel"');
-  assert.ok(toolbarStart >= 0 && panelStart > toolbarStart);
-  const toolbar = skillsCatalogPage.slice(toolbarStart, panelStart);
-  for (const [value, label] of [['all', '全部'], ['enabled', '已启用'], ['disabled', '未启用']]) {
-    assert.match(toolbar, new RegExp('data-status="' + value + '"[^>]*>' + label + ' <span[^>]*class="workspace-tab-count"'));
-  }
-  assert.match(toolbar, /id="search" type="search"/);
-  assert.doesNotMatch(toolbar, /data-source=|<select\b|skills-issues|本机|内置|沉淀/);
-  assert.match(skillsCatalogPage, /class="skills-source-tabs workspace-tabs"[^>]* hidden>/);
-  for (const id of ['skills-source-all', 'skills-source-project', 'skills-source-user', 'skills-source-bundled', 'skills-source-managed', 'status-filter', 'skills-total', 'skills-enabled', 'skills-issues', 'results']) {
-    assert.equal([...skillsCatalogPage.matchAll(new RegExp('id="' + id + '"', 'g'))].length, 1, 'Skills must retain ' + id);
-  }
 });
 
 test('remaining settings summaries inherit all KPI presentation from settings-frame', () => {

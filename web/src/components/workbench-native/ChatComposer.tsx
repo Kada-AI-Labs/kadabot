@@ -22,6 +22,7 @@ import { message } from '@/lib/api';
 import { isSelectableModel, modelLabel } from '@/lib/model-picker';
 import { hideUploadPaths } from '@/lib/chat-transcript';
 import { uploadFile, transcribeWav } from './api';
+import { scheduleSummary, scheduleTitle } from './schedule-display';
 import { recordWav, type DictationRecognition } from './voice';
 import type {
   ChatDraft,
@@ -32,7 +33,7 @@ import type {
   ModelRef,
   ThreadDetail,
 } from './types';
-import { NativeDialog, when } from './shared';
+import { NativeDialog } from './shared';
 
 const GlassComposerAction = lazy(() =>
   import('./GlassComposerPilot').then((module) => ({ default: module.GlassComposerAction })),
@@ -42,7 +43,6 @@ const GlassComposerControls = lazy(() =>
 );
 
 export interface ComposerSelection {
-  assistant: string;
   executionMode: ExecutionMode;
   model: string;
   thinking: string;
@@ -230,9 +230,7 @@ export function ChatComposer({
         model.provider === directory.model?.provider && model.modelId === directory.model?.modelId,
     );
   const stopping = task?.status === 'running' && !draft.text.trim() && !draft.reference;
-  const assistantName = task?.assistant?.name ?? directory.assistants.find(
-    (assistant) => assistant.id + '@' + assistant.revision === selection.assistant,
-  )?.name ?? 'Kada';
+  const assistantName = task?.assistant?.name ?? directory.preferences.profile?.name ?? 'Kada';
   const executionMode = task?.executionMode ?? selection.executionMode;
   const followUp = task && !task.archived && ['answered', 'completed'].includes(task.status) ? task.followUp : null;
   const showSend = Boolean(stopping || sending || draft.text.trim() || draft.reference);
@@ -392,13 +390,10 @@ export function ChatComposer({
                       <CalendarClock />定时跟进
                     </Button>
                     {followUp.routines.map(rule => (
-                      <Button key={rule.id} variant="ghost" className="native-menu-action"
+                      <Button key={rule.id} variant="ghost" className="native-menu-action native-menu-schedule"
                         onClick={() => schedule(rule)}>
-                        <span className="min-w-0 truncate">{rule.objective}</span>
-                        <span className="ml-auto shrink-0 text-xs text-muted-foreground">
-                          {rule.status === 'scheduled' ? when(rule.nextRunAt) :
-                            rule.status === 'paused' ? '已暂停' : rule.status === 'cancelled' ? '已取消' : '已结束'}
-                        </span>
+                        <span className="min-w-0 truncate">{scheduleTitle(rule)}</span>
+                        <span className="text-xs text-muted-foreground">{scheduleSummary(rule)}</span>
                       </Button>
                     ))}
                   </>}
@@ -492,22 +487,6 @@ export function ChatComposer({
                   </dl>
                 ) : (
                   <div className="native-session-fields">
-                    <label className="native-field">
-                      助手
-                      <select
-                        aria-label="选择助手"
-                        value={selection.assistant}
-                        disabled={disabled}
-                        onChange={(event) => setSelection({ ...selection, assistant: event.target.value })}
-                      >
-                        <option value="">Kada</option>
-                        {directory.assistants.map((assistant) => (
-                          <option key={assistant.id} value={assistant.id + '@' + assistant.revision}>
-                            {assistant.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
                     {glassPilot ? (
                       <Suspense fallback={executionControl}>
                         <GlassComposerControls

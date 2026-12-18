@@ -276,9 +276,11 @@ test('the owner CLI and API save an HTTP watch and deliver one original verified
   const config = { ...f.settings, port }, host = await serve(config, { models: f.models, routineClock: clock, routineHttp: e.network });
   t.after(async () => { await host.close(); await f.close(); });
   const configFile = join(f.directory, 'http-watch-config.json'), inputFile = join(f.directory, 'http-watch-rule.json');
+  // Pi's faux provider counts prompt cache writes as well as input on the first turn.
+  const deliveryBudget = { ...budget, maxTotalTokens: 20_000 };
   await writeFile(configFile, JSON.stringify(config));
   await writeFile(inputFile, JSON.stringify({ id: 'cli-http-watch', action: 'task', objective: 'Check the original public status change.', workspace: f.workspace,
-    schedule, precheck, budget }));
+    schedule, precheck, budget: deliveryBudget }));
   const cli = async (...args: string[]) => JSON.parse((await promisify(execFile)(process.execPath,
     ['--import', 'tsx', 'src/cli.ts', 'routines', ...args, '--config', configFile], { cwd: process.cwd() })).stdout);
   const rule = await cli('add', inputFile);
@@ -289,8 +291,10 @@ test('the owner CLI and API save an HTTP watch and deliver one original verified
   e.state.body = '{"id":"service","updated":2}';
   const changed = await cli('run', rule.id, 'original-change');
   await until(() => host.runtime.routines.history(rule.id), rows => rows.some(row => row.id === changed.id && row.status === 'started'));
-  const done = await until(() => host.runtime.status(changed.taskId), row => ['completed', 'failed'].includes(row.status));
+  const done = await until(() => host.runtime.status(changed.taskId), row => ['completed', 'failed', 'budget_limited'].includes(row.status));
   assert.equal(done.status, 'completed');
+  assert.equal(done.budget.tokenLimit, deliveryBudget.maxTotalTokens);
+  assert.ok(done.budget.totalTokens > 0 && done.budget.totalTokens <= deliveryBudget.maxTotalTokens);
   assert.equal(await readFile(join(f.workspace, 'status-result.txt'), 'utf8'), 'Verified original status-change task.');
   assert.equal(models, 2);
   assert.equal((await host.runtime.list()).length, 1);

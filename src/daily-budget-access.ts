@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { DailyBudget } from "./daily-budget.js";
 import { createLocalBrowserSessions } from "./local-browser-sessions.js";
-import { dailyBudgetPage } from './daily-budget-page.js';
+import { dailyBudgetPage } from './legacy-pages/daily-budget-page.js';
 import { tryServeSpaShell } from './web-spa.js';
 
 /** Owner-only account-wide budget; project workbench tickets never inherit this permission. */

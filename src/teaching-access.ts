@@ -4,7 +4,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Teaching } from "./teaching.js";
 import { createLocalBrowserSessions } from "./local-browser-sessions.js";
 import { Workspace } from "./workspace.js";
-import { teachingPage } from "./teaching-page.js";
+import { teachingPage } from "./legacy-pages/teaching-page.js";
 
 export function createTeachingAccess(
   teaching: Teaching,

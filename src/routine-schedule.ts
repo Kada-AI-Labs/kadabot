@@ -1,4 +1,5 @@
 import { Cron } from "croner";
+import { zoneFormatter } from "./local-calendar.js";
 
 type CronSchedule = { kind: "cron"; expression: string; timeZone: string };
 
@@ -128,20 +129,10 @@ export function normalizeRoutineSchedule(schedule: RoutineSchedule): RoutineSche
   return { kind: "daily", time: schedule.time, timeZone };
 }
 
-function wallClock(timeZone: string): Intl.DateTimeFormat {
-  return new Intl.DateTimeFormat("en", {
-    timeZone,
-    calendar: "iso8601",
-    numberingSystem: "latn",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hourCycle: "h23",
-  });
-}
+const wallClock = zoneFormatter({
+  calendar: "iso8601", numberingSystem: "latn", hourCycle: "h23",
+  year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit",
+});
 
 function wallTime(clock: Intl.DateTimeFormat, at: number): number {
   const parts = clock.formatToParts(at);
@@ -207,11 +198,36 @@ function intervalTime(schedule: IntervalSchedule, boundary: number, direction: 1
   // A spring-forward gap can erase a whole weekly window. Scan through the following week.
   const maxDistance = 16 * dayMs;
   const origin = candidate;
-  while (candidate >= anchor && candidate <= end && Math.abs(candidate - origin) <= maxDistance) {
-    const local = new Date(wallTime(clock, candidate));
+  const remaining = direction === 1 ? end - origin : origin - anchor;
+  const span = Math.min(remaining, maxDistance);
+  let wall = wallTime(clock, candidate);
+  while (true) {
+    const local = new Date(wall);
     const minute = local.getUTCHours() * 60 + local.getUTCMinutes();
-    if ((!weekdays || weekdays.includes(local.getUTCDay())) && minute >= start && minute < stop) return candidate;
-    candidate += direction * intervalMs;
+    const allowed = !weekdays || weekdays.includes(local.getUTCDay());
+    if (allowed && minute >= start && minute < stop) return candidate;
+
+    // Skip whole ticks up to the next window edge or local date, keeping the anchor's phase.
+    const minutes = direction === 1
+      ? (allowed && minute < start ? start : 1440) - minute
+      : minute - (allowed && minute >= stop ? stop : 0) + 1;
+    const left = Math.floor((span - Math.abs(candidate - origin)) / intervalMs);
+    if (left < 1) return;
+    let ticks = Math.min(left, Math.ceil(minutes / schedule.everyMinutes));
+    const step = direction * intervalMs;
+    let next = wallTime(clock, candidate + ticks * step);
+    // If the offset changed, resume at its first affected tick. A fold can repeat a valid hour.
+    if (ticks > 1 && next - wall !== ticks * step) {
+      let same = 0;
+      while (ticks - same > 1) {
+        const mid = Math.floor((ticks + same) / 2);
+        const time = wallTime(clock, candidate + mid * step);
+        if (time - wall === mid * step) same = mid;
+        else { ticks = mid; next = time; }
+      }
+    }
+    candidate += ticks * step;
+    wall = next;
   }
 }
 

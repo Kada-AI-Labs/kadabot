@@ -1,14 +1,18 @@
 // React adaptation of Kada's Pots login interaction. Pi owns login and credential refresh.
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ArrowRight, ChevronRight, Loader2, Plus } from 'lucide-react';
 import { OAuthLink } from '@/components/settings/OAuthLink';
 import { Button } from '@/components/ui/button';
+import { toast } from '@/components/ui/sonner';
 import { ProviderDefinitions, ProviderMark } from '@/components/settings/ProviderMark';
 import { Input, InputRevealLabelsProvider } from '@/components/ui/input';
 import { ListSearchInput } from '@/components/ui/list-search-input';
-import { CopyActionButton, PageLoad, SegmentedControl, SettingsActionGrid, SettingsPageHeader, SettingsSection, SettingsSlideDrawer } from '@/components/settings/SettingsPrimitives';
+import { CopyActionButton, ExternalKeyLink, PageLoad, SegmentedControl, SettingsActionGrid, SettingsPageHeader, SettingsSection, SettingsSlideDrawer } from '@/components/settings/SettingsPrimitives';
+import { providerKeyLink } from '@/components/settings/provider-key-links';
 import { useUnsavedChanges } from '@/components/settings/SettingsShell';
 import { ApiError, loginApi, message, modelLoginTicket, routes, safeAuthUrl } from '@/lib/api';
+import { connectionRequired } from '@/components/WorkspaceReconnect';
 import { CustomProviderDialog, type CustomProvider } from './CustomProviderDialog';
 import './model-login.css';
 
@@ -64,28 +68,33 @@ export default function ModelLoginPage() {
   const [filter, setFilter] = useState<'all' | 'connected'>('all');
   const [provider, setProvider] = useState('');
   const [way, setWay] = useState<'api_key' | 'oauth'>('api_key');
-  const [replace, setReplace] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [status, setStatus] = useState('');
+  const [status, setStatus] = useState<{ text: string; saved?: boolean }>();
   const locked = useRef(false), sequence = useRef(-1);
   const key = useRef<HTMLInputElement>(null);
   const [hasKey, setHasKey] = useState(false);
   useUnsavedChanges(hasKey, busy);
   function close() {
-    setProvider(''); setReplace(false); setHasKey(false); setEditing(undefined); setRemoving(undefined);
+    setProvider(''); setHasKey(false); setEditing(undefined); setRemoving(undefined);
+  }
+  function credentialSaved(text: string) {
+    close();
+    setError('');
+    setStatus({ text, saved: true });
+    toast.success(text);
   }
   function expired() {
     close(); setData(undefined); setError('登录会话已过期，请重试。');
   }
   function failure(err: unknown) {
-    if (err instanceof ApiError && err.status === 401) expired();
+    if (err instanceof ApiError && err.status === 401 && !connectionRequired(err.message)) expired();
     else setError(message(err));
   }
   async function perform(work: () => Promise<void>) {
     if (locked.current) return;
-    locked.current = true; setBusy(true); setError(''); setStatus('');
-    try { await work(); } catch (err) { failure(err); }
+    locked.current = true; setBusy(true); setError(''); setStatus(undefined);
+    try { await work(); } catch (err) { failure(err); toast.error(message(err)); }
     finally { locked.current = false; setBusy(false); }
   }
   function render(next: State, opening = false) {
@@ -95,18 +104,30 @@ export default function ModelLoginPage() {
     if (next.running) setProvider(next.running);
     else if (!opening && next.result) {
       if (next.result.ok) {
-        close(); setStatus('凭据已保存。请前往「当前模型」选择并检查模型。');
-      } else setError('登录未完成，请重新尝试。');
+        credentialSaved('凭据已保存，可前往「当前模型」切换使用。');
+      } else {
+        const text = '登录未完成，请重新尝试。';
+        setError(text);
+        toast.error(text);
+      }
     }
   }
-  async function begin() {
+  async function begin(recover = true): Promise<void> {
     const ticket = await modelLoginTicket();
     if (ticket) {
       const separator = ticket.indexOf(':');
       if (separator < 1) throw new Error('无法打开登录链接。');
       await loginApi('session', { id: ticket.slice(0, separator), ticket: ticket.slice(separator + 1) });
     }
-    const state = await loginApi<State>('state');
+    let state: State;
+    try { state = await loginApi<State>('state'); }
+    catch (error) {
+      if (recover && !ticket && error instanceof ApiError && error.status === 401 &&
+          (sessionStorage.getItem('kada.workbench') || window.kadaWorkbench)) {
+        return begin(false);
+      }
+      throw error;
+    }
     sessionStorage.setItem(routes.modelLogin.storage, 'active');
     render(state, true);
     if (state.canManageCustom) setCustom((await loginApi<{ providers: CustomProvider[] }>('custom-providers')).providers);
@@ -138,6 +159,7 @@ export default function ModelLoginPage() {
     .sort((a, b) => rank(a.id) - rank(b.id) || a.name.localeCompare(b.name));
   const saved = custom.filter(row => matches(row.name + ' ' + row.baseUrl));
   const selected = providers.find(p => p.id === provider);
+  const selectedKeyLink = selected ? providerKeyLink(selected.id) : undefined;
   const question = data?.question;
   const providerEvents = data && (data.running === provider || data.result?.provider === provider) ? data.events : [];
   const hasInteractiveAuthEvent = providerEvents.some(event => event.type === 'auth_url' || event.type === 'device_code');
@@ -154,14 +176,14 @@ export default function ModelLoginPage() {
     });
   }
   async function start() {
-    const fields = { provider, replace };
+    if (!selected || (way === 'api_key' && !hasKey)) return;
+    const fields = { provider, replace: Boolean(selected.replaces) };
     if (way === 'api_key') {
       const apiKey = key.current?.value.trim();
       if (key.current) key.current.value = '';
       setHasKey(false);
       await loginApi('api-key', { ...fields, apiKey });
     } else await loginApi('start', { ...fields, way });
-    setReplace(false);
     render(await loginApi<State>('state'));
   }
   function submitAnswer(event: React.FormEvent<HTMLFormElement>) {
@@ -185,16 +207,18 @@ export default function ModelLoginPage() {
   return <div className="settings-page reading-page provider-page">
     <ProviderDefinitions />
     <SettingsPageHeader title="模型与用量" action={data?.canManageCustom &&
-      <Button data-primary="true" disabled={busy || !!data.running} onClick={() => { setError(''); setStatus(''); setEditing('new'); }}>
+      <Button data-primary="true" disabled={busy || !!data.running} onClick={() => { setError(''); setStatus(undefined); setEditing('new'); }}>
         <Plus />添加自定义接口
       </Button>} />
-    {!data ? <><PageLoad error={error} />{error && <Button disabled={busy} onClick={() => void perform(begin)}>重试</Button>}</> : <>
+    {!data ? <><PageLoad error={error} />{error && !connectionRequired(error) && <Button disabled={busy} onClick={() => void perform(begin)}>重试</Button>}</> : <>
       <div className="provider-filters">
         <ListSearchInput label="搜索供应商" placeholder="搜索供应商…" query={query} setQuery={setQuery} />
         <SegmentedControl label="连接状态" value={filter} onChange={setFilter}
           options={[{ value: 'all', label: '全部' }, { value: 'connected', label: '已连接' }]} />
       </div>
-      {status && <p className="caption" role="status">{status}</p>}
+      {status && <p className="caption" role="status">
+        {status.text} {status.saved && <Link className="text-brand underline underline-offset-4" to="/project-model">前往当前模型</Link>}
+      </p>}
       {!selected && !removing && problem}
       {data.canManageCustom && !!saved.length && <SettingsSection title="自定义接口">
         {saved.map(row => <div key={row.id} className="setting-row custom-provider">
@@ -210,7 +234,7 @@ export default function ModelLoginPage() {
         {visible.map(item => <button key={item.id} type="button" className="settings-action-card provider-card"
           disabled={busy || Boolean(data.running && data.running !== item.id)} aria-haspopup="dialog"
           aria-expanded={item.id === provider} onClick={() => {
-            setProvider(item.id); setReplace(false); setWay(item.apiKey ? 'api_key' : 'oauth'); setStatus(''); setError('');
+            setProvider(item.id); setWay(item.apiKey ? 'api_key' : 'oauth'); setStatus(undefined); setError('');
           }}>
           <span className="card-line"><ProviderMark provider={item.id} />
             <span className="binding-state" data-state={item.replaces ? 'ready' : 'idle'}>
@@ -222,21 +246,23 @@ export default function ModelLoginPage() {
         </button>)}
       </SettingsActionGrid> : !saved.length && <p className="caption">{query ? '没有匹配的供应商。' : '暂无已连接的供应商。'}</p>}
       {selected && <SettingsSlideDrawer open onOpenChange={open => { if (!open) cancel(); }}
-        title={<><ProviderMark provider={selected.id} />{selected.name}</>} footer={<>
+        title={<><ProviderMark provider={selected.id} />{selected.name}</>} footer={<div className="ml-auto flex items-center gap-2">
           <Button variant="ghost" disabled={busy} onClick={cancel}>取消</Button>
           {!data.running && <Button type="submit" form="provider-login" data-primary="true"
-            disabled={busy || (selected.replaces && !replace) || (way === 'api_key' && !hasKey)}>
-            {way === 'api_key' ? '保存并连接' : '开始 OAuth 授权'}
+            disabled={busy || (way === 'api_key' && !hasKey)}>
+            {way === 'api_key'
+              ? selected.replaces ? '替换并保存' : '保存并连接'
+              : selected.replaces ? '替换并开始 OAuth 授权' : '开始 OAuth 授权'}
           </Button>}
           {showFooterSubmit && <Button data-primary="true" type="submit" form="login-question" disabled={busy}>提交</Button>}
-        </>}>
+        </div>}>
         <div className="login-auth">
           {!data.running && <form className="binding-fields model-fields" id="provider-login" onSubmit={event => { event.preventDefault(); void perform(start); }}>
             {selected.oauth && selected.apiKey && <SegmentedControl label="登录方式" value={way} disabled={busy}
               onChange={next => { setHasKey(false); setWay(next); }}
               options={[{ value: 'api_key', label: 'API Key' }, { value: 'oauth', label: 'OAuth' }]} />}
             {way === 'api_key' ? <div>
-              <label htmlFor="provider-key">API 密钥</label>
+              <div className="setting-label-line"><label htmlFor="provider-key">API 密钥</label>{selectedKeyLink && <ExternalKeyLink href={selectedKeyLink.url} label={selectedKeyLink.label} />}</div>
               <InputRevealLabelsProvider show="显示密钥" hide="隐藏密钥">
                 <Input ref={key} id="provider-key" data-drawer-focus type="password" required maxLength={8192} disabled={busy}
                   placeholder={'粘贴 ' + selected.name + ' API 密钥'} autoComplete="off" spellCheck={false}
@@ -244,10 +270,7 @@ export default function ModelLoginPage() {
               </InputRevealLabelsProvider>
               <small className="caption">由本机 Pi 管理凭据。</small>
             </div> : <p className="caption">将打开 {selected.name} 官方页面完成授权，完成后会自动返回并保存凭据。</p>}
-            {selected.replaces && <label className="checkbox-line">
-              <input type="checkbox" checked={replace} disabled={busy} onChange={event => setReplace(event.target.checked)} />
-              确认替换本机已有的 {selected.name} 凭据
-            </label>}
+            {selected.replaces && <p className="text-sm">本机已有 {selected.name} 凭据，保存后将覆盖原凭据。</p>}
           </form>}
           {problem}
           {data.running && <div role="status" className="oauth-status">
@@ -307,14 +330,14 @@ export default function ModelLoginPage() {
       </SettingsSlideDrawer>}
       {editing && <CustomProviderDialog initial={editing === 'new' ? undefined : editing} onClose={close} onExpired={expired} onSave={row => {
         setCustom(current => [row, ...current.filter(item => item.id !== row.id)]);
-        close(); setQuery(''); setStatus('已保存「' + row.name + '」。请前往「当前模型」检查连接并切换模型。');
+        setQuery(''); credentialSaved('已保存「' + row.name + '」，可前往「当前模型」切换使用。');
       }} />}
       {removing && <SettingsSlideDrawer open onOpenChange={open => { if (!open && !busy) close(); }} title={'删除「' + removing.name + '」？'}
-        footer={<><Button variant="ghost" disabled={busy} onClick={close}>取消</Button>
-          <Button variant="destructive" disabled={busy} onClick={() => void perform(async () => {
+         footer={<div className="ml-auto flex items-center gap-2"><Button variant="ghost" disabled={busy} onClick={close}>取消</Button>
+           <Button variant="destructive" disabled={busy} onClick={() => void perform(async () => {
             await loginApi('custom-providers/' + removing.id, undefined, 'DELETE');
-            setCustom(current => current.filter(item => item.id !== removing.id)); close(); setStatus('自定义接口已删除。');
-          })}>确认删除</Button></>}>
+            setCustom(current => current.filter(item => item.id !== removing.id)); close(); setStatus({ text: '自定义接口已删除。' });
+           })}>确认删除</Button></div>}>
         <p>将移除接口、密钥和模型。使用这些模型的项目或助手需要重新选择模型。</p>{problem}
       </SettingsSlideDrawer>}
     </>}

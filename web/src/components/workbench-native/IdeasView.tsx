@@ -1,6 +1,5 @@
-import { ArrowRight, MoreHorizontal } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { KadaIcon } from '@/components/ui/kada-icon';
-import { Popover } from '@base-ui/react/popover';
 import { Button } from '@/components/ui/button';
 import { SettingsPageHeader } from '@/components/settings/SettingsPrimitives';
 import { CopyButton } from './shared';
@@ -25,18 +24,12 @@ export function IdeasView({ onPrompt }: { onPrompt: (text: string) => void }) {
       <h2>{group.title}</h2>
       <ul>
         {group.ideas.map(idea => <li className="native-idea-row" key={idea.title}>
-          <Button variant="ghost" className="native-idea" aria-label={'使用任务起点：' + idea.title} onClick={() => onPrompt(idea.prompt)}>
+          <Button variant="ghost" className="native-idea" aria-label={'填入会话：' + idea.title} onClick={() => onPrompt(idea.prompt)}>
             <span className="collection-symbol native-idea-symbol"><KadaIcon name={idea.icon} size={18} monochrome /></span>
             <span className="native-idea-text"><strong>{idea.title}</strong><span>{idea.description}</span></span>
-            <span className="native-idea-entry">使用起点 <ArrowRight aria-hidden="true" /></span>
+            <span className="native-idea-entry">填入会话 <ArrowRight aria-hidden="true" /></span>
           </Button>
-          <Popover.Root>
-            <Popover.Trigger render={<Button variant="ghost" size="icon" className="native-idea-more" />} aria-label={idea.title + '的更多操作'}><MoreHorizontal /></Popover.Trigger>
-            <Popover.Portal><Popover.Positioner side="bottom" align="end" sideOffset={6} className="native-popover-positioner"><Popover.Popup className="native-popover native-tools-menu">
-              <Button variant="ghost" className="native-menu-action" onClick={() => onPrompt(idea.prompt)}>使用这个起点</Button>
-              <div className="native-idea-copy"><span>复制请求</span><CopyButton text={idea.prompt} label="复制请求" /></div>
-            </Popover.Popup></Popover.Positioner></Popover.Portal>
-          </Popover.Root>
+          <CopyButton className="native-idea-more" text={idea.prompt} label={'复制请求：' + idea.title} />
         </li>)}
       </ul>
     </section>)}

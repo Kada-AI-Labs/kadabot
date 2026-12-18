@@ -153,6 +153,39 @@ export function buildChatTimeline(
     rows.push({ kind: 'activity', key: 'live-activity', activities: trailing, live: isLive });
   return rows;
 }
+/** Index the settled rows once. Output deltas can also belong to a question or the live tail. */
+export function prepareChatRows<T>(rows: ChatTimelineEntry[], render: (row: ChatTimelineEntry) => T) {
+  const owner = new Map<ActivityItem, number>();
+  let draft = -1;
+  const settled = rows.map((row, index) => {
+    if ('activities' in row) for (const item of row.activities) {
+      if (item.kind === 'tool' && item.callId) owner.set(item, index);
+    }
+    if (row.kind === 'assistant' && row.message.streaming) draft = index;
+    return render(row);
+  });
+  return (updates?: ReadonlyMap<ActivityItem, ActivityItem>, partial?: ThreadMessage, extra?: ActivityItem[]) => {
+    if (!updates && !partial) return settled;
+    const changed = new Set<number>();
+    if (partial && draft !== -1) changed.add(draft);
+    if (updates) for (const item of updates.keys()) {
+      const index = owner.get(item);
+      if (index !== undefined) changed.add(index);
+    }
+    if (!changed.size) return settled;
+    const result = settled.slice();
+    for (const index of changed) {
+      const row = rows[index]!;
+      if (!('activities' in row)) continue;
+      const activities = updates ? row.activities.map(item => updates.get(item) ?? item) : row.activities;
+      result[index] = index === draft && row.kind === 'assistant' && partial
+        ? render({ ...row, message: partial, activities: extra?.length ? activities.concat(extra) : activities })
+        : render({ ...row, activities });
+    }
+    return result;
+  };
+}
+
 const compact = (text: string, max: number) => text.replace(/\s+/g, ' ').trim().slice(0, max);
 export const toolLabels: Record<string, string> = {
   ask_user: '询问你',
@@ -167,6 +200,11 @@ export const toolLabels: Record<string, string> = {
   search: '搜索',
   grep: '搜索内容',
   web_search: '搜索网页',
+  web_fetch: '阅读网页',
+  routines_info: '查看日程',
+  routine_create: '创建定时任务',
+  routine_update: '修改定时任务',
+  routine_control: '管理定时任务',
   task_verify: '核验交付',
   task_submit: '提交交付',
   task_prepare: '准备方案',

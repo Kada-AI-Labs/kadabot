@@ -1,32 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ApiError } from './api-error';
+import { openSettingsWorkspace, workbenchApi } from './workbench';
 
-export const routes = {
-  mcp: { path: '/project-mcp', title: '应用与工具', storage: 'kada-project-mcp-session' },
-  assistants: { path: '/project-assistants', title: '我的助手', storage: 'kada-project-assistants-session' },
-  dailyBudget: { path: '/daily-budget', title: '每日预算', storage: 'kada-daily-budget' },
-  model: { path: '/project-model', title: '模型', storage: 'kada-project-model-session' },
-  memory: { path: '/memory-management', title: '长期记忆', storage: 'kada-memory-management-session' },
-  connections: { path: '/mcp-connections', title: 'MCP 连接', storage: 'kada-mcp-connections-session' },
-  modelLogin: { path: '/remote/model-login', title: '模型账号登录', storage: 'kada-model-login-active' },
-  teams: { path: '/assistant-teams', title: '团队', storage: 'kada-assistant-teams-session' },
-  logins: { path: '/browser-logins', title: '网页登录资料', storage: 'kada-browser-logins' },
-  skills: { path: '/skills-catalog', title: '技能目录', storage: 'kada-skills-catalog-session' },
-  templates: { path: '/template-installs', title: '模板与方法', storage: 'kada-template-installs' },
-  pages: { path: '/saved-pages', title: '保存的页面', storage: 'kada-saved-pages' },
-  channels: { path: '/channels', title: '消息渠道与设备', storage: 'kada-channels-hub-session' },
-  organizations: { path: '/organization-manager', title: '组织与权限', storage: 'kada-organizations' },
-  computers: { path: '/computer-work', title: '跨电脑派工', storage: 'kada-computer-work' },
-  cloudComputers: { path: '/cloud-computers', title: '云电脑', storage: 'kada-cloud-computers' },
-  subscriptions: { path: '/app-subscriptions', title: '应用事件', storage: 'kada-subscriptions' },
-  gmailWatches: { path: '/gmail-watches', title: 'Gmail 邮箱事件', storage: 'kada-gmail-watch-session' },
-  calendarWatches: { path: '/calendar-watches', title: '日历推送', storage: 'kada-calendar-watch-session' },
-  teaching: { path: '/teaching', title: '示范教助手', storage: 'kada-teaching' },
-} as const;
-export type RouteKey = keyof typeof routes;
+import { settingsRoutes as routes, type SettingsRoute as RouteKey } from '../../../src/ui-routes';
+export { routes, type RouteKey };
 export type BearerRouteKey = Exclude<RouteKey, 'modelLogin'>;
-export class ApiError extends Error {
-  constructor(message: string, readonly status: number) { super(message); }
-}
+export { ApiError };
 
 // Capture once, before React mounts. Tickets never remain in the address bar or a referrer.
 const initialPath = location.pathname;
@@ -34,7 +13,9 @@ const hash = location.hash.slice(1);
 let initialTicket = Object.values(routes).some(route => route.path === initialPath) && hash && !['settings', 'app-bindings', 'connections'].includes(hash) ? hash : undefined;
 if (initialTicket) history.replaceState(history.state, '', location.pathname + location.search);
 const opening = new Map<BearerRouteKey, Promise<string>>();
+const scopedExchanges = new Map<BearerRouteKey, Promise<{ token: string }>>();
 const pendingTickets = new Map<RouteKey, string>();
+const workbenchGrants = new Map<BearerRouteKey, string>();
 let activeProject: string | undefined;
 
 async function json<T>(path: string, method: string, token?: string, body?: unknown, signal?: AbortSignal): Promise<T> {
@@ -52,8 +33,7 @@ async function json<T>(path: string, method: string, token?: string, body?: unkn
   return value as T;
 }
 export function canOpen(key: RouteKey) {
-  // The project workbench does not grant machine-wide MCP administration.
-  return Boolean(sessionStorage.getItem(routes[key].storage) || key !== 'connections' && sessionStorage.getItem('kada.workbench'));
+  return Boolean(sessionStorage.getItem(routes[key].storage) || sessionStorage.getItem('kada.workbench') || globalThis.window?.kadaWorkbench);
 }
 export function takeOpeningTicket(key: RouteKey) {
   const pending = pendingTickets.get(key);
@@ -64,41 +44,72 @@ export function takeOpeningTicket(key: RouteKey) {
   return ticket;
 }
 export function queueOpeningTicket(key: RouteKey, value: string) { pendingTickets.set(key, value); }
+function supersededSession() {
+  return new ApiError('设置入口已更新，请重新打开。', 409);
+}
+function requireCurrentSession(key: BearerRouteKey, token: string) {
+  if (sessionStorage.getItem(routes[key].storage) !== token || scopedExchanges.has(key)) throw supersededSession();
+}
 export async function session(key: BearerRouteKey): Promise<string> {
   const existing = opening.get(key);
   if (existing) return existing;
   const route = routes[key];
-  const promise = (async () => {
+  const promise = openRoute();
+  opening.set(key, promise);
+  try { return await promise; }
+  catch (error) {
+    if (opening.get(key) === promise) opening.delete(key);
+    throw error;
+  }
+
+  async function openRoute(): Promise<string> {
     let ticket = takeOpeningTicket(key);
+    const workbench = sessionStorage.getItem('kada.workbench');
+    // Whichever exchange started last owns the route, including a normal opening after a direct link.
+    scopedExchanges.delete(key);
     if (!ticket) {
       const token = sessionStorage.getItem(route.storage);
-      const workbench = sessionStorage.getItem('kada.workbench');
-      if (token && (key === 'dailyBudget' || key === 'connections' || activeProject || !workbench)) return token;
-      if (!workbench || key === 'connections') throw new Error(`请从 Kada 重新打开${route.title}，或返回设置获取入口。`);
-      const link = key === 'cloudComputers'
-        ? await api<{ url: string }>('computers', 'cloud-link', 'POST', {})
-        : await json<{ url: string }>(`/workbench/links/${key}`, 'POST', workbench);
+      if (token && !workbench && !window.kadaWorkbench) return token;
+      if (!workbench) {
+        await openSettingsWorkspace();
+        if (opening.get(key) !== promise || scopedExchanges.has(key)) throw supersededSession();
+      }
+    }
+    const fromWorkbench = !ticket;
+    if (fromWorkbench) {
+      const link = await workbenchApi<{ url: string }>(`/links/${key}`, {});
       const target = new URL(link.url, location.origin);
       if (target.origin !== location.origin || target.pathname !== route.path || !target.hash) throw new Error('设置链接已变化，请从 Kada 重新打开。');
       ticket = target.hash.slice(1);
     }
     const { token } = await json<{ token: string }>(route.path + '/session', 'POST', undefined, { ticket });
+    if (opening.get(key) !== promise || scopedExchanges.has(key)) throw supersededSession();
     sessionStorage.setItem(route.storage, token);
+    if (fromWorkbench) workbenchGrants.set(key, token);
     return token;
-  })();
-  opening.set(key, promise);
-  try { return await promise; }
-  catch (error) { opening.delete(key); throw error; }
+  }
+}
+function forgetSession(key: BearerRouteKey, token: string) {
+  if (sessionStorage.getItem(routes[key].storage) !== token) return;
+  sessionStorage.removeItem(routes[key].storage);
+  workbenchGrants.delete(key);
+  opening.delete(key);
 }
 export async function api<T>(key: BearerRouteKey, path: string, method = 'GET', body?: unknown, signal?: AbortSignal): Promise<T> {
+  return requestRoute(key, path, method, body, signal, true);
+}
+async function requestRoute<T>(key: BearerRouteKey, path: string, method: string, body: unknown, signal: AbortSignal | undefined, recover: boolean): Promise<T> {
   const token = await session(key);
+  signal?.throwIfAborted();
+  requireCurrentSession(key, token);
   try {
     const value = await json<T>(`${routes[key].path}/${path}`, method, token, body, signal);
     signal?.throwIfAborted();
+    if (method === 'GET') requireCurrentSession(key, token);
     const project = value && typeof value === 'object' ? (key === 'logins' && 'workspace' in value ? value.workspace : 'project' in value ? value.project : 'workspace' in value ? value.workspace : undefined) : undefined;
     if (key !== 'dailyBudget' && key !== 'connections' && path === 'state' && typeof project === 'string') {
       if (activeProject && activeProject !== project) {
-        opening.delete(key); sessionStorage.removeItem(routes[key].storage);
+        forgetSession(key, token);
         throw new ApiError('此入口属于另一个项目。请返回设置，从当前项目重新打开。', 409);
       }
       activeProject = project;
@@ -107,17 +118,35 @@ export async function api<T>(key: BearerRouteKey, path: string, method = 'GET', 
   }
   catch (error) {
     if (error instanceof ApiError && error.status === 401) {
-      if (sessionStorage.getItem(routes[key].storage) === token) sessionStorage.removeItem(routes[key].storage);
-      opening.delete(key);
+      const current = sessionStorage.getItem(routes[key].storage) === token && !scopedExchanges.has(key);
+      const fromWorkbench = workbenchGrants.get(key) === token;
+      if (current) forgetSession(key, token);
+      // Only reopen a previously authorized read. Never resubmit form data.
+      if (recover && current && fromWorkbench && method === 'GET' && path === 'state' &&
+          (sessionStorage.getItem('kada.workbench') || window.kadaWorkbench)) {
+        signal?.throwIfAborted();
+        return requestRoute<T>(key, path, method, body, signal, false);
+      }
     }
     throw error;
   }
 }
-export async function exchangeScopedLink(key: BearerRouteKey, value: string) {
+export async function exchangeScopedLink(key: BearerRouteKey, value: string, fromWorkbench = false) {
   const url = new URL(value, location.origin);
   if (url.origin !== location.origin || url.pathname !== routes[key].path || !url.hash) throw new Error('请从当前项目重新打开原入口。');
-  const { token } = await json<{ token: string }>(routes[key].path + '/session', 'POST', undefined, { ticket: url.hash.slice(1) });
-  sessionStorage.setItem(routes[key].storage, token); opening.set(key, Promise.resolve(token));
+  // Keep the current grant in use until the latest direct link succeeds.
+  const exchange = json<{ token: string }>(routes[key].path + '/session', 'POST', undefined, { ticket: url.hash.slice(1) });
+  scopedExchanges.set(key, exchange);
+  try {
+    const { token } = await exchange;
+    if (scopedExchanges.get(key) !== exchange) throw supersededSession();
+    sessionStorage.setItem(routes[key].storage, token);
+    if (fromWorkbench) workbenchGrants.set(key, token);
+    else workbenchGrants.delete(key);
+    opening.set(key, Promise.resolve(token));
+  } finally {
+    if (scopedExchanges.get(key) === exchange) scopedExchanges.delete(key);
+  }
 }
 export function message(error: unknown) {
   if (error instanceof TypeError && /^(Failed to fetch|Load failed|NetworkError when attempting to fetch resource\.?)$/i.test(error.message)) {
@@ -178,8 +207,8 @@ export async function modelLoginTicket() {
   if (ticket) return ticket;
   if (sessionStorage.getItem(routes.modelLogin.storage)) return;
   const workbench = sessionStorage.getItem('kada.workbench');
-  if (!workbench) return;
-  const link = await json<{ url: string }>('/workbench/links/modelLogin', 'POST', workbench);
+  if (!workbench && !window.kadaWorkbench) return;
+  const link = await workbenchApi<{ url: string }>('/links/modelLogin', {});
   const target = new URL(link.url, location.origin);
   if (target.origin !== location.origin || target.pathname !== routes.modelLogin.path) throw new Error('请从原地址重新打开模型登录。');
   return target.hash.slice(1);
@@ -189,14 +218,4 @@ export function safeAuthUrl(value: string) {
     const url = new URL(value);
     if (url.protocol === 'https:' || url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)) return url.href;
   } catch { /* Ignore malformed provider links, as in the original login page. */ }
-}
-
-export async function downloadTeamAttachment(path: string, name: string) {
-  const token = await session('teams');
-  const response = await fetch('/assistant-teams/' + path, { credentials: 'omit', headers: { Authorization: `Bearer ${token}` } });
-  if (response.status === 401) { sessionStorage.removeItem(routes.teams.storage); opening.delete('teams'); }
-  if (!response.ok) throw new ApiError('无法下载原团队文件。', response.status);
-  const url = URL.createObjectURL(await response.blob());
-  const link = document.createElement('a'); link.href = url; link.download = name; link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

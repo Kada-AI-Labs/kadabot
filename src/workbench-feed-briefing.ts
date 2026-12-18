@@ -6,6 +6,8 @@ import type { Context, Models } from '@earendil-works/pi-ai';
 import type { ModelRef } from './config.js';
 import { dailyBudgetModels, type DailyBudget } from './daily-budget.js';
 import { modelCostKnown } from './models.js';
+import { searchKey } from './web.js';
+import type { projectWebTools } from './mcp-web.js';
 import { redactCredentials } from './util.js';
 import { sanitizeFeedSummary, sanitizeFeedTitle, type WorkbenchFeedSettings } from './workbench-feed-store.js';
 
@@ -62,6 +64,7 @@ export async function synthesizeProactiveFeedBriefing(input: {
   openWorkItems: { title: string; priority: string; due?: string }[];
   webEnabled: boolean;
   deepseekKey?: string;
+  projectSearch?: () => Promise<ReturnType<typeof projectWebTools>>;
   fetchImpl?: typeof fetch;
   now?: number;
 }): Promise<ProactiveBriefingPost[]> {
@@ -72,21 +75,30 @@ export async function synthesizeProactiveFeedBriefing(input: {
     if (!model) return [];
     await input.dailyBudget.require();
     const now = input.now ?? Date.now();
-    const key = (input.deepseekKey ?? process.env.DEEPSEEK_API_KEY)?.trim();
+    const key = input.webEnabled && input.settings.instructions.trim()
+      ? (input.deepseekKey ?? await searchKey(input.modelRef.provider === 'deepseek' ? input.models : undefined))?.trim()
+      : undefined;
     const sources: { title: string; url: string; summary: string; publishedAt?: string }[] = [];
-    if (input.webEnabled && input.settings.instructions.trim() && key) {
+    if (input.webEnabled && input.settings.instructions.trim() && (key || input.projectSearch)) {
+      const tools = key ? undefined : await input.projectSearch?.().catch(() => undefined);
       const queries = [...new Set(redactCredentials(input.settings.instructions).split(/[\n；;。！？!?]+/)
         .map(query => query.trim().slice(0, 128)).filter(Boolean))].slice(0, 2);
       const request = input.fetchImpl ?? fetch;
       const results = await Promise.all(queries.map(async query => {
         try {
-          const response = await request('https://api.deepseek.com/v1/tools/search', {
-            method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ query, count: 5, need_content: false }), signal: AbortSignal.timeout(12_000),
-          });
-          if (!response.ok) return [];
-          const data = await response.json() as { results?: unknown };
-          if (!Array.isArray(data.results)) return [];
+          const signal = AbortSignal.timeout(12_000);
+          let data: { results?: unknown } | undefined;
+          if (key) {
+            const response = await request('https://api.deepseek.com/v1/tools/search', {
+              method: 'POST', redirect: 'error', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+              body: JSON.stringify({ query, count: 5, need_content: false }), signal,
+            });
+            if (!response.ok) return [];
+            data = await response.json();
+          } else {
+            data = await tools?.search(query, 5, signal);
+          }
+          if (!Array.isArray(data?.results)) return [];
           return data.results.slice(0, 5).flatMap((value: unknown) => {
             if (!value || typeof value !== 'object' || Array.isArray(value)) return [];
             const result = value as Record<string, unknown>, url = httpUrl(result.url);

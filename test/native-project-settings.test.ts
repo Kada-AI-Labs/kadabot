@@ -16,7 +16,7 @@ test('project settings retain exact original receipts, reject stale scope and ne
   const selected=await providers.saveProjectModelSettings(f.workspace,input,model);assert.equal(probes,1);
   await providers.saveProjectModelSettings(f.workspace,{requestId:'clear-model',version:selected.version,model:null},model);
   assert.deepEqual(await providers.saveProjectModelSettings(f.workspace,input,model),selected);
-  assert.deepEqual(await providers.projectModelSettingsReceipt(f.workspace,input,model),{version:selected.version,recorded:true});
+  assert.deepEqual(await providers.projectModelSettingsReceipt(f.workspace,input),{version:selected.version,recorded:true});
   await assert.rejects(providers.saveProjectModelSettings(f.workspace,{...input,requestId:'stale-after-clear',version:selected.version},model),{status:409});
   const tools=await f.runtime.mcp.projectToolSettings(f.workspace),toolInput={requestId:'original-tools',version:tools.version,tools:[]};
   const saved=await f.runtime.mcp.saveProjectToolSettings(f.workspace,toolInput);await f.runtime.mcp.setProjectTools(f.workspace,null);

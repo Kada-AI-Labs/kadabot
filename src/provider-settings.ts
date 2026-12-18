@@ -261,7 +261,7 @@ export class ProviderSettings {
   }
 
   async projectModelSettings(workspace:string,fallback?:ModelRef){const project=await projectKey(workspace);return this.changes.run(async()=>projectModelState(await this.read(),project,fallback));}
-  async projectModelSettingsReceipt(workspace:string,raw:unknown,fallback?:ModelRef){
+  async projectModelSettingsReceipt(workspace:string,raw:unknown){
     const project=await projectKey(workspace),input=projectModelInput(raw),fingerprint=projectModelHash([project,input]);
     return this.changes.run(async()=>{const saved=(await this.read()).projectOperations?.find(row=>row.project===project&&row.requestId===input.requestId);if(!saved)return;if(saved.fingerprint!==fingerprint)throw new ModelProposalError(409,'This original model settings request already has different fields.');return {version:saved.result.version,recorded:true as const};});
   }

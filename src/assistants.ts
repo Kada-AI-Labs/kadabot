@@ -18,7 +18,8 @@ export function assistantDirectoryScope(value:unknown):AssistantDirectoryScope|u
   return value;
 }
 export type AssistantSkill = { name: string; version: string };
-type Definition = { name: string; description: string; instructions: string; model: ModelRef | null; tools: string[];
+export type AssistantToolPolicy = 'auto' | 'custom';
+type Definition = { name: string; description: string; instructions: string; model: ModelRef | null; tools: string[]; toolPolicy?: AssistantToolPolicy;
   memoryScope?: 'shared' | 'isolated'; skills?: AssistantSkill[]; browserProfile?: string; thinkingLevel?: ModelThinkingLevel;appearance?:AssistantAppearance|null };
 export type Assistant = AssistantRef & Definition & { project: string; archived: boolean; createdAt: number; updatedAt: number };
 export type AssistantPin = AssistantRef & Definition & { project: string; model: ModelRef; skillPins?: SkillState };
@@ -28,9 +29,9 @@ export type AssistantMutation = { requestId: string; project: string; workspace:
 type StoredAssistant = Assistant & { operations?: { requestId: string; fingerprint: string; result: Assistant }[] };
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
 const requiredDefinitionKeys = ['name', 'description', 'instructions', 'model', 'tools'];
-const definitionKeys = [...requiredDefinitionKeys, 'memoryScope', 'skills', 'browserProfile', 'thinkingLevel','appearance'];
+const definitionKeys = [...requiredDefinitionKeys, 'toolPolicy', 'memoryScope', 'skills', 'browserProfile', 'thinkingLevel','appearance'];
 const requiredStoredKeys = [...requiredDefinitionKeys, 'id', 'revision', 'project', 'archived', 'createdAt', 'updatedAt'];
-const storedKeys = [...requiredStoredKeys, 'memoryScope', 'skills', 'browserProfile', 'thinkingLevel','appearance'];
+const storedKeys = [...requiredStoredKeys, 'toolPolicy', 'memoryScope', 'skills', 'browserProfile', 'thinkingLevel','appearance'];
 export class AssistantError extends Error { constructor(readonly status: 400 | 404 | 409, message: string) { super(message); } }
 
 function fields(input: unknown, allowed: readonly string[]): Record<string, unknown> {
@@ -74,6 +75,10 @@ function toolNames(input: unknown): string[] {
     new Set(input).size !== input.length) throw new AssistantError(400, 'Provide an explicit array of up to 128 distinct tool names, without wildcards.');
   return [...input].sort();
 }
+function toolPolicy(input: unknown): AssistantToolPolicy {
+  if (input !== 'auto' && input !== 'custom') throw new AssistantError(400, 'Choose auto or custom assistant tool policy.');
+  return input;
+}
 function memoryScope(input: unknown): 'shared' | 'isolated' {
   if (input !== 'shared' && input !== 'isolated') throw new AssistantError(400, 'Choose shared or isolated assistant memory.');
   return input;
@@ -100,6 +105,7 @@ function skillSelection(input: unknown): AssistantSkill[] | undefined {
 function definition(input: Record<string, unknown>): Definition {
   return { name: assistantName(input.name), description: input.description === undefined ? '' : text(input.description, 'description', 1000, true).trim(),
     instructions: text(input.instructions, 'instructions', 16_000), model: modelRef(input.model), tools: toolNames(input.tools),
+    ...(input.toolPolicy === undefined ? {} : { toolPolicy: toolPolicy(input.toolPolicy) }),
     ...(input.memoryScope === undefined ? {} : { memoryScope: memoryScope(input.memoryScope) }),
     ...(input.skills === undefined || input.skills === null ? {} : { skills: skillSelection(input.skills) }),
     ...(input.browserProfile === undefined || input.browserProfile === null ? {} : { browserProfile: browserProfile(input.browserProfile) }),
@@ -115,8 +121,8 @@ export async function assistantProject(workspace: unknown): Promise<string> {
   return project;
 }
 function publicAssistant(item: Assistant): Assistant {
-  const { id, revision, project, name, description, instructions, model, tools, archived, createdAt, updatedAt, memoryScope, skills, browserProfile, thinkingLevel,appearance } = item;
-  return { id, revision, project, name, description, instructions, model, tools, archived, createdAt, updatedAt, ...(memoryScope ? { memoryScope } : {}),
+  const { id, revision, project, name, description, instructions, model, tools, toolPolicy: policy, archived, createdAt, updatedAt, memoryScope, skills, browserProfile, thinkingLevel,appearance } = item;
+  return { id, revision, project, name, description, instructions, model, tools, archived, createdAt, updatedAt, ...(policy ? { toolPolicy: policy } : {}), ...(memoryScope ? { memoryScope } : {}),
     ...(skills === undefined ? {} : { skills: structuredClone(skills) }), ...(browserProfile ? { browserProfile } : {}), ...(thinkingLevel ? { thinkingLevel } : {}),...(appearance===undefined?{}:{appearance:structuredClone(appearance)}) };
 }
 function storedAssistant(input: unknown, allowed: readonly string[] = storedKeys): Assistant {
@@ -156,6 +162,7 @@ function updateInput(id:string,input:unknown,request?:AssistantMutation){
     ...(value.description===undefined?{}:{description:text(value.description,'description',1000,true).trim()}),
     ...(value.instructions===undefined?{}:{instructions:text(value.instructions,'instructions',16000)}),
     ...(value.model===undefined?{}:{model:modelRef(value.model)}),...(value.tools===undefined?{}:{tools:toolNames(value.tools)}),
+    ...(value.toolPolicy===undefined?{}:{toolPolicy:toolPolicy(value.toolPolicy)}),
     ...(value.archived===undefined?{}:{archived:value.archived as boolean}),
     ...(value.memoryScope===undefined?{}:{memoryScope:memoryScope(value.memoryScope)}),
     ...(value.skills===undefined?{}:{skills:skillSelection(value.skills)}),

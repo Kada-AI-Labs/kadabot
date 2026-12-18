@@ -49,8 +49,11 @@ export function VoiceCallEntry({ task, directory, disabled, onConfigure }: {
       data-testid="voice-call-entry" aria-busy={opening}
       disabled={disabled || !directory || opening || task?.archived}
       onClick={() => {
-        if (available && task) void launch(task.id);
-        else setOpen(true);
+        if (available && task) return void launch(task.id);
+        if (!task && threads.length && !threads.some(thread => thread.id === threadId)) {
+          setThreadId(threads[0]!.id);
+        }
+        setOpen(true);
       }}
     >
       {opening ? <Loader2 className="animate-spin motion-reduce:animate-none" /> : <Phone />}

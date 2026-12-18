@@ -40,8 +40,7 @@ function compare(label, count, functions, check, batch = 1) {
       const start=performance.now();
       for(let k=0;k<batch;k++) value=fn();
       const elapsed=(performance.now()-start)/batch;
-      check(value);
-      const hash=digest(value);
+      const hash=digest(check(value) ?? value);
       expected??=hash;
       assert.equal(hash,expected,label);
       if(i>=0) samples[j].push(elapsed);
@@ -83,5 +82,38 @@ for(const n of [15,150,1000]){
     const view=streams[i].streamedThread(detail,state);
     return t.buildChatTimeline(view.messages,view.activity);
   }),check,batch);
+  const callId = 'read-' + (n - 1) + '-2';
+  const updates = streams.map(stream => {
+    const project = stream.createThreadProjector();
+    project(detail, state);
+    let frame = 0;
+    return () => project(detail, { ...state, tools: [
+      { callId, name: 'read', status: 'running', output: 'section ' + (++frame % 16) },
+    ] });
+  });
+  compare('tool output delta',n,updates,view=>{
+    assert.equal(view.streamRunning,true);
+    assert.equal(view.activity.length,3*n);
+    assert.equal(view.activity.find(item=>item.callId===callId)?.output,'section 0');
+    assert.equal(view.activity.filter(a=>a.running).length,1);
+    // Compare the entire public view. Only the new in-memory row index differs.
+    const { streamTools: _index, ...visible } = view;
+    return visible;
+  },n===15?320:64);
+  compare('tool output delta + timeline',n,timelines.map((t,i)=>{
+    let previous, project;
+    return ()=>{
+      const view=updates[i]();
+      if(!view.streamTools || !t.prepareChatRows) return t.buildChatTimeline(view.messages,view.activity);
+      if(previous !== view.streamTools.base) {
+        previous=view.streamTools.base;
+        project=t.prepareChatRows(t.buildChatTimeline(view.messages,previous),row=>row);
+      }
+      return project(view.streamTools.updates);
+    };
+  }),rows=>{
+    check(rows);
+    assert.equal(rows.at(-1).activities[1].output,'section 0');
+  },16);
 }
 console.log(JSON.stringify({node:process.version,rounds,sourceHashes,rows},null,2));

@@ -346,13 +346,6 @@ a.rk-chat-link {
   vertical-align: calc((1cap - 18px) / 2);
 }
 
-.rk-chat-link-tile-icon {
-  background: var(--favicon-plate);
-  padding: 2px;
-}
-
-/* Outranks the block layout that markdown images get inside a reply. */
-a.rk-chat-link .rk-chat-link-tile > img,
 a.rk-chat-link .rk-chat-link-tile > svg {
   display: block;
   width: 100%;

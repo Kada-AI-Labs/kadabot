@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
-import type { Config } from "./config.js";
+import type { Config, TelegramConfig } from "./config.js";
 import { attachmentLimit } from "./remote.js";
 import { hash, readChannelBytes, TransportError, withPairedChannel, type PairedState } from "./paired-channel.js";
 
@@ -15,12 +15,16 @@ const integer = (value: unknown): value is number => typeof value === "number" &
 export async function runTelegram(config: Config, signal: AbortSignal, options: {
   fetchTelegram?: typeof fetch;
   log?: (text: string) => void;
+  settings?: TelegramConfig;
+  botToken?: string;
+  pairingToken?: string;
+  onConnected?: () => void;
 } = {}) {
-  const settings = config.telegram;
+  const settings = options.settings ?? config.telegram;
   if (!settings) throw new Error("Configure telegram before starting the Telegram connector.");
-  const botToken = process.env[settings.botTokenEnv]?.trim() ?? "";
+  const botToken = options.botToken?.trim() ?? process.env[settings.botTokenEnv]?.trim() ?? "";
   const botId = botToken.match(/^([1-9]\d*):[A-Za-z0-9_-]+$/)?.[1];
-  const pairingToken = process.env[settings.pairingTokenEnv]?.trim() ?? "";
+  const pairingToken = options.pairingToken?.trim() ?? process.env[settings.pairingTokenEnv]?.trim() ?? "";
   if (!botId || !/^[A-Za-z0-9_-]{43}$/.test(pairingToken)) {
     throw new Error("Provide the configured Telegram Bot API and Kada pairing tokens.");
   }
@@ -72,6 +76,7 @@ export async function runTelegram(config: Config, signal: AbortSignal, options: 
 
   const file = join(config.dataDir, "telegram", botId + ".json");
   const prefix = "telegram-" + hash(botId + ":" + userId).slice(0, 20) + "-";
+  let connected = false;
   await withPairedChannel<TelegramState>(config, signal, {
     pairingToken, file, prefix, log,
     initial: peer => ({ userId, peer, current: prefix + "initial", open: [], outbox: {} }),
@@ -102,6 +107,7 @@ export async function runTelegram(config: Config, signal: AbortSignal, options: 
         }
         const updates = await bot("getUpdates", { offset: state.offset, timeout: 3, allowed_updates: ["message", "callback_query"] });
         if (!Array.isArray(updates) || updates.some(update => !integer(update?.update_id))) throw new TransportError("Telegram");
+        if (!connected) { connected = true; options.onConnected?.(); }
         for (const update of (updates as Update[]).sort((a, b) => a.update_id - b.update_id)) {
           if (state.offset !== undefined && update.update_id < state.offset) continue;
           const callback = update.callback_query;

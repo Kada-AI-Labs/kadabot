@@ -44,7 +44,7 @@ export function LibraryView({ onPreview, onNew }: { onPreview: (target: PreviewT
   );
   return (
     <div className="native-view native-library-view" data-testid="library-view">
-      <SettingsPageHeader title="资源库" action={hasFiles ? undefined : filters} />
+      <SettingsPageHeader title="资源库" />
       {(hasFiles || narrowed) && <div className="native-collection-tools">
         {hasFiles && filters}
         <ListSearchInput query={search} setQuery={setSearch} inputRef={searchInput} label="搜索交付文件" placeholder="搜索文件名称…" />
@@ -61,13 +61,8 @@ export function LibraryView({ onPreview, onNew }: { onPreview: (target: PreviewT
         hasFiles ? (
           <EmptyState icon={<KadaIcon name="search" size={28} />} title="没有匹配的交付文件" action={<Button variant="outline" onClick={clearFilters}>清除筛选</Button>}>试试其他关键词或分类。</EmptyState>
         ) : (
-          <CollectionStart icon="library" title="还没有交付文件" description="会话中交付的文件会自动收录到这里。"
-            action={<Button className="native-primary" onClick={onNew}><Plus />开始会话</Button>}
-            heading="可以收集的文件" cards={[
-              { icon: 'pages', title: '交互报告与网页', description: 'HTML 筛选与对比' },
-              { icon: 'templates', title: '文档与清单', description: '纪要与行动项' },
-              { icon: 'appearance', title: '图表与图片', description: '趋势图与流程图' },
-            ]} />
+          <CollectionStart icon="library" title="还没有交付文件" description="会话中生成的报告、网页、文档与图表会自动收录到这里。"
+            action={<Button className="native-primary" onClick={onNew}><Plus />开始会话</Button>} />
         )
       )}
     </div>

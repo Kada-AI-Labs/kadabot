@@ -4,12 +4,13 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { relative } from 'node:path';
 import type { EntryId } from '@earendil-works/pi-durable';
 import { artifactList, artifactTarget, openLocalPath } from './artifacts.js';
-import { createLocalBrowserSessions } from './local-browser-sessions.js';
+import { createWorkbenchSessions } from './workbench-sessions.js';
 import { memoryProject } from './memory-sources.js';
 import type { createPagePreviews } from './page-preview.js';
 import type { LocalRuntime, TaskMeta } from './runtime.js';
+import type { SettingsRoute } from './ui-routes.js';
 import { taskSummaryView } from './task-view.js';
-import { workbenchPage } from './workbench-page.js';
+import { workbenchPage } from './legacy-pages/workbench-page.js';
 import { tryServeSpaShell } from './web-spa.js';
 import { modelRef, thinkingLevel } from './config.js';
 import { Workspace } from './workspace.js';
@@ -51,11 +52,11 @@ async function taskMessage(input: Record<string, unknown>, project: string) {
 }
 
 export function createWorkbenchAccess(runtime: LocalRuntime, origin: string,
-  readBody: (req: IncomingMessage) => Promise<Record<string, unknown>>, links: Readonly<Record<string, Link>>,
+  readBody: (req: IncomingMessage) => Promise<Record<string, unknown>>, links: Readonly<Record<SettingsRoute | 'workboard', Link>>,
   issuePage: ReturnType<typeof createPagePreviews>['issue'],
-  options?: { voiceCallLink?: (taskId: string) => Promise<{ url: string }> }) {
+  options: { workbenchSecret: string; defaultWorkspace?: string; voiceCallLink?: (taskId: string) => Promise<{ url: string }> }) {
   const host = new URL(origin).host;
-  const sessions = createLocalBrowserSessions();
+  const sessions = createWorkbenchSessions(origin, options.workbenchSecret);
   const reportDownloads = new Map<string, { name: string; bytes: Buffer; expiresAt: number }>();
   const findTask = (id: string) => runtime.metadata(id).catch((error: unknown) => {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
@@ -130,7 +131,30 @@ export function createWorkbenchAccess(runtime: LocalRuntime, origin: string,
     if (path === prefix + '/session' && req.method === 'POST') {
       const { ticket } = await readBody(req);
       const token = sessions.exchange(ticket);
-      return token ? send(200, { token }) : send(401, { error: '工作台链接已过期，请从 Kada 重新打开。' });
+      return token ? send(200, { token, workspace: sessions.scope(token) }) : send(401, { error: '工作台链接已过期，请从 Kada 重新打开。' });
+    }
+    if (path === prefix + '/local-session' && req.method === 'POST') {
+      if (req.headers.origin !== origin || req.headers['sec-fetch-site'] !== 'same-origin' ||
+          !String(req.headers['content-type'] ?? '').toLowerCase().includes('application/json')) {
+        return send(403, { error: '请从本机工作台页面直接连接。' });
+      }
+      const body = await readBody(req);
+      const expectedWorkspace = typeof body.expectedWorkspace === 'string' && body.expectedWorkspace.trim()
+        ? body.expectedWorkspace.trim()
+        : undefined;
+      const candidate = options.defaultWorkspace ?? process.cwd();
+      let workspace: Workspace;
+      try {
+        workspace = await Workspace.open(candidate, { create: false });
+        if (!(await lstat(workspace.root)).isDirectory()) return send(404, { error: '未找到可用的本机默认工作区。' });
+      } catch {
+        return send(404, { error: '未找到可用的本机默认工作区。' });
+      }
+      if (expectedWorkspace && expectedWorkspace !== workspace.root) {
+        return send(409, { error: '此页面属于其他工作区。' });
+      }
+      const token = sessions.exchange(sessions.ticket(workspace.root));
+      return token ? send(200, { token, workspace: workspace.root }) : send(500, { error: '无法建立本机工作台会话。' });
     }
     const reportDownload = /^\/workbench\/report-download\/([A-Za-z0-9_-]{32})$/.exec(path);
     if (reportDownload && req.method === 'GET') {
@@ -151,6 +175,7 @@ export function createWorkbenchAccess(runtime: LocalRuntime, origin: string,
       return send(401, { error: '本机工作区连接已失效。' });
     }
     if ((await Workspace.open(project, { create: false })).root !== project) return send(409, { error: '工作区位置已变化，请重新打开。' });
+    if (path === prefix + '/session' && req.method === 'GET') return send(200, { workspace: project });
     if (path === prefix + '/voice-transcribe' && req.method === 'POST') {
       if (req.headers['content-type']?.split(';')[0]?.trim().toLowerCase() !== 'audio/wav') {
         return send(415, { error: '请发送 audio/wav 格式的录音。' });
@@ -238,14 +263,13 @@ export function createWorkbenchAccess(runtime: LocalRuntime, origin: string,
     }
     if ((path === prefix + '/threads' || path === prefix + '/state') && req.method === 'GET') {
       const selected = runtime.providers.selected(runtime.config.model, project);
-      const [{ rows, inbox }, projectRoot, preferences, feedUnread, model, assistants, models,
+      const [{ rows, inbox }, projectRoot, preferences, feedUnread, model, models,
         brief, voiceCallAvailable, voiceNoteAvailable] = await Promise.all([
         runtime.workbenchDirectory(project),
         memoryProject(project),
         runtime.feed.getPreferences(project),
         runtime.feed.unreadCount(project),
         selected,
-        runtime.assistants.list(project),
         runtime.providers.pickerModels({ configuredOnly: true, include: selected.then(model => [model]) }),
         runtime.dailyBrief.refresh(project),
         options?.voiceCallLink ? runtime.hasRealtimeVoice() : false,
@@ -265,8 +289,6 @@ export function createWorkbenchAccess(runtime: LocalRuntime, origin: string,
         models,
         voiceCallAvailable,
         voiceNoteAvailable,
-        assistants: assistants.filter(item => !item.archived)
-          .map(({ id, revision, name, description }) => ({ id, revision, name, description })),
       });
     }
     if (path === prefix + '/threads' && req.method === 'POST') {
@@ -279,14 +301,16 @@ export function createWorkbenchAccess(runtime: LocalRuntime, origin: string,
       if (existing && !readable(existing, project)) return send(404, { error: '在当前工作区找不到此会话。' });
       const assistant = input.assistant === undefined ? undefined : assistantRef(input.assistant);
       const selection = { ...(input.modelSelection === undefined ? {} : { modelSelection: modelRef(input.modelSelection, 'modelSelection') }), ...(input.thinkingLevel === undefined ? {} : { thinkingLevel: thinkingLevel(input.thinkingLevel) }) };
-      const task = input.executionMode === 'direct'
-        ? await runtime.create(await taskMessage(input, project), project, [], { id: input.id, prepare: false, chat: true, directExecution: true, ...selection, ...(assistant ? { assistant } : {}) })
-        : await runtime.create(await taskMessage(input, project), project, [], { id: input.id, prepare: true, chat: true, ...selection, ...(assistant ? { assistant } : {}) });
+      const direct = input.executionMode === 'direct';
+      const task = await runtime.create(await taskMessage(input, project), project, [], {
+        id: input.id, chat: true, origin: 'workbench', prepare: !direct, directExecution: direct,
+        ...selection, ...(assistant ? { assistant } : {}),
+      });
       return send(201, { id: task.id });
     }
     const destination = /^\/workbench\/links\/([A-Za-z]+)$/.exec(path)?.[1];
     if (req.method === 'POST' && destination && Object.hasOwn(links, destination)) {
-      return send(200, await links[destination]!(project));
+      return send(200, await links[destination as keyof typeof links](project));
     }
 
     if (path === prefix + '/routines' && req.method === 'GET') return send(200, await workbenchProjectRoutines(runtime, project));
@@ -322,7 +346,9 @@ export function createWorkbenchAccess(runtime: LocalRuntime, origin: string,
       const cursor = url.searchParams.get('before');
       const before = cursor === null ? undefined : Number(cursor);
       if (before !== undefined && (!Number.isSafeInteger(before) || before <= 0)) return send(400, { error: '无效的历史记录位置。' });
-      const history = await runtime.sharedThreadMessages(meta.id, before as EntryId | undefined, true);
+      const detail = before === undefined ? await runtime.workbenchThread(meta.id, project) : undefined;
+      if (before === undefined && !detail) return send(404, { error: '在当前工作区找不到此会话。' });
+      const history = detail?.history ?? await runtime.sharedThreadMessages(meta.id, before as EntryId, true);
       const messages = history.messages.flatMap(message => {
         if (message.role !== 'user') return [{ ...message, html: workbenchMarkdown(message.text) }];
         if (message.text.startsWith('USER_CONFIRMED_BRIEF ')) return [];
@@ -330,8 +356,8 @@ export function createWorkbenchAccess(runtime: LocalRuntime, origin: string,
         const assignment = /^NEW_ASSISTANT_WORK: ([\s\S]+)\nPrepare a new brief for this assignment with this total budget: \{[^\n]+\}\. (?:The previous work and its confirmation are finished|The previous work has ended and its confirmation no longer applies); no new execution is authorized until the owner confirms this new brief\.$/.exec(message.text);
         return assignment ? [{ ...message, text: assignment[1]! }] : [message];
       });
-      if (before !== undefined) return send(200, { messages, activity: history.activity, before: history.before });
-      const status = await runtime.taskSummary(meta.id);
+      if (!detail) return send(200, { messages, activity: history.activity, before: history.before });
+      const { status } = detail;
       const queueOffset=Number(url.searchParams.get('queueOffset')??0);
       if(!Number.isSafeInteger(queueOffset)||queueOffset<0)return send(400,{error:'无效的队列分页位置。'});
       const { brief, briefDigest, budget, resumeBudget, question, userQuestion, reason, progress, delivery } = taskSummaryView(status);
@@ -349,8 +375,8 @@ export function createWorkbenchAccess(runtime: LocalRuntime, origin: string,
           status.budget.tokenLimit !== null && status.budget.totalTokens >= status.budget.tokenLimit)),
         brief, briefDigest, budget, resumeBudget, question, userQuestion, reason, progress,
         delivery: delivery ? { summary: delivery.summary, html: workbenchMarkdown(delivery.summary), verification: delivery.verification } : null,
-        questionHistory: await runtime.workbenchQuestionHistory(meta.id),
-        approvals:(await runtime.approvals(meta.id)).filter(action=>!action.member),control:status.control,
+        questionHistory: detail.questions,
+        approvals: detail.approvals.filter(action => !action.member), control: status.control,
         workQueue:status.workThreadContinuations?workQueuePage(status,status.workQueue,queueOffset,status.goal):null,
         files, before: history.before, messages, archived: Boolean(meta.thread?.archivedAt), followUp: await workbenchFollowUp(runtime, meta) });
     }

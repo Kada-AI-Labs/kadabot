@@ -4,9 +4,11 @@ import { createRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, expect, it, vi } from 'vitest';
 import { DailyBudgetPage } from '@/pages/DailyBudgetPage';
+import { toast } from '@/components/ui/sonner';
 import { BudgetSummary, resetCountdown, CurrencyFigure, type Budget } from './BudgetSummary';
 
 vi.mock('./SettingsShell', () => ({ useUnsavedChanges: vi.fn() }));
+vi.mock('@/components/ui/sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 function render(element: ReactElement) {
   const host = document.createElement('div');
@@ -67,7 +69,45 @@ it('labels the actual reset in the saved time zone and shows the spending scale 
 
 afterEach(() => {
   sessionStorage.clear();
+  vi.clearAllMocks();
   vi.unstubAllGlobals();
+});
+
+it('explains an empty or too-small custom cap, blocks submission, and keeps the draft on a failed save', async () => {
+  sessionStorage.setItem('kada-daily-budget', 'test-session');
+  const fetch = vi.fn(async (_url: string, request: RequestInit) => request.method === 'POST'
+    ? Response.json({ error: '保存失败' }, { status: 400 }) : Response.json(example));
+  vi.stubGlobal('fetch', fetch);
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  const host = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(host);
+  try {
+    await act(async () => root.render(<DailyBudgetPage />));
+    await act(async () => host.querySelector<HTMLButtonElement>('.segmented button:last-child')!.click());
+    const input = host.querySelector<HTMLInputElement>('#budget-limit')!;
+    const save = host.querySelector<HTMLButtonElement>('footer button[type=submit]')!;
+    expect(input.value).toBe('');
+    expect(input.form?.noValidate).toBe(true);
+    expect(host.querySelector('[role=alert]')?.textContent).toContain('请输入大于 0 的美元金额');
+    expect(save.disabled).toBe(true);
+    await act(async () => input.form!.requestSubmit());
+    expect(fetch).toHaveBeenCalledTimes(1);
+    for (const value of ['0', '-1', '0.0000001', '0.000001']) {
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      expect(save.disabled).toBe(value !== '0.000001');
+    }
+    expect(host.querySelector('#budget-limit-hint')).toBeNull();
+    await act(async () => save.click());
+    expect(toast.error).toHaveBeenCalledWith('保存失败');
+    expect(input.value).toBe('0.000001');
+    expect(save.disabled).toBe(false);
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+  }
 });
 
 it('previews each quick cap without saving and clears the draft on returning to unlimited', async () => {
@@ -143,6 +183,7 @@ it('saves only the selected cap, then disables it without losing the remembered 
     expect(writes).toHaveLength(0);
     await click('footer button[type=submit]');
     expect(host.textContent).toContain('预算已保存');
+    expect(toast.success).toHaveBeenCalledWith('每日预算已保存');
     expect(host.querySelector('#budget-limit, .draft-status')).toBeNull();
     await click('.segmented button:first-child');
     expect(host.textContent).toContain('保存后取消限额');

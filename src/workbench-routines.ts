@@ -8,7 +8,7 @@ export const canSchedule = (meta: TaskMeta) => meta.entrypoint === 'chat' && Boo
   !meta.remotePolicy && !meta.room && !meta.thread?.archivedAt;
 const belongsTo = (rule: Routine, meta: TaskMeta) => rule.action === 'task' && rule.workspace === meta.workspace && rule.reportTo === meta.id;
 const project = (rule: Routine) => ({
-  id: rule.id, revision: rule.revision, status: rule.status, objective: rule.objective,
+  id: rule.id, revision: rule.revision, status: rule.status, objective: rule.objective, displayTitle: rule.displayTitle,
   workspace: rule.workspace, reportTo: rule.reportTo, assistant: rule.assistant,
   schedule: rule.schedule, budget: rule.budget, nextRunAt: rule.nextRunAt, nextTiming: rule.nextTiming,
   lastOccurrence: rule.lastOccurrence ? { scheduledAt: rule.lastOccurrence.scheduledAt, status: rule.lastOccurrence.status,
@@ -127,7 +127,8 @@ export async function workbenchRoutineRequest(runtime: LocalRuntime, meta: TaskM
   if (!project(rule).canEdit) throw new RoutineError(409, '请从原入口处理此日程的触发设置。');
   const values = details(input);
   const inputFingerprint = createHash('sha256').update(JSON.stringify([meta.id, revision, values])).digest('hex');
-  const result = await runtime.routines.update(rule.id, { ...rule, ...values }, {
+  const result = await runtime.routines.update(rule.id, { ...rule, ...values,
+    displayTitle: values.objective === rule.objective ? rule.displayTitle : undefined }, {
     requestId: request, expectedRevision: revision, inputFingerprint,
   });
   return { status: 200, data: project(result) };

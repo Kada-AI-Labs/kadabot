@@ -1,4 +1,4 @@
-// WAV recording adapted from Kada's MIT workbench-surface.js (encodeVoiceWav /
+// WAV recording adapted from Kada's MIT legacy-pages/workbench-page.ts (encodeVoiceWav /
 // recordVoiceClip), keeping the existing 16kHz mono /voice-transcribe contract.
 export interface DictationRecognition {
   lang: string;

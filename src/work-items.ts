@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { realpath } from "node:fs/promises";
 import { join } from "node:path";
 import { memoryProject } from "./memory-sources.js";
+import { localCalendarDay } from "./local-calendar.js";
 import { atomicJson, readJson, SerialQueue } from "./util.js";
 import { explicitInstant } from './routine-schedule.js';
 import { assistantRef, type AssistantRef, type Assistants } from './assistants.js';
@@ -152,11 +153,7 @@ function deadline(item: Pick<Planning, 'dueDate' | 'dueAt'>) {
   if (item.dueDate && item.dueAt) throw new WorkItemError(400, 'Choose a date-only or timed deadline; explicitly clear the previous kind when switching.');
 }
 
-export function localCalendarDay(instant: number, timeZone: string) {
-  const parts = Object.fromEntries(new Intl.DateTimeFormat('en', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' })
-    .formatToParts(instant).map(part => [part.type, part.value]));
-  return `${parts.year!.padStart(4, '0')}-${parts.month}-${parts.day}`;
-}
+export { localCalendarDay };
 
 export function workItemOverdue(item: Pick<WorkItem, 'status' | 'archived' | 'dueDate' | 'dueAt' | 'timeZone'>, now = Date.now()): boolean {
   if (item.archived || item.status === 'done') return false;
@@ -191,7 +188,7 @@ export class WorkItems<T extends WorkItemRun> {
   private readonly path: string;
   private readonly changes = new SerialQueue();
 
-  constructor(dataDir: string, private readonly runtime: RunAdapter<T>, private readonly assistants?: Pick<Assistants, 'list' | 'select'>) {
+  constructor(dataDir: string, private readonly runtime: RunAdapter<T>, private readonly assistants?: Pick<Assistants, 'select'>) {
     this.path = join(dataDir, "work-items.json");
   }
 
@@ -244,10 +241,9 @@ export class WorkItems<T extends WorkItemRun> {
   }
 
   async board(workspace: string, expectedProject?: string) {
-    const location = await projectFor(workspace), { project } = location;
+    const { project } = await projectFor(workspace);
     if (expectedProject !== undefined && expectedProject !== project) throw new WorkItemError(409, 'The original workboard project changed.');
-    const [data, assistants] = await Promise.all([this.loadData(), this.assistants?.list(location.workspace, project)]);
-    return { ...boardView(project, data), assistants: assistants?.filter(assistant => !assistant.archived).map(assigneeView) ?? [] };
+    return boardView(project, await this.loadData());
   }
 
   async editBoard(workspace: string, input: unknown, expectedProject?: string): Promise<BoardReceipt> {

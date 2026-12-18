@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
-import type { Config } from "./config.js";
+import type { Config, SlackConfig } from "./config.js";
 import { attachmentLimit } from "./remote.js";
 import { hash, readChannelBytes, TransportError, withPairedChannel, type PairedState } from "./paired-channel.js";
 import { SerialQueue } from "./util.js";
@@ -89,12 +89,17 @@ export async function runSlack(config: Config, signal: AbortSignal, options: {
   fetchSlack?: typeof fetch;
   openSocket?: (url: string) => WebSocket;
   log?: (line: string) => void;
+  settings?: SlackConfig;
+  appToken?: string;
+  botToken?: string;
+  pairingToken?: string;
+  onConnected?: () => void;
 } = {}) {
-  const settings = config.slack;
+  const settings = options.settings ?? config.slack;
   if (!settings) throw new Error("Configure slack before starting the Slack connector.");
-  const appToken = process.env[settings.appTokenEnv]?.trim() ?? "";
-  const botToken = process.env[settings.botTokenEnv]?.trim() ?? "";
-  const pairingToken = process.env[settings.pairingTokenEnv]?.trim() ?? "";
+  const appToken = options.appToken?.trim() ?? process.env[settings.appTokenEnv]?.trim() ?? "";
+  const botToken = options.botToken?.trim() ?? process.env[settings.botTokenEnv]?.trim() ?? "";
+  const pairingToken = options.pairingToken?.trim() ?? process.env[settings.pairingTokenEnv]?.trim() ?? "";
   if (!/^xapp-[A-Za-z0-9-]+$/.test(appToken) || !/^xoxb-[A-Za-z0-9-]+$/.test(botToken) || !/^[A-Za-z0-9_-]{43}$/.test(pairingToken)) {
     throw new Error("Provide the configured Slack App, Bot and Kada pairing tokens.");
   }
@@ -181,6 +186,7 @@ export async function runSlack(config: Config, signal: AbortSignal, options: {
 
   const file = join(config.dataDir, "slack", team + "-" + botId + ".json");
   const prefix = "slack-" + hash(team + ":" + botId + ":" + userId).slice(0, 20) + "-";
+  let connected = false;
   await withPairedChannel<SlackState>(config, signal, {
     pairingToken, file, prefix, log,
     async initial(peer) {
@@ -293,6 +299,7 @@ export async function runSlack(config: Config, signal: AbortSignal, options: {
           const event = envelope.payload?.event;
           if (envelope.type === "events_api" && envelope.payload?.team_id === team && event && event.channel === channel) await accept(event);
         });
+        if (!connected) { connected = true; options.onConnected?.(); }
         await backfill();
         while (connection.live() && !signal.aborted) {
           const pending = Object.values(state.inbox).sort((a, b) => compare(a.ts, b.ts));

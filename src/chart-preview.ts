@@ -5,7 +5,7 @@ import { defineExtension, defineTool } from '@earendil-works/pi-durable';
 import { ArtifactError, artifactTarget } from './artifacts.js';
 import type { TaskStatus } from './client.js';
 import { Workspace } from './workspace.js';
-import { chartPage } from './chart-preview-page.js';
+import { chartPage } from './legacy-pages/chart-preview-page.js';
 
 type Chart = { title: string; subtitle?: string; type: 'bar' | 'line'; labels: string[]; series: { name: string; values: number[] }[] };
 const lifetimeMs = 10 * 60_000;

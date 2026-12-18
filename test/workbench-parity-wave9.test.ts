@@ -2,19 +2,17 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:net';
 import test from 'node:test';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
-import { channelsHubPage } from '../src/channels-hub-page.js';
+import { channelsHubPage } from '../src/legacy-pages/channels-hub-page.js';
 import { createClient } from '../src/client.js';
 import { DailyBudget } from '../src/daily-budget.js';
-import { memoryManagementPage } from '../src/memory-management-page.js';
+import { memoryManagementPage } from '../src/legacy-pages/memory-management-page.js';
 import { serve } from '../src/server.js';
-import { skillsCatalogPage } from '../src/skills-catalog-page.js';
 import { parseKadaFeedBlocks, synthesizeProactiveFeedBriefing } from '../src/workbench-feed-briefing.js';
 import { scriptedFixture } from './helpers.js';
 
 test('new Wave 9 standalone pages have syntactically valid embedded JS', () => {
   for (const [label, html] of [
     ['memoryManagementPage', memoryManagementPage],
-    ['skillsCatalogPage', skillsCatalogPage],
     ['channelsHubPage', channelsHubPage],
   ] as const) {
     const match = /<script nonce="[^"]+">([\s\S]*?)<\/script>/.exec(html);
@@ -104,9 +102,25 @@ test('synthesizeProactiveFeedBriefing skips local-test and parses live external 
   assert.equal(generated[0]!.title, '今日模型早报');
   assert.equal(generated[0]!.sourceUrl, 'https://example.org/post');
   assert.equal(generated[0]!.actionLabel, '立即开始');
+  const searched: string[] = [];
+  const fromProject = await synthesizeProactiveFeedBriefing({
+    models: fakeModels, modelRef: {provider:'mock-ext', modelId:'mock-1'},
+    dailyBudget: budget, workspace: fixture.workspace,
+    settings: { enabled:true, scheduleTime:'09:00', timeZone:'Asia/Shanghai', instructions:'行业动态' },
+    activeRoutines:[], recentDeliveries:[], openWorkItems:[], webEnabled:true, deepseekKey:'',
+    projectSearch: async () => ({
+      search: async query => {
+        searched.push(query);
+        return {provider:'mcp:research', results:[{title:'示例资讯',url:'https://example.org/post'}]};
+      },
+      fetch: async () => undefined,
+    }),
+  });
+  assert.deepEqual(searched, ['行业动态']);
+  assert.deepEqual(fromProject.map(item => item.sourceUrl), ['https://example.org/post']);
 });
 
-test('memory, skills, channels pages and voice guardrails work through scoped workbench links without leaking secrets', async t => {
+test('memory and channels pages and voice guardrails work through scoped workbench links without leaking secrets', async t => {
   const fixture = await scriptedFixture(() => fauxAssistantMessage('你好'));
   await fixture.runtime.close();
 
@@ -138,7 +152,10 @@ test('memory, skills, channels pages and voice guardrails work through scoped wo
   for (const [linkName, expectedPath] of [
     ['memory', '/memory-management'],
     ['skills', '/skills-catalog'],
+    ['connections', '/mcp-connections'],
+    ['mcp', '/project-mcp'],
     ['channels', '/channels'],
+    ['cloudComputers', '/cloud-computers'],
   ] as const) {
     const minted = await (await post('/workbench/links/' + linkName, {}, wbToken)).json() as { url: string };
     const parsed = new URL(minted.url);

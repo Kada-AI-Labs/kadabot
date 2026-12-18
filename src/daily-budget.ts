@@ -2,23 +2,16 @@ import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { z } from "zod";
 import { createAssistantMessageEventStream } from "@earendil-works/pi-ai";
-import type { Api, AssistantMessage, AssistantMessageEventStream, Model, Models, Usage } from "@earendil-works/pi-ai";
+import type { Api, AssistantMessage, AssistantMessageEventStream, Model, Models } from "@earendil-works/pi-ai";
 import { lazyStream } from "@earendil-works/pi-ai/api/lazy";
 import { defineDoc } from "@earendil-works/pi-durable";
 import { atomicJson, readJson, SerialQueue } from "./util.js";
+import { localCalendarDay } from "./local-calendar.js";
 
 // Amuse usageDay/nextLocalMidnight and daily admission policy, using original Pi usage as authority.
 // Fixed source/license: third_party/Amuse/DAILY-BUDGET-SOURCES.json.
 export function usageDay(now: Date, timeZone: string) {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(now);
-  return ["year", "month", "day"]
-    .map(name => parts.find(part => part.type === name)!.value)
-    .join("-");
+  return localCalendarDay(now.getTime(), timeZone);
 }
 
 export function nextLocalMidnight(now: Date, timeZone: string) {
@@ -46,14 +39,6 @@ const settings = z.object({
     }
   }),
 }).strict();
-
-export type DatedModelUsage = {
-  provider: string;
-  model: string;
-  timestamp: number;
-  responseId?: string;
-  usage?: Usage;
-};
 
 export const DailyUsageDoc = defineDoc<{
   requests: Record<string, {

@@ -227,7 +227,7 @@ React 设置壳使用 56px 产品轨、232px 可搜索目录和 48px 面包屑�
 
 成熟交互通过 `port-workbench.ts` 生成静态模块，由 React 页面拥有专属 DOM host 和生命周期。原审批、方案确认、终端专属凭据问题、队列、文件/语音、交付与报告、日程、看板请求/版本回执和手机账户授权继续使用原 API；内部控制面并非完整声明式 React 重写。离开时清理监听、请求、计时器、观察器、录音和视频。来源与摘要见 `BATCH5-SOURCES.json`。
 
-Thinking 和工具调用分别折叠，来自 Pi 原会话条目，保留记录顺序并遮盖凭据。新会话的助手、模型与思考强度固定到原会话，重试沿用原请求身份。选择下一步、打开日程或文件预览不会批准执行；revision/digest/stateVersion/orderVersion 边界不变。
+Thinking 和工具调用分别折叠，来自 Pi 原会话条目，保留记录顺序并遮盖凭据。新会话直接使用 Kada，模型和思考强度随会话保存，重试沿用原请求身份。选择下一步、打开日程或文件预览不会批准执行；revision/digest/stateVersion/orderVersion 边界不变。
 
 一次性 hash 在挂载前清除；跨设置和看板只在内存交换精确目标票据，普通看板不会复用旧的 manageSharing 权限。22 个入口保留 Host/Origin、独立会话、`?legacy=1` 与缺包 HTML 回退。同文档可达的麦克风、同源视频和隔离预览由共享文档策略提供，相机和定位禁用；数据访问仍由每个原 API 授权。
 
@@ -249,33 +249,35 @@ Thinking 和工具调用分别折叠，来自 Pi 原会话条目，保留记录�
 
 ## 15. React 设置 · 方向 A（Linear / Cursor）
 
-外观与 20 个设置入口共用 [SettingsShell](web/src/components/settings/SettingsShell.tsx)。颜色和字体见 [index.css](web/src/styles/index.css)，布局见 [分组与空状态](web/src/components/settings/settings-surface.css) 和 [目录与外观](web/src/components/settings/preferences.css)。
+外观与 17 个设置路由共用 [SettingsShell](web/src/components/settings/SettingsShell.tsx)。颜色和字体见 [index.css](web/src/styles/index.css)，布局见 [分组与空状态](web/src/components/settings/settings-surface.css) 和 [目录与外观](web/src/components/settings/preferences.css)。
 
-桌面设置使用沉浸式双栏。左侧 232px 目录提供搜索、折叠和返回工作台，外层产品轨占 0px。返回、搜索和目录项的图标中心与文字起点分别对齐。右侧标题、页签、正文和主从编辑器共用居中的 1040px 宽度上限，长说明单独限制行宽。切页时保持标题位置，标题行最小高度为桌面 36px、手机 44px。主卡和辅助卡按 1.45∶1 分配空间，内容区宽度不超过 680px 时上下排列。模型信息和切换列表在页内展示。账号登录和应用绑定在原页右侧打开 480px 滑出抽屉，手机铺满屏幕。抽屉内独立滚动，关闭后回到原操作。
+桌面设置使用沉浸式双栏。左侧 232px 目录提供搜索、折叠和返回工作台，外层产品轨占 0px。返回、搜索和目录项的图标中心与文字起点分别对齐。右侧标题、页签、正文和主从编辑器共用居中的 1040px 宽度上限，长说明单独限制行宽。切页时保持标题位置，标题行最小高度为桌面 36px、手机 44px。主卡和辅助卡按 1.45∶1 分配空间，内容区宽度不超过 680px 时上下排列。模型信息和切换列表在页内展示。账号登录和应用绑定在当前页面打开弹窗，弹窗独立滚动，关闭后焦点回到原操作。
 
 ### 15.1 目录和页内导航
 
-[目录数据](web/src/components/settings/directory.ts) 将 21 个可直接打开的目标归入 11 个设置中心。桌面 1440 × 900 下，默认目录连同搜索框、分组标题同时可见，目录导航的 `scrollHeight` 不超过 `clientHeight`。较矮窗口、放大字体和搜索结果保留滚动能力，手机单独显示目录并提供返回入口。
+[共享路由和目录](src/ui-routes.ts) 将个人助手的 13 个常用设置归入 9 个中心。[设置导航](web/src/components/settings/directory.ts) 使用同一份数据进行搜索和跳转。桌面 1440 × 900 下，默认目录连同搜索框、分组标题同时可见，目录导航的 `scrollHeight` 不超过 `clientHeight`。较矮窗口、放大字体和搜索结果保留滚动能力，手机单独显示目录并提供返回入口。
 
 | 设置中心 | 按显示顺序保留的目标键 |
 | --- | --- |
 | 外观 | `appearance` |
 | 模型与用量 | `model`、`modelLogin`、`dailyBudget` |
-| 我的助手 | `assistants` |
-| 团队协作 | `teams` |
 | 长期记忆 | `memory` |
-| 应用与能力 | `mcp`、`connections`、`skills`、`templates` |
-| 网页与资料 | `logins`、`pages` |
+| 工具与连接 | `connections`、`mcp` |
+| 技能 | `skills` |
 | 消息渠道与设备 | `channels` |
-| 自动化与事件 | `subscriptions`、`gmailWatches`、`calendarWatches` |
-| 远程与桌面 | `computers`、`cloudComputers`、`teaching` |
-| 组织与权限 | `organizations` |
+| 网页登录资料 | `logins` |
+| 自动化与事件 | `gmailWatches`、`calendarWatches` |
+| 云电脑 | `cloudComputers` |
 
-侧栏用单色线条图标区分 11 个中心。当前行以浮起的中性色底、600 字重和 3px 强调线标识。强调线距上下边缘各 7px，避开圆角。键盘焦点另有可见轮廓，折叠按钮平时透明。
+侧栏用单色图标区分 9 个中心。当前行以浮起的中性色底、600 字重和 3px 强调线标识。强调线距上下边缘各 7px，避开圆角。键盘焦点另有可见轮廓，折叠按钮平时透明。
 
-中心入口指向首个目标。五个多页中心通过 [SettingsPageHeader](web/src/components/settings/SettingsPrimitives.tsx) 显示中心名称和 `SettingsHubNav` 分段控件。浅凹槽内的浮起选项用 `aria-current="page"` 标记当前目标。窄屏只在控件内横向滚动，选中项保持可见。渠道、登录资料等页内筛选与这些路由分开处理。
+中心入口指向首个目标。模型与用量、工具与连接、自动化与事件通过 [SettingsPageHeader](web/src/components/settings/SettingsPrimitives.tsx) 显示中心名称和 `SettingsHubNav` 分段控件。浅凹槽内的浮起选项用 `aria-current="page"` 标记当前目标。窄屏只在控件内横向滚动，选中项保持可见。渠道、登录资料等页内筛选与这些路由分开处理。
 
-搜索仍覆盖全部 21 个目标。深链、工作区范围、独立票据与未保存修改保护沿用原入口。跳转用 `useSettingsLinks` 或原有票据交换流程，MCP 连接保留终端管理链接的要求。
+搜索覆盖上表的 13 个目标。外观使用工作台内的本地设置，其余 12 项对应独立路由。模板、保存的页面、应用事件、跨电脑派工和示范教学保留独立路由，沿用各自的授权流程。旧的助手配置、团队和组织管理链接由独立的服务端页面处理，工作台不为它们换票。
+
+「扩展能力」下只有「工具与连接」和「技能」两个入口。「MCP 连接」管理本机服务、授权和逐次批准，「项目工具」控制工作区的可用范围。聊天沿用 Pi 提供的工具和技能能力。搜索优先复用已有的 DeepSeek 搜索配置，无密钥时可使用当前项目中兼容的只读 MCP 工具。服务商的计费和授权独立于设置入口。
+
+「技能」显示名称、用途、来源和启用状态。导入时先检查当前工作区中的文件夹，再确认版本和本机共享范围。Pi 负责解析 SKILL.md，Kada 保留任务版本、启停设置和历史恢复。
 
 ### 15.2 首屏密度与空状态
 
@@ -303,6 +305,8 @@ Thinking 和工具调用分别折叠，来自 Pi 原会话条目，保留记录�
 - [每日预算](web/src/pages/DailyBudgetPage.tsx) 只用一组「不限、$2、$5、$10、$20、自定义」切换限额。仅自定义显示 USD 输入框。选择后同步预览上限、进度与余额。浮动栏内可放弃或保存金额和时区，恢复原值时撤去提示。
 
 ### 15.5 工作台新会话
+
+默认新会话使用 Kada，直接执行和先确认都不提供角色选择、建团队、团队工作流或成员派单。待办、定时跟进、模型和审批仍沿用原流程。历史会话按保存的能力恢复，原有任务仍显示当时的经办人。明确指定助手的旧接口继续校验项目和版本。
 
 问候语、多行输入卡和三个起步建议居中排列。建议只填入草稿，用户可修改后发送。有消息后输入框靠底，原有快捷键、附件、语音和通话入口保持不变。历史按钮静止时透明，工作区名称与文件夹图标放在会话侧栏底部。
 

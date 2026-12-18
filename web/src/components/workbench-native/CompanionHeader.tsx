@@ -1,13 +1,13 @@
 // Presentation follows the user's Muse screenshots (2026-12-12); no Muse source/assets copied.
 // Kada identity, Base UI controls and task/stream projections remain local.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { Popover } from '@base-ui/react/popover';
-import { History, Loader2, Menu, MoreHorizontal, PanelLeftClose, PanelRight } from 'lucide-react';
+import { ChevronRight, History, Loader2, Menu, MoreHorizontal, PanelLeftClose, PanelRight } from 'lucide-react';
 import { KadaIcon } from '@/components/ui/kada-icon';
 import { ThemeToggle, openCommandPalette } from '@/components/shell/ProductShell';
 import { Button } from '@/components/ui/button';
 import type { StreamStatus } from '@/lib/chat-stream';
-import { CompanionAvatar, resolveCompanionMood } from './shared';
+import { animateCompanionFlight, CompanionAvatar, resolveCompanionMood } from './shared';
 import type { DirectoryPayload, ExecutionMode, ThreadDetail } from './types';
 import { liveStatuses, statusLabels } from './types';
 import { VoiceCallEntry } from './VoiceCallEntry';
@@ -22,6 +22,9 @@ export function CompanionHeader({
   onSidebarToggle,
   inspectorOpen,
   onInspectorToggle,
+  onProfile,
+  avatarRef,
+  consumeFlightRect,
   directory,
   busy,
   executionMode,
@@ -37,6 +40,9 @@ export function CompanionHeader({
   onSidebarToggle: () => void;
   inspectorOpen: boolean;
   onInspectorToggle: () => void;
+  onProfile: () => void;
+  avatarRef?: RefObject<HTMLButtonElement | null>;
+  consumeFlightRect?: () => DOMRect | null;
   directory?: DirectoryPayload;
   busy: boolean;
   executionMode: ExecutionMode;
@@ -46,11 +52,13 @@ export function CompanionHeader({
   const [toolsOpen, setToolsOpen] = useState(false);
   const [completedHappy, setCompletedHappy] = useState(false);
   const previousTask = useRef<{ id: string; status: string } | null>(null);
+  const previousInspectorOpen = useRef(inspectorOpen);
   const happyTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => {
     const prev = previousTask.current;
     previousTask.current = task ? { id: task.id, status: task.status } : null;
     if (!task) {
+      clearTimeout(happyTimer.current);
       setCompletedHappy(false);
       return;
     }
@@ -61,14 +69,22 @@ export function CompanionHeader({
       clearTimeout(happyTimer.current);
       happyTimer.current = setTimeout(() => setCompletedHappy(false), 6000);
     } else if (prev?.id !== task.id || task.status !== 'completed') {
+      clearTimeout(happyTimer.current);
       setCompletedHappy(false);
     }
   }, [task?.id, task?.status]);
   useEffect(() => () => clearTimeout(happyTimer.current), []);
+  useLayoutEffect(() => {
+    const wasOpen = previousInspectorOpen.current;
+    previousInspectorOpen.current = inspectorOpen;
+    if (!wasOpen || inspectorOpen) return;
+    const flight = animateCompanionFlight(avatarRef?.current, consumeFlightRect?.(), 340);
+    return () => flight?.cancel();
+  }, [avatarRef, consumeFlightRect, inspectorOpen]);
   const approval = task?.approvals.some((item) => item.status === 'pending' && !item.decision);
   const waiting = approval || Boolean(task?.userQuestion) || Boolean(task &&
     ['awaiting_confirmation', 'clarifying', 'waiting_user', 'waiting_assistant', 'needs_attention'].includes(task.status));
-  const failed = Boolean(task && ['failed', 'blocked', 'budget_limited'].includes(task.status));
+  const failed = Boolean(task && ['failed', 'blocked', 'interrupted', 'budget_limited'].includes(task.status));
   const working = Boolean(task && !task.archived && !waiting && !failed &&
     (task.streamRunning || liveStatuses.has(task.status)));
   const companionMood = resolveCompanionMood({ task, error, happy: completedHappy });
@@ -82,7 +98,7 @@ export function CompanionHeader({
   const reconnecting = Boolean(task && streamStatus === 'reconnecting');
 
   return (
-    <header className="native-companion-header" data-testid="workbench-header">
+    <header className="native-companion-header" data-testid="workbench-header" data-inspector-open={inspectorOpen || undefined}>
       <div className="native-companion-leading">
         <Button
           variant="ghost"
@@ -96,10 +112,19 @@ export function CompanionHeader({
           {sidebarOpen ? <PanelLeftClose /> : <Menu />}
         </Button>
       </div>
-      <div className="native-companion-identity">
-        <CompanionAvatar name={name} state={companionMood} interactive />
+      <div className="native-companion-identity" aria-hidden={inspectorOpen || undefined} inert={inspectorOpen}>
+        <CompanionAvatar
+          name={name}
+          state={companionMood}
+          interactive
+          onClick={onProfile}
+          avatarRef={avatarRef}
+          tabIndex={inspectorOpen ? -1 : undefined}
+        />
         <div className="native-companion-nameplate">
-          <h1 title={name}>{name}</h1>
+          <h1><button type="button" className="native-profile-trigger" title={name} aria-label={'查看助手资料 · ' + name} onClick={onProfile} tabIndex={inspectorOpen ? -1 : undefined}>
+            <span>{name}</span><ChevronRight aria-hidden="true" size={13} />
+          </button></h1>
         </div>
         <div
           className="native-companion-status"

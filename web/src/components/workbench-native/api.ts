@@ -99,12 +99,6 @@ export async function openLink(key: RouteKey | 'workboard', navigate: (url: stri
     navigate(routes.modelLogin.path);
     return;
   }
-  if (key === 'connections') {
-    if (!sessionStorage.getItem(routes.connections.storage))
-      throw new Error('请从 Kada 终端单独打开 MCP 连接管理。');
-    navigate(routes.connections.path);
-    return;
-  }
   if (key === 'workboard') {
     const link = await request<{ url: string }>('/links/workboard', {}),
       target = new URL(link.url, location.origin);
@@ -122,14 +116,7 @@ export async function openLink(key: RouteKey | 'workboard', navigate: (url: stri
     navigate('/workboard');
     return;
   }
-  if (key === 'cloudComputers') {
-    // Cloud access is issued by the existing computer-work service.
-    const { api } = await import('@/lib/api');
-    const link = await api<{ url: string }>('computers', 'cloud-link', 'POST', {});
-    await exchangeScopedLink(key, link.url);
-  } else {
-    const link = await request<{ url: string }>('/links/' + key, {});
-    await exchangeScopedLink(key, link.url);
-  }
+  const link = await request<{ url: string }>('/links/' + key, {});
+  await exchangeScopedLink(key, link.url, true);
   navigate(routes[key].path);
 }

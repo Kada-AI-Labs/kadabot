@@ -2,7 +2,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { AuthEvent, AuthPrompt, AuthType, CredentialInfo, Models } from "@earendil-works/pi-ai";
 import { CredentialSynchronizationError, SettingsManager } from "@earendil-works/pi-coding-agent";
-import { modelLoginPage } from "./model-login-page.js";
+import { modelLoginPage } from "./legacy-pages/model-login-page.js";
 import { tryServeSpaShell } from './web-spa.js';
 import { CustomProviderError, type CustomModelProviders } from './custom-model-providers.js';
 

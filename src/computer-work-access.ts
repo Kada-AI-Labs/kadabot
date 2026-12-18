@@ -5,7 +5,7 @@ import { createLocalBrowserSessions } from './local-browser-sessions.js';
 import type { RemoteComputerWork } from './remote-computer-work.js';
 import { RemoteComputerError } from './remote-computer-work.js';
 import { Workspace } from './workspace.js';
-import { computerWorkDocument } from './computer-work-page.js';
+import { computerWorkDocument } from './legacy-pages/computer-work-page.js';
 import type { NativeComputerLinks } from './native-computer-links.js';
 import type { NativeMobile } from './native-mobile.js';
 

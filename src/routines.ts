@@ -42,6 +42,7 @@ export type RoutineInput = {
   id?: string;
   action: "notify" | "task" | "room";
   objective: string;
+  displayTitle?: string;
   workspace?: string;
   assistant?: AssistantRef;
   reportTo?: string;
@@ -404,6 +405,9 @@ function definition(input: RoutineInput): RoutineDefinition {
   if (typeof input.objective !== "string" || !input.objective.trim()) {
     throw new RoutineError(400, "A routine objective is required.");
   }
+  if (input.displayTitle !== undefined && (typeof input.displayTitle !== 'string' || input.displayTitle.length > 80 || /[\r\n\0]/.test(input.displayTitle))) {
+    throw new RoutineError(400, 'Use a single-line routine title of up to 80 characters.');
+  }
   if (input.workspace !== undefined && (typeof input.workspace !== "string" || !input.workspace.trim())) {
     throw new RoutineError(400, "A routine workspace must be a directory path.");
   }
@@ -539,6 +543,7 @@ function definition(input: RoutineInput): RoutineDefinition {
   return {
     action: input.action,
     objective: input.objective.trim(),
+    ...(input.displayTitle?.trim() ? { displayTitle: input.displayTitle.trim() } : {}),
     ...(input.workspace ? { workspace: precheck||input.continuity ? resolve(input.workspace.trim()) : input.workspace.trim() } : {}),
     ...(assistant ? { assistant } : {}),
     ...(input.reportTo ? { reportTo: input.reportTo } : {}),
@@ -571,8 +576,14 @@ export function routineInputValue(input: RoutineInput): RoutineInput {
   return { ...definition(input), ...(input.id === undefined ? {} : { id: input.id }) };
 }
 
-function firstTime(schedule: RoutineSchedule, now: number): number {
-  const at = schedule.kind === "once" ? Date.parse(schedule.at) : nextRoutineTime(schedule, schedule.kind === "interval" ? now - 1 : now);
+function firstTime(schedule: RoutineSchedule, now: number, previous?: StoredRoutine): number {
+  // A preceding edit may have replaced an in-flight claim without a settled receipt.
+  if (schedule.kind === 'interval' && previous?.nextRunAt && Date.parse(previous.nextRunAt) > now &&
+      JSON.stringify(previous.schedule) === JSON.stringify(schedule)) return Date.parse(previous.nextRunAt);
+  const slot = previous?.claim ?? previous?.lastOccurrence;
+  const consumed = slot && !slot.trigger && Date.parse(slot.scheduledAt) === now;
+  const inclusive = schedule.kind === "interval" && !consumed;
+  const at = schedule.kind === "once" ? Date.parse(schedule.at) : nextRoutineTime(schedule, inclusive ? now - 1 : now);
   if (at === undefined) throw new RoutineError(400, "This routine has no future occurrences.");
   if (at < now) throw new RoutineError(400, "A new reminder must be scheduled at or after the current time.");
   return at;
@@ -1416,7 +1427,7 @@ export class LocalRoutines {
         } : {}),
       };
       if (!keepPaused && details.schedule.kind !== "event") {
-        const firstAt = firstTime(details.schedule, this.now());
+        const firstAt = firstTime(details.schedule, this.now(), previous);
         next.nextRunAt = new Date(firstAt).toISOString();
         next.timerId = await tx.createTask(timer, { routineId: id, revision, firstAt }, {
           ownership: { kind: "conversation" }, conversationId,

@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { projectRoot, type McpPin, type McpTools } from './mcp-tools.js';
 import { createLocalBrowserSessions } from './local-browser-sessions.js';
-import { projectMcpPage } from './project-mcp-page.js';
+import { projectMcpPage } from './legacy-pages/project-mcp-page.js';
 import { calendarOptionsTool, type ProjectCalendars } from './project-calendars.js';
 import type { ProjectGmail } from './project-gmail.js';
 import { tryServeSpaShell } from './web-spa.js';

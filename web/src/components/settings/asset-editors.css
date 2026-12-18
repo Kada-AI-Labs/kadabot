@@ -51,16 +51,16 @@
 .asset-host .brand-tile { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 7px; background: var(--panel); color: var(--ink); }
 .asset-host .brand-glyph { display: block; width: 20px; height: 20px; fill: currentColor; stroke: none; }
 .asset-host .workspace-icon { fill: none; stroke: currentColor; stroke-width: 1.7; }
-.asset-host .org-page .switch { width: 34px; height: 20px; }
-.asset-host .org-page .org-switch-track::after { width: 14px; height: 14px; margin: 2px; }
-.asset-host .org-page .switch input { width: 100%; height: 100%; }
+
+
+
 .asset-host .editor-copy { display: inline-flex; margin-block: 8px; }
 .asset-host .pages-content .pages-card { padding-inline: 0; }
-.asset-host .pages-content .pages-tab-panel, .asset-host .org-tab-body { padding-inline: 0; }
-.asset-host .pages-content .pages-tabs, .asset-host .org-tabs { padding-inline: 0; gap: 12px; }
+.asset-host .pages-content .pages-tab-panel { padding-inline: 0; }
+.asset-host .pages-content .pages-tabs { padding-inline: 0; gap: 12px; }
 .asset-host .template-settings #detail { padding: 0; }
-.asset-host .org-page #detail > form { margin-inline: 0; }
-.asset-host .org-detail-head, .asset-host .page-detail-heading { padding-inline: 0; }
+
+.asset-host .page-detail-heading { padding-inline: 0; }
 .asset-host #pending:not([hidden]) { padding-block: 16px; border-block: 1px solid var(--line); margin-bottom: 20px; }
 @media (max-width: 680px) {
   .asset-host { --font-control: var(--text-mobile-input); --line-control: var(--text-mobile-input--line-height); }
@@ -68,6 +68,6 @@
   .asset-host button, .asset-host summary, .asset-host :is(input:not([type="checkbox"]),select) { min-height: 44px; height: auto; }
   .asset-host :is(input:not([type="checkbox"]),select,textarea) { font-size: var(--text-mobile-input); line-height: var(--text-mobile-input--line-height); }
   .asset-host :is(.pages-form-grid,.form-grid) { grid-template-columns: minmax(0,1fr); }
-  .asset-host .org-page label.c1-row:has(> :is(select,input:not([type="checkbox"]))) { flex-direction: column; align-items: stretch; gap: 8px; }
-  .asset-host .org-page label.c1-row > :is(select,input:not([type="checkbox"])) { width: 100%; }
+
+
 }

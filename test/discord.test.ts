@@ -45,7 +45,11 @@ test("Discord preserves the original private task across REST backfill, confirma
     return loadConfig(path);
   };
   let cleanup = () => fixture.close();
-  t.after(() => cleanup());
+  let closeFake = async () => {};
+  t.after(async () => {
+    try { await cleanup(); }
+    finally { await closeFake(); }
+  });
   assert.equal((await load(undefined)).discord, undefined);
   await assert.rejects(load({ ...settings, userId: 925474099300071111 }), /discord/i);
   await assert.rejects(load({ ...settings, token: "unexpected" }), /discord/i);
@@ -146,7 +150,7 @@ test("Discord preserves the original private task across REST backfill, confirma
     }
   });
   await new Promise<void>(resolve => fake.listen(0, "127.0.0.1", resolve));
-  t.after(() => new Promise<void>(resolve => { fake.close(resolve); fake.closeAllConnections(); }));
+  closeFake = () => new Promise<void>(resolve => { fake.close(resolve); fake.closeAllConnections(); });
   const local = "http://127.0.0.1:" + (fake.address() as { port: number }).port;
   const fetchDiscord: typeof fetch = (input, init) => {
     const url = new URL(typeof input === "string" || input instanceof URL ? input : input.url);
@@ -204,6 +208,8 @@ test("Discord preserves the original private task across REST backfill, confirma
   const question = await seen("Which report format?");
   const stateFile = join(config.dataDir, "discord", botId + ".json");
   await until(async () => {
+    if (connectorError) throw connectorError;
+    if (platformError) throw platformError;
     const persisted = JSON.parse(await readFile(stateFile, "utf8")) as { outbox: Record<string, { messageId?: string }> };
     return Object.values(persisted.outbox).some(post => post.messageId === question.id);
   }, Boolean);

@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
-import { discordSnowflake, type Config } from "./config.js";
+import { discordSnowflake, type Config, type DiscordConfig } from "./config.js";
 import { attachmentLimit } from "./remote.js";
 import { hash, readChannelBytes, TransportError, withPairedChannel, type PairedState } from "./paired-channel.js";
 
@@ -16,11 +16,15 @@ const cdnOrigins = new Set(["https://cdn.discordapp.com", "https://media.discord
 export async function runDiscord(config: Config, signal: AbortSignal, options: {
   fetchDiscord?: typeof fetch;
   log?: (line: string) => void;
+  settings?: DiscordConfig;
+  botToken?: string;
+  pairingToken?: string;
+  onConnected?: () => void;
 } = {}) {
-  const settings = config.discord;
+  const settings = options.settings ?? config.discord;
   if (!settings) throw new Error("Configure discord before starting the Discord connector.");
-  const botToken = process.env[settings.botTokenEnv]?.trim() ?? "";
-  const pairingToken = process.env[settings.pairingTokenEnv]?.trim() ?? "";
+  const botToken = options.botToken?.trim() ?? process.env[settings.botTokenEnv]?.trim() ?? "";
+  const pairingToken = options.pairingToken?.trim() ?? process.env[settings.pairingTokenEnv]?.trim() ?? "";
   if (!/^[A-Za-z0-9_.-]+$/.test(botToken) || !/^[A-Za-z0-9_-]{43}$/.test(pairingToken)) {
     throw new Error("Provide the configured Discord Bot token and Kada pairing token.");
   }
@@ -53,6 +57,7 @@ export async function runDiscord(config: Config, signal: AbortSignal, options: {
   if (!discordSnowflake(identity?.id) || identity.bot !== true || identity.id === userId) {
     throw new Error("Discord must provide a Bot identity distinct from the configured private user.");
   }
+  options.onConnected?.();
   const botId = identity.id;
   let channelId: string;
   async function bindChannel() {

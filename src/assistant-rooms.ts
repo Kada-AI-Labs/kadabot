@@ -82,7 +82,6 @@ type Turn = { current: Speaker; memberId: string; candidates: Speaker[]; message
 export type RoomWorkAdmission = { occurrenceId?: string; budget: RoutineBudget; requireAdmission(): Promise<void>;
   trigger?:'manual'|'event';
   reportTo?: { sourceTaskId: string; revision: number;questions?:true;approvals?:true };workflow?:TeamWorkflow;workflowInput?:JsonObject;event?:EventIdentity;previousRun?:RoutinePreviousRun;browserRequest?:string };
-export type RoomRoutineAdmission = RoomWorkAdmission & { occurrenceId: string };
 type Limits = { tokenLimit: number | null; costLimit: number };
 type RoomExecution = { members: AssistantCollaboratorPin[]; title: string; limits: Limits; durationMs: number;questions?:true;
   extension?: Extension; browserFor?: (pin: BrowserPin) => Extension | undefined; appsFor?: (name: string) => Extension | undefined;memoryFor?:(name:string)=>Extension|undefined };

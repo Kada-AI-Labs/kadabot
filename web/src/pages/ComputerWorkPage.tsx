@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Cloud, MonitorCheck, PackageCheck } from 'lucide-react';
+import { Cloud, MonitorCheck } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { ListSearchInput } from '@/components/ui/list-search-input';
@@ -39,7 +39,6 @@ export default function ComputerWorkPage() {
           <SettingsGuideCard icon={<MonitorCheck />} title="安全配对" description="核对主机和助手" action={connections} />
           <SettingsGuideCard icon={<Cloud />} title="按需使用云电脑" description="配置后创建或找回"
             action={cloudLink || <SettingsDestination panel="cloudComputers" variant="outline">云电脑</SettingsDestination>} />
-          <SettingsGuideCard icon={<PackageCheck />} title="跟踪进度与交付" description="查看远端进度、消息和成果" />
         </SettingsGuideGrid>
       </GuidedEmptyCanvas>}
       <div className={data.jobs.length || editing ? 'asset-split' : ''}>

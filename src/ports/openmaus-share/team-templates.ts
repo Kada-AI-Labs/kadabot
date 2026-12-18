@@ -118,4 +118,3 @@ export function createTeamTemplates(dataDir: string, now: () => number = Date.no
     },
   };
 }
-export type TeamTemplates = ReturnType<typeof createTeamTemplates>;

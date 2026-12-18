@@ -6,7 +6,7 @@ import type { LocalRuntime } from './runtime.js';
 import type { RemoteDevices } from './remote-devices.js';
 import type { TemplateLibrary } from './template-library.js';
 import type { SavedPages } from './saved-pages.js';
-import { organizationDocument } from './organization-page.js';
+import { organizationDocument } from './legacy-pages/organization-page.js';
 import { Workspace } from './workspace.js';
 import { tryServeSpaShell } from './web-spa.js';
 

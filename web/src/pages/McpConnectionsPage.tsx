@@ -1,6 +1,6 @@
 // React adaptation of src/mcp-connections-page.ts and its revision-scoped tool controls.
 import { useEffect, useState, type FormEvent } from 'react';
-import { ArrowRight, Check, ChevronDown, Globe, Plus, ShieldCheck, Terminal, Trash2 } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, Globe, Plus, Terminal, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -8,8 +8,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { ListSearchInput } from '@/components/ui/list-search-input';
 import { Spinner } from '@/components/ui/spinner';
 import { toast } from '@/components/ui/sonner';
-import { PageLoad, SegmentedControl, SettingRow, SettingsActionGrid, SettingsBentoRow, SettingsEmptyState, SettingsPageHeader, SettingsSlideDrawer } from '@/components/settings/SettingsPrimitives';
-import { BrandDefinitions, McpBrandMark, ProviderDefinitions, ProviderMark } from '@/components/settings/ProviderMark';
+import { GuidedEmptyCanvas, PageLoad, SegmentedControl, SettingRow, SettingsActionGrid, SettingsEmptyState, SettingsPageHeader, SettingsSlideDrawer } from '@/components/settings/SettingsPrimitives';
+import { BrandDefinitions, McpBrandMark, ProviderDefinitions } from '@/components/settings/ProviderMark';
 import { useUnsavedChanges } from '@/components/settings/SettingsShell';
 import { OAuthLink } from '@/components/settings/OAuthLink';
 import { useDiscardConfirmation } from '@/components/settings/useDiscardConfirmation';
@@ -228,19 +228,7 @@ export default function McpConnectionsPage() {
           </button>)}
         </SettingsActionGrid>
         {!rows.length && <SettingsEmptyState icon="connections" title="没有匹配的连接" action={<Button variant="ghost" disabled={busy} onClick={() => setQuery('')}>清除搜索</Button>} />}
-      </> : <SettingsBentoRow label="连接与权限">
-        <article className="bento-card connection-hero">
-          <ProviderMark provider="mcp" />
-          <h2 className="bento-title">尚未添加连接</h2>
-          <p className="caption">连接远程或本地 MCP 服务，测试后选择可用工具。</p>
-          {add}
-        </article>
-        <div className="capability-grid">
-          <div className="bento-card"><Globe /><strong>远程服务</strong><span className="caption">HTTP · SSE · OAuth</span></div>
-          <div className="bento-card"><Terminal /><strong>本地命令</strong><span className="caption">本机 stdio 工具服务</span></div>
-          <div className="bento-card"><ShieldCheck /><strong>逐次审批</strong><span className="caption">发送消息或修改文件前可要求批准</span></div>
-        </div>
-      </SettingsBentoRow>}
+      </> : <GuidedEmptyCanvas icon="connections" title="尚未添加连接" description="连接远程或本地 MCP 服务，测试后选择可用工具" action={add} />}
       <SettingsSlideDrawer open={register || Boolean(active)} onOpenChange={open => { if (!open) closeModal(); }}
         title={register ? '添加连接' : active?.id}
         footer={register ? <>

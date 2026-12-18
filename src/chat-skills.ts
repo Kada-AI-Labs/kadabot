@@ -1,5 +1,4 @@
 import { lstat, mkdir, rm } from "node:fs/promises";
-import { join } from "node:path";
 import { Type } from "@earendil-works/pi-ai";
 import { defineExtension, defineTool, section } from "@earendil-works/pi-durable";
 import { SkillStore, type SkillCatalogEntry } from "./skills.js";

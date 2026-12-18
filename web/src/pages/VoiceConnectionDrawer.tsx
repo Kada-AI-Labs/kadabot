@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import { ProviderDefinitions, ProviderMark } from '@/components/settings/ProviderMark';
-import { SegmentedControl, SettingRow, SettingsSlideDrawer } from '@/components/settings/SettingsPrimitives';
+import { ExternalKeyLink, SegmentedControl, SettingRow, SettingsSlideDrawer } from '@/components/settings/SettingsPrimitives';
+import { providerKeyLink } from '@/components/settings/provider-key-links';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Input, InputRevealLabelsProvider } from '@/components/ui/input';
@@ -51,6 +52,7 @@ export function VoiceConnectionDrawer({ kind, connections, reload, close }: {
   const keyPlaceholder = current.hasLocalCredential
     ? '粘贴新密钥'
     : '粘贴 ' + (call ? callProviders[provider].title + ' 密钥' : noteProviders[noteProvider].keyHint);
+  const keyLink = providerKeyLink(call ? provider : noteProvider, call ? undefined : { region: noteRegion });
   const submitLabel = current.hasLocalCredential ? '更新配置' : '保存并连接';
 
   async function change(action: 'connect' | 'disconnect', body: Record<string, unknown>) {
@@ -137,7 +139,7 @@ export function VoiceConnectionDrawer({ kind, connections, reload, close }: {
               {noteProvider === key && <Check className="provider-check" aria-hidden="true" />}
             </button>)}
         </div>}
-        <SettingRow label="API 密钥" htmlFor="voice-key">
+        <SettingRow label="API 密钥" htmlFor="voice-key" labelAction={keyLink && <ExternalKeyLink href={keyLink.url} label={keyLink.label} />}>
           <InputRevealLabelsProvider show="显示密钥" hide="隐藏密钥">
             <Input key={call ? provider : noteProvider} type="password" id="voice-key" name="apiKey" autoComplete="off" autoCapitalize="none"
               required disabled={busy} spellCheck={false}

@@ -4,6 +4,14 @@ import { runInNewContext } from 'node:vm';
 import { workspaceSettingsScript } from '../src/workspace-settings.js';
 import { workspacePopoverScript } from '../src/workspace-shell.js';
 import { settingsProductRailMarkup, settingsPanelGroups } from '../src/workbench-product-shell.js';
+import { settingsPanels } from '../src/ui-routes.js';
+
+test('standalone and React settings expose the same personal destinations except browser appearance', () => {
+  const destinations = ['model', 'modelLogin', 'dailyBudget', 'memory', 'connections', 'mcp', 'skills',
+    'channels', 'logins', 'cloudComputers'];
+  assert.deepEqual(settingsPanels.map(panel => panel.key), ['appearance', ...destinations]);
+  assert.deepEqual(settingsPanelGroups.flatMap(group => group.panels.map(panel => panel.key)), destinations);
+});
 
 test('each settings page keeps its searchable sidebar and marks only its current settings destination', () => {
   for (const group of settingsPanelGroups) for (const panel of group.panels) {

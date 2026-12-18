@@ -1,12 +1,19 @@
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { randomUUID } from "node:crypto";
+import { renameWithRetryAsync } from "./ports/openmaus-share/atomic.js";
 
 export async function atomicJson(file: string, value: unknown): Promise<void> {
   await mkdir(dirname(file), { recursive: true, mode: 0o700 });
   const temp = `${file}.${randomUUID()}.tmp`;
-  await writeFile(temp, JSON.stringify(value, null, 2) + "\n", { mode: 0o600 });
-  await rename(temp, file);
+  try {
+    await writeFile(temp, JSON.stringify(value, null, 2) + "\n", { mode: 0o600, flag: 'wx' });
+    await renameWithRetryAsync(temp, file);
+  } catch (error) {
+    const { code, syscall } = error as NodeJS.ErrnoException;
+    if (syscall !== 'open' || code !== 'EEXIST') await unlink(temp).catch(() => {});
+    throw error;
+  }
 }
 export async function readJson<T>(file: string): Promise<T> {
   return JSON.parse(await readFile(file, "utf8")) as T;

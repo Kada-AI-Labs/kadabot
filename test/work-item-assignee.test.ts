@@ -31,7 +31,9 @@ test('work items keep the chosen assistant revision and each original run across
   const created = await runtime.workItems.create({ ...input, assignee: ref(first) });
   assert.deepEqual(created.assignee, { ...ref(first), name: first.name });
   assert.equal(calls, 0);
-  assert.deepEqual((await runtime.workItems.board(workspace)).assistants, [{ ...ref(first), name: first.name }]);
+  const board = await runtime.workItems.board(workspace);
+  assert.equal('assistants' in board, false);
+  assert.deepEqual(board.columns.flatMap(column => column.items).find(item => item.id === created.id)?.assignee, created.assignee);
   assert.deepEqual(await runtime.workItems.runs(created.id), []);
   const runInput = { revision: created.revision, requestId: 'first-run' };
   const run = await runtime.workItems.run(created.id, runInput);

@@ -124,6 +124,7 @@
     {
       "sourcePath": "packages/ui-web/src/components/ui/badge.tsx",
       "destinationPath": "web/src/components/ui/badge.tsx",
+      "retired": true,
       "sourceSha256": "81cf14d53923c7d595f3c98a9d5e44a3722bf5ab2db8ca58954f597bb3ef0822",
       "destinationSha256": "80dc21da2253087de79544512ba408c0c8c3dcc251444e0cb9c8c07df64b6305",
       "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
@@ -135,6 +136,7 @@
     {
       "sourcePath": "packages/ui-web/src/components/ui/separator.tsx",
       "destinationPath": "web/src/components/ui/separator.tsx",
+      "retired": true,
       "sourceSha256": "921f8114f8071abe3e93516b40c79846efa161fd8d5d99920070c499a83ffc7b",
       "destinationSha256": "cddda7d08b4bd78224d2754979d3791f45c70e8d79d1d83073c35c0c262422db",
       "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
@@ -213,6 +215,7 @@
     {
       "sourcePath": "packages/ui-web/src/components/ui/scroll-area.tsx",
       "destinationPath": "web/src/components/ui/scroll-area.tsx",
+      "retired": true,
       "sourceSha256": "d4991059acb1fe8c2cae54269591c6ed1e7eeb82753aa2654b9d680fe428ca46",
       "destinationSha256": "c9859e33873f4999d6c651f99d04088cce1afe2bfdfb16b8f175dee2c204a5de",
       "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",

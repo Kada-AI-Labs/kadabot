@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useThreadData } from '@/components/workbench-native/useThreadData';
+import { connectionRequired, WorkspaceReconnect } from '@/components/WorkspaceReconnect';
+import { connectLocalWorkbench, savedWorkbenchWorkspace } from '@/lib/workbench';
 import { latestRead, deliverOnce, newPromptDraft } from '@/lib/workbench-state';
 import { useBlocker, useLocation, useNavigate } from 'react-router-dom';
 import { ChevronRight, FileText, ListChecks, Mail, MoreHorizontal, PanelLeft, PanelLeftClose, PanelRight } from 'lucide-react';
@@ -37,6 +39,7 @@ import {
 } from '@/components/workbench-native/ChatComposer';
 import {
   ActiveQuestionCard,
+  ScheduleReceipts,
   ApprovalCard,
   BriefConfirmationCard,
   DeliveryCard,
@@ -135,9 +138,37 @@ export default function WorkbenchPage() {
             ? query.get('panel') ?? 'activity'
             : 'activity',
     );
+  const headerAvatarRef = useRef<HTMLButtonElement>(null);
+  const inspectorAvatarRef = useRef<HTMLButtonElement>(null);
+  const avatarFlightRef = useRef<DOMRect | null>(null);
+  const consumeFlightRect = useCallback(() => {
+    const rect = avatarFlightRef.current;
+    avatarFlightRef.current = null;
+    return rect;
+  }, []);
+  // Track the requested state even while the dialog portal is still mounting.
+  const inspectorOpenRef = useRef(inspectorOpen);
+  const changeInspectorOpen = useCallback((open: boolean) => {
+    if (inspectorOpenRef.current === open) return;
+    const source = open ? headerAvatarRef.current : inspectorAvatarRef.current;
+    avatarFlightRef.current = source?.getBoundingClientRect() ?? null;
+    inspectorOpenRef.current = open;
+    setInspectorOpen(open);
+  }, []);
+  const openInspector = useCallback((tab?: string) => {
+    if (tab) setInspectorTab(tab);
+    changeInspectorOpen(true);
+  }, [changeInspectorOpen]);
+  const closeInspector = useCallback(() => changeInspectorOpen(false), [changeInspectorOpen]);
   const [previewTarget, setPreviewTarget] = useState<PreviewTarget>(),
     [report, setReport] = useState<{ payload: ReportPayload; target: PreviewTarget }>(),
     [schedule, setSchedule] = useState<ScheduleTarget>();
+  const toggleInspector = useCallback(() => {
+    if (report) {
+      setReport(undefined);
+      openInspector('activity');
+    } else changeInspectorOpen(!inspectorOpenRef.current);
+  }, [changeInspectorOpen, openInspector, report]);
   const [drafts, setDrafts] = useState(() => new Map(savedDrafts)),
     [focusToken, setFocusToken] = useState(0),
     [sending, setSending] = useState(false),
@@ -145,7 +176,6 @@ export default function WorkbenchPage() {
     [preferencesBusy, setPreferencesBusy] = useState(false),
     [scheduleRevision, setScheduleRevision] = useState(0);
   const [selection, setSelection] = useState<ComposerSelection>({
-      assistant: '',
       executionMode: 'direct',
       model: '',
       thinking: '',
@@ -187,23 +217,35 @@ export default function WorkbenchPage() {
     useThreadData(selected, Boolean(directory), refreshDirectory, setError);
   useEffect(() => {
     let alive = true;
-    void api.openWorkbenchSession()
-      .then(() => alive ? refreshDirectory() : undefined)
-      .then((value) => {
+    void (async () => {
+      try {
+        await api.openWorkbenchSession();
+        const value = alive ? await refreshDirectory() : undefined;
         if (!alive || !value) return;
-        const assistantParam = new URLSearchParams(window.location.search).get('assistant');
-        const assistant = value.assistants.find(
-          (item) => item.id === assistantParam || item.id + '@' + item.revision === assistantParam,
-        );
         setSelection((previous) => ({
           ...previous,
           executionMode: value.preferences.executionMode,
-          assistant: assistant ? assistant.id + '@' + assistant.revision : '',
         }));
-      })
-      .catch((error) => {
-        if (alive) setError(message(error));
-      });
+      } catch (failure) {
+        const reason = message(failure);
+        if (alive && !window.kadaWorkbench && connectionRequired(reason) && await connectLocalWorkbench(savedWorkbenchWorkspace())) {
+          try {
+            const value = alive ? await refreshDirectory() : undefined;
+            if (!alive || !value) return;
+            setSelection((previous) => ({
+              ...previous,
+              executionMode: value.preferences.executionMode,
+            }));
+            setError('');
+            return;
+          } catch (retryFailure) {
+            if (alive) setError(message(retryFailure));
+            return;
+          }
+        }
+        if (alive) setError(reason);
+      }
+    })();
     return () => {
       alive = false;
       directoryRead.cancel();
@@ -216,21 +258,21 @@ export default function WorkbenchPage() {
   }, [selected]);
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
-      if (!event.isComposing && (event.ctrlKey || event.metaKey) && event.key === '.') {
+      if (!event.defaultPrevented && !event.isComposing && (event.ctrlKey || event.metaKey) && event.key === '.') {
+        if (document.querySelector('[role="alertdialog"], [role="dialog"]:not(.native-inspector-sheet)')) return;
         event.preventDefault();
-        setInspectorOpen((value) => !value);
+        toggleInspector();
       }
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, []);
+  }, [toggleInspector]);
   useEffect(() => {
     const panel = new URLSearchParams(location.search).get('panel');
     if (panel) {
-      setInspectorOpen(true);
-      setInspectorTab(['sources', 'followups', 'preview', 'activity', 'approvals', 'profile'].includes(panel) ? panel : 'activity');
+      openInspector(['sources', 'followups', 'preview', 'activity', 'approvals', 'profile'].includes(panel) ? panel : 'activity');
     }
-  }, [location.search]);
+  }, [location.search, openInspector]);
   useEffect(() => {
     if (view === 'tasks' && directory)
       void api.openLink('workboard', navigate).catch((error) => setError(message(error)));
@@ -250,14 +292,14 @@ export default function WorkbenchPage() {
   function select(id: string) {
     if (id !== selected) {
       setPreviewTarget(undefined);
-      setInspectorOpen(false);
+      closeInspector();
     }
     navigate('/workbench?thread=' + encodeURIComponent(id) + glassQuery);
   }
   function newChat(text = '', key?: string) {
     setReport(undefined);
     setPreviewTarget(undefined);
-    setInspectorOpen(false);
+    closeInspector();
     const prompt = text ? 'prompt:' + crypto.randomUUID() : key;
     if (text && prompt) setDraft(prompt, newPromptDraft(text));
     navigate('/workbench?view=new' + glassQuery, { state: prompt ? { prompt } : null });
@@ -296,8 +338,7 @@ export default function WorkbenchPage() {
     setSending(true);
     setError('');
     try {
-      const assistantParts = selection.assistant.split('@'),
-        modelSelection = selection.model ? JSON.parse(selection.model) : undefined;
+      const modelSelection = selection.model ? JSON.parse(selection.model) : undefined;
       await deliver(fingerprint, requestId => api.request<{ id: string }>(
         id ? api.threadPath(id) + '/messages' : '/threads',
         {
@@ -310,9 +351,6 @@ export default function WorkbenchPage() {
             : {
                 id: requestId,
                 executionMode: selection.executionMode,
-                ...(selection.assistant
-                  ? { assistant: { id: assistantParts[0], revision: Number(assistantParts[1]) } }
-                  : {}),
                 ...(modelSelection ? { modelSelection } : {}),
                 ...(selection.thinking ? { thinkingLevel: selection.thinking } : {}),
               }),
@@ -333,13 +371,12 @@ export default function WorkbenchPage() {
   }
   function openPreview(target: PreviewTarget) {
     setPreviewTarget(target);
-    setInspectorTab('preview');
-    setInspectorOpen(true);
+    openInspector('preview');
     if (selected !== target.threadId) navigate('/workbench?thread=' + target.threadId + glassQuery);
   }
   const scheduleTask = (rule?: FollowUpRule) => {
     if (task) {
-      setInspectorOpen(false);
+      closeInspector();
       setSchedule({ threadId: task.id, title: task.title, ...(rule ? { rule } : {}) });
     }
   };
@@ -351,15 +388,14 @@ export default function WorkbenchPage() {
   const hasMessages = Boolean(task?.messages.length || task?.before);
   const welcome = !hasMessages && !task?.archived;
   const setHistoryOpen = chatView ? setSidebarOpen : setBrowseSidebarOpen;
-  const assistantName = task?.assistant?.name ?? directory?.assistants.find(
-    (assistant) => assistant.id + '@' + assistant.revision === selection.assistant,
-  )?.name ?? 'Kada';
+  const assistantName = task?.assistant?.name ?? directory?.preferences.profile?.name ?? 'Kada';
+  const needsReconnect = connectionRequired(error);
   return (
     <div
       className="native-workbench flex h-full min-w-0 overflow-hidden"
       data-testid="native-workbench"
     >
-      <ThreadSidebar
+      {!needsReconnect && <ThreadSidebar
         directory={directory}
         selected={selected}
         open={historyOpen}
@@ -375,9 +411,9 @@ export default function WorkbenchPage() {
         }}
         busy={busy}
         onNew={() => newChat()}
-      />
+      />}
       <main className="native-workbench-main flex min-h-0 min-w-0 flex-1 flex-col bg-background" data-chat={chatView && !report}>
-        {chatView && !report ? (
+        {!needsReconnect && (chatView && !report ? (
           <CompanionHeader
             name={assistantName}
             task={task}
@@ -387,7 +423,10 @@ export default function WorkbenchPage() {
             sidebarOpen={sidebarOpen}
             onSidebarToggle={() => setSidebarOpen((value) => !value)}
             inspectorOpen={inspectorOpen}
-            onInspectorToggle={() => setInspectorOpen((value) => !value)}
+            avatarRef={headerAvatarRef}
+            consumeFlightRect={consumeFlightRect}
+            onProfile={() => openInspector('profile')}
+            onInspectorToggle={toggleInspector}
             directory={directory}
             busy={busy}
             executionMode={task?.executionMode ?? selection.executionMode}
@@ -414,12 +453,18 @@ export default function WorkbenchPage() {
             <Popover.Trigger render={<Button variant="ghost" size="icon" className="native-browse-control" />} aria-label="工作区工具" title="工作区工具"><MoreHorizontal /></Popover.Trigger>
             <Popover.Portal><Popover.Positioner side="bottom" align="end" sideOffset={6} className="native-popover-positioner"><Popover.Popup className="native-popover native-tools-menu">
               <Button variant="ghost" className="native-menu-action" onClick={() => { setBrowseToolsOpen(false); openCommandPalette(); }}><KadaIcon name="search" size={20} />搜索页面与会话</Button>
-              <Button variant="ghost" className="native-menu-action" aria-pressed={inspectorOpen} onClick={() => { setBrowseToolsOpen(false); setInspectorOpen(value => !value); }}><PanelRight />任务与助手详情</Button>
+              <Button variant="ghost" className="native-menu-action" aria-pressed={inspectorOpen} onClick={() => { setBrowseToolsOpen(false); toggleInspector(); }}><PanelRight />任务与助手详情</Button>
               <div className="native-theme-option"><span>外观</span><ThemeToggle /></div>
             </Popover.Popup></Popover.Positioner></Popover.Portal>
           </Popover.Root>
-        </header>}
-        {!directory ? (
+        </header>)}
+        {needsReconnect ? (
+          <WorkspaceReconnect onConnected={async () => {
+            await refreshDirectory();
+            if (selected && directory) await refreshTask();
+            setError('');
+          }} />
+        ) : !directory ? (
           error ? (
             <ErrorState error={error} />
           ) : (
@@ -469,6 +514,8 @@ export default function WorkbenchPage() {
                   )}
                   <DeliveryCard task={task} onPreview={openPreview} />
                   <DeliveryHistorySection task={task} onPreview={openPreview} />
+                  <ScheduleReceipts task={task} onSchedule={scheduleTask}
+                    onFollowups={() => navigate('/workbench?view=followups' + glassQuery)} />
                   <RunControlBar task={task} act={act} />
                 </ChatTranscript>}
                 {task?.workQueue && (
@@ -555,25 +602,31 @@ export default function WorkbenchPage() {
       </main>
       <InspectorDrawer
         name={assistantName}
+        onProfileSaved={preferences => {
+          directoryRead.cancel();
+          setDirectory(previous => previous ? { ...previous, preferences } : previous);
+        }}
         directory={directory}
         streamStatus={streamStatus}
         scheduleRevision={scheduleRevision}
         onOpenThread={select}
         onSettings={openSettings}
         open={inspectorOpen && !report}
-        onClose={() => setInspectorOpen(false)}
+        avatarRef={inspectorAvatarRef}
+        consumeFlightRect={consumeFlightRect}
+        onClose={closeInspector}
         task={task}
         target={previewTarget}
         onPreview={openPreview}
         onReport={(payload, target) => {
           setReport({ payload, target });
-          setInspectorOpen(false);
+          closeInspector();
         }}
         onSchedule={scheduleTask}
         tab={inspectorTab}
         onTabChange={setInspectorTab}
         onFollowups={() => {
-          setInspectorOpen(false);
+          closeInspector();
           navigate('/workbench?view=followups' + glassQuery);
         }}
       />

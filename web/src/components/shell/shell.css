@@ -170,3 +170,26 @@
   }
 }
 :root[data-reduce-motion] *, :root[data-reduce-motion] *::before, :root[data-reduce-motion] *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+.workspace-reconnect-wrap { flex: 1; min-height: 0; width: 100%; display: grid; place-items: center; padding: 24px 16px; overflow-y: auto; }
+.workspace-reconnect { width: min(440px, 100%); margin: auto; padding: 28px 26px 24px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); box-shadow: var(--section-shadow), var(--surface-bevel); display: grid; gap: 16px; color: var(--ink); text-align: center; }
+.workspace-reconnect-head { display: grid; justify-items: center; gap: 8px; }
+.workspace-reconnect-icon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); color: var(--ink); }
+.workspace-reconnect-head h2 { font-size: 18px; line-height: 24px; font-weight: 600; }
+.workspace-reconnect-head p { max-width: min(100%, 30em); color: var(--muted); font-size: 13.5px; line-height: 20px; text-wrap: balance; }
+.workspace-reconnect-alert { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--error) 22%, transparent); background: color-mix(in srgb, var(--error) 8%, transparent); color: var(--error); font-size: 13px; line-height: 19px; text-align: left; }
+.workspace-reconnect-alert svg { flex: none; margin-top: 2px; }
+.workspace-reconnect-disclosure { width: 100%; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); text-align: left; overflow: hidden; }
+.workspace-reconnect-disclosure summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 42px; padding: 10px 14px; cursor: pointer; list-style: none; font-size: 13.5px; font-weight: 500; color: var(--ink); }
+.workspace-reconnect-disclosure summary::-webkit-details-marker { display: none; }
+.workspace-reconnect-disclosure summary:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.workspace-reconnect-disclosure summary svg { flex: none; color: var(--muted); transition: transform 150ms ease; }
+.workspace-reconnect-disclosure[open] summary svg { transform: rotate(180deg); }
+.workspace-reconnect-body { display: grid; gap: 10px; padding: 2px 14px 14px; }
+.workspace-reconnect-body > p { color: var(--muted); font-size: 12.5px; line-height: 18px; }
+.workspace-reconnect-cmd { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface); }
+.workspace-reconnect-cmd code { flex: 1; min-width: 0; margin: 0; padding: 0; background: transparent; font-size: 12px; line-height: 1.5; user-select: all; overflow-wrap: anywhere; color: var(--ink); }
+.workspace-reconnect-cmd button { flex: none; min-width: 32px; height: 32px; min-height: 32px; padding: 0 8px; }
+.workspace-reconnect-body input, .workspace-reconnect-body [data-slot="input"] { width: 100%; border-color: var(--control-line); background: var(--surface); color: var(--ink); }
+.workspace-reconnect-file-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.workspace-reconnect-file-row span { color: var(--muted); font-size: 12.5px; }
+.workspace-reconnect-submit { width: 100%; min-height: 40px; }

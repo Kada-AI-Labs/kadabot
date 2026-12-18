@@ -13,7 +13,11 @@ const call=(name:string,args:Record<string,unknown>)=>fauxAssistantMessage(fauxT
 const budget={maxEstimatedCostUsd:1,maxDurationMs:30_000,maxTotalTokens:10_000};
 
 test('a saved team workflow runs its fixed member steps, survives an approval restart and reuses the definition with fresh input',async t=>{
-  let team='',lead='',writer='',action='',mode='save',reports=0;
+  let team='',lead='',writer='',action='',reports=0;
+  const save='Save this three-step team report workflow; do not run yet.';
+  const runV1='Run the saved report on record 42 with the supplied total budget.';
+  const edit='Save V2 for future runs while this original run waits.';
+  const runV2='Run V2 on fresh record 73 with the same total limit.';
   const steps=(v:number)=>[{memberId:lead,title:'Prepare',instructions:`V${v} prepare the original input and propose its append.`},
     {memberId:writer,title:'Write',instructions:`V${v} write the result received from the previous step.`},
     {memberId:lead,title:'Review',instructions:`V${v} review the result received from the previous step.`}];
@@ -21,6 +25,7 @@ test('a saved team workflow runs its fixed member steps, survives an approval re
     const last=context.messages.findLastIndex(message=>message.role==='user'),text=String(context.messages[last]?.content);
     const results=context.messages.slice(last).filter((message):message is ToolResultMessage=>message.role==='toolResult');
     for(const result of results)assert.equal(result.isError,false,JSON.stringify(result));
+    if(text.includes('TEAM_ROOM_ACTION'))return fauxAssistantMessage('Review the pending action in /approvals.');
     if(text.includes('TEAM_ROOM_REPORT')) {reports++;return fauxAssistantMessage('The saved team workflow returned its final result.');}
     if(text.startsWith('{')) {
       const input=JSON.parse(text);assert(input.workflow);assert(!hasTool(context,'room_handoff'),'A saved workflow must retain its fixed next step.');
@@ -37,13 +42,16 @@ test('a saved team workflow runs its fixed member steps, survives an approval re
       }
       return fauxAssistantMessage('Reviewed original '+input.workflow.input);
     }
-    if(mode==='save'||mode==='edit') {
-      if(!results.length)return call('team_workflows',{team_id:team,...(mode==='edit'?{id:'report'}:{})});
-      if(mode==='edit')assert.equal(JSON.parse(results[0]!.content.filter(block=>block.type==='text').map(block=>block.text).join('')).workflow.revision,1);
-      if(!results.some(result=>result.toolName==='team_workflow_save'))return call('team_workflow_save',{team_id:team,room_revision:1,id:'report',revision:mode==='save'?0:1,title:'Reusable report',steps:steps(mode==='save'?1:2)});
+    if(text===save||text===edit) {
+      if(!results.length)return call('team_workflows',{team_id:team,...(text===edit?{id:'report'}:{})});
+      if(text===edit)assert.equal(JSON.parse(results[0]!.content.filter(block=>block.type==='text').map(block=>block.text).join('')).workflow.revision,1);
+      const revision=text===edit?1:0;
+      if(!results.some(result=>result.toolName==='team_workflow_save'))return call('team_workflow_save',{team_id:team,room_revision:1,id:'report',revision,title:'Reusable report',steps:steps(revision+1)});
+      return fauxAssistantMessage('Saved the workflow without running it.');
     }
-    else if(!results.length)return call('team_workflow_run',{team_id:team,id:'report',revision:mode==='run1'?1:2,input:mode==='run1'?'record 42':'record 73',budget});
-    return fauxAssistantMessage(mode==='save'||mode==='edit'?'Saved the workflow without running it.':'The requested workflow is running.');
+    assert(text===runV1||text===runV2,`Unexpected workflow request: ${text}`);
+    if(!results.length)return call('team_workflow_run',{team_id:team,id:'report',revision:text===runV1?1:2,input:text===runV1?'record 42':'record 73',budget});
+    return fauxAssistantMessage('The requested workflow is running.');
   });
   let runtime=f.runtime;t.after(async()=>{await runtime.close();await f.close();});
   const effects=join(f.directory,'workflow-effects.log');
@@ -57,25 +65,33 @@ if(r.method==='tools/call'){fs.appendFileSync(process.argv[1],r.params.arguments
   const first=await runtime.assistants.create({workspace:f.workspace,name:'Preparer and reviewer',instructions:'Follow only the requested fixed step.',tools:['write',action,'room_handoff']});lead=first.id;
   const next=await runtime.assistants.create({workspace:f.workspace,name:'Writer',instructions:'Write only the received result.',tools:['write','room_handoff']});writer=next.id;
   const group=await runtime.createRoom({workspace:f.workspace,title:'Reusable team',members:[{id:lead,revision:1,workspace:f.workspace},{id:writer,revision:1,workspace:f.workspace}]});team=group.id;
-  const source=await runtime.create('Save this three-step team report workflow; do not run yet.',f.workspace,[],{chat:true});
+  const source=await runtime.create(save,f.workspace,[],{chat:true});
+  const waitForReports=(count:number)=>until(()=>runtime.status(source.id),row=>
+    row.threadReports.filter(report=>report.kind==='room'&&report.taskId===team&&report.status==='answered').length===count&&reports===count);
   const saved=await until(()=>runtime.status(source.id),row=>['answered','failed'].includes(row.status));assert.equal(saved.status,'answered');
   assert.deepEqual((await runtime.roomDetails(team)).messages,[]);
-  mode='run1';await runtime.followUp(source.id,'Run the saved report on record 42 with the supplied total budget.','first');
+  await runtime.followUp(source.id,runV1,'first');
   const pending=await until(()=>runtime.status(team),row=>row.approvals.some(item=>item.status==='pending'));
   const approval=pending.approvals.find(item=>item.status==='pending')!;
-  mode='edit';await runtime.followUp(source.id,'Save V2 for future runs while this original run waits.','edit');
-  await until(()=>runtime.status(source.id),row=>row.status==='answered'&&row.submission?.requestId==='user:edit');
+  await runtime.followUp(source.id,edit,'edit');
+  // An approval notice can become the latest submission before we observe the edit.
+  const chat=runtime['active'].get(source.id)!;
+  await until(async()=>{
+    const {status}=await runtime.status(source.id);
+    const receipt=await chat.harness.commit(tx=>tx.submissionByRequest(chat.root.id,'user:edit'),ctx);
+    return {status,receipt};
+  },row=>row.status==='answered'&&row.receipt?.status==='done'&&row.receipt.answer!==undefined);
   await runtime.close();runtime=new LocalRuntime(f.settings,{models:f.models});await runtime.recover();
   await runtime.decideApproval(team,approval.id,'allow',approval.digest);
-  await until(()=>runtime.status(source.id),row=>row.threadReports.length===1&&reports===1);
+  await waitForReports(1);
   assert.match(await readFile(join(f.workspace,'result.txt'),'utf8'),/record 42/);
   const firstRun=(await runtime.roomDetails(team)).messages.find(message=>message.role==='user')!;
   const original=await readRoomTurn(runtime['active'].get(team)!.harness,firstRun.requestId,ctx);
   assert.equal(original?.workflow?.revision,1);assert.equal(original?.workflow?.results.length,3);
-  mode='run2';await runtime.followUp(source.id,'Run V2 on fresh record 73 with the same total limit.','second');
+  await runtime.followUp(source.id,runV2,'second');
   const second=(await until(()=>runtime.status(team),row=>row.approvals.some(item=>item.status==='pending'))).approvals.find(item=>item.status==='pending')!;
   await runtime.decideApproval(team,second.id,'allow',second.digest);
-  await until(()=>runtime.status(source.id),row=>row.threadReports.length===2&&reports===2);
+  await waitForReports(2);
   assert.equal(await readFile(effects,'utf8'),'record 42\nrecord 73\n');
   assert.equal(await readFile(join(f.workspace,'result.txt'),'utf8'),'Prepared original record 73');
   const transcript=await runtime.roomDetails(team);

@@ -294,7 +294,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .settings-app .route-view { animation: settings-fade 140ms ease-out; }
   @keyframes settings-fade { from { opacity: .72; } }
-  .binding-guide[open] .setup-reference, .assistants-page[data-detail=true] .assistant-detail {
+  .binding-guide[open] .setup-reference {
     animation: preferences-in 160ms var(--spring);
   }
   @keyframes preferences-in { from { opacity: .72; transform: translateY(3px); } }

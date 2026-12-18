@@ -3,7 +3,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createLocalBrowserSessions } from './local-browser-sessions.js';
 import { runMcpConnectionAction, type McpConnectionAction } from './mcp-connection-actions.js';
 import type { McpDefinition, McpTools } from './mcp-tools.js';
-import { mcpConnectionsPage } from './mcp-connections-page.js';
+import { mcpConnectionsPage } from './legacy-pages/mcp-connections-page.js';
 import { tryServeSpaShell } from './web-spa.js';
 
 const prefix = '/mcp-connections';

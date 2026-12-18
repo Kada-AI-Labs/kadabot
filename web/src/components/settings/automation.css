@@ -39,7 +39,48 @@
 .automation-info > button { justify-self: start; }
 .automation-form .form-pair { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 16px; }
 .automation-form pre, .automation-detail pre { max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; }
+.automation-page .settings-guided-empty + .event-source { margin-top: var(--settings-group-gap); }
+.google-waiting, .google-waiting > span, .google-identity {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.google-waiting { flex-direction: column; font-size: var(--text-body-sm); }
+.google-waiting a, .google-client a:not(.key-console-link) { color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
+.settings-drawer .google-client fieldset { min-width: 0; padding: 0; gap: 16px; }
+.google-client-field { display: grid; gap: 8px; min-width: 0; }
+.google-client label, .google-redirect > span { color: var(--ink); font-weight: 500; }
+.google-client .binding-guide ol {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 4px 18px 18px 32px;
+  list-style: decimal;
+  color: var(--muted);
+  font-size: var(--text-body-sm);
+  line-height: 1.6;
+}
+.google-redirect { display: grid; gap: 8px; }
+.google-redirect-box { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 6px 6px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); }
+.google-redirect-box code { min-width: 0; flex: 1; overflow-wrap: anywhere; font-size: var(--text-caption); color: var(--ink); }
+.google-redirect-box button { flex: none; }
+.google-client input[name=clientSecret] { padding-inline-end: 44px; }
+.google-rule-empty { padding-block: var(--settings-row-padding); }
+.google-rule .row-copy, .google-account .row-copy { overflow-wrap: anywhere; }
+.google-account, .google-rule { flex-wrap: wrap; }
+.google-account .row-copy { flex: 1 1 220px; }
+.google-calendar .row-control { min-width: 0; max-width: 65%; }
+.google-calendar select { width: min(100%, 320px); text-overflow: ellipsis; }
+.automation-page .google-recent { gap: 12px; padding-block: 12px; }
+.google-recent time { white-space: nowrap; }
+.google-recent .row-copy :is(strong, p) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media(max-width:680px) {
+  .google-account .automation-actions { width: 100%; }
+  .google-calendar .row-control { width: 100%; max-width: 100%; }
+  .google-calendar select { width: 100%; }
+  .google-rule .row-copy, .google-recent .row-copy { flex-basis: 100%; }
+  .automation-page .google-recent { gap: 4px; }
   .automation-form :is(input:not([type="checkbox"]), select, textarea) { font-size: var(--text-mobile-input); line-height: var(--text-mobile-input--line-height); }
   .automation-disclosure > summary { min-height: 44px; }
   .automation-page .setting-row { flex-wrap: wrap; }

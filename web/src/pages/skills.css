@@ -1,0 +1,40 @@
+.skills-page .list-toolbar { padding: 0; margin-block: 20px; }
+.skills-page .list-toolbar .list-search { max-width: none; }
+.skills-page .skills-summary {
+  display: flex; justify-content: space-between; gap: 12px; margin: 20px 0 8px;
+  color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums;
+}
+.skills-summary span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.skills-summary span:last-child { flex: none; }
+.skills-list { list-style: none; padding: 0; margin: 0; }
+.skills-list li {
+  display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: start; gap: 22px;
+  border-bottom: 1px solid var(--settings-rule); padding-inline-end: 8px;
+}
+.skills-list li:last-child { border-bottom: 0; }
+.skills-list li > [data-slot='switch'] { margin-top: 26px; }
+.skills-list summary {
+  display: grid; grid-template-columns: 15px minmax(0,1fr) auto; align-items: center; gap: 12px;
+  min-height: 72px; padding: 13px 0; cursor: pointer; list-style: none; border-radius: 8px;
+}
+.skills-list summary::-webkit-details-marker { display: none; }
+.skills-list summary:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.skills-list summary:hover strong { color: var(--brand); }
+.skills-list summary > svg { color: var(--muted); }
+.skills-list details[open] summary > svg { transform: rotate(90deg); }
+.skills-list strong, .skill-review strong { font-size: 15px; font-weight: 550; overflow-wrap: anywhere; }
+.skills-list small, .skill-origin, .skill-meta, .skill-review p {
+  display: block; font-size: 13px; color: var(--muted); line-height: 1.55;
+}
+.skills-list small { margin-top: 3px; overflow-wrap: anywhere; }
+.skills-list details:not([open]) small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.skill-meta { padding: 0 0 14px 27px; overflow-wrap: anywhere; }
+.skill-meta span { display: inline-block; margin-right: 16px; }
+.skill-review { margin-top: 18px; }
+.skill-review p { margin-top: 6px; }
+@container settings-content (max-width: 500px) {
+  .skills-list summary { grid-template-columns: 14px minmax(0,1fr); gap: 8px; }
+  .skills-list .skill-origin { display: none; }
+  .skills-list li { gap: 15px; }
+  .skill-meta { padding-inline-start: 22px; }
+}

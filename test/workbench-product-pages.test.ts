@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { productLibraryModelScript, productPagesScript } from '../src/workbench-product-pages.js';
-import { workbenchPage } from '../src/workbench-page.js';
+import { workbenchPage } from '../src/legacy-pages/workbench-page.js';
 import { followupsViewScript, followupsViewStyle } from '../src/workbench-followups-view.js';
-import { workboardPage } from '../src/workboard-page.js';
+import { workboardPage } from '../src/legacy-pages/workboard-page.js';
 import { productShellMarkup, productMobileMarkup, workboardProductRailMarkup, settingsProductRailMarkup } from '../src/workbench-product-shell.js';
 
 test('all product rails share six destinations and two utilities, and mobile keeps every destination reachable', () => {

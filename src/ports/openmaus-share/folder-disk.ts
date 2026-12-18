@@ -1,7 +1,7 @@
 // Ported from milind-soni/OpenMausBot@3aec210054cdbafec0701100796335f0de1a5b8e (Apache-2.0).
 // Source and changes: third_party/OpenMausBot/SHARE-SOURCES.json.
 import {lstatSync,mkdirSync,readFileSync,readdirSync,realpathSync,writeFileSync} from "node:fs";
-import {dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
+import {isAbsolute,join,relative,resolve,sep} from "node:path";
 import {isShareFolderPath,isSkillFilePath,SHARE_FOLDER_MAX_BYTES,SHARE_FOLDER_MAX_FILES,MANIFEST_NAMES,namedFolderFiles,type ShareFolderFiles} from "./share-folder.js";
 export class ShareError extends Error {
   readonly status: number;

@@ -1,15 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AppBrandMark, BrandDefinitions, McpBrandMark, ProviderDefinitions } from '@/components/settings/ProviderMark';
-import { ArrowRight, ChevronDown, SlidersHorizontal } from 'lucide-react';
+import { ArrowRight, ChevronDown } from 'lucide-react';
 import { api, canOpen, message, useRouteState } from '@/lib/api';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { ListSearchInput } from '@/components/ui/list-search-input';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { toast } from '@/components/ui/sonner';
-import { CopyActionButton, PageLoad, SettingRow, SettingsEmptyState, SettingsActionGrid, SettingsBentoRow, SettingsPageHeader, SettingsSection, SettingsSlideDrawer, UnsavedFooterBar, useSettingsLinks } from '@/components/settings/SettingsPrimitives';
+import { CopyActionButton, PageLoad, SettingRow, SettingsEmptyState, SettingsActionGrid, SettingsPageHeader, SettingsSection, SettingsSlideDrawer, UnsavedFooterBar } from '@/components/settings/SettingsPrimitives';
 import { ConfigReference } from '@/components/settings/SetupInstructions';
 import { useProject, useUnsavedChanges } from '@/components/settings/SettingsShell';
 
@@ -37,7 +37,6 @@ export function ProjectMcpPage() {
   const [query, setQuery] = useState(''), [busy, setBusy] = useState(false), [status, setStatus] = useState('');
   const [guide, setGuide] = useState(false);
   const navigate = useNavigate();
-  const { linkTo, notice } = useSettingsLinks();
   useProject(data?.project);
   const dirty = Boolean(data && signature(inherit ? null : selected) !== signature(data.tools));
   const [bindingDirty, setBindingDirty] = useState({ gmail: false, calendar: false });
@@ -47,13 +46,20 @@ export function ProjectMcpPage() {
     setInherit(data.tools === null);
     setSelected(data.tools ?? data.connections.flatMap(connection => connection.tools.map(tool => ({ id: connection.id, tool }))));
   }, [data]);
-  useEffect(() => { let active = true; void api<Bindings>('mcp', 'bindings').then(value => { if (active) setBindings(value); })
-    .catch(error => { if (active) setBindingsError(message(error)); }); return () => { active = false; }; }, []);
+  const initialBindings = useRef<AbortController | undefined>(undefined);
+  useEffect(() => {
+    const controller = new AbortController();
+    initialBindings.current = controller;
+    void api<Bindings>('mcp', 'bindings', 'GET', undefined, controller.signal).then(value => {
+      if (!controller.signal.aborted) setBindings(value);
+    }).catch(error => { if (!controller.signal.aborted) setBindingsError(message(error)); });
+    return () => controller.abort();
+  }, []);
   useEffect(() => {
     if (!data) return;
     const scroll = () => { const id = location.hash.slice(1); if (id === 'settings' || id === 'app-bindings') document.getElementById(id)?.scrollIntoView({ block: 'start' }); };
-    requestAnimationFrame(scroll); window.addEventListener('hashchange', scroll);
-    return () => window.removeEventListener('hashchange', scroll);
+    const frame = requestAnimationFrame(scroll); window.addEventListener('hashchange', scroll);
+    return () => { cancelAnimationFrame(frame); window.removeEventListener('hashchange', scroll); };
   }, [data]);
   async function saveTools() {
     if (busy || !dirty) return;
@@ -61,6 +67,7 @@ export function ProjectMcpPage() {
     try {
       await api('mcp', 'tools', 'PUT', { tools: inherit ? null : selected });
       setData(await api<McpState>('mcp', 'state'));
+      initialBindings.current?.abort();
       try { setBindings(await api<Bindings>('mcp', 'bindings')); setBindingsError(''); }
       catch (error) { setBindingsError(message(error)); }
       setStatus('工具设置已保存'); toast.success('工具设置已保存');
@@ -68,43 +75,38 @@ export function ProjectMcpPage() {
     finally { setBusy(false); }
   }
   const normalized = query.trim().toLowerCase();
+  const totalTools = data?.connections.reduce((sum, connection) => sum + connection.tools.length, 0) ?? 0;
   const connections = data?.connections.map(connection => ({ ...connection, tools: connection.tools.filter(tool =>
     connection.id.toLowerCase().includes(normalized) || tool.toLowerCase().includes(normalized) || toolNames.get(tool)?.toLowerCase().includes(normalized)) })).filter(connection => connection.tools.length);
   const [serverId, setServerId] = useState<string>();
   const server = data?.connections.find(connection => connection.id === serverId);
+  function discardTools() {
+    if (!data) return;
+    setInherit(data.tools === null);
+    setSelected(data.tools ?? data.connections.flatMap(connection => connection.tools.map(tool => ({ id: connection.id, tool }))));
+    setQuery('');
+    setStatus('');
+  }
   function manageConnections() {
     if (canOpen('connections')) navigate('/mcp-connections');
     else setGuide(true);
   }
-  return <div className="settings-page reading-page mcp-page"><ProviderDefinitions /><BrandDefinitions /><SettingsPageHeader title="应用与能力" />
+  return <div className="settings-page reading-page mcp-page"><ProviderDefinitions /><BrandDefinitions /><SettingsPageHeader title="工具与连接" />
     {!data ? <PageLoad error={error} /> : <>
-      <SettingsBentoRow label="项目能力概览">
-        <article className="bento-card hero-instrument" id="settings">
-          <h2 className="bento-label">项目工具范围<SlidersHorizontal size={16} /></h2>
-          <strong className="bento-title">{inherit ? '沿用全局工具' : `项目自选 · ${selected.length} 项工具`}</strong>
-          <div className="bento-foot">
-            <label htmlFor="inherit">使用全局工具设置</label>
-            <Switch id="inherit" checked={inherit} disabled={busy} onCheckedChange={value => { setInherit(value); setStatus(''); }} />
+      <SettingsSection title="工具范围" id="settings">
+        <SettingRow label="沿用全局工具" htmlFor="inherit" description={inherit ? '新会话使用本机已启用的工具。' : `仅使用此项目选中的 ${selected.length} 项工具。`}>
+          <Switch id="inherit" checked={inherit} disabled={busy} onCheckedChange={value => { setInherit(value); setStatus(''); }} />
+        </SettingRow>
+        {!inherit && (totalTools > 0 ? <>
+          <div className="list-toolbar">
+            <ListSearchInput query={query} setQuery={setQuery} disabled={busy} label="搜索连接或工具" placeholder="搜索连接或工具" />
+            <small className="tabular-nums">已选 {selected.length} / {totalTools} 项</small>
           </div>
-        </article>
-        <article className="bento-card">
-          <h2 className="bento-label">能力概况</h2>
-          <dl className="capability-stats">
-            <div><dt>MCP 服务</dt><dd>{data.connections.length}</dd></div>
-            <div><dt>工具模式</dt><dd>{inherit ? '全局' : '自选'}</dd></div>
-            <div><dt>应用绑定</dt><dd>{bindings ? [bindings.gmail, bindings.calendar].filter(item => item.source).length : '—'}</dd></div>
-          </dl>
-          <div className="bento-foot">
-            <Link className="bento-link" {...linkTo('skills')}>技能目录<ArrowRight /></Link>
-            <button type="button" className="bento-link" disabled={busy} onClick={manageConnections}>MCP 连接<ArrowRight /></button>
-          </div>
-        </article>
-      </SettingsBentoRow>
-      {notice && <p className="settings-access-notice" role="status">{notice}</p>}
-      {!inherit && <SettingsSection title="选择工具"><div className="list-toolbar"><ListSearchInput query={query} setQuery={setQuery} label="搜索连接或工具" placeholder="搜索连接或工具" /><small>保存工具范围后生效</small></div>
-        {connections?.map(connection => <details className="tool-connection" key={connection.id} open={normalized ? true : undefined}><summary><McpBrandMark identity={connection.id} /><strong>{connection.id}</strong><span className="caption tabular-nums">{selected.filter(tool => tool.id === connection.id).length} / {data.connections.find(item => item.id === connection.id)?.tools.length} 项</span><ChevronDown /></summary><fieldset disabled={busy} aria-label={connection.id}>{connection.tools.map(tool => <SettingRow key={tool} className="tool-row" label={toolNames.get(tool) ?? tool} htmlFor={`tool-${connection.id}-${tool}`}><Switch id={`tool-${connection.id}-${tool}`} checked={selected.some(item => item.id === connection.id && item.tool === tool)} onCheckedChange={checked => { setSelected(previous => checked ? [...previous, { id: connection.id, tool }] : previous.filter(item => identityTool(item) !== identityTool({ id: connection.id, tool }))); setStatus(''); }} /></SettingRow>)}</fieldset></details>)}
-        {!connections?.length && <SettingsEmptyState icon="mcp" title={data.connections.length ? '没有匹配的连接或工具' : '暂无已启用的 MCP 工具'} description={data.connections.length ? undefined : '先在 MCP 连接中启用工具'} />}</SettingsSection>}
-      <UnsavedFooterBar dirty={dirty} busy={busy && dirty} status={status} onSave={() => void saveTools()} label="保存工具范围" />
+          {connections?.map(connection => <details className="tool-connection" key={connection.id} open={normalized ? true : undefined}><summary><McpBrandMark identity={connection.id} /><strong>{connection.id}</strong><span className="caption tabular-nums">{selected.filter(tool => tool.id === connection.id).length} / {data.connections.find(item => item.id === connection.id)?.tools.length} 项</span><ChevronDown /></summary><fieldset disabled={busy} aria-label={connection.id}>{connection.tools.map(tool => <SettingRow key={tool} className="tool-row" label={toolNames.get(tool) ?? tool} htmlFor={`tool-${connection.id}-${tool}`}><Switch id={`tool-${connection.id}-${tool}`} checked={selected.some(item => item.id === connection.id && item.tool === tool)} onCheckedChange={checked => { setSelected(previous => checked ? [...previous, { id: connection.id, tool }] : previous.filter(item => identityTool(item) !== identityTool({ id: connection.id, tool }))); setStatus(''); }} /></SettingRow>)}</fieldset></details>)}
+          {!connections?.length && <SettingsEmptyState icon="mcp" title="没有匹配的连接或工具" action={<Button variant="ghost" disabled={busy} onClick={() => setQuery('')}>清除搜索</Button>} />}
+        </> : <SettingsEmptyState icon="mcp" title="暂无已启用的 MCP 工具" description="先在「MCP 连接」中测试并启用工具，再为当前项目按需勾选。"
+          action={<Button variant="outline" disabled={busy} onClick={manageConnections}>前往 MCP 连接</Button>} />)}
+      </SettingsSection>
       <div id="app-bindings">
         {bindingsError && <p className="error" role="alert">{bindingsError}</p>}
         {!bindings && !bindingsError && <p className="caption" role="status">正在读取应用连接…</p>}
@@ -115,12 +117,16 @@ export function ProjectMcpPage() {
             onDirty={value => setBindingDirty(previous => previous[kind] === value ? previous : { ...previous, [kind]: value })} />)}
           {data.connections.map(connection => <button type="button" key={connection.id} className="settings-action-card horizontal app-card"
             aria-haspopup="dialog" aria-expanded={connection.id === serverId} onClick={() => setServerId(connection.id)}>
-            <McpBrandMark identity={connection.id} /><strong>{connection.id}</strong>
-            <span className="binding-state" data-state={connection.tools.length ? 'ready' : 'idle'}>{connection.tools.length} 项工具</span>
+            <McpBrandMark identity={connection.id} />
+            <span className="app-identity">
+              <strong>{connection.id}</strong>
+              <span className="binding-state" data-state={connection.tools.length ? 'ready' : 'idle'}>{connection.tools.length} 项工具</span>
+            </span>
             <ArrowRight className="card-arrow" />
           </button>)}
         </SettingsActionGrid>
       </div>
+      <UnsavedFooterBar dirty={dirty} busy={busy && dirty} status={status} onSave={() => void saveTools()} onDiscard={discardTools} label="保存工具范围" />
       <SettingsSlideDrawer title={server?.id} open={Boolean(server)} onOpenChange={open => { if (!open) setServerId(undefined); }}
         footer={<Button variant="outline" disabled={busy} onClick={() => { setServerId(undefined); manageConnections(); }}>管理 MCP 连接</Button>}>
         <h3>已启用的工具</h3>
@@ -210,7 +216,7 @@ function BindingEditor({ kind, value, busy, setBusy, onDirty, onSaved }: { onSav
       </ConfigReference>
       {kind === 'gmail' ? <SettingRow label="邮箱地址" htmlFor="gmail-email"><Input id="gmail-email" type="email" maxLength={320} required value={draft.email} onChange={event => patch({ email: event.target.value })} /></SettingRow> : <>
         <SettingRow label="账号别名" htmlFor="calendar-account"><Input id="calendar-account" maxLength={64} required value={draft.account} onChange={event => { patch({ account: event.target.value }); setCalendars([]); }} /></SettingRow>
-        {eligible?.canListCalendars && <Button variant="outline" className="discover-button" disabled={!draft.account.trim()} onClick={() => void discover()}>读取可用日历</Button>}
+        {eligible?.canListCalendars && <Button type="button" variant="outline" className="discover-button" disabled={busy || !draft.account.trim()} onClick={() => void discover()}>读取可用日历</Button>}
         {calendars.length > 0 && <SettingRow label="可用日历" htmlFor="calendar-options"><select id="calendar-options" defaultValue="" onChange={event => { const selected = calendars.find(item => item.id === event.target.value); if (selected) patch({ calendarId: selected.id, timeZone: draft.timeZone || selected.timeZone || '' }); }}><option value="">选择日历</option>{calendars.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select></SettingRow>}
         <SettingRow label="日历 ID" htmlFor="calendar-id"><Input id="calendar-id" placeholder="primary" maxLength={512} required value={draft.calendarId} onChange={event => patch({ calendarId: event.target.value })} /></SettingRow>
         <SettingRow label="IANA 时区" htmlFor="calendar-zone"><Input id="calendar-zone" placeholder="Asia/Shanghai" maxLength={128} required value={draft.timeZone} onChange={event => patch({ timeZone: event.target.value })} /></SettingRow>

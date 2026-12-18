@@ -6,6 +6,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { Button } from '@/components/ui/button';
 import {
   buildChatTimeline,
+  prepareChatRows,
   hideUploadPaths,
   parseUserMessage,
   summarizeToolArgs,
@@ -18,6 +19,7 @@ import type { ActivityItem, ThreadDetail, ThreadMessage } from './types';
 import { liveStatuses } from './types';
 import { CopyButton, FileIcon, Fold } from './shared';
 import { Prose } from './Prose';
+import { isScheduleConfirmation } from './schedule-display';
 
 const LIVE_TOOL_STEP_WINDOW = 6;
 const STICK_DISTANCE_PX = 80;
@@ -305,7 +307,9 @@ const AssistantMessageTurn = memo(function AssistantMessageTurn({
   activities,
   onQuote,
   assistantName,
+  compactReceipt,
 }: {
+  compactReceipt: boolean;
   message: ThreadMessage;
   activities: ActivityItem[];
   onQuote: (text: string) => void;
@@ -334,7 +338,12 @@ const AssistantMessageTurn = memo(function AssistantMessageTurn({
     >
       <div className="native-assistant-body min-w-0 flex-1" aria-label={assistantName}>
         {message.text && <div className="native-assistant-content" data-testid="assistant-prose">
-          <Prose text={message.text} streaming={message.streaming} />
+          {compactReceipt ? (
+            <details className="native-schedule-confirmation">
+              <summary>已安排<ChevronRight aria-hidden="true" /></summary>
+              <Prose text={message.text} />
+            </details>
+          ) : <Prose text={message.text} streaming={message.streaming} />}
         </div>}
         {actions ? (
           <MessageTools>
@@ -346,7 +355,7 @@ const AssistantMessageTurn = memo(function AssistantMessageTurn({
       </div>
     </article>
   );
-}, (a, b) => a.onQuote === b.onQuote && a.assistantName === b.assistantName &&
+}, (a, b) => a.compactReceipt === b.compactReceipt && a.onQuote === b.onQuote && a.assistantName === b.assistantName &&
   sameMessage(a.message, b.message) && a.activities.length === b.activities.length &&
   a.activities.every((item, i) => sameActivity(item, b.activities[i]!)));
 export function ChatTranscript({
@@ -373,7 +382,8 @@ export function ChatTranscript({
   const animations = useRef(new Set<Animation>());
   const prefix = task?.streamPrefix;
   const messages = prefix?.messages ?? task?.messages;
-  const activity = prefix?.activity ?? task?.activity;
+  const tools = task?.streamTools;
+  const activity = tools?.base ?? prefix?.activity ?? task?.activity;
   const questions = task?.questionHistory;
   const live = task && (task.streamRunning ?? liveStatuses.has(task.status));
   const partial = prefix ? task?.messages.at(-1) : undefined;
@@ -388,8 +398,9 @@ export function ChatTranscript({
     });
     return buildChatTimeline(rows, activity, questions, live);
   }, [messages, activity, questions, sequence, lastTimestamp, live]);
+  const schedules = task?.archived ? undefined : task?.followUp?.routines;
   const turns = useMemo(() => {
-    function render(row: ChatTimelineEntry, partial?: ThreadMessage, extra?: ActivityItem[]) {
+    function render(row: ChatTimelineEntry) {
       switch (row.kind) {
         case 'date':
           return (
@@ -419,8 +430,10 @@ export function ChatTranscript({
           return (
             <AssistantMessageTurn
               key={row.key}
-              message={row.message.streaming && partial ? partial : row.message}
-              activities={row.message.streaming && extra?.length ? row.activities.concat(extra) : row.activities}
+              message={row.message}
+              activities={row.activities}
+              compactReceipt={row.message === messages?.at(-1) && !live &&
+                isScheduleConfirmation(row.message, row.activities, schedules, task?.id)}
               onQuote={onQuote}
               assistantName={assistantName}
             />
@@ -433,7 +446,10 @@ export function ChatTranscript({
           return (
             <div key={row.key} className="native-question-exchange" data-testid="question-receipt">
               <div className="native-assistant-body group/message" aria-label={assistantName}>
-                <div className="native-assistant-content whitespace-pre-wrap">{question.text}</div>
+                <div className="native-assistant-content whitespace-pre-wrap">
+                  {question.text}
+                  {question.detail && <p className="mt-2 text-sm">{question.detail}</p>}
+                </div>
                 <MessageTools>
                   {activities.length ? <TurnActivityDisclosure activities={activities} since={question.createdAt} actions={actions} /> : actions}
                 </MessageTools>
@@ -461,15 +477,11 @@ export function ChatTranscript({
           );
       }
     }
-    return timeline.map(row => row.kind === 'assistant' && row.message.streaming && sequence !== undefined
-      ? (value: ThreadMessage, extra: ActivityItem[]) => render(row, value, extra)
-      : render(row));
-  }, [timeline, sequence, lastTimestamp, onQuote, assistantName]);
-  const rendered = useMemo(() => {
-    if (!partial || !prefix || !task) return turns.filter(item => typeof item !== 'function');
-    const extra = task.activity.slice(prefix.activity.length);
-    return turns.map(item => typeof item === 'function' ? item(partial, extra) : item);
-  }, [turns, partial, prefix, task?.activity]);
+    return prepareChatRows(timeline, render);
+  }, [timeline, lastTimestamp, onQuote, assistantName, live, messages, schedules, task?.id]);
+  const rendered = useMemo(() => turns(tools?.updates, partial,
+    prefix ? task?.activity.slice(prefix.activity.length) : undefined),
+  [turns, tools, partial, prefix, task?.activity]);
   const anchor = useRef<{ element: HTMLElement; y: number; before: number } | null>(null);
   useLayoutEffect(() => {
     const saved = anchor.current;

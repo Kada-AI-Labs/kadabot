@@ -7,8 +7,8 @@
       "source": "packages/chat-ui/src/markdown.ts",
       "destination": "web/src/components/chat-markdown/markdown.ts",
       "sourceSha256": "2998a8dfbca28eea4aff59d27f7869bdc92babc7b2c60f15021d1cc2f5630c56",
-      "changes": "Kada UI primitives, semantic tokens, Chinese labels; browser-only clipboard; no remote images/favicons or workspace contracts; lazy Prism; no native renderer.",
-      "destinationSha256": "a8ac7025c8f1da753ec302ba31b7b8e691c9a6afb1d6f95fd806c8dd13436913",
+      "changes": "Kada UI primitives, semantic tokens, Chinese labels; browser-only clipboard; no remote images/favicons or workspace contracts; lazy Prism; no native renderer. Use the active GFM renderer and local globe icon. Removed the unused standalone linkifier, site-trust provider and favicon cache. External navigation still requires confirmation.",
+      "destinationSha256": "9ff56e14edd46e72e2deeace3624557317461c38a3c95241e1890bf7c95cb480",
       "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
       "license": "Apache-2.0"
     },
@@ -16,8 +16,8 @@
       "source": "packages/chat-ui/src/markdown.web.tsx",
       "destination": "web/src/components/chat-markdown/markdown.web.tsx",
       "sourceSha256": "3090eed24025d756c35551990f835293949f88023e52bdec6fbb7493ce8a3d9d",
-      "changes": "Kada UI primitives, semantic tokens, Chinese labels; browser-only clipboard; no remote images/favicons or workspace contracts; lazy Prism; no native renderer.",
-      "destinationSha256": "a53830384931cbdbbed1b523487b34c746f870bd81fccd7fb7f1d0ef77d8f2b8",
+      "changes": "Kada UI primitives, semantic tokens, Chinese labels; browser-only clipboard; no remote images/favicons or workspace contracts; lazy Prism; no native renderer. Use the active GFM renderer and local globe icon. Removed the unused standalone linkifier, site-trust provider and favicon cache. External navigation still requires confirmation.",
+      "destinationSha256": "bf08188072a738b72bff003ef9c92c81db360d8c33423cdf28d425d03c0586e4",
       "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
       "license": "Apache-2.0"
     },
@@ -46,7 +46,8 @@
       "changes": "Kada UI primitives, semantic tokens, Chinese labels; browser-only clipboard; no remote images/favicons or workspace contracts; lazy Prism; no native renderer.",
       "destinationSha256": "3f80c522552791177142f5ca54852f976a5f01d903d3b6ddb6542af4dbae688f",
       "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
-      "license": "Apache-2.0"
+      "license": "Apache-2.0",
+      "retired": true
     },
     {
       "source": "packages/chat-ui/src/mermaid.ts",
@@ -100,14 +101,15 @@
       "changes": "Kada UI primitives, semantic tokens, Chinese labels; browser-only clipboard; no remote images/favicons or workspace contracts; lazy Prism; no native renderer.",
       "destinationSha256": "736a8343cfa3aeafad509ff1f4c6abd372679213ce4b9938d2ff899ad3700ffb",
       "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
-      "license": "Apache-2.0"
+      "license": "Apache-2.0",
+      "retired": true
     },
     {
       "source": "packages/chat-ui/src/markdown.web.css",
       "destination": "web/src/components/chat-markdown/markdown.web.css",
       "sourceSha256": "f007072ff15ba54a41b8a8bdc3bc6164541f93731391fcace02b9879a6a2401e",
-      "changes": "Kada UI primitives, semantic tokens, Chinese labels; browser-only clipboard; no remote images/favicons or workspace contracts; lazy Prism; no native renderer.",
-      "destinationSha256": "ba3bdc19523d129fd9fb11cf815057c0b60e6e498f1e1fbaaa54e60176fc6a17",
+      "changes": "Kada UI primitives, semantic tokens, Chinese labels; browser-only clipboard; no remote images/favicons or workspace contracts; lazy Prism; no native renderer. Use the active GFM renderer and local globe icon. Removed the unused standalone linkifier, site-trust provider and favicon cache. External navigation still requires confirmation.",
+      "destinationSha256": "1d9b9d07c3acbe57e9c096c6a89cd480ab2c3fb546a76d9152fa728fd54169b0",
       "commit": "e64d73292179c16b29e4282b4ce6255e6e05d8be",
       "license": "Apache-2.0"
     },
