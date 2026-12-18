@@ -1681,7 +1681,7 @@ async function refreshWorkItems() {
   workItemList.replaceChildren();
   for (const row of rows) {
     const item = element("li", "", workItemList);
-    const button = action(row.title, item, async () => {
+    const button = action(row.title + " · Revision " + row.revision, item, async () => {
       if (device !== identity || item.parentNode !== workItemList) return;
       const id = selectedWorkItem === row.id ? "" : row.id;
       selectWorkItem(id);
