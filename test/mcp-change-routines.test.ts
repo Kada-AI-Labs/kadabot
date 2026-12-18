@@ -44,7 +44,16 @@ test('chat discovers permitted watch tools, ignores baseline/noise and returns o
   args={objective:'Process changes to the requested application data.',schedule,budget,assistant:{id:assistant.id,revision:1},precheck:{tool:f.check}};
   const creation=args,source=await f.runtime().create('每五分钟检查已连接应用中指定字段的变化，让原助手保存结果，每次最多 1 美元、30 秒。',f.workspace,[],{chat:true});await until(()=>f.runtime().status(source.id),row=>row.status==='answered');assert.equal(seen.at(-1)?.isError,false,JSON.stringify(seen));const rule=(await f.runtime().routines.list())[0]!;
   assert.equal((await f.tick(rule.id,1))!.precheck!.status,'baseline');assert.equal(executions,0);await f.sample(1,999);assert.equal((await f.tick(rule.id,2))!.precheck!.status,'unchanged');assert.equal(executions,0);
-  await f.sample(42);const arrival=await f.tick(rule.id,3);assert.equal(arrival!.status,'started');await until(()=>f.runtime().status(source.id),row=>row.threadReports.length===1&&reports===1);assert.equal(await readFile(join(f.workspace,'app-watch-result.txt'),'utf8'),'Original application value 42');assert.equal(executions,1);
+  await f.sample(42);
+  const arrival = await f.tick(rule.id, 3);
+  assert.equal(arrival!.status, 'started');
+  // The model callback starts before its answer is committed. Wait for that
+  // answer before closing the runtime and testing recovery of the next slot.
+  await until(() => f.runtime().status(source.id), row =>
+    row.status === 'answered' && row.submission?.status === 'done' &&
+    row.threadReports.length === 1 && reports === 1);
+  assert.equal(await readFile(join(f.workspace, 'app-watch-result.txt'), 'utf8'), 'Original application value 42');
+  assert.equal(executions, 1);
   await f.restart();assert.equal((await f.tick(rule.id,4))!.precheck!.status,'unchanged');assert.equal(executions,1);
   tool='routine_update';args={id:rule.id,revision:1,objective:'Revised future app work.'};await f.runtime().followUp(source.id,'只修改工作说明。','preserve');await until(()=>f.runtime().status(source.id),row=>row.status==='answered'&&row.submission?.requestId==='user:preserve');assert.equal(seen[0]!.isError,false,JSON.stringify(seen));assert.deepEqual((await f.runtime().routines.list())[0]!.precheck,{tool:f.check});
   args={id:rule.id,revision:2,precheck:null};await f.runtime().followUp(source.id,'明确移除应用观察，保留原定时。','clear');await until(()=>f.runtime().status(source.id),row=>row.status==='answered'&&row.submission?.requestId==='user:clear');assert.equal(seen[0]!.isError,false,JSON.stringify(seen));assert.equal((await f.runtime().routines.list())[0]!.precheck,undefined);

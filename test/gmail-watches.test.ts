@@ -1,6 +1,6 @@
 // Deferred source only. Do not execute tests or provider/account calls until user requests validation.
 import assert from 'node:assert/strict';
-import { mkdtemp,readFile,rm } from 'node:fs/promises';
+import { mkdtemp, realpath,readFile,rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import test from 'node:test';
@@ -11,7 +11,7 @@ import type { LocalRoutines,Routine } from '../src/routines.js';
 const profile:GmailWatchProfile={id:'original-mailbox',account:'original@example.invalid',accessTokenEnv:'SYNTHETIC_GMAIL_ACCESS',topic:'projects/synthetic-project/topics/original-topic',subscription:'projects/synthetic-project/subscriptions/original-push',labelIds:[],callbackOrigin:'https://mail-callback.example.invalid',pushServiceAccountEmail:'original@synthetic-project.iam.gserviceaccount.com',renewalMinutes:1440};
 
 test('history batch stays on original cursor and admission IDs after interrupted receive, and renewal never replaces progress',async t=>{
-  const root=await mkdtemp(join(tmpdir(),'kada-gmail-watch-registry-'));t.after(()=>rm(root,{recursive:true,force:true}));
+  const root=await realpath(await mkdtemp(join(tmpdir(),'kada-gmail-watch-registry-')));t.after(()=>rm(root,{recursive:true,force:true}));
   const rule={id:'original-rule',revision:1,status:'scheduled',workspace:root,schedule:{kind:'event'},event:{source:'webhook',type:'gmail-watch',equals:{profileId:profile.id}}} as Routine;
   const seen:string[]=[],recorded=new Set<string>();let fail=true,watchCalls=0,historyReads=0;
   const routines:Pick<LocalRoutines,'list'|'receiveEvent'>={async list(){return [rule];},async receiveEvent(_id,input,revision,delivery){const value=input as {eventId:string};assert.equal(revision,1);assert(delivery);seen.push(value.eventId);if(recorded.size===1&&fail){fail=false;throw new Error('Synthetic interrupted original admission.');}recorded.add(value.eventId);return {outcome:'accepted'};}};
@@ -26,7 +26,7 @@ test('history batch stays on original cursor and admission IDs after interrupted
 });
 
 test('unknown registration is not retried by save or maintenance and a stale history is never reset',async t=>{
-  const root=await mkdtemp(join(tmpdir(),'kada-gmail-watch-unknown-'));t.after(()=>rm(root,{recursive:true,force:true}));
+  const root=await realpath(await mkdtemp(join(tmpdir(),'kada-gmail-watch-unknown-')));t.after(()=>rm(root,{recursive:true,force:true}));
   const rule={id:'original-rule',revision:1,status:'scheduled',workspace:root,schedule:{kind:'event'},event:{source:'webhook',type:'gmail-watch',equals:{profileId:profile.id}}} as Routine;
   let calls=0;const routines:Pick<LocalRoutines,'list'|'receiveEvent'>={async list(){return [rule];},async receiveEvent(){assert.fail('No uncertain/stale watch event may be submitted.');}};
   const provider={async verifyAccount(){},async watch(){calls++;if(calls===1)throw new GmailWatchError(503,'Synthetic unknown accepted POST.',true);return {historyId:'123',expiration:Date.now()+86400000};},async stop(){},async history(){throw new GmailWatchError(404,'Synthetic original cursor expired.');}};

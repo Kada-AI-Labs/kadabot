@@ -4,7 +4,7 @@ import { setTimeout } from 'node:timers/promises';
 import { createModels, fauxAssistantMessage, fauxProvider, fauxToolCall } from '@earendil-works/pi-ai';
 import { LocalRuntime } from '../../src/runtime.js';
 import { Questions } from '../../src/questions.js';
-import { WindowsCredentialProtection } from '../../src/windows-credential-protection.js';
+import { CredentialProtection } from '../../src/credential-protection.js';
 import { BACKGROUND_CONTEXT as ctx } from '@earendil-works/chord/context';
 import { until } from '../helpers.js';
 
@@ -61,7 +61,8 @@ try {
     const saved = await runtime.credentials.list(workspace);
     const disk = await readFile(join(directory, 'application-credentials', 'items.json'), 'utf8');
     const file = JSON.parse(disk);
-    const contents = file.schema === 2 ? await new WindowsCredentialProtection().open(file) : disk;
+    if (file.schema !== 2 || disk.includes(secret) || disk.includes(replacement)) throw new Error('Expected protected storage.');
+    const contents = await new CredentialProtection(directory).open(file);
     console.log(JSON.stringify({ type: 'completed', revision: saved[0].revision, replacementKept: contents.includes(replacement), oldValueAbsent: !contents.includes(secret),
       answers: done.messages.filter(message => message.role === 'user' && String(message.content).includes('Credential reports saved')).length,
       goal: done.goal ? 'existing' : null }));

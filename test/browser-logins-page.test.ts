@@ -2,14 +2,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createServer } from 'node:http';
-import { mkdtemp,rm } from 'node:fs/promises';
+import { mkdtemp, realpath,rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { LocalRuntime } from '../src/runtime.js';
 import { createBrowserLoginAccess } from '../src/browser-logins-access.js';
 
 test('owner login page keeps project tickets/current origin and never returns protected form values',async t=>{
-  const workspace=await mkdtemp(join(tmpdir(),'kada-login-page-')),original='11111111-1111-4111-8111-111111111111',foreign='22222222-2222-4222-8222-222222222222',entry={name:'example',origin:'https://account.example.test',browserProfile:null,revision:1,updatedAt:1};let saves=0,fills=0;const operations=new Map<string,unknown>();
+  const workspace=await realpath(await mkdtemp(join(tmpdir(),'kada-login-page-'))),original='11111111-1111-4111-8111-111111111111',foreign='22222222-2222-4222-8222-222222222222',entry={name:'example',origin:'https://account.example.test',browserProfile:null,revision:1,updatedAt:1};let saves=0,fills=0;const operations=new Map<string,unknown>();
   const tasks=[{id:original,title:'Synthetic login work',kind:'task',control:'active'}];
   const runtime={credentialScope:async()=>workspace,browserLoginTasks:async(scope:string)=>{assert.equal(scope,workspace);return tasks;},metadata:async(id:string)=>({id,workspace:id===foreign?join(workspace,'other'):workspace,objective:'Synthetic login work',control:'active'}),computerProfiles:()=>[],browserLoginTargets:async()=>({taskId:original,targets:[]}),fillBrowserLoginTarget:async()=>{fills++;return {state:'submitted'};},browserLogins:{list:async()=>[entry],save:async(project:string,body:{requestId:string;password:string})=>{assert.equal(project,workspace);assert.equal(body.password,'SYNTHETIC_OWNER_PASSWORD_19');saves++;operations.set(body.requestId,entry);return entry;},operation:async(_project:string,id:string)=>({result:operations.get(id)??null})}} as unknown as LocalRuntime;
   let access:ReturnType<typeof createBrowserLoginAccess>;const server=createServer((req,res)=>{void access.handle(req,res,new URL(req.url!,'http://'+req.headers.host)).then(handled=>{if(!handled){res.writeHead(404);res.end();}}).catch(error=>{res.writeHead(error.status??500,{'Content-Type':'application/json'});res.end(JSON.stringify({error:error.message}));});});
