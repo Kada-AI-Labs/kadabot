@@ -11,5 +11,5 @@ device pairing token and retains the project's existing approvals and budget.
 Never place tokens in the desktop catalog or URL query parameters.
 
 This profile uses the original embedded portal without compiling the optional
-desktop SPA. No source tests, typechecks or compilation were run for this
-deployment, following the repository development instruction.
+desktop SPA. The image includes the bundled skills and the document reader.
+The reader uses its own Python environment under `/opt/kada-documents`.
