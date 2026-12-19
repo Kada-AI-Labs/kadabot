@@ -1,94 +1,130 @@
-# Kada
+<p align="center">
+  <img src="web/src/assets/kada-companion.png" width="88" alt="Kada Bot" />
+</p>
 
-[![checks](https://github.com/muzizhi7/kada/actions/workflows/ci.yml/badge.svg)](https://github.com/muzizhi7/kada/actions/workflows/ci.yml)
+<h1 align="center">Kada Bot</h1>
 
-**Your work has context. Your goals deserve follow-through.**
+<p align="center">
+  A personal AI assistant that runs on your computer. Ask in chat and get the results back in the same conversation.
+</p>
 
-Kada is a goal-driven agent built on Pi. It takes your existing working environment into account, turns a goal into clear deliverables, and keeps working locally toward them.
+<p align="center">
+  <a href="README.md">中文</a> · English · <a href="#quick-start">Quick start</a> · <a href="https://github.com/Kada-AI-Labs/kadabot/releases/tag/v0.9.2">Windows download</a> · <a href="docs/assistant-usage.md">Assistant guide</a> · <a href="docs/PRIVACY.md">Privacy</a>
+</p>
 
-[中文](README.md) · [Releases](https://github.com/muzizhi7/kada/releases) · [MIT](LICENSE)
+<p align="center">
+  <a href="https://github.com/Kada-AI-Labs/kadabot/actions/workflows/ci.yml"><img src="https://github.com/Kada-AI-Labs/kadabot/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="package.json"><img src="https://img.shields.io/badge/Node.js-24.7%2B-43853d" alt="Node.js 24.7+" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT" /></a>
+</p>
 
-![Kada: idle, working, delivery](docs/images/kada-states.png)
+## Start with a morning briefing
 
-Kada discovers existing local agent configuration and Skills, then works with you to clarify the deliverables, scope, checks and budget for a goal. Once confirmed, it uses local tools in the background, attempts to fix concrete check failures within the budget, and returns files with the checks actually performed. Use the terminal or the optional native macOS companion.
+> Every morning at 9 Beijing time, send me the five most important AI agent updates from the past 24 hours. Write one sentence per item, link to the original source, and skip anything you can't verify.
 
-**First public source preview: v0.8.0-alpha.1.** Bring your own cloud-model credentials. There is no standalone installer yet. The desktop companion compiles from source. Features marked “main branch” below are not included in that preview archive.
+Send that message in chat. Kada Bot asks for any missing details. Once the schedule is saved, open the assistant profile and look under **任务与记录 → 预定任务** to see the topic and next run. Open **跟进** to change the time or pause the schedule.
 
-## What is included
+Kada Bot runs the task on your computer and replies in the same conversation. You can close the browser. **Keep the computer awake and the local service running.** The briefing also needs working web search and page access. For a simple notification, try “Remind me to take a walk every day at 3 pm.”
 
-- Natural-language task preparation and one explicit confirmation.
-- Background execution, pause/resume/cancel, budget tracking and reconnecting.
-- File/version-bound command evidence and bounded repair after concrete failures.
-- Native Pi Skills and optional discovery of existing local Agent/Skill/plugin metadata; discovered plugins are not automatically executed.
-- Proactive user work memory (main branch): bounded existing guidance and Agent memories become source-bound local context for new tasks, without an onboarding questionnaire. [Scope and data flow](docs/local-discovery.md)
-- A native macOS pixel companion with attachments, budget confirmation, customizable appearance and deliverable opening.
-- Native handoff UI (main branch): ordinary chat, inline source-bound memory, revised task briefs and quiet delivery in a collapsed status strip. [Implementation and verification](docs/verification-2026-11-03-handoff.md)
+## More things to try
 
-Pi **1.4.0** provides model access, the agent loop, tools, sessions, compaction, persistence, recovery and child sessions. Kada adds task-specific goal continuity, budget boundaries, delivery checks and local clients.
+| Task | Example request |
+| --- | --- |
+| Compare quotes | Compare the three files in my quotes folder by price including tax, lead time and payment terms. Cite each source and leave missing fields blank. |
+| Review meeting notes | Extract decisions and action items from today's notes. Ask me about any missing owners or deadlines. |
+| Track a project | Every Friday at 4 pm, read the weekly report and flag overdue work and decisions waiting on me. |
+| Fix a bug | Reproduce this bug, make the smallest fix and keep the existing tests. List the files changed and the checks you actually ran. |
+
+In conversation options, choose **直接执行** to run directly or **先确认方案** to review the plan first. For important files, review the scope, deliverables and budget before starting. You can pause, resume or cancel a task. Open **资源库** to find delivered files.
 
 ## Quick start
 
-Requires **Node.js 24.7+** and npm. The optional desktop client also requires **macOS 13+** and Apple Swift command-line tools. Linux has a CI job; Windows is unverified.
+Install **Git, Node.js 24.7 or later, and npm**. These commands use the current Web development branch. If you already have a checkout, start with the install command in the repository root.
 
 ```sh
-git clone https://github.com/muzizhi7/kada.git
-cd kada
+git clone --branch codex/enterprise-macos-ui https://github.com/skygazer42/kadabot.git
+cd kadabot
 npm ci --ignore-scripts
-cp -n .env.example .env
+```
+
+### 1. Try an offline task
+
+```sh
+npm run demo
+```
+
+No model key is required. The demo creates two sample files in a separate directory, uses scripted model responses, and runs a real Pi task that produces and checks `report.md`. The terminal prints the report path when the task finishes. Skip this step if you already have a model configured.
+
+### 2. Choose a model
+
+For example, list the DeepSeek models available in your installed version of Pi.
+
+```sh
 npm run harness -- models deepseek
 ```
 
-Edit `.env` with a provider, model ID and its key. Example:
+Create `.env` in the repository root or add the missing variables to your existing file. Each model appears as `provider/model-id`. Copy everything after the first slash into `MODEL_ID`.
 
 ```dotenv
 MODEL_PROVIDER=deepseek
-MODEL_ID=deepseek-flash
-DEEPSEEK_API_KEY=replace_with_your_own_key
+MODEL_ID=<model ID from the list>
+DEEPSEEK_API_KEY=<your API key>
 ```
+
+Replace the placeholders, including the angle brackets. See [the example configuration](.env.example) for other providers. Restart any running Kada Bot service after editing `.env`.
+
+### 3. Open the Web workbench
 
 ```sh
-npm run chat
-# Optional macOS client:
-npm run pet
+npm --prefix web ci --ignore-scripts
+npm run build:web
+npm run --silent harness -- workbench --workspace .
 ```
 
-On the main branch: terminal and desktop sessions start as ordinary Pi conversations. Questions, memory discussions and closing remarks return direct answers without a Goal. Substantive work can propose a task brief in the same session; execution still requires confirmation. Restart the daemon and desktop client, then start a new conversation. Existing tasks keep their original behavior.
+The last command starts or reconnects to the local service. Open the **entire link** from the `url` field in a browser on this computer. The link grants access once and expires after two minutes. Keep it private.
 
-Try a task on a work copy: “Organize incoming files into a handover folder and manifest. Preserve originals, hidden files and empty files. Propose checks for omissions, collisions and failures before starting. Maximum total model cost: USD0.25.”
+`--workspace .` selects the current directory. To work on your own files, replace the dot with a working copy, such as `--workspace "D:/Projects/weekly-report"`. For terminal use only, skip the Web install and build and run `npm run chat -- --workspace .`.
 
-Review the proposed scope and budget, then confirm with `/confirm`. Use `/tasks`, `/attach`, `/status`, `/pause`, `/resume`, `/cancel` and `/quit`. Resume explicitly grants another task budget. The service and computer must stay running for background execution.
+## Everyday use
 
-For a model-free mechanism demo, run `npm run demo`. It uses a scripted model with real Pi/file/process/SQLite behavior; it is not evidence of real-model task quality.
+| Action | Where to go |
+| --- | --- |
+| Check task progress | 工作台 → 任务 or `npm run harness -- status` |
+| List schedules | 工作台 → 跟进 or `npm run harness -- routines list` |
+| Review, correct or remove memories | 设置 → 长期记忆 |
+| Connect external tools | 设置 → 工具与连接 to authorize MCP tools per project |
+| Reuse a workflow | 设置 → 技能 to manage the `SKILL.md` files Pi reads |
 
-<details>
-<summary>Native desktop preview (scripted test data)</summary>
+**Workspace connection expired?** Repeat the last command in step 3 with the original workspace and open the new link. Visiting the default port `4317` alone won't authorize a new browser.
 
-<img src="docs/images/kada-desktop.png" width="410" alt="Kada native desktop window" />
+**Chat works but the briefing has no sources?** Try a one-off web search in chat. This branch can use DeepSeek search, authorized project web tools or a configured Agent Reach installation. Model access alone doesn't guarantee search access.
 
-</details>
+**Need PDF or Office documents?** Run `python -m pip install -r scripts/document-requirements.txt` in a Python virtual environment. If the service uses a different Python installation, set `KADA_DOCUMENT_PYTHON` to the virtual environment's interpreter path.
 
-## Boundaries
+## Data, permissions and costs
 
-- Local execution uses cloud models. Read material may be sent to your configured provider. See [privacy and data flow](docs/PRIVACY.md).
-- Shell tools run with your OS-user permissions: **there is no OS sandbox**. A workspace path is not a security boundary.
-- Passing checks only establishes the facts covered by those checks, not complete semantic correctness.
-- Costs are estimates; requests already in flight can exceed a configured limit.
-- Automatic learning is off by default. Real computer-use is off by default. The desktop companion is a client, not a computer-use driver.
-- Hour-scale reliability and repeatable quality/cost gains over Pi remain unproven. See [recorded experiments](docs/experiments/2026-11-01-office-code-results.md).
+- By default, the local service stores sessions, tasks and settings under `.harness/`. When you use a cloud model, the provider may receive messages, file contents and tool results needed for the task.
+- Terminal commands run with your operating system permissions. A workspace path provides no sandbox. Start with a working copy that contains no sensitive material.
+- Budget estimates use reported model usage. In-flight requests can exceed the limit. Your provider determines actual charges.
+- Mobile access requires pairing. Configure HTTPS for remote connections and keep the owner workbench and management API private.
+
+[Privacy and permissions](docs/PRIVACY.md) · [Local discovery and memory sources](docs/local-discovery.md) · [Report a security issue](SECURITY.md)
 
 ## Development
 
+[Pi](https://github.com/earendil-works/pi) handles model calls, tool execution and session recovery. Kada Bot connects these to local workspaces, schedules, approvals and delivery checks. The Web workbench uses React and Vite.
+
+After installing dependencies and building the Web workbench above, run the following commands from the repository root.
+
 ```sh
-python3 -m pip install -r scripts/cases/requirements.txt
+python -m pip install -r scripts/cases/requirements.txt
+npm --prefix web run typecheck
+npm --prefix web test
 npm run check
-npm audit --audit-level=moderate
-npm run test:pet # macOS interactive smoke, no cloud-model requests
 ```
 
-Local verification: 128 product tests; 74 native-core checks, 12 input-continuity checks and 6 customization checks. Consult Actions for the actual remote CI results. Paid model scripts require separate care and explicit execution; see [contributing](CONTRIBUTING.md).
+[User guide](docs/USAGE.md) · [Windows desktop](docs/windows-desktop.md) · [macOS companion](docs/desktop-pet.md) · [Mobile source](mobile/README.md) · [Contributing](CONTRIBUTING.md) · [Issues](https://github.com/skygazer42/kadabot/issues)
 
-[Usage (中文)](docs/USAGE.md) · [Desktop (中文)](docs/desktop-pet.md) · [Tryout (中文)](docs/TRYOUT.md) · [Changelog](CHANGELOG.md) · [Support](SUPPORT.md) · [Security](SECURITY.md)
+## License and credits
 
-## License
-
-[MIT](LICENSE) for Kada's own source and repository-owned character assets. Dependencies, services and external experiment inputs retain their own terms; see [third-party notices](THIRD_PARTY_NOTICES.md). Built on [Pi](https://github.com/earendil-works/pi); this is an independent community project.
+Kada Bot is an independent community fork of [muzizhi7/kada](https://github.com/muzizhi7/kada), distributed under the [MIT license](LICENSE). Thanks to the original Kada contributors and the Pi community. See [third-party notices](THIRD_PARTY_NOTICES.md) for the sources, adaptations and licenses of bundled code and assets.

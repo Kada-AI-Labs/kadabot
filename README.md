@@ -1,116 +1,130 @@
-# Kada
+<p align="center">
+  <img src="web/src/assets/kada-companion.png" width="88" alt="Kada Bot" />
+</p>
 
-[![checks](https://github.com/muzizhi7/kada/actions/workflows/ci.yml/badge.svg)](https://github.com/muzizhi7/kada/actions/workflows/ci.yml)
+<h1 align="center">Kada Bot</h1>
 
-**了解你的工作，让目标持续推进。**
+<p align="center">
+  在自己的电脑上运行的个人 AI 助手。用一句话安排工作，在原会话里收结果。
+</p>
 
-Kada 是基于 Pi 的目标驱动 Agent。它了解你已有的工作环境，帮你把目标变成清楚的交付，然后在本机持续推进。
+<p align="center">
+  中文 · <a href="README.en.md">English</a> · <a href="#快速开始">快速开始</a> · <a href="https://github.com/Kada-AI-Labs/kadabot/releases/tag/v0.9.2">Windows 下载</a> · <a href="docs/assistant-usage.md">个人助手手册</a> · <a href="docs/PRIVACY.md">数据与权限</a>
+</p>
 
-[English](README.en.md) · [快速试用](docs/TRYOUT.md) · [使用手册](docs/USAGE.md) · [发布记录](https://github.com/muzizhi7/kada/releases) · [MIT](LICENSE)
+<p align="center">
+  <a href="https://github.com/Kada-AI-Labs/kadabot/actions/workflows/ci.yml"><img src="https://github.com/Kada-AI-Labs/kadabot/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="package.json"><img src="https://img.shields.io/badge/Node.js-24.7%2B-43853d" alt="Node.js 24.7+" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT" /></a>
+</p>
 
-Fork 的个人助手开发版增加记忆管理、交接通知、模型与工具设置、持久提醒和手机文件任务入口。逐功能参考代码见[Spec](docs/specs/2026-11-23-personal-assistant.md)，命令与限制见[个人助手说明](docs/assistant-usage.md)。版本 0.9.0 用于区分新的本地 API；升级后重启 daemon，原有任务和配置保留。
+## 从一份早报开始
 
-![Kada：待机、工作、交付](docs/images/kada-states.png)
+> 每天早上 9 点，按北京时间，把过去 24 小时最值得看的 5 条 AI Agent 动态发到这里。每条写一句中文摘要，附原文链接。没有可靠来源的就跳过。
 
-你可能已经有自己的工具、Skills 和工作习惯，也有一些需要多个步骤才能完成的事。Kada 会先发现本机已有的 Agent 配置和 Skills，再结合你给出的目标整理交付、范围和预算。确认后，它在后台使用本地工具推进，遇到检查失败会在预算内尝试修正，完成时把文件和实际检查结果交给你。
+你可以直接在聊天里说这句话。需要补充信息时，Kada Bot 会在会话里提问。保存成功后，在助手资料的 **任务与记录 → 预定任务** 里可以看到主题和下次执行时间。想改到周一上午，或暂时停几天，打开 **跟进** 即可调整。
 
-> **首个公开源码预览版：v0.8.0-alpha.1。** 适合愿意配置模型密钥的开发者和早期试用者。当前没有独立安装包，桌面入口从源码编译。线上模型收费由你的供应商承担。以下标注“主分支”的新增能力尚未包含在该预览版下载包中。
+到了约定时间，Kada Bot 在你的电脑上执行任务，把结果发回原会话。浏览器可以关，**电脑需要保持唤醒，本机后台需要运行**。这份早报还需要可用的网页搜索和读取能力。只想收到一条固定提醒，可以直接说「每天下午 3 点提醒我站起来走走」。
 
-## 能做什么
+## 还可以把什么交给它
 
-- **确认一次，再推进任务**：自然语言整理要求，明确产物、授权范围、验收条件和预算。
-- **后台执行与接回**：退出聊天后已确认任务继续；支持暂停、恢复、取消和费用查看。电脑与服务需保持运行。
-- **带证据交付**：运行已有检查，绑定检查时的输入与产物版本；缺文件或检查失败时在预算内修正。
-- **复用你的工作方法**：Pi 原生 Skills 按需读取；首次启动可发现已有 Agent 配置、Skills 和插件清单。插件仅列清单，不自动启动。
-- **进一步了解你的工作方式（主分支）**：读取已有用户指导和 Agent 记忆，按偏好、工作与项目整理并保留来源，让新任务可以参考这些信息。[范围与数据流](docs/local-discovery.md)
-- **桌面伙伴**：C6 双模块像素角色，支持中文输入、添加资料、预算确认和打开交付物；可改名字和造型。
-- **原生交接栏（主分支）**：直接聊天、内联查看记忆来源、调整并确认任务约定；执行收起后安静交付。[原生界面与验证](docs/verification-2026-11-03-handoff.md)
+| 场景 | 试着这样说 |
+| --- | --- |
+| 核对报价 | 对比报价目录里的三份文件，按含税单价、交期和付款条件整理成表。没写明的留空，标上来源。 |
+| 整理会议记录 | 从今天的纪要里提取决定和待办。负责人或截止日期没定的，单独列出来问我。 |
+| 持续跟进 | 每周五下午 4 点读项目周报，告诉我哪些事项延期了，哪些决定还在等我。 |
+| 修改代码 | 先复现这个缺陷，再做最小修改。保留原有测试，最后列出改动文件和实际运行的检查。 |
 
-执行、模型接入、会话、压缩、持久化、恢复与子 Agent 都复用 **Pi 1.4.0**。Kada 增加目标衔接、任务预算、交付检查和本地入口。[产品范围](SPEC.md)
+在 **会话选项** 里可以选择「直接执行」或「先确认方案」。涉及重要文件时，建议先确认范围、交付物和预算。执行中可以暂停、恢复或取消任务。完成后，打开 **资源库** 查看交付文件。
 
 ## 快速开始
 
-需要 **Node.js 24.7+** 和 npm。终端入口使用 Node.js，桌面伙伴需要 **macOS 13+** 和 Apple Swift 命令行工具。Linux 已配置 CI。Windows 已用脚本化模型验证终端接回和任务恢复。
+准备好 **Git、Node.js 24.7 或更高版本和 npm**。以下命令使用当前 Web 开发分支。已有仓库的用户从仓库根目录执行安装命令即可。
 
 ```sh
-git clone https://github.com/muzizhi7/kada.git
-cd kada
+git clone --branch codex/enterprise-macos-ui https://github.com/skygazer42/kadabot.git
+cd kadabot
 npm ci --ignore-scripts
-# 首次使用时创建；已有 .env 时保留原文件
-cp -n .env.example .env
 ```
 
-用 `npm run harness -- models [provider]` 查看已安装 Pi 的模型目录。在 `.env` 填写供应商、模型 ID 和对应密钥，例如：
-
-```dotenv
-MODEL_PROVIDER=deepseek
-MODEL_ID=deepseek-flash
-DEEPSEEK_API_KEY=replace_with_your_own_key
-```
-
-再启动一个入口：
-
-```sh
-npm run chat                 # 终端；自动启动或连接本地后台
-npm run pet                  # 可选：macOS 原生 Kada，首次按需编译
-npm run harness -- workbench --workspace .   # 本机桌面 Web 工作台，打开输出的链接
-```
-
-桌面工作台沿用同一工作区的本机会话。直接聊天，在原会话确认执行方案、处理待答并查看已验收交付。点击交付文件可打开浮动快览。
-
-在其他目录使用时指定项目路径，或在项目目录运行 `npm run chat -- --workspace /absolute/path/to/work-copy`。
-
-主分支新增：终端和桌面默认普通对话，问答、记忆交流和结束语直接回复，不创建 Goal。请求实际交付时才在同一 Pi 会话内准备任务说明，确认后执行；历史任务保持原流程。升级后需重启后台与桌面入口，新建对话使用这一行为。
-
-你可以这样开始：
-
-> 把 incoming 的资料整理成可交接目录和清单，保留原件、隐藏文件和空文件。先说明如何核对遗漏、重名与失败项，总费用最多 0.25 美元。
-
-> 阅读这个项目和缺陷描述，做最小修复，保留原有测试和其他行为。先确认允许修改的范围、核对命令与预算，再执行。
-
-说明完整展示后回复“确认开始”或 `/confirm`。普通阶段切换无需反复说“继续”；真实阻塞和预算耗尽会提示。配置和全部命令见[使用手册](docs/USAGE.md)。
-
-### 先离线看看
+### 1. 先试一次离线任务
 
 ```sh
 npm run demo
 ```
 
-此演示使用脚本化模型，运行真实 Pi、文件、进程与 SQLite，不调用线上模型。它验证机制，不代表真实模型的完成率。
+无需模型密钥。演示会在独立目录中创建两份样例资料，使用脚本模拟模型回复，通过 Pi 执行任务并检查生成的 `report.md`。完成后，终端会打印报告路径。已有模型配置的用户可以跳过这一步。
 
-<details>
-<summary>桌面入口预览（原生窗口，脚本化测试数据）</summary>
+### 2. 选择模型
 
-<img src="docs/images/kada-desktop.png" width="410" alt="Kada native desktop window" />
-
-</details>
-
-## 当前边界
-
-- **本地执行，线上模型**：任务读取的材料可能发送给选定模型供应商。本机存储不等于离线推理。[数据与权限](docs/PRIVACY.md)
-- **终端使用当前用户权限，没有 OS 沙箱**。先用工作副本试用；工作目录与验收器路径检查不构成终端权限隔离。
-- **检查通过只证明检查覆盖的事实**，不能保证所有业务语义正确。模型自检、命令核验和独立评审分别呈现。
-- 费用是 Pi usage 的估算；在途请求可能越过额度，供应商账单为准。`/resume` 会显式追加预算。
-- 自动学习默认关闭；真实 computer-use 默认关闭。桌面伙伴本身不操控其他应用。
-- 小样本对照尚未证明稳定优于 Pi、普遍省钱或有效小时级可靠性。[实验记录](docs/experiments/2026-11-01-office-code-results.md) · [路线图](docs/ROADMAP.md)
-
-## 验证与贡献
+以 DeepSeek 为例，先列出当前安装版本支持的模型。
 
 ```sh
-python3 -m pip install -r scripts/cases/requirements.txt # 办公案例开发依赖
-npm run check
-npm audit --audit-level=moderate
-npm run test:pet              # macOS 原生窗口联调，不调用线上模型
+npm run harness -- models deepseek
 ```
 
-最近本机产品回归 **128 项通过**；原生核心 **74 项核对**、中文输入连续性 **12 项**和定制流程 **6 项**通过。远端 CI 的实际结果以仓库 Actions 为准。带线上模型的脚本可能计费，参阅[贡献说明](CONTRIBUTING.md)。
+在仓库根目录新建 `.env`，已有文件只补缺少的变量。每行模型输出的格式是 `供应商/模型 ID`，把第一个斜杠后面的完整内容填到 `MODEL_ID`。
 
-欢迎用自己的真实工作副本试用，反馈可用交付、人工纠正、费用，以及是否愿意再次使用。[提交问题](https://github.com/muzizhi7/kada/issues/new/choose) · [安全报告](SECURITY.md) · [支持](SUPPORT.md)
+```dotenv
+MODEL_PROVIDER=deepseek
+MODEL_ID=<从列表选择的模型 ID>
+DEEPSEEK_API_KEY=<你的密钥>
+```
 
-## 文档
+替换占位符时去掉尖括号。其他供应商的变量见 [配置示例](.env.example)。更改 `.env` 后，重启已运行的 Kada Bot 后台，让新配置生效。
 
-[使用手册](docs/USAGE.md) · [桌面伙伴](docs/desktop-pet.md) · [本机发现](docs/local-discovery.md) · [完整交接示例](examples/handover/README.md) · [变更记录](CHANGELOG.md)
+### 3. 打开 Web 工作台
 
-## 许可证与致谢
+```sh
+npm --prefix web ci --ignore-scripts
+npm run build:web
+npm run --silent harness -- workbench --workspace .
+```
 
-Kada 源码和仓库自有角色素材使用 [MIT](LICENSE)。依赖、外部服务与实验下载材料保留各自条款，见[第三方说明](THIRD_PARTY_NOTICES.md)。感谢 [Pi](https://github.com/earendil-works/pi) 提供执行与会话基础，联网适配复用 DeepSeek API / 可选 Agent Reach。Kada 是独立社区项目。
+最后一条命令会启动或复用本机后台。复制输出中 `url` 字段的**完整链接**，在本机浏览器中打开。链接两分钟内有效，只能使用一次。它包含临时授权，请勿分享。
+
+`--workspace .` 表示当前目录。要处理自己的资料，请把点换成工作副本的路径，例如 `--workspace "D:/Projects/weekly-report"`。只用终端时可以跳过 Web 安装和构建，直接运行 `npm run chat -- --workspace .`。
+
+## 日常使用
+
+| 想做的事 | 入口 |
+| --- | --- |
+| 查看任务进度 | 工作台 → 任务，或 `npm run harness -- status` |
+| 查看定时安排 | 工作台 → 跟进，或 `npm run harness -- routines list` |
+| 查看、纠正或删除记忆 | 设置 → 长期记忆 |
+| 连接外部工具 | 设置 → 工具与连接，按项目授权 MCP 工具 |
+| 复用自己的工作方法 | 设置 → 技能，管理 Pi 读取的 `SKILL.md` |
+
+**遇到「工作区连接已失效」**，在仓库根目录重新运行第 3 步最后一条命令，指定原工作区，再打开新链接。默认端口是 `4317`，直接输入端口地址无法提供首次授权。
+
+**联网搜索没有结果**，先在聊天里试一次即时查询。当前版本可使用 DeepSeek 搜索、项目已授权的网页工具或已配置的 Agent Reach。能正常聊天不代表搜索也已配置。
+
+**需要读取 PDF、Word、Excel 或 PowerPoint**，可在 Python 虚拟环境里运行 `python -m pip install -r scripts/document-requirements.txt`。如果后台使用不同的 Python，把 `KADA_DOCUMENT_PYTHON` 设为该虚拟环境的解释器路径。
+
+## 数据、权限与费用
+
+- 会话、任务和本机配置默认保存在 `.harness/`。使用云模型时，任务所需的消息、文件内容和工具结果可能发给模型供应商。
+- 终端命令以当前系统用户的权限运行。工作区路径不提供系统级隔离。首次试用建议选择不含敏感资料的工作副本。
+- 预算根据模型用量估算，在途请求可能超过限额。实际费用以供应商账单为准。
+- 手机访问需要设备配对。跨设备连接请按文档配置 HTTPS，保留本机工作台和管理接口的访问限制。
+
+详见 [数据与权限](docs/PRIVACY.md) · [本机发现与记忆来源](docs/local-discovery.md) · [安全问题报告](SECURITY.md)。
+
+## 开发与贡献
+
+Kada Bot 基于 [Pi](https://github.com/earendil-works/pi) 构建。Pi 负责模型调用、工具执行和会话恢复。Kada Bot 把这些能力接到本机工作区、定时任务、审批和交付检查上。Web 工作台使用 React 和 Vite。
+
+完成上面的依赖安装和 Web 构建后，可在仓库根目录运行以下命令。
+
+```sh
+python -m pip install -r scripts/cases/requirements.txt
+npm --prefix web run typecheck
+npm --prefix web test
+npm run check
+```
+
+[使用手册](docs/USAGE.md) · [Windows 桌面版](docs/windows-desktop.md) · [macOS 桌面伙伴](docs/desktop-pet.md) · [移动端源码](mobile/README.md) · [贡献指南](CONTRIBUTING.md) · [提交问题](https://github.com/skygazer42/kadabot/issues)
+
+## 许可与致谢
+
+Kada Bot 是从 [muzizhi7/kada](https://github.com/muzizhi7/kada) 发展而来的独立社区项目，沿用 [MIT 许可证](LICENSE)。感谢原项目与 Pi 社区的贡献。第三方代码和素材的来源、修改与许可见 [第三方说明](THIRD_PARTY_NOTICES.md)。
