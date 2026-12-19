@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, realpath, readFile, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -12,7 +12,7 @@ import { serve } from "../src/server.js";
 import { hasTool, scriptedFixture, until } from "./helpers.js";
 
 async function directories(t: TestContext) {
-  const directory = await mkdtemp(join(tmpdir(), "kada-work-items-"));
+  const directory = await realpath(await mkdtemp(join(tmpdir(), "kada-work-items-")));
   t.after(() => rm(directory, { recursive: true, force: true, maxRetries: 3 }));
   const project = join(directory, "project");
   const workspace = join(project, "src");

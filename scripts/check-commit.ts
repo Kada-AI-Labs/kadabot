@@ -11,8 +11,16 @@ const secrets = [
   /\bsk-[A-Za-z0-9_-]{24,}\b/,
   /\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|xox[baprs]-[A-Za-z0-9-]{20,})\b/,
   /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/,
-  /https?:\/\/[^\s/@]+:[^\s/@]+@[^\s/]+/,
+  /https?:\/\/[^\s/@"'<>]+:[^\s/@"'<>]+@[^\s/"'<>]+/,
 ];
+// Exact, quoted dummy URLs used in rejection tests and vendored examples.
+// A different host, password, or second URL still goes through the scanner.
+const examples = new Map([
+  ["test/direct-connect.test.ts", "'https://" + "user:pw@example.invalid'"],
+  ["test/model-login.test.ts", "'https://" + "user:pass@api.example.com'"],
+  ["third_party/Codync/voice-source/host/src/voice/server.rs", '"https://' + 'u:p@example.com"'],
+  ["third_party/E2BDesktop/source/packages/js-sdk/src/connectionConfig.ts", "'http://" + "user:pass@127.0.0.1:8080'"],
+]);
 for (const path of paths) {
   if (privatePath.test(path)) { issues.push(`${path}: private/generated file must stay outside the commit`); continue; }
   const info = await lstat(path).catch(() => undefined);
@@ -23,7 +31,9 @@ for (const path of paths) {
   const bytes = await readFile(path);
   if (bytes.includes(0)) continue;
   const text = bytes.toString("utf8");
-  if (secrets.some(pattern => pattern.test(text))) issues.push(`${path}: possible credential/private key (value withheld)`);
+  const example = examples.get(path);
+  const candidate = example ? text.replace(example, '') : text;
+  if (secrets.some(pattern => pattern.test(candidate))) issues.push(`${path}: possible credential/private key (value withheld)`);
   if (/^(?:<{7}|={7}|>{7}) /m.test(text)) issues.push(`${path}: unresolved conflict marker`);
 }
 if (issues.length) { console.error(issues.join("\n")); process.exitCode = 1; }

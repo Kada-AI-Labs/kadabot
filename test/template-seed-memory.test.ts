@@ -1,6 +1,6 @@
 // Deferred acceptance source only. Do not execute until the user resumes validation.
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, realpath, mkdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -8,7 +8,7 @@ import { LocalDiscovery } from '../src/discovery.js';
 import { memoryRevision, memorySeedFiles } from '../src/user-memory.js';
 
 test('private template seed imports retain full code/data, replay exactly and never restore corrected or forgotten memory', async t => {
-  const root = await mkdtemp(join(tmpdir(), 'kada-template-seed-')), home = join(root, 'home'), project = join(root, 'project');
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'kada-template-seed-'))), home = join(root, 'home'), project = join(root, 'project');
   await mkdir(home); await mkdir(project); t.after(() => rm(root, { recursive: true, force: true }));
   const discovery = new LocalDiscovery(join(root, 'data'), { home }), inventory = await discovery.load();
   const assistantId = '11111111-1111-4111-8111-111111111111', store = discovery.assistantMemory(assistantId);

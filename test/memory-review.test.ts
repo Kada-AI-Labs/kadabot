@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, realpath, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { LocalDiscovery } from '../src/discovery.js';
 
 test('reviewed memory stays out of recall until accepted and decisions survive reopening', async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'kada-memory-review-'));
+  const directory = await realpath(await mkdtemp(join(tmpdir(), 'kada-memory-review-')));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const home = join(directory, 'home'), project = join(directory, 'project'), other = join(directory, 'other');
   await Promise.all([mkdir(home), mkdir(project), mkdir(other)]);
@@ -55,7 +55,7 @@ test('reviewed memory stays out of recall until accepted and decisions survive r
 });
 
 test('a changed source cannot approve an earlier memory candidate', async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'kada-memory-review-'));
+  const directory = await realpath(await mkdtemp(join(tmpdir(), 'kada-memory-review-')));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const home = join(directory, 'home'), project = join(directory, 'project');
   await Promise.all([mkdir(home), mkdir(project)]);

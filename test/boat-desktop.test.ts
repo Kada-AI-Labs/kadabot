@@ -1,6 +1,6 @@
 // Deferred acceptance source only. Do not execute until the user resumes validation.
 import assert from 'node:assert/strict';
-import { mkdtemp,rm } from 'node:fs/promises';
+import { mkdtemp, realpath,rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -10,7 +10,7 @@ import { CloudComputers } from '../src/cloud-computers.js';
 import { boatDesktopCommand,onceDesktopCommand } from '../src/ports/boat-desktop-commands.js';
 
 test('cloud tools use the original project/lease/Pi action ID and never repeat a claimed desktop action',async t=>{
-  const root=await mkdtemp(join(tmpdir(),'kada-cloud-desktop-')),env='KADA_DEFERRED_DESKTOP_TOKEN',old=process.env[env];process.env[env]='deferred-desktop-account';
+  const root=await realpath(await mkdtemp(join(tmpdir(),'kada-cloud-desktop-'))),env='KADA_DEFERRED_DESKTOP_TOKEN',old=process.env[env];process.env[env]='deferred-desktop-account';
   const id='bx_23456789';let name='provider-name',bridge:ComputerBridge|undefined,clicks=0,requests=0;const claimed=new Set<string>();
   const send:typeof fetch=async(input,init)=>{
     requests++;const url=new URL(String(input)),method=init?.method??'GET';assert.equal(new Headers(init?.headers).get('Authorization'),'Bearer deferred-desktop-account');
