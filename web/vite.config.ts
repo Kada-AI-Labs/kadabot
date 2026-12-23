@@ -19,6 +19,7 @@ const backend: ProxyOptions = {
 
 export default defineConfig({
   plugins: [mermaidParserSource(), react(), tailwindcss()],
+  assetsInclude: ['**/*.glb'],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   build: {
     outDir: '../dist/web', emptyOutDir: true,
@@ -31,6 +32,7 @@ export default defineConfig({
         const file = id.replaceAll('\\', '/');
         // Keep the shared React runtime cacheable across shell and page edits.
         if (/\/node_modules\/(react|react-dom|scheduler)\//.test(file)) return 'react-runtime';
+        if (file.includes('/node_modules/three/')) return 'three-runtime';
         if (file.includes('/node_modules/@mermaid-js/parser/dist/')) return 'mermaid-parser-' + file.split('/').at(-1)!.replace(/\.mjs$/, '');
         if (file.includes('/node_modules/mermaid/dist/')) return 'mermaid-' + file.split('/').at(-1)!.replace(/\.mjs$/, '');
         if (file.includes('/node_modules/es-toolkit/')) return 'mermaid-toolkit';

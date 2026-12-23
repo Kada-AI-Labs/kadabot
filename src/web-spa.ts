@@ -14,11 +14,12 @@ const mime: Record<string, string> = {
   js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8',
   svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg',
   webp: 'image/webp', ico: 'image/x-icon', woff2: 'font/woff2',
+  glb: 'model/gltf-binary',
 };
 const securityHeaders = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
-  'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; font-src 'self'; connect-src 'self'; frame-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'none'",
+  'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self'; font-src 'self'; connect-src 'self' blob:; frame-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'none'",
 };
 
 function local(req: IncomingMessage, url: URL) {
@@ -40,7 +41,7 @@ interface CachedFile {
   gzip?: Promise<Buffer>;
 }
 
-const hashedAsset = /-[A-Za-z0-9_-]{8}\.(?:js|css|svg|png|webp|jpg|jpeg|ico|woff2)$/;
+const hashedAsset = /-[A-Za-z0-9_-]{8}\.(?:js|css|svg|png|webp|jpg|jpeg|ico|woff2|glb)$/;
 const maxBytes = 24 * 1024 * 1024;
 const maxEntries = 256;
 const cache = new Map<string, CachedFile>();
@@ -158,7 +159,7 @@ export async function serveWebAsset(req: IncomingMessage, res: ServerResponse, u
       res.end();
       return true;
     }
-    const encoding = entry.raw.length >= 1024 && ['js', 'css', 'svg'].includes(extension)
+    const encoding = entry.raw.length >= 1024 && ['js', 'css', 'svg', 'glb'].includes(extension)
       ? preferredEncoding(req.headers['accept-encoding']) : undefined;
     const bytes = encoding ? await compressed(key, entry, encoding) : entry.raw;
     res.writeHead(200, { ...headers, 'Content-Length': bytes.length,

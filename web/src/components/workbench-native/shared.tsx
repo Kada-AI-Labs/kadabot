@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
+import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode, type Ref } from 'react';
 import {
   Check,
   CircleAlert,
@@ -17,12 +17,30 @@ export { PageEmptyState as EmptyState } from '@/components/ui/empty';
 import type { ComponentProps } from 'react';
 import { message } from '@/lib/api';
 import kadaIcon from '@/assets/kada-companion.png';
+import type { CompanionPointerState } from './Kada3DAvatar';
+import { supportsWebGL } from './webgl-support';
 import type { ThreadDetail } from './types';
 import { liveStatuses } from './types';
 
 export type CompanionMood = 'idle' | 'working' | 'waiting' | 'happy' | 'error' | 'sleep';
 
-const missingCompanionClips = new Set<string>();
+const Kada3DAvatar = lazy(() => import('./Kada3DAvatar'));
+
+class Avatar3DErrorBoundary extends Component<
+  { onError: () => void; children: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch() {
+    this.props.onError();
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
 
 export function resolveCompanionMood({
   task,
@@ -93,11 +111,14 @@ export function CompanionAvatar({
   tabIndex?: number;
 }) {
   const reducedMotion = useMedia('(prefers-reduced-motion: reduce)');
+  const forceReduceMotion =
+    typeof document !== 'undefined' && document.documentElement.hasAttribute('data-reduce-motion');
   const [poked, setPoked] = useState(false);
   const [pokeHappy, setPokeHappy] = useState(false);
-  const [videoReady, setVideoReady] = useState(false);
-  const [failedUrl, setFailedUrl] = useState('');
-  const videoRef = useRef<HTMLVideoElement>(null);
+  const [pokeCount, setPokeCount] = useState(0);
+  const [threeReady, setThreeReady] = useState(false);
+  const [threeFailed, setThreeFailed] = useState(false);
+  const pointerRef = useRef<CompanionPointerState>({ x: 0, y: 0, hovering: false });
   const pokeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const moodTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const pokeFrame = useRef<number>(undefined);
@@ -112,26 +133,39 @@ export function CompanionAvatar({
   );
 
   const effectiveState: CompanionMood = pokeHappy ? 'happy' : state;
-  const candidateUrl = reducedMotion ? '' : `/workbench/companion/${effectiveState}.mp4`;
-  const clipUrl =
-    candidateUrl && candidateUrl !== failedUrl && !missingCompanionClips.has(candidateUrl) ? candidateUrl : '';
+  const allow3D = !reducedMotion && !forceReduceMotion && !threeFailed && supportsWebGL();
 
   useEffect(() => {
-    if (!clipUrl) {
-      setVideoReady(false);
-      return;
-    }
-    const video = videoRef.current;
-    if (!video) return;
-    setVideoReady(video.readyState >= 2);
-    const playPromise = video.play?.();
-    if (playPromise && typeof playPromise.catch === 'function') playPromise.catch(() => {});
-  }, [clipUrl]);
+    if (!allow3D) setThreeReady(false);
+  }, [allow3D]);
+
+  const handle3DReady = useCallback(() => setThreeReady(true), []);
+  const handle3DError = useCallback(() => {
+    setThreeFailed(true);
+    setThreeReady(false);
+  }, []);
+
+  const handlePointerMove = useCallback((event: PointerEvent<HTMLElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    const y = ((event.clientY - rect.top) / rect.height) * 2 - 1;
+    pointerRef.current = {
+      x: Math.max(-1, Math.min(1, x)),
+      y: Math.max(-1, Math.min(1, y)),
+      hovering: true,
+    };
+  }, []);
+
+  const handlePointerLeave = useCallback(() => {
+    pointerRef.current = { x: 0, y: 0, hovering: false };
+  }, []);
 
   const poke = () => {
     clearTimeout(pokeTimer.current);
     clearTimeout(moodTimer.current);
     setPokeHappy(true);
+    setPokeCount((count) => count + 1);
     setPoked(false);
     if (pokeFrame.current !== undefined) cancelAnimationFrame(pokeFrame.current);
     pokeFrame.current = requestAnimationFrame(() => setPoked(true));
@@ -142,25 +176,18 @@ export function CompanionAvatar({
   const media = (
     <>
       <img className="native-companion-fallback" src={kadaIcon} alt="" draggable={false} />
-      {clipUrl && (
-        <video
-          ref={videoRef}
-          className={`native-companion-video${videoReady ? ' is-ready' : ''}`}
-          src={clipUrl}
-          autoPlay
-          loop
-          muted
-          playsInline
-          disablePictureInPicture
-          aria-hidden="true"
-          onLoadedData={() => setVideoReady(true)}
-          onPlaying={() => setVideoReady(true)}
-          onError={() => {
-            missingCompanionClips.add(clipUrl);
-            setFailedUrl(clipUrl);
-            setVideoReady(false);
-          }}
-        />
+      {allow3D && (
+        <Avatar3DErrorBoundary onError={handle3DError}>
+          <Suspense fallback={null}>
+            <Kada3DAvatar
+              mood={effectiveState}
+              pokeCount={pokeCount}
+              pointerRef={pointerRef}
+              onReady={handle3DReady}
+              onError={handle3DError}
+            />
+          </Suspense>
+        </Avatar3DErrorBoundary>
       )}
     </>
   );
@@ -172,11 +199,14 @@ export function CompanionAvatar({
         type="button"
         className={`native-companion-avatar native-companion-trigger ${className}`.trim()}
         data-companion-state={effectiveState}
-        data-video-ready={videoReady ? 'true' : 'false'}
+        data-render-mode={threeReady ? '3d' : 'fallback'}
+        data-3d-ready={threeReady ? 'true' : 'false'}
         data-poked={poked ? 'true' : undefined}
         aria-label={onClick ? '打开 ' + name + ' 的资料' : `${name}（点击互动）`}
         title={onClick ? '查看助手资料' : '点击与 ' + name + ' 互动'}
         tabIndex={tabIndex}
+        onPointerMove={handlePointerMove}
+        onPointerLeave={handlePointerLeave}
         onClick={() => {
           poke();
           onClick?.();
@@ -192,10 +222,13 @@ export function CompanionAvatar({
       ref={avatarRef as Ref<HTMLSpanElement>}
       className={`native-companion-avatar ${className}`.trim()}
       data-companion-state={effectiveState}
-      data-video-ready={videoReady ? 'true' : 'false'}
+      data-render-mode={threeReady ? '3d' : 'fallback'}
+      data-3d-ready={threeReady ? 'true' : 'false'}
       role="img"
       aria-label={name}
       tabIndex={tabIndex}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
     >
       {media}
     </span>

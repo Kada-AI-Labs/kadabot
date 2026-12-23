@@ -148,6 +148,7 @@ async function fixture() {
   await writeFile(join(web, 'index.html'), '<!doctype html><div id="root"></div>');
   await writeFile(join(web, 'assets', 'app-x8AvB123.js'), 'export const app = true;');
   await writeFile(join(web, 'assets', 'app-x8AvB123.css'), 'body{margin:0}');
+  await writeFile(join(web, 'assets', 'kada-3d-x8AvB123.glb'), 'glTF-stub');
   await writeFile(join(directory, 'private.txt'), 'private');
   let origin = '';
   const server = createServer(async (req, res) => {
@@ -207,7 +208,11 @@ test('legacy=1 and absent dist/web shell fall back without changing the legacy r
 test('assets have correct MIME, immutable cache, HEAD support, and bounded missing-file responses', async () => {
   const f = await fixture();
   try {
-    for (const [name, mime] of [['app-x8AvB123.js', 'text/javascript'], ['app-x8AvB123.css', 'text/css']]) {
+    for (const [name, mime] of [
+      ['app-x8AvB123.js', 'text/javascript'],
+      ['app-x8AvB123.css', 'text/css'],
+      ['kada-3d-x8AvB123.glb', 'model/gltf-binary'],
+    ]) {
       const response = await fetch(f.origin + '/assets/' + name);
       assert.equal(response.status, 200);
       assert.ok(response.headers.get('content-type')?.startsWith(mime!));
